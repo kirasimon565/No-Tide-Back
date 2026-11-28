@@ -175,8 +175,13 @@ What the app can do, and does:
   Xsolla user id, so a reconciliation has something to act on. Enter the order id from the receipt
   and press **Report order to Xsolla**.
 
-The permanent fix is server-side: apply Xsolla's payment webhook to `players/{uid}`, and link the
-Xsolla user id to the Firebase uid at sign-in so the two accounts are provably the same player.
+The permanent fix is server-side and does **not** require a webhook: see `functions/`, which asks
+Xsolla's transaction report what this player paid for and credits `players/{uid}` from it. It needs
+the merchant API key, which is why it cannot live in the app.
+
+For a lost order today: `POST /reconcilePurchase {transactionId}` with the player's Firebase ID
+token. Two identities are involved, so the function only ever credits the caller's own document (or
+the one already recording that `xsollaUserId`).
 
 ### Restore reconciles against Xsolla, not the client
 

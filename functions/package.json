@@ -1,0 +1,11 @@
+{
+  "name": "no-tide-back-functions",
+  "description": "Server-side purchase reconciliation for No Tide Back",
+  "engines": { "node": "20" },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-admin": "^12.5.0",
+    "firebase-functions": "^5.0.1"
+  },
+  "private": true
+}
