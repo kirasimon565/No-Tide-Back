@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'services/audio_service.dart';
 import 'providers/app_providers.dart';
+import 'services/game_store.dart';
 import 'services/isar_service.dart';
 
 /// Entry point.
@@ -47,6 +48,9 @@ Future<void> main() async {
   // RevenueCat key instead of the build flag's Google Play one.
   final ProviderContainer bootstrap = ProviderContainer();
   try {
+    // A Test Store key pasted in-app wins over every store key, so it has to be
+    // loaded before the first purchase configures RevenueCat.
+    await GameStore.loadTestStoreKey();
     await bootstrap.read(gameStoreProvider).resolveStoreType();
   } catch (error) {
     debugPrint('Store rail resolve failed, keeping build default: $error');

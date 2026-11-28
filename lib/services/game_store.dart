@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_config.dart';
 import 'store_channel.dart';
@@ -459,17 +460,29 @@ class GameStore {
   }
 
   // ---------------------------------------------------------------- purchases
-  /// Configure RevenueCat for this user. Every rail is RevenueCat, with the
-  /// project key chosen by installer package.
+  /// Configure RevenueCat for this user.
+  ///
+  /// `Purchases.configure` may only be called once per process, so the app id
+  /// the SDK was actually built with is remembered. The Test Store key is picked
+  /// up from Preferences when the build did not carry it, and a key change needs
+  /// a restart — saying so is better than silently talking to the live project.
   Future<void> _configurePurchases(String userId) async {
-    if (_purchasesConfigured && _configuredUid == userId) return;
     final String? key = _revenueCatKey();
     if (key == null) return;
+    if (_openedWithKey != null && _openedWithKey != key) {
+      debugPrint(
+        'GameStore: RevenueCat already opened with ${_openedWithKey!}. This '
+        'install now resolves $key — restart the app for it to take effect.',
+      );
+      return;
+    }
+    if (_purchasesConfigured && _configuredUid == userId) return;
     try {
       await Purchases.setLogLevel(
         kDebugMode ? LogLevel.debug : LogLevel.error,
       );
       await Purchases.configure(PurchasesConfiguration(key));
+      _openedWithKey = key;
       await Purchases.logIn(userId);
       _purchasesConfigured = true;
       _configuredUid = userId;
@@ -478,7 +491,46 @@ class GameStore {
     }
   }
 
+  /// True when the key came from a `test_…` constant or was pasted in-app.
+  bool get usesTestStore => _revenueCatKey()?.startsWith('test_') ?? false;
+
+  /// `test_…`, `amzn_…`, `galx_…` or `goog_…` — safe to show: it identifies the
+  /// project without revealing a credential.
+  String get railDescription {
+    final String? key = _revenueCatKey();
+    if (key == null) return 'NO KEY';
+    return switch (key.split('_').first) {
+      'test' => 'TEST STORE',
+      'amzn' => 'AMAZON',
+      'galx' => 'GALAXY',
+      'goog' => 'PLAY',
+      _ => 'UNKNOWN KEY',
+    };
+  }
+
+  /// Sets a Test Store key at runtime so a Play-installed APK can be pointed at
+  /// RevenueCat's Test Store without a rebuild. Needs an app restart, because
+  /// the SDK's app id cannot change in a running process.
+  Future<void> setTestStoreKey(String key) async {
+    final String trimmed = key.trim();
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (trimmed.isEmpty) {
+      await prefs.remove(_testKeyPreference);
+    } else {
+      await prefs.setString(_testKeyPreference, trimmed);
+    }
+  }
+
+  static const String _testKeyPreference = 'revenuecat_test_key';
+  /// The app id the SDK was configured with in this process. It cannot change
+  /// without a restart, and pretending otherwise hides which project is live.
+  static String? _openedWithKey;
+
   String? _revenueCatKey() {
+    final String test = StoreSkus.revenueCatTestKey.trim().isEmpty
+        ? _testKeyFromPreferences
+        : StoreSkus.revenueCatTestKey.trim();
+    if (test.isNotEmpty) return test;
     final String storeKey = StoreSkus.installerKeys[storeType.installerPackage] ?? '';
     if (storeKey.isNotEmpty) return storeKey;
     // The generic key belongs to the Play project. Using it on a Galaxy or
@@ -489,6 +541,19 @@ class GameStore {
       return StoreSkus.revenueCatAndroidKey;
     }
     return null;
+  }
+
+  static String _testKeyFromPreferences = '';
+
+  /// Loads a Test Store key pasted in-app. Called once during bootstrap, before
+  /// any purchase can configure the SDK.
+  static Future<void> loadTestStoreKey() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      _testKeyFromPreferences = (prefs.getString(_testKeyPreference) ?? '').trim();
+    } catch (error) {
+      debugPrint('GameStore.loadTestStoreKey: $error');
+    }
   }
 
   /// True when this store has a billing key, so the sheet can say so before the
@@ -556,11 +621,16 @@ class GameStore {
         return null;
       }
       final StoreProduct product = products.first;
-      final CustomerInfo info = await Purchases.purchaseStoreProduct(product);
+      final PurchaseResult purchase =
+          await Purchases.purchaseStoreProduct(product);
+      // The ledger row is keyed on this id, so it has to be the store's own
+      // transaction — the RevenueCat user id is the same for every purchase on
+      // the account and would make the second pack a silent no-op.
+      final String orderId = purchase.storeTransaction.transactionIdentifier;
       return PurchaseResult(
         success: true,
         sku: sku,
-        transactionId: info.originalAppUserId,
+        transactionId: orderId.isEmpty ? purchase.customerInfo.originalAppUserId : orderId,
       );
     } on PlatformException catch (error) {
       final PurchasesErrorCode code = PurchasesErrorHelper.getErrorCode(error);

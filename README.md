@@ -93,6 +93,50 @@ a non-consumable keeps the SKU simple and prevents a re-purchase of the same pac
 blocked. Grant them once per order and never let the store's own consumption logic decide the
 balance.
 
+### Testing payments without a Galaxy or Fire device
+
+The billing rails are constrained by hardware, not by code:
+
+| rail | what you need to run it |
+| --- | --- |
+| Google Play | any Android phone with a Play account — Google's licence-test track, no real charge |
+| Samsung Galaxy Store | a Samsung device (the store ships only there) |
+| Amazon Appstore | a Fire tablet / Fire TV — Amazon closed the Appstore for non-Amazon Android on 20 Aug 2025 |
+
+So the everyday phone is a **Play** device, and that is enough to test everything except the two
+store-specific clients. There are three levels, cheapest first:
+
+**1. RevenueCat Test Store (no store setup, no charge).** Create a Test Store on the project's
+*Apps & providers* tab, copy the `test_…` key, and give it to the app:
+
+```bash
+flutter run --dart-define=REVENUECAT_TEST_KEY=test_xxxxxxxx
+# or build a testing APK from Actions → Build Android APK → test_store_key
+```
+
+A BUY now opens RevenueCat's own sheet with *successful / failed / cancelled* instead of a store
+sheet, and the result still travels the real path: `purchaseStoreProduct` → `applyPurchase` →
+Firestore `players/{uid}` + `purchases/{orderId}`. This is what verifies the part that broke before
+(the grant landing in the document) without money or a store account.
+
+Debug builds can also paste the key in-app: store sheet → **SAVE TEST KEY**, then restart — the SDK
+reads its key once per launch. The sheet shows `RAIL: … · KEY: TEST STORE` while it is active, so a
+test build can never be mistaken for a live one. `CLEAR TEST KEY` reverts to the store keys.
+
+**2. Google Play licence testing (the real Play client).** Add the phone's account under Play Console
+→ *Setup → Licence testing*, upload the AAB to an internal-testing track, install from that opt-in
+link, and buy. The purchase uses the genuine Play sheet, is free, and can be refunded/cancelled from
+the console. Products must be **active** and the app's build must carry a version code Play has seen.
+
+**3. Galaxy / Fire.** Only needed to prove those two store clients — and both can be validated
+without owning the device by installing the released APK on a Fire tablet emulator (Amazon) or a
+Galaxy device in a cloud device farm. The app's own logic does not depend on them any more: the rail
+is chosen from the installer package, and a missing key is reported as `KEY: NO KEY` in the sheet
+rather than as a failed payment.
+
+`NTB_ALLOW_SIMULATED_PURCHASES=true` still exists for widget tests and CI, but it is a debug-only
+shortcut that never touches RevenueCat — it proves the Firestore write, not the store integration.
+
 ### Where a purchase is stored
 
 One document is the source of truth, whichever store took the money: `players/{uid}`.
@@ -114,9 +158,10 @@ and only falls back to RevenueCat.
 
 **Things only the project owner can do**, and the app cannot charge without them:
 
-1. Create the four products in **each** store console — Play Console, Amazon Developer, Galaxy
-   Store Seller Portal — with identifiers matching exactly: `coins_100`, `coins_500`,
-   `coins_1500`, `multimedia_pack`. Then import them into that store's RevenueCat project.
+1. Create the four products in **each** store console you intend to ship on — Play Console, Amazon
+   Developer (Fire devices), Galaxy Store Seller Portal — with identifiers matching exactly:
+   `coins_100`, `coins_500`, `coins_1500`, `multimedia_pack`. Then import them into that store's
+   RevenueCat project. For a Test Store, the same identifiers are created in the dashboard instead.
 2. Set the Play key as the `REVENUECAT_ANDROID_KEY` build define, and keep the Amazon / Galaxy
    keys in `StoreSkus.installerKeys`. A store without a key is named in the sheet instead of
    failing silently.

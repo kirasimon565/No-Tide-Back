@@ -39,6 +39,11 @@ on:
         default: googleplay
         type: choice
         options: [googleplay, amazon, samsung]
+      test_store_key:
+        description: 'RevenueCat test_ key (optional: bakes Test Store into the APK)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -167,6 +172,7 @@ jobs:
           flutter build apk --release -v \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
             --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
+            --dart-define=REVENUECAT_TEST_KEY=${{ inputs.test_store_key }} \
             --build-name 1.0.0 \
             --build-number ${{ github.run_number }} 2>&1 | tee /tmp/build-apk.log
           status=${PIPESTATUS[0]}
@@ -214,6 +220,7 @@ jobs:
           flutter build appbundle --release \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
             --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
+            --dart-define=REVENUECAT_TEST_KEY=${{ inputs.test_store_key }} \
             --build-name 1.0.0 \
             --build-number ${{ github.run_number }}
 

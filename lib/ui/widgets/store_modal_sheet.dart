@@ -60,6 +60,13 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
 
   String? _message;
   bool _messageIsError = false;
+  final TextEditingController _testKeyController = TextEditingController();
+
+  @override
+  void dispose() {
+    _testKeyController.dispose();
+    super.dispose();
+  }
 
   Future<void> _buy(String sku) async {
     if (_busySku != null) return;
@@ -294,6 +301,84 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                     ),
                   ],
                 ),
+                // RevenueCat Test Store: a simulated purchase sheet that still
+                // writes the grant to Firestore, so the whole path can be walked
+                // on an ordinary Play-account phone with no Galaxy or Fire device.
+                SizedBox(
+                  height: 40,
+                  child: TextField(
+                    controller: _testKeyController,
+                    style: AppTypography.monoCaption.copyWith(
+                      fontSize: 10,
+                      color: AppColors.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: store.usesTestStore
+                          ? 'TEST STORE KEY ACTIVE — CLEAR TO GO LIVE'
+                          : 'PASTE RevenueCat test_ KEY TO TEST PAYMENTS',
+                      hintStyle: AppTypography.monoCaption.copyWith(
+                        fontSize: 8.5,
+                        color: AppColors.textMuted,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(2),
+                        borderSide:
+                            const BorderSide(color: AppColors.divider, width: 0.7),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(2),
+                        borderSide:
+                            const BorderSide(color: AppColors.divider, width: 0.7),
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () async {
+                          await store.setTestStoreKey(_testKeyController.text);
+                          _testKeyController.clear();
+                          if (!mounted) return;
+                          setState(() {
+                            _phase = _Phase.done;
+                            _messageIsError = false;
+                            _message = 'Restart the app: RevenueCat only reads '
+                                'its key once per launch.';
+                          });
+                        },
+                        child: Text(
+                          'SAVE TEST KEY',
+                          style: AppTypography.labelDim.copyWith(fontSize: 8),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () async {
+                          await store.setTestStoreKey('');
+                          if (!mounted) return;
+                          setState(() {
+                            _phase = _Phase.done;
+                            _messageIsError = false;
+                            _message = 'Test key cleared — restart to talk to '
+                                'the live store again.';
+                          });
+                        },
+                        child: Text(
+                          'CLEAR TEST KEY',
+                          style: AppTypography.labelDim.copyWith(fontSize: 8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
 
               const SizedBox(height: 18),
@@ -310,7 +395,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               // The rail comes from the install source, so this line tells the
               // player (and support) which project a payment would bill through.
               Text(
-                'RAIL: ${store.storeType.label.toUpperCase()}',
+                'RAIL: ${store.storeType.label.toUpperCase()}'
+                ' · KEY: ${store.railDescription}',
                 style: AppTypography.labelDim.copyWith(
                   fontSize: 7,
                   color: store.hasConfiguredRail

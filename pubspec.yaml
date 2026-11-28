@@ -24,8 +24,10 @@ dependencies:
   path_provider: ^2.1.4
   shared_preferences: ^2.3.2
 
-  # Billing: RevenueCat (Amazon Appstore / Samsung Galaxy / Google Play keys)
-  purchases_flutter: ^8.2.1
+  # Billing: RevenueCat (Amazon Appstore / Samsung Galaxy / Google Play keys).
+  # 9.8.0 is the floor for RevenueCat's Test Store, which is the only way to
+  # exercise the real purchase path without a Galaxy or Fire device.
+  purchases_flutter: ^11.0.6
 
   # Media playback
   audioplayers: ^6.1.0

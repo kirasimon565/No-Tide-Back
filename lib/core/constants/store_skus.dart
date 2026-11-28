@@ -48,6 +48,14 @@ abstract final class StoreSkus {
     defaultValue: '',
   );
 
+  /// RevenueCat's Test Store (`test_…`). When set, every rail uses it and a BUY
+  /// opens RevenueCat's own chooser — successful / failed / cancelled — instead
+  /// of a store sheet. Debug and internal builds only: it never charges.
+  static const String revenueCatTestKey = String.fromEnvironment(
+    'REVENUECAT_TEST_KEY',
+    defaultValue: '',
+  );
+
   /// Store-specific RevenueCat keys, selected by installer package.
   static const Map<String, String> installerKeys = <String, String>{
     'com.amazon.venezia': 'amzn_XUdUqitSlOeKWirdenGzoprIiQm',
