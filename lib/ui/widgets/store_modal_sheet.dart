@@ -252,14 +252,33 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 icon: Icons.restore_rounded,
                 height: 46,
                 onPressed: () async {
-                  final bool ok = await ref.read(economyProvider.notifier).restore();
+                  final EconomyNotifier notifier = ref.read(economyProvider.notifier);
+                  final bool ok = await notifier.restore();
                   if (!mounted) return;
+                  final RestoreReport report = notifier.lastRestoreReport;
                   setState(() {
                     _messageIsError = !ok;
                     _phase = ok ? _Phase.done : _Phase.failed;
-                    _message = ok
-                        ? 'Entitlements restored from your account.'
-                        : 'Nothing to restore on this account yet.';
+                    if (ok) {
+                      _message = 'Entitlements restored from your account.';
+                      return;
+                    }
+                    // Nothing was granted. Say what each rail actually saw: a
+                    // green "restored" over an unchanged balance is the reason a
+                    // charged player cannot tell a bug from an empty account.
+                    final String xsolla = report.xsollaItems.isEmpty
+                        ? 'Xsolla: no items on this session\'s account.'
+                        : 'Xsolla: ${report.xsollaItems.entries.map((MapEntry<String, int> e) => '${e.key} ×${e.value}').join(', ')}';
+                    _message = <String>[
+                      'Nothing was restored.',
+                      'Firestore: ${report.cloudCoins} coins'
+                          '${report.cloudPack ? ', Multimedia owned' : ''}.',
+                      xsolla,
+                      if (report.isAccountMismatch)
+                        'These are different accounts — the purchase is on the '
+                            'Xsolla account, the balance you see is on your '
+                            'Firebase uid.',
+                    ].join('\n');
                   });
                 },
               ),

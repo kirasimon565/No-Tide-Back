@@ -227,20 +227,14 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
   Future<bool> restore() async {
     final bool restored = await _store.restorePurchases();
     await refresh();
-    // A restore that found nothing on the server is still worth reporting
-    // precisely: the player pressed this because they were charged, so say what
-    // Xsolla itself says they own rather than a flat "nothing to restore".
-    if (!restored) {
-      final Map<String, int> owned = await _store.xsollaInventory();
-      if (owned.isNotEmpty) {
-        state = state.copyWith(
-          lastError: 'Xsolla shows these items on your account but none could be '
-              'granted: ${owned.entries.map((MapEntry<String, int> e) => '${e.key} ×${e.value}').join(', ')}',
-        );
-      }
-    }
     return restored;
   }
+
+  /// What the last restore found, for the store to report honestly.
+  RestoreReport get lastRestoreReport => _store.lastRestore;
+
+  /// The Xsolla account id (`sub` of the session JWT), when readable.
+  Future<String?> xsollaUserId() => _store.xsollaUserId();
 
   /// Debug-only helper used by the store sheet when no billing rail exists.
   Future<void> devGrant(String sku) async {

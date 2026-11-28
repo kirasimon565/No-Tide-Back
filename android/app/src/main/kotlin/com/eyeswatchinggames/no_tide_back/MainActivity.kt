@@ -82,6 +82,13 @@ class MainActivity : FlutterActivity() {
                     // the client's purchase list is empty, because this reads
                     // the server, not the SDK's local state.
                     "inventory" -> queryInventory(result)
+                    // Which Xsolla account the purchases will belong to. The
+                    // store's ledger is keyed on the Firebase uid, so knowing the
+                    // Xsolla user id makes a mismatch between the two visible
+                    // instead of showing up as a purchase that vanished.
+                    "xsollaUserId" -> xollaHandle { handle ->
+                        if (handle == null) result.success(null) else result.success(handle)
+                    }
                     "buySku" -> {
                         val sku = call.argument<String>("sku")
                         if (sku.isNullOrBlank()) {
@@ -664,6 +671,61 @@ class MainActivity : FlutterActivity() {
                 mapOf("sku" to sku, "purchaseToken" to purchaseToken),
             )
         }
+    }
+
+    /// The `sub` (Xsolla user id) from the current session's JWT.
+    ///
+    /// Kept deliberately simple and non-fatal: if the token cannot be read the
+    /// store still works, it just cannot name the account.
+    private fun xollaHandle(onDone: (String?) -> Unit) {
+        val client = billingClient
+        if (client == null) {
+            connect { ok, _ -> if (!ok) onDone(null) else xollaHandle(onDone) }
+            return
+        }
+        try {
+            val callbackClass = sdkClass("IAuthenticationTokenCallback")
+            val latch = java.util.concurrent.CountDownLatch(1)
+            val held = arrayOfNulls<Any>(1)
+            val callback = java.lang.reflect.Proxy.newProxyInstance(
+                callbackClass.classLoader,
+                arrayOf(callbackClass),
+            ) { _, method, args ->
+                if (method.name == "onAuthenticationTokenReceived" && args != null && args.size == 2) {
+                    held[0] = args[1]
+                    latch.countDown()
+                }
+                null
+            }
+            client.javaClass.getMethod("getAuthenticationToken", callbackClass)
+                .invoke(client, callback)
+            if (!latch.await(15, java.util.concurrent.TimeUnit.SECONDS)) {
+                onDone(null)
+                return
+            }
+            val token = held[0] ?: run { onDone(null); return }
+            val raw = token.javaClass.getMethod("getValue").invoke(token)
+            val jwt = raw?.javaClass?.getMethod("getToken")?.invoke(raw) as? String
+                ?: raw?.toString()
+                ?: run { onDone(null); return }
+            onDone(subOf(jwt))
+        } catch (e: Throwable) {
+            android.util.Log.d("XsollaBridge", "xsollaUserId unavailable: ${e.message}")
+            onDone(null)
+        }
+    }
+
+    /// Reads the `sub` claim out of a JWT without verifying it — the signature
+    /// is the server's business, this is only to show the player which account
+    /// their purchases are attached to.
+    private fun subOf(jwt: String): String? = try {
+        val payload = jwt.split('.')[1]
+        val json = String(
+            android.util.Base64.decode(payload, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP),
+        )
+        org.json.JSONObject(json).optString("sub").ifBlank { null }
+    } catch (_: Throwable) {
+        null
     }
 
     /// The player's Xsolla-side inventory: SKU and amount actually owned.

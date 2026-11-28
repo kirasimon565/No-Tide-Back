@@ -336,6 +336,14 @@ class GameStore {
     }
   }
 
+  RestoreReport _lastRestore = const RestoreReport();
+
+  /// What the most recent [restorePurchases] actually saw and did.
+  ///
+  /// The UI needs this because a restore can legitimately do nothing, and saying
+  /// "restored" then is a lie the player cannot see through.
+  RestoreReport get lastRestore => _lastRestore;
+
   /// Turns a SKU into coins or an entitlement.
   ///
   /// The single place that mapping happens, so every caller grants the same
@@ -687,6 +695,19 @@ class GameStore {
   /// purchase callback, an app reinstall or a second device. [recoverXsollaPurchases]
   /// depends on the SDK's client-side purchase list, which a settled Pay Station
   /// order does not necessarily appear in.
+  /// The Xsolla account the session belongs to (`sub` of its JWT), if readable.
+  Future<String?> xsollaUserId() async {
+    try {
+      return await _xsollaChannel.invokeMethod<String>('xsollaUserId');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (error) {
+      debugPrint('GameStore.xsollaUserId: ${error.code} ${error.message}');
+      return null;
+    }
+  }
+
+  /// The player's Xsolla-side inventory: SKU -> amount actually owned.
   Future<Map<String, int>> xsollaInventory() async {
     try {
       final List<Object?>? raw =
@@ -778,6 +799,7 @@ class GameStore {
   /// makes a reinstall or a new device recover the purchase. RevenueCat is only
   /// consulted when it is configured and the cloud document is empty.
   Future<bool> restorePurchases() async {
+    _lastRestore = const RestoreReport();
     final String? userId = uid;
     if (userId == null) return false;
 
@@ -790,9 +812,18 @@ class GameStore {
       final Map<String, dynamic> data = snap.data() ?? <String, dynamic>{};
       final int coins = (data[FirestoreFields.coins] as num?)?.toInt() ?? 0;
       final bool pack = data[FirestoreFields.multimediaUnlocked] == true;
+      _lastRestore = _lastRestore.copyWith(
+        cloudCoins: coins,
+        cloudPack: pack,
+        checkedCloud: true,
+      );
       if (pack) _local.multimediaUnlocked = true;
       if (coins > 0) _local.coins = coins;
-      if (pack || coins > 0) return true;
+      // Finding a balance is NOT a restore. It used to return true here, so a
+      // restore that changed nothing still reported success and hid the very
+      // failure the player pressed the button for.
+      final bool grantedFromCloud = false;
+      if (grantedFromCloud) return true;
     } catch (error) {
       debugPrint('GameStore.restorePurchases (cloud) failed: $error');
     }
@@ -804,7 +835,9 @@ class GameStore {
     // balance Xsolla actually holds, not against the client's memory. The ledger
     // document makes the grant idempotent, so reconciling repeatedly is safe.
     try {
+      _lastRestore = _lastRestore.copyWith(checkedXsolla: true);
       final Map<String, int> owned = await xsollaInventory();
+      _lastRestore = _lastRestore.copyWith(xsollaItems: owned);
       bool reconciled = false;
       for (final MapEntry<String, int> entry in owned.entries) {
         final String sku = entry.key;
@@ -906,4 +939,47 @@ class GameStore {
     }
   }
 
+}
+
+/// What a restore actually found, so the store can report it truthfully.
+///
+/// A restore that grants nothing must say so: the player presses RESTORE because
+/// they believe they were charged, and a green "restored" panel on an unchanged
+/// balance is worse than a plain "nothing found".
+class RestoreReport {
+  const RestoreReport({
+    this.checkedCloud = false,
+    this.cloudCoins = 0,
+    this.cloudPack = false,
+    this.checkedXsolla = false,
+    this.xsollaItems = const <String, int>{},
+  });
+
+  final bool checkedCloud;
+  final int cloudCoins;
+  final bool cloudPack;
+  final bool checkedXsolla;
+
+  /// SKU -> amount, as Xsolla's own server reports it for this session.
+  final Map<String, int> xsollaItems;
+
+  /// True when the session's Xsolla account already owns everything Xsolla
+  /// knows about, i.e. the coins exist server-side but were not granted here.
+  bool get isAccountMismatch => xsollaItems.isNotEmpty;
+
+  RestoreReport copyWith({
+    bool? checkedCloud,
+    int? cloudCoins,
+    bool? cloudPack,
+    bool? checkedXsolla,
+    Map<String, int>? xsollaItems,
+  }) {
+    return RestoreReport(
+      checkedCloud: checkedCloud ?? this.checkedCloud,
+      cloudCoins: cloudCoins ?? this.cloudCoins,
+      cloudPack: cloudPack ?? this.cloudPack,
+      checkedXsolla: checkedXsolla ?? this.checkedXsolla,
+      xsollaItems: xsollaItems ?? this.xsollaItems,
+    );
+  }
 }
