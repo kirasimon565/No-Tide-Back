@@ -600,6 +600,20 @@ class GameStore {
     try {
       await _xsollaChannel.invokeMethod<bool>('initXsolla');
 
+      // Before taking money, check whether this SKU was already paid for and
+      // never granted. Opening the Pay Station again would charge twice; the
+      // player pressing BUY is exactly when they notice nothing arrived.
+      final List<PurchaseResult> already = await recoverXsollaPurchases(sku: sku);
+      if (already.isNotEmpty) {
+        debugPrint('GameStore: recovering ${already.length} undelivered order(s) for $sku');
+        return PurchaseResult(
+          success: true,
+          sku: sku,
+          transactionId: already.first.transactionId,
+          message: 'Recovered a completed order that never reached the app.',
+        );
+      }
+
       // The Xsolla Mobile SDK reports the Pay Station purchase token back so
       // the order can be reconciled server-side. Older bridges returned a bare
       // bool, which is still accepted here.
@@ -619,7 +633,23 @@ class GameStore {
           transactionId: token ?? 'XS_${DateTime.now().millisecondsSinceEpoch}',
         );
       }
-      return PurchaseResult.failure('Xsolla order was not completed');
+      // The SDK models this as OUTCOME_UNKNOWN: the flow ended without telling
+      // us whether money moved. Reporting a hard failure here is what makes a
+      // charged player believe nothing happened, so ask, then say what we know.
+      final List<PurchaseResult> late = await recoverXsollaPurchases(sku: sku);
+      if (late.isNotEmpty) {
+        return PurchaseResult(
+          success: true,
+          sku: sku,
+          transactionId: late.first.transactionId,
+          message: 'Your order completed — granting it now.',
+        );
+      }
+      return PurchaseResult.failure(
+        'Pay Station closed without confirming the order. If you were charged, '
+        'press BUY or RESTORE again — a completed order is picked up '
+        'automatically instead of charging you twice.',
+      );
     } on MissingPluginException {
       return PurchaseResult.failure(
         'The Xsolla bridge is not in this build (missing plugin channel). '
@@ -634,6 +664,41 @@ class GameStore {
         );
       }
       return PurchaseResult.failure(error.message ?? 'Xsolla purchase failed');
+    }
+  }
+
+  /// Purchases the Xsolla SDK knows about but never delivered to us.
+  ///
+  /// This is the path back from a charged-but-ungranted order: the payment
+  /// completed while the app was backgrounded, or the callback was lost. It
+  /// asks what was actually bought rather than opening a second payment.
+  Future<List<PurchaseResult>> recoverXsollaPurchases({String? sku}) async {
+    try {
+      final List<Object?>? raw = await _xsollaChannel
+          .invokeListMethod<Object?>('recentPurchases', <String, dynamic>{
+        if (sku != null) 'sku': sku,
+      });
+      if (raw == null) return const <PurchaseResult>[];
+      return raw
+          .whereType<Map<Object?, Object?>>()
+          .map((Map<Object?, Object?> m) {
+            final String? itemSku = m['sku'] as String?;
+            final String? token = m['purchaseToken'] as String?;
+            if (itemSku == null || token == null) return null;
+            return PurchaseResult(
+              success: true,
+              sku: itemSku,
+              transactionId: token,
+              message: 'Recovered a completed order that never reached the app.',
+            );
+          })
+          .whereType<PurchaseResult>()
+          .toList();
+    } on MissingPluginException {
+      return const <PurchaseResult>[];
+    } on PlatformException catch (error) {
+      debugPrint('GameStore.recoverXsollaPurchases: ${error.code} ${error.message}');
+      return const <PurchaseResult>[];
     }
   }
 
@@ -690,7 +755,31 @@ class GameStore {
       debugPrint('GameStore.restorePurchases (cloud) failed: $error');
     }
 
-    // 2) RevenueCat, when this build has a key.
+    // 2) Xsolla: a completed order the app never heard about.
+    //
+    // This is the only way back for a player who paid while the callback was
+    // lost, and it costs nothing to check. RESTORE used to look solely at
+    // Firestore and RevenueCat, so a real Xsolla order that failed to grant was
+    // invisible here as well.
+    try {
+      final List<PurchaseResult> recovered = await recoverXsollaPurchases();
+      if (recovered.isNotEmpty) {
+        bool grantedAny = false;
+        for (final PurchaseResult order in recovered) {
+          try {
+            final Map<String, dynamic>? doc = await applyPurchase(order);
+            if (doc != null) grantedAny = true;
+          } on PurchasePersistenceException catch (error) {
+            debugPrint('GameStore.restorePurchases: recovery grant failed: $error');
+          }
+        }
+        if (grantedAny) return true;
+      }
+    } catch (error) {
+      debugPrint('GameStore.restorePurchases (xsolla) failed: $error');
+    }
+
+    // 3) RevenueCat, when this build has a key.
     //
     // The app reads *non-consumable purchases*, not entitlements: attaching the
     // SKUs to an entitlement in the dashboard is optional, and the old check

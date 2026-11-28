@@ -153,6 +153,23 @@ Config.Payments.getDefault()
 If a future SDK drops those variants the bridge falls back to the default presentation rather than
 failing the purchase.
 
+### A paid order is never lost
+
+Pay Station can finish without its callback reaching the app — the process is reclaimed while the
+player is paying in another screen, or the order is still settling. The SDK models this as
+`Recoverability.OUTCOME_UNKNOWN`, and treating it as a flat failure is how a charged player ends up
+believing nothing happened.
+
+So the bridge never leaves an order unrecoverable:
+
+- `recentPurchases` asks the SDK (`queryPurchasesAsync` then `queryPurchaseHistoryAsync`) what was
+  actually bought.
+- `buy()` checks that **before** opening Pay Station, so pressing BUY after a lost callback grants the
+  existing order instead of charging a second time.
+- RESTORE checks it too, after Firestore and before RevenueCat.
+- The bridge clears its pending result in `onDestroy`, so a BUY button can never stay disabled
+  because the activity went away mid-payment.
+
 ### Purchases are consumed
 
 Coin packs are consumable: the bridge calls `consumeAsync` before reporting success, so the same pack

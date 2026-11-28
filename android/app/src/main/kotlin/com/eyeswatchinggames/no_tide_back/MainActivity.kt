@@ -71,6 +71,12 @@ class MainActivity : FlutterActivity() {
                     "initXsolla" -> connect { ok, error ->
                         if (ok) result.success(true) else result.error("XSOLLA_INIT", error, null)
                     }
+                    // A Pay Station flow can finish without the purchase
+                    // callback reaching us (the process was reclaimed while the
+                    // player was paying, or the order was still settling). Asking
+                    // the SDK what was actually bought turns that into a grant
+                    // instead of a second charge.
+                    "recentPurchases" -> recoverPurchases(call.argument<String>("sku"), result)
                     "buySku" -> {
                         val sku = call.argument<String>("sku")
                         if (sku.isNullOrBlank()) {
@@ -653,6 +659,93 @@ class MainActivity : FlutterActivity() {
                 mapOf("sku" to sku, "purchaseToken" to purchaseToken),
             )
         }
+    }
+
+    /// Reports purchases the SDK knows about that were never delivered to Dart.
+    ///
+    /// Covers the case a player has actually been charged for: the payment
+    /// completed, but the callback was lost. Returns the SKUs and tokens so the
+    /// grant can be applied instead of asking for money again.
+    private fun recoverPurchases(sku: String?, result: MethodChannel.Result) {
+        val client = billingClient
+        if (client == null) {
+            connect { ok, error ->
+                if (!ok) result.error("XSOLLA_INIT", error, null) else recoverPurchases(sku, result)
+            }
+            return
+        }
+        try {
+            val found = mutableListOf<Map<String, String>>()
+            fun collect(list: Any?) {
+                val items = list as? List<*> ?: return
+                for (item in items) {
+                    if (item == null) continue
+                    val itemSku = runCatching {
+                        item.javaClass.getMethod("getProducts").invoke(item).let { products ->
+                            (products as? List<*>)?.firstOrNull()
+                        }
+                    }.getOrNull() as? String ?: runCatching {
+                        item.javaClass.getMethod("getSku").invoke(item) as? String
+                    }.getOrNull()
+                    val token = runCatching {
+                        item.javaClass.getMethod("getPurchaseToken").invoke(item) as? String
+                    }.getOrNull()
+                    if (itemSku != null && token != null && (sku == null || itemSku == sku)) {
+                        found.add(mapOf("sku" to itemSku, "purchaseToken" to token))
+                    }
+                }
+            }
+
+            // Active purchases first, then history: an Xsolla order can be
+            // settled without ever appearing as active.
+            queryAll(client, "queryPurchasesAsync") { active ->
+                queryAll(client, "queryPurchaseHistoryAsync") { history ->
+                    collect(active)
+                    collect(history)
+                    result.success(found)
+                }
+            }
+        } catch (e: Throwable) {
+            android.util.Log.w("XsollaBridge", "recoverPurchases failed", e)
+            result.error("XSOLLA_RECOVER", e.message ?: e.javaClass.simpleName, null)
+        }
+    }
+
+    /// Runs a purchase query and hands back the purchase list, whichever shape
+    /// the SDK's callback uses.
+    private fun queryAll(client: Any, method: String, onDone: (Any?) -> Unit) {
+        try {
+            val listenerClass = sdkClass("PurchasesResponseListener")
+            val listener = java.lang.reflect.Proxy.newProxyInstance(
+                listenerClass.classLoader,
+                arrayOf(listenerClass),
+            ) { _, m, args ->
+                if (m.name == "onQueryPurchasesResponse" && args != null && args.size == 2) {
+                    onDone(args[1])
+                }
+                null
+            }
+            val queryMethod = client.javaClass.methods.firstOrNull { it.name == method }
+                ?: throw NoSuchMethodException(method)
+            val params = queryMethod.parameterTypes
+            if (params.size == 2) {
+                queryMethod.invoke(client, params[0].let { null }, listener)
+            } else {
+                queryMethod.invoke(client, listener)
+            }
+        } catch (e: Throwable) {
+            android.util.Log.d("XsollaBridge", "$method unavailable: ${e.message}")
+            onDone(null)
+        }
+    }
+
+    override fun onDestroy() {
+        // Nothing here may outlive the activity: a pending MethodChannel.Result
+        // whose engine is gone can never be answered, which is how a BUY button
+        // stays disabled after the player leaves the app to pay.
+        pendingResult = null
+        pendingSku = null
+        super.onDestroy()
     }
 
     private fun failPending(code: String, message: String) {

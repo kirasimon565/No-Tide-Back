@@ -86,6 +86,9 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
 
     final PurchaseResult result = await notifier.purchase(sku);
 
+    // Whatever happened — success, cancel, failure, or a widget that was
+    // unmounted while the player was paying — the busy flag must clear, or every
+    // BUY button stays disabled until the app restarts.
     if (!mounted) return;
     if (result.success) {
       setState(() {
@@ -104,6 +107,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       if (mounted) setState(() => _busySku = null);
       return;
     }
+    // Every other exit from this method clears busy below.
 
     setState(() {
       _busySku = null;
@@ -732,11 +736,13 @@ class _PurchaseResult extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
+          // Selectable, because the useful part of a billing error is often a
+          // code the player needs to send on, and Text alone cannot be copied.
+          SelectableText(
             message,
             style: AppTypography.bodySmall.copyWith(
-              fontSize: 12,
-              height: 1.5,
+              fontSize: 11.5,
+              height: 1.55,
               color: success ? AppColors.textPrimary : color,
             ),
           ),
