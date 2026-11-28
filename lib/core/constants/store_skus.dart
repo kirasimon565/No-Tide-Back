@@ -56,7 +56,7 @@ abstract final class StoreSkus {
 
   // --------------------------------------------------------------- Xsolla
   static const int xsollaProjectId = 322198;
-  static const String xsollaLoginId = '49611eb4-b8eb-4b52-95b6-0d0529436a0e';
+  static const String xsollaLoginId = 'e67ef8b3-e55e-4cdd-91d6-f877ae2122c9';
   static const String xsollaChannel = 'com.eyeswatchinggames.no_tide_back/xsolla';
 
   // --------------------------------------------------------------- Firestore

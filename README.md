@@ -88,6 +88,17 @@ game — it is the wrong feature and its form will not accept the SKUs:
 so it reports `no product` and hands over to the next rail. The coin balance in this game lives in
 Firestore (`players/{uid}.coins`), granted by `grantCoins` — never in RevenueCat.
 
+### Xsolla Login project must auto-create device users
+
+The app uses Login project `e67ef8b3-e55e-4cdd-91d6-f877ae2122c9`. An earlier project
+(`49611eb4-…`) accepted the device sign-in call but never created a user, answering `003-002` where
+Xsolla's own test project answered 200 with a freshly minted account. If billing ever stops with
+`003-002` again, that is the symptom to look for — not the catalogue.
+
+Because the SDK persists its OAuth session, `MainActivity` clears the stored session whenever the
+Login ID differs from the one last used, so a stale token from a previous project cannot be
+presented to the new one.
+
 ### Xsolla Login must accept device sign-in
 
 `forAutoJWT` signs in by **device ID**, so the server has to be willing to create an account for

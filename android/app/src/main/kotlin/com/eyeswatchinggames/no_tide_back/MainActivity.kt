@@ -11,7 +11,7 @@ import io.flutter.plugin.common.MethodChannel
  * Package, MethodChannel name and Xsolla credentials must never change:
  *   package      : com.eyeswatchinggames.no_tide_back
  *   channel      : com.eyeswatchinggames.no_tide_back/xsolla
- *   Xsolla login : 49611eb4-b8eb-4b52-95b6-0d0529436a0e
+ *   Xsolla login : e67ef8b3-e55e-4cdd-91d6-f877ae2122c9
  *   Xsolla proj  : 322198
  *
  * ---------------------------------------------------------------------------
@@ -44,7 +44,9 @@ class MainActivity : FlutterActivity() {
         // Xsolla credentials — do not alter.
         // ------------------------------------------------------------------
         const val XSOLLA_PROJECT_ID = 322198
-        const val XSOLLA_LOGIN_ID = "49611eb4-b8eb-4b52-95b6-0d0529436a0e"
+        // 49611eb4-… never created users for device sign-in (the server answered
+        // 003-002 where its own test project created a user). This project does.
+        const val XSOLLA_LOGIN_ID = "e67ef8b3-e55e-4cdd-91d6-f877ae2122c9"
         /// Xsolla's own documented test Login project. Used only by the
         /// diagnostics to tell a request fault from a configuration fault.
         const val XSOLLA_TEST_LOGIN_ID = "dfcb133b-6d0b-4937-b8d2-c4f4d58fb53a"
@@ -155,14 +157,30 @@ class MainActivity : FlutterActivity() {
 
     /**
      * Creates the BillingClient with auto-JWT authentication for
-     * Project 322198 / Login 49611eb4-…, then starts the connection.
+     * Project 322198 / Login e67ef8b3-…, then starts the connection.
      *
      * Mirrors the SDK's documented Kotlin usage:
      *   Config(Config.Common.getDefault(), Config.Integration.forXsolla(
      *     Config.Integration.Xsolla.Authentication.forAutoJWT(projectId, loginId)),
      *     Config.Payments.getDefault(), Config.Analytics.getDefault())
      */
+    /// Drops a session obtained under a different Login project.
+    ///
+    /// The SDK persists its OAuth session, so switching Login IDs would
+    /// otherwise keep presenting a token minted by the old project, and the
+    /// store would keep refusing it.
+    private fun resetSessionIfLoginChanged() {
+        val prefs = getSharedPreferences("xsolla_bridge", MODE_PRIVATE)
+        if (prefs.getString("login_id", null) == XSOLLA_LOGIN_ID) return
+        runCatching {
+            getSharedPreferences("com.xsolla.android.mobile.oauth2_token", MODE_PRIVATE)
+                .edit().clear().commit()
+        }
+        prefs.edit().putString("login_id", XSOLLA_LOGIN_ID).commit()
+    }
+
     private fun connect(callback: (Boolean, String?) -> Unit) {
+        resetSessionIfLoginChanged()
         if (!isSdkBundled()) {
             callback(false, NOT_BUNDLED)
             return
