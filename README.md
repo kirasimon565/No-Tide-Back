@@ -123,7 +123,10 @@ mode (anything else would kill the app on a BUY). Use `build_type=debug`, which 
 The debug build deliberately keeps the **same application id** as the release build: `google-services.json`
 declares one client (`com.eyeswatchinggames.no_tide_back`), and an `applicationIdSuffix ".debug"` would
 both break the google-services task and sign in to nothing — a test purchase would have no
-`players/{uid}` to credit.
+`players/{uid}` to credit. Debug builds are also signed with the **release keystore** when CI has it:
+a CI-generated debug key changes every run, so its SHA-1 is not registered in Firebase and Google
+Sign-In (required before any purchase) would fail with `sign_in_failed`. Same id + same signature
+also means the test APK installs over your release build instead of conflicting with it.
 
 A BUY now opens RevenueCat's own sheet with *successful / failed / cancelled* instead of a store
 sheet, and the result still travels the real path: `purchaseStoreProduct` → `applyPurchase` →

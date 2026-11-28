@@ -77,6 +77,13 @@ android {
             // produced. A test build must also sign in to the same Firebase
             // project, or the purchase has no document to credit.
             versionNameSuffix "-debug"
+            // Sign debug builds with the release keystore when CI supplies one.
+            // A CI-generated debug key is new on every run, so its SHA-1 is not
+            // registered in Firebase and Google Sign-In — which the store
+            // requires before a purchase — would fail with sign_in_failed.
+            // Same id + same signature also means this APK installs over the
+            // release build instead of conflicting with it.
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
         release {
             // Falls back to debug signing only when no keystore is supplied,
