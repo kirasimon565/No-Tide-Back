@@ -336,8 +336,38 @@ class GameStore {
     }
   }
 
+  /// Applies a SKU the way a completed purchase would, without a payment.
+  ///
+  /// Both a real purchase ([applyPurchase]) and the sandbox self-test go through
+  /// here, so a grant that works in the test is the grant that runs after
+  /// payment. Returns the SKU's effect on the player document.
+  Future<Map<String, dynamic>?> grantSku(
+    String sku, {
+    String? orderId,
+    bool simulated = false,
+  }) async {
+    final int? coins = StoreSkus.coinsForSku(sku);
+    if (coins != null) {
+      await grantCoins(coins, sku: sku, orderId: orderId, simulated: simulated);
+    } else if (sku == StoreSkus.multimediaPack) {
+      await grantMultimediaPackage(
+        sku: sku,
+        orderId: orderId,
+        simulated: simulated,
+      );
+    } else {
+      return null;
+    }
+    return fetchPlayer();
+  }
+
   /// Credits a verified purchase. [orderId] makes the grant idempotent.
-  Future<void> grantCoins(int amount, {required String sku, String? orderId}) async {
+  Future<void> grantCoins(
+    int amount, {
+    required String sku,
+    String? orderId,
+    bool simulated = false,
+  }) async {
     final String? userId = uid;
     if (userId == null) throw StateError('Not signed in');
 
@@ -365,6 +395,7 @@ class GameStore {
         'sku': sku,
         'coins': amount,
         'store': storeType.name,
+        if (simulated) 'simulated': true,
         'createdAt': FieldValue.serverTimestamp(),
       });
     }).catchError((Object error) {
@@ -380,7 +411,11 @@ class GameStore {
   }
 
   /// Grants the Multimedia Package (permanent, two-way unlock).
-  Future<void> grantMultimediaPackage({required String sku, String? orderId}) async {
+  Future<void> grantMultimediaPackage({
+    required String sku,
+    String? orderId,
+    bool simulated = false,
+  }) async {
     _local.multimediaUnlocked = true;
     _local.purchases.add(orderId ?? 'local_$sku');
     final String? userId = uid;
@@ -401,6 +436,7 @@ class GameStore {
           .set(<String, dynamic>{
         'sku': sku,
         'store': storeType.name,
+        if (simulated) 'simulated': true,
         'createdAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } catch (error) {
@@ -611,15 +647,14 @@ class GameStore {
   Future<Map<String, dynamic>?> applyPurchase(PurchaseResult result) async {
     final String? sku = result.sku;
     if (!result.success || sku == null) return null;
-    final int? coins = StoreSkus.coinsForSku(sku);
     try {
-      if (coins != null) {
-        await grantCoins(coins, sku: sku, orderId: result.transactionId);
-      } else if (sku == StoreSkus.multimediaPack) {
-        await grantMultimediaPackage(sku: sku, orderId: result.transactionId);
-      } else {
-        return null;
-      }
+      final Map<String, dynamic>? doc = await grantSku(
+        sku,
+        orderId: result.transactionId,
+        simulated: result.simulated,
+      );
+      if (doc == null) return null;
+      return doc;
     } catch (error) {
       throw PurchasePersistenceException(
         'Payment went through, but the cloud write to players/{uid} failed: $error. '

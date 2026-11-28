@@ -60,6 +60,110 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   String? _message;
   bool _messageIsError = false;
 
+  /// Exercises the whole grant path without a payment.
+  ///
+  /// The store cannot describe itself without being paid for it, so this grants
+  /// each SKU the way a completed purchase would — same `grantSku`, same
+  /// Firestore writes, same ledger rows, flagged `simulated` — and then *reads
+  /// the result back* to prove the coins and the entitlement actually landed.
+  /// It fails loudly if the cloud write does not take effect.
+  Future<void> _runSelfTest() async {
+    final EconomyNotifier notifier = ref.read(economyProvider.notifier);
+    final PlayerEconomyState before = ref.read(economyProvider);
+    if (!before.isSignedIn) {
+      setState(() {
+        _phase = _Phase.failed;
+        _messageIsError = true;
+        _message = 'Sign in first — the self-test checks the cloud write, '
+            'so it needs an account to write to.';
+      });
+      return;
+    }
+
+    setState(() {
+      _busySku = 'self-test';
+      _phase = _Phase.opening;
+      _status = 'RUNNING SANDBOX GRANT...';
+      _message = null;
+    });
+
+    final String runId = 'TEST_${DateTime.now().millisecondsSinceEpoch}';
+    final List<String> report = <String>[];
+    bool allPassed = true;
+
+    for (final CoinPack pack in StoreSkus.coinPacks) {
+      final int coinsBefore = ref.read(economyProvider).coins;
+      try {
+        await notifier.sandboxGrant(pack.sku, orderId: '${runId}_${pack.sku}');
+        final int coinsAfter = ref.read(economyProvider).coins;
+        final int gained = coinsAfter - coinsBefore;
+        if (gained == pack.coins) {
+          report.add('${pack.sku}: +$gained coins — saved');
+        } else {
+          allPassed = false;
+          report.add('${pack.sku}: expected +${pack.coins}, got +$gained');
+        }
+      } catch (error) {
+        allPassed = false;
+        report.add('${pack.sku}: FAILED — $error');
+      }
+    }
+
+    final bool packBefore = ref.read(economyProvider).multimediaUnlocked;
+    try {
+      await notifier.sandboxGrant(
+        StoreSkus.multimediaPack,
+        orderId: '${runId}_pack',
+      );
+      final bool packAfter = ref.read(economyProvider).multimediaUnlocked;
+      if (packAfter) {
+        report.add(
+          '${StoreSkus.multimediaPack}: unlocked'
+          '${packBefore ? ' (already owned)' : ''} — saved',
+        );
+      } else {
+        allPassed = false;
+        report.add('${StoreSkus.multimediaPack}: did not unlock');
+      }
+    } catch (error) {
+      allPassed = false;
+      report.add('${StoreSkus.multimediaPack}: FAILED — $error');
+    }
+
+    // Idempotency: replaying one order must not credit it twice.
+    try {
+      final int coinsBefore = ref.read(economyProvider).coins;
+      final String replayId = '${runId}_${StoreSkus.coins100}';
+      await notifier.sandboxGrant(StoreSkus.coins100, orderId: replayId);
+      final int coinsAfter = ref.read(economyProvider).coins;
+      report.add(
+        coinsAfter == coinsBefore
+            ? 'replay ${StoreSkus.coins100}: ignored — no double credit'
+            : 'replay ${StoreSkus.coins100}: DOUBLE CREDITED '
+                '(+${coinsAfter - coinsBefore})',
+      );
+      if (coinsAfter != coinsBefore) allPassed = false;
+    } catch (error) {
+      allPassed = false;
+      report.add('replay: FAILED — $error');
+    }
+
+    await notifier.refresh();
+    if (!mounted) return;
+    setState(() {
+      _busySku = null;
+      _phase = allPassed ? _Phase.done : _Phase.failed;
+      _messageIsError = !allPassed;
+      _status = allPassed ? 'SANDBOX TEST PASSED' : 'SANDBOX TEST FAILED';
+      _message = <String>[
+        allPassed
+            ? 'Every grant reached players/{uid} and replayed orders were ignored.'
+            : 'At least one grant did not reach players/{uid}.',
+        ...report,
+      ].join('\n');
+    });
+  }
+
   Future<void> _buy(String sku) async {
     if (_busySku != null) return;
     final EconomyNotifier notifier = ref.read(economyProvider.notifier);
@@ -258,6 +362,18 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                         : 'Nothing to restore on this account yet.';
                   });
                 },
+              ),
+
+              const SizedBox(height: 8),
+              // Testing the shop should not require paying for it. This grants
+              // each SKU through the same code a purchase uses, then reads the
+              // result back. It writes the same ledger rows a real order does,
+              // so treat the coins it adds as sandbox coins.
+              ConsoleButton(
+                label: 'Run purchase self-test',
+                icon: Icons.science_outlined,
+                height: 42,
+                onPressed: _busySku == null ? _runSelfTest : null,
               ),
 
               if (kDebugMode) ...<Widget>[

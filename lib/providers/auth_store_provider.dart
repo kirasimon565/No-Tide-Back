@@ -230,6 +230,20 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     return restored;
   }
 
+  /// Grants a SKU through the real purchase path, without a payment.
+  ///
+  /// Used by the store's self-test. The grant is the same one a completed order
+  /// performs, and the ledger row is flagged `simulated`.
+  Future<Map<String, dynamic>?> sandboxGrant(
+    String sku, {
+    required String orderId,
+  }) async {
+    final Map<String, dynamic>? doc =
+        await _store.grantSku(sku, orderId: orderId, simulated: true);
+    await refresh();
+    return doc;
+  }
+
   /// Debug-only helper used by the store sheet when no billing rail exists.
   Future<void> devGrant(String sku) async {
     final int? coins = StoreSkus.coinsForSku(sku);
