@@ -47,9 +47,6 @@ class MainActivity : FlutterActivity() {
         // 49611eb4-… never created users for device sign-in (the server answered
         // 003-002 where its own test project created a user). This project does.
         const val XSOLLA_LOGIN_ID = "e67ef8b3-e55e-4cdd-91d6-f877ae2122c9"
-        /// Xsolla's own documented test Login project. Used only by the
-        /// diagnostics to tell a request fault from a configuration fault.
-        const val XSOLLA_TEST_LOGIN_ID = "dfcb133b-6d0b-4937-b8d2-c4f4d58fb53a"
 
         const val SDK_PACKAGE = "com.xsolla.android.mobile"
         const val DESCRIPTOR = "com.xsolla.android.mobile."
@@ -74,30 +71,6 @@ class MainActivity : FlutterActivity() {
                     "initXsolla" -> connect { ok, error ->
                         if (ok) result.success(true) else result.error("XSOLLA_INIT", error, null)
                     }
-                    // Diagnostic: asks the SDK for the SKU as each catalogue type
-                    // and returns what it said. Lets the store sheet show the
-                    // server's own answer instead of a guess.
-                    "probeSku" -> {
-                        val sku = call.argument<String>("sku")
-                        if (sku.isNullOrBlank()) {
-                            result.error("BAD_ARGS", "probeSku requires a sku", null)
-                        } else {
-                            // A Login ID may be supplied to test a candidate
-                            // project without rebuilding the app.
-                            val loginId = call.argument<String>("loginId")?.trim()
-                            probe(
-                                sku,
-                                result,
-                                if (loginId.isNullOrBlank()) XSOLLA_LOGIN_ID else loginId,
-                            )
-                        }
-                    }
-                    // Diagnostic: performs the device-ID sign-in the SDK performs,
-                    // directly, and returns the server's raw answer. The SDK
-                    // reports only "003-002 User not found", which is a summary;
-                    // this shows the exact URL, the device identity sent and the
-                    // status the server returns for it.
-                    "probeLogin" -> probeLogin(result)
                     "buySku" -> {
                         val sku = call.argument<String>("sku")
                         if (sku.isNullOrBlank()) {
@@ -179,6 +152,51 @@ class MainActivity : FlutterActivity() {
         prefs.edit().putString("login_id", XSOLLA_LOGIN_ID).commit()
     }
 
+    /// Pay Station as an in-app surface instead of handing the player to the
+    /// system browser.
+    ///
+    /// Pay Station is a hosted checkout, so it cannot be reimplemented as native
+    /// UI without reimplementing payments; what *can* be chosen is where it is
+    /// shown. `Payments.Activity.WebView` renders it in a dismissible screen
+    /// owned by the app — the closest equivalent to Google Play's billing sheet.
+    /// The call is reflective and falls back to the default presentation, so an
+    /// SDK without that variant still works.
+    private fun buildPayments(paymentsClass: Class<*>): Any {
+        return try {
+            val activityClass =
+                sdkClass("ConfigWithoutIntegration\$Payments\$Activity")
+            val webViewClass = sdkClass("ConfigWithoutIntegration\$Payments\$Activity\$WebView")
+            val holder = webViewClass.getField("INSTANCE").get(null)
+            val activity = activityClass.getMethod("WebView")
+                .let { method ->
+                    if (java.lang.reflect.Modifier.isStatic(method.modifiers)) {
+                        method.invoke(null)
+                    } else {
+                        method.invoke(holder)
+                    }
+                }
+            var base = paymentsClass.getMethod("getDefault").invoke(null)
+            base = base.javaClass.getMethod("withActivity", activityClass).invoke(base, activity)
+            // A visible close control, so the player can back out of checkout
+            // the way they can out of a Play billing sheet.
+            try {
+                val closeButtonClass =
+                    sdkClass("ConfigWithoutIntegration\$Payments\$CloseButton")
+                val show = sdkClass("ConfigWithoutIntegration\$Payments\$CloseButton\$Show")
+                    .getField("INSTANCE").get(null)
+                base = base.javaClass
+                    .getMethod("withCloseButton", closeButtonClass)
+                    .invoke(base, show)
+            } catch (_: Throwable) {
+                // Not every SDK version exposes the close-button variant.
+            }
+            base
+        } catch (e: Throwable) {
+            android.util.Log.w("XsollaBridge", "in-app Pay Station unavailable, using default", e)
+            paymentsClass.getMethod("getDefault").invoke(null)
+        }
+    }
+
     private fun connect(callback: (Boolean, String?) -> Unit) {
         resetSessionIfLoginChanged()
         if (!isSdkBundled()) {
@@ -225,7 +243,7 @@ class MainActivity : FlutterActivity() {
                         base
                     }
                 }
-            val payments = paymentsClass.getMethod("getDefault").invoke(null)
+            val payments = buildPayments(paymentsClass)
             val analytics = analyticsClass.getMethod("getDefault").invoke(null)
 
             // ProjectId.parse(int) / LoginUuid.parse(String) return Either;
@@ -415,174 +433,6 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /// Runs [probeLogin] and folds its answer into the catalogue report.
-    ///
-    /// The same request is repeated against Xsolla's own documented test
-    /// Login project. That separates the two remaining causes: if the test
-    /// project answers 200 and ours answers 404, the request is right and the
-    /// problem is in our Login project's configuration; if both answer 404,
-    /// the request itself is wrong.
-    private fun probeLoginInto(
-        result: MethodChannel.Result,
-        report: Map<String, String>,
-        hint: String?,
-        loginId: String = XSOLLA_LOGIN_ID,
-    ) {
-        rawLogin(loginId) { status, body, deviceId, device ->
-            rawLogin(XSOLLA_TEST_LOGIN_ID) { testStatus, testBody, _, _ ->
-                result.success(
-                    mapOf(
-                        "skus" to report,
-                        "projectId" to XSOLLA_PROJECT_ID.toString(),
-                        "loginId" to loginId,
-                        "hint" to hint,
-                        "loginStatus" to status,
-                        "loginBody" to body,
-                        "testLoginStatus" to testStatus,
-                        "testLoginBody" to testBody,
-                        "deviceId" to "$deviceId (${deviceId.length} chars)",
-                        "device" to device,
-                        "sdkBundled" to isSdkBundled(),
-                        "connected" to (billingClient != null),
-                    ),
-                )
-            }
-        }
-    }
-
-    /// Signs in by device ID the way the SDK does, straight over HTTPS, and
-    /// reports what the Login server answers.
-    private fun probeLogin(result: MethodChannel.Result) {
-        rawLogin(XSOLLA_LOGIN_ID) { status, body, deviceId, device ->
-            result.success(
-                mapOf(
-                    "status" to status,
-                    "body" to body,
-                    "deviceId" to deviceId,
-                    "deviceIdLength" to deviceId.length,
-                    "device" to device,
-                    "loginId" to XSOLLA_LOGIN_ID,
-                ),
-            )
-        }
-    }
-
-    /// The shared request behind both probes.
-    private fun rawLogin(loginId: String, onDone: (Int, String, String, String) -> Unit) {
-        Thread {
-            try {
-                val deviceId = android.provider.Settings.Secure.getString(
-                    contentResolver,
-                    android.provider.Settings.Secure.ANDROID_ID,
-                )
-                val device = (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
-                val url = "https://login.xsolla.com/api/login/device/android" +
-                    "?projectId=" + loginId + "&with_logout=0"
-                val payload = org.json.JSONObject()
-                    .put("device", device)
-                    .put("device_id", deviceId)
-                    .toString()
-                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-                connection.requestMethod = "POST"
-                connection.doOutput = true
-                connection.connectTimeout = 15_000
-                connection.readTimeout = 15_000
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.setRequestProperty("Accept", "application/json")
-                connection.outputStream.use { it.write(payload.toByteArray()) }
-
-                val status = connection.responseCode
-                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-                val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-                val trimmed = if (body.length > 400) body.take(400) + "…" else body
-                onDone(status, trimmed, deviceId ?: "", device)
-            } catch (e: Throwable) {
-                onDone(-1, "request failed: " + (e.message ?: e.javaClass.simpleName), "", "")
-            }
-        }.start()
-    }
-
-    /// Turns a Xsolla Login rejection into the setting that causes it.
-    ///
-    /// Auto-JWT signs in by device ID, which the server only accepts when
-    /// "Login with device ID" is enabled for the Login project. With it off the
-    /// server never creates the account, and every later call reports
-    /// `003-002 User not found` — which reads like a catalogue problem and is
-    /// not one.
-    private fun explainAuthFailure(note: String): String? {
-        if (!note.contains("JWT", ignoreCase = true) &&
-            !note.contains("003-002") &&
-            !note.contains("not found", ignoreCase = true)
-        ) {
-            return null
-        }
-        return "Xsolla Login refused the device sign-in, so no catalogue call " +
-            "was made. The same request against Xsolla's test Login project " +
-            "succeeds (see TEST below), so the request and the device ID are " +
-            "fine: this Login project does not create users for device sign-in. " +
-            "Try a different Login ID below, or raise it with Xsolla support. " +
-            "Nothing in the catalog is wrong."
-    }
-
-    /// Runs the catalogue query for [sku] as each type and reports the outcome.
-    private fun probe(
-        sku: String,
-        result: MethodChannel.Result,
-        loginId: String = XSOLLA_LOGIN_ID,
-    ) {
-        val client = billingClient
-        if (client == null) {
-            connect { ok, error ->
-                if (!ok) {
-                    result.error("XSOLLA_INIT", error, null)
-                } else {
-                    probe(sku, result, loginId)
-                }
-            }
-            return
-        }
-        val report = mutableMapOf<String, String>()
-        val types = listOf("inapp", "bundle", "virtual_currency")
-        fun step(index: Int) {
-            if (index >= types.size) {
-                val hint = report.values.firstNotNullOfOrNull { explainAuthFailure(it) }
-                // Only worth testing sign-in directly when the SDK says auth
-                // failed; otherwise the catalogue answer is the useful part.
-                val authFailed = report.values.any { explainAuthFailure(it) != null }
-                if (authFailed) {
-                    probeLoginInto(result, report, hint, loginId)
-                } else {
-                    result.success(
-                        mapOf(
-                            "skus" to report,
-                            "projectId" to XSOLLA_PROJECT_ID.toString(),
-                            "loginId" to XSOLLA_LOGIN_ID,
-                            "hint" to hint,
-                            "sdkBundled" to isSdkBundled(),
-                            "connected" to (billingClient != null),
-                        ),
-                    )
-                }
-                return
-            }
-            queryByType(client, sku, types[index]) { product, note ->
-                report[types[index]] = if (product != null) {
-                    val id = runCatching {
-                        product.javaClass.getMethod("getProductId").invoke(product) as? String
-                    }.getOrNull()
-                    val type = runCatching {
-                        product.javaClass.getMethod("getProductType").invoke(product) as? String
-                    }.getOrNull()
-                    "FOUND id=$id type=$type"
-                } else {
-                    note ?: "empty"
-                }
-                step(index + 1)
-            }
-        }
-        step(0)
-    }
-
     /// One `queryProductDetailsAsync` call for [sku] as [productType].
     private fun queryByType(
         client: Any,
@@ -653,11 +503,6 @@ class MainActivity : FlutterActivity() {
     /// catalogue", which all look identical in an empty product list.
     private fun failSkuUnavailable(sku: String, attempts: List<String>) {
         val detail = if (attempts.isEmpty()) "" else " Server said: " + attempts.joinToString("; ")
-        val authFailure = attempts.firstNotNullOfOrNull { explainAuthFailure(it) }
-        if (authFailure != null) {
-            failPending("SKU_UNAVAILABLE", authFailure)
-            return
-        }
         failPending(
             "SKU_UNAVAILABLE",
             "Xsolla returned no product for \"$sku\" in project $XSOLLA_PROJECT_ID.$detail",

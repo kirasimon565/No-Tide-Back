@@ -107,9 +107,8 @@ it. That is a dashboard switch, off by default:
 **Publisher Account → Players → Login → Configure → Login API integration → Login with device ID → ON**
 
 With it off, no account is created, and the next call reports `003-002 User not found` on a *JWT*
-request — which looks like a catalogue fault and is not one. `Check Xsolla catalogue` in the store
-sheet now recognises this shape and names the toggle, and prints the Login ID in use so it can be
-compared with the dashboard.
+request — which looks like a catalogue fault and is not one. This is what an earlier Login project
+(`49611eb4-…`) did: it answered `003-002` where Xsolla's own test project created a user.
 
 ### Xsolla catalogue: item *types* matter
 
@@ -127,6 +126,22 @@ Config.Common.getDefault()
 
 so an "Available" item in the dashboard resolves regardless of how the catalogue classifies it. If a
 purchase still cannot be found, the sheet now names the item and tells you which type it expects.
+
+### Pay Station is shown in-app
+
+Xsolla settles through Pay Station, a hosted checkout, so it cannot be reimplemented as native UI
+without reimplementing payments. What the SDK does let us choose is *where* it appears. The bridge
+picks the `Payments.Activity.WebView` surface with a visible close button, so checkout is a
+dismissible screen owned by the app rather than a hand-off to the system browser:
+
+```kotlin
+Config.Payments.getDefault()
+    .withActivity(Config.Payments.Activity.WebView())
+    .withCloseButton(Config.Payments.CloseButton.Show)
+```
+
+If a future SDK drops those variants the bridge falls back to the default presentation rather than
+failing the purchase.
 
 ### Purchases are consumed
 
