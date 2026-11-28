@@ -153,6 +153,31 @@ Config.Payments.getDefault()
 If a future SDK drops those variants the bridge falls back to the default presentation rather than
 failing the purchase.
 
+### An order Xsolla never credits cannot be fixed in the client
+
+Two identities exist and neither implies the other:
+
+| system | id | owns |
+| --- | --- | --- |
+| Firebase Auth | `players/{uid}` | the balance the app reads and spends |
+| Xsolla Login | `sub` of the session JWT | the money Xsolla took |
+
+A completed Xsolla order can leave the Xsolla account with no inventory items at all — money in
+Xsolla's ledger, nothing granted to the account, and therefore nothing for the app to reconcile
+against. No client code can move that money: crediting it is a server-side operation on Xsolla's
+side.
+
+What the app can do, and does:
+
+- report honestly. RESTORE says **"Nothing was restored"** with the Firestore balance, the Xsolla
+  inventory for the session, and whether a session exists at all.
+- file an order against the player (`purchases/order_{orderId}`) with the Firebase uid and the
+  Xsolla user id, so a reconciliation has something to act on. Enter the order id from the receipt
+  and press **Report order to Xsolla**.
+
+The permanent fix is server-side: apply Xsolla's payment webhook to `players/{uid}`, and link the
+Xsolla user id to the Firebase uid at sign-in so the two accounts are provably the same player.
+
 ### Restore reconciles against Xsolla, not the client
 
 A settled Pay Station order does **not** necessarily appear in the SDK's client-side purchase list —

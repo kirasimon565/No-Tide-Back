@@ -707,6 +707,53 @@ class GameStore {
     }
   }
 
+  /// Whether the bridge holds an authenticated Xsolla session, and for whom.
+  ///
+  /// An empty inventory means one of two opposite things: the query failed, or
+  /// this device is signed in as an Xsolla user who owns nothing. Only the
+  /// session answers which.
+  Future<Map<String, dynamic>?> xsollaSessionInfo() async {
+    try {
+      return await _xsollaChannel.invokeMapMethod<String, dynamic>('sessionInfo');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (error) {
+      debugPrint('GameStore.xsollaSessionInfo: ${error.code} ${error.message}');
+      return null;
+    }
+  }
+
+  /// Reports a Xsolla order id to Xsolla so its account is credited.
+  ///
+  /// The one structural problem the client cannot solve: a purchase is money in
+  /// Xsolla's ledger, and only Xsolla can move it onto the account. This tells
+  /// them which order belongs to which player, so a reconciliation (their
+  /// support, or a webhook) has something to act on.
+  Future<bool> reportOrderForReconciliation({
+    required String orderId,
+    required String firebaseUid,
+    String? xsollaUserId,
+  }) async {
+    try {
+      await _firestore
+          .collection(StoreSkus.playersCollection)
+          .doc(firebaseUid)
+          .collection('purchases')
+          .doc('order_$orderId')
+          .set(<String, dynamic>{
+        'orderId': orderId,
+        'xsollaUserId': xsollaUserId,
+        'reconciliation': 'requested',
+        'store': 'xsolla',
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return true;
+    } catch (error) {
+      debugPrint('GameStore.reportOrderForReconciliation: $error');
+      return false;
+    }
+  }
+
   /// The player's Xsolla-side inventory: SKU -> amount actually owned.
   Future<Map<String, int>> xsollaInventory() async {
     try {

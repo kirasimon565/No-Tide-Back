@@ -82,6 +82,10 @@ class MainActivity : FlutterActivity() {
                     // the client's purchase list is empty, because this reads
                     // the server, not the SDK's local state.
                     "inventory" -> queryInventory(result)
+                    // Whether there is ANY session at all, and which Xsolla user
+                    // it belongs to. An empty inventory is a different problem
+                    // depending on the answer.
+                    "sessionInfo" -> sessionInfo(result)
                     // Which Xsolla account the purchases will belong to. The
                     // store's ledger is keyed on the Firebase uid, so knowing the
                     // Xsolla user id makes a mismatch between the two visible
@@ -669,6 +673,36 @@ class MainActivity : FlutterActivity() {
         } else {
             result.success(
                 mapOf("sku" to sku, "purchaseToken" to purchaseToken),
+            )
+        }
+    }
+
+    /// Whether the bridge holds an authenticated Xsolla session, and for whom.
+    ///
+    /// Distinguishes "the query is broken" from "this device is signed in as an
+    /// account that owns nothing", which are opposite conclusions.
+    private fun sessionInfo(result: MethodChannel.Result) {
+        val client = billingClient
+        if (client == null) {
+            connect { ok, error ->
+                if (!ok) result.error("XSOLLA_INIT", error, null) else sessionInfo(result)
+            }
+            return
+        }
+        xollaHandle { handle ->
+            val authenticated = try {
+                client.javaClass.getMethod("getConnectionState")?.invoke(client)?.toString()
+            } catch (_: Throwable) {
+                null
+            }
+            result.success(
+                mapOf(
+                    "userId" to handle,
+                    "hasSession" to (handle != null),
+                    "connectionState" to authenticated,
+                    "loginId" to XSOLLA_LOGIN_ID,
+                    "projectId" to XSOLLA_PROJECT_ID.toString(),
+                ),
             )
         }
     }
