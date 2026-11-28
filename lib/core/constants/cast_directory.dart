@@ -1,4 +1,4 @@
-import '../models/cast_member.dart';
+import '../../models/cast_member.dart';
 
 /// The cast dossier: who these people are when they are not being interrogated
 /// by the plot.
