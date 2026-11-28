@@ -13,19 +13,17 @@ import '../models/player_profile.dart';
 
 /// Which billing rail this build talks to. Chosen at compile time:
 ///   flutter build apk --dart-define=NTB_STORE=amazon
-/// Defaults to the Google Play / Xsolla rail.
+/// Defaults to Google Play.
 enum StoreType {
   googlePlay,
   amazon,
-  samsung,
-  xsolla;
+  samsung;
 
   static StoreType fromEnvironment() {
     const String raw = String.fromEnvironment('NTB_STORE', defaultValue: 'googleplay');
     return switch (raw.toLowerCase()) {
       'amazon' || 'amzn' => StoreType.amazon,
       'samsung' || 'galaxy' || 'galx' => StoreType.samsung,
-      'xsolla' => StoreType.xsolla,
       _ => StoreType.googlePlay,
     };
   }
@@ -40,7 +38,6 @@ enum StoreType {
         StoreType.googlePlay => 'Google Play',
         StoreType.amazon => 'Amazon Appstore',
         StoreType.samsung => 'Samsung Galaxy Store',
-        StoreType.xsolla => 'Xsolla',
       };
 }
 
@@ -110,8 +107,6 @@ class GameStore {
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
-
-  static const MethodChannel _xsollaChannel = MethodChannel(StoreSkus.xsollaChannel);
 
   /// Rail chosen at compile time. Only the fallback: [storeType] is the
   /// authority once the install source is known.
@@ -336,14 +331,6 @@ class GameStore {
     }
   }
 
-  RestoreReport _lastRestore = const RestoreReport();
-
-  /// What the most recent [restorePurchases] actually saw and did.
-  ///
-  /// The UI needs this because a restore can legitimately do nothing, and saying
-  /// "restored" then is a lie the player cannot see through.
-  RestoreReport get lastRestore => _lastRestore;
-
   /// Turns a SKU into coins or an entitlement.
   ///
   /// The single place that mapping happens, so every caller grants the same
@@ -472,9 +459,8 @@ class GameStore {
   }
 
   // ---------------------------------------------------------------- purchases
-  /// Configure the billing rail for this user. RevenueCat is used for Amazon
-  /// and Samsung builds; Xsolla is the fallback rail for installer stores
-  /// without a RevenueCat key.
+  /// Configure RevenueCat for this user. Every rail is RevenueCat, with the
+  /// project key chosen by installer package.
   Future<void> _configurePurchases(String userId) async {
     if (_purchasesConfigured && _configuredUid == userId) return;
     final String? key = _revenueCatKey();
@@ -505,12 +491,9 @@ class GameStore {
     return null;
   }
 
-  /// True when this rail has no way to charge, so the sheet can say so before
-  /// the player taps BUY.
-  bool get hasConfiguredRail =>
-      _revenueCatKey() != null ||
-      storeType == StoreType.xsolla ||
-      storeType == StoreType.googlePlay;
+  /// True when this store has a billing key, so the sheet can say so before the
+  /// player taps BUY instead of failing after.
+  bool get hasConfiguredRail => _revenueCatKey() != null;
 
   /// Routes a SKU to the right rail and returns the verified result.
   ///
@@ -533,17 +516,7 @@ class GameStore {
       attempts.add('RevenueCat has no product "$sku"');
     }
 
-    // 2) Xsolla Pay Station through the Kotlin bridge.
-    //
-    // This runs on *every* build that has the bridge, not just the Play and
-    // Xsolla rails. It used to be gated to those two, so an Amazon or Samsung
-    // install fell straight through to "no billing rail" and the player never
-    // saw the Pay Station — even though the Pay Station can settle any order.
-    final PurchaseResult xsolla = await _buyWithXsolla(sku);
-    if (xsolla.success || xsolla.cancelled) return xsolla;
-    if (xsolla.message != null) attempts.add(xsolla.message!);
-
-    // 3) Nothing opened a payment window. Only debug builds may simulate, and
+    // 2) Nothing opened a payment window. Only debug builds may simulate, and
     //    the result is flagged so the UI can label it honestly.
     if (kDebugMode || _allowSimulatedPurchases) {
       return PurchaseResult(
@@ -557,11 +530,11 @@ class GameStore {
 
     return PurchaseResult.failure(
       attempts.isEmpty
-          ? 'No payment method is available for ${storeType.label} in this build.'
+          ? 'This build carries no ${storeType.label} billing key, so it cannot '
+              'charge. Install from the store to buy coins.'
           : attempts.join(' • '),
     );
   }
-
 
   static const bool _allowSimulatedPurchases =
       bool.fromEnvironment('NTB_ALLOW_SIMULATED_PURCHASES', defaultValue: false);
@@ -595,220 +568,13 @@ class GameStore {
         return PurchaseResult.cancelledByUser();
       }
       // Configuration / store-missing / network errors are not a verdict on
-      // the sku: hand over to the Pay Station instead of failing the purchase.
+      // the sku, so the caller gets to fall through to its sandbox path in
+      // debug builds instead of the purchase ending as a hard failure.
       debugPrint('GameStore: RevenueCat unavailable: ${error.message}');
       return null;
     } catch (error) {
       debugPrint('GameStore: RevenueCat purchase failed: $error');
       return null;
-    }
-  }
-
-  Future<PurchaseResult> _buyWithXsolla(String sku) async {
-    try {
-      await _xsollaChannel.invokeMethod<bool>('initXsolla');
-
-      // Before taking money, check whether this SKU was already paid for and
-      // never granted. Opening the Pay Station again would charge twice; the
-      // player pressing BUY is exactly when they notice nothing arrived.
-      // The server-side balance is checked first: a settled order that never
-      // reached the app is visible there even when the client's purchase list is
-      // empty, and charging again would be the second time for the same item.
-      final Map<String, int> owned = await xsollaInventory();
-      if (owned.containsKey(sku)) {
-        return PurchaseResult(
-          success: true,
-          sku: sku,
-          transactionId: 'xsolla_inventory_${sku}_${owned[sku]}',
-          message: 'Xsolla already has this item on your account — granting it '
-              'instead of charging you again.',
-        );
-      }
-
-      final List<PurchaseResult> already = await recoverXsollaPurchases(sku: sku);
-      if (already.isNotEmpty) {
-        debugPrint('GameStore: recovering ${already.length} undelivered order(s) for $sku');
-        return PurchaseResult(
-          success: true,
-          sku: sku,
-          transactionId: already.first.transactionId,
-          message: 'Recovered a completed order that never reached the app.',
-        );
-      }
-
-      // The Xsolla Mobile SDK reports the Pay Station purchase token back so
-      // the order can be reconciled server-side. Older bridges returned a bare
-      // bool, which is still accepted here.
-      final Object? response = await _xsollaChannel.invokeMethod<Object?>(
-        'buySku',
-        <String, dynamic>{'sku': sku},
-      );
-      final bool completed = response == true ||
-          (response is Map && (response['purchaseToken'] as String?)?.isNotEmpty == true);
-      if (completed) {
-        final String? token = response is Map
-            ? response['purchaseToken'] as String?
-            : null;
-        return PurchaseResult(
-          success: true,
-          sku: sku,
-          transactionId: token ?? 'XS_${DateTime.now().millisecondsSinceEpoch}',
-        );
-      }
-      // The SDK models this as OUTCOME_UNKNOWN: the flow ended without telling
-      // us whether money moved. Reporting a hard failure here is what makes a
-      // charged player believe nothing happened, so ask, then say what we know.
-      final List<PurchaseResult> late = await recoverXsollaPurchases(sku: sku);
-      if (late.isNotEmpty) {
-        return PurchaseResult(
-          success: true,
-          sku: sku,
-          transactionId: late.first.transactionId,
-          message: 'Your order completed — granting it now.',
-        );
-      }
-      return PurchaseResult.failure(
-        'Pay Station closed without confirming the order. If you were charged, '
-        'press BUY or RESTORE again — a completed order is picked up '
-        'automatically instead of charging you twice.',
-      );
-    } on MissingPluginException {
-      return PurchaseResult.failure(
-        'The Xsolla bridge is not in this build (missing plugin channel). '
-        'Rebuild with -PwithXsolla.',
-      );
-    } on PlatformException catch (error) {
-      // Distinguish "this build is broken" from "your purchase failed": the
-      // former is ours to fix and must not look like a billing problem.
-      if (error.code == 'XSOLLA_QUERY' || error.code == 'XSOLLA_INIT') {
-        return PurchaseResult.failure(
-          '${error.message ?? 'The Xsolla integration could not start.'}',
-        );
-      }
-      return PurchaseResult.failure(error.message ?? 'Xsolla purchase failed');
-    }
-  }
-
-  /// The player's Xsolla-side inventory: SKU → amount actually owned.
-  ///
-  /// This reads Xsolla's server, so it is the only source that survives a lost
-  /// purchase callback, an app reinstall or a second device. [recoverXsollaPurchases]
-  /// depends on the SDK's client-side purchase list, which a settled Pay Station
-  /// order does not necessarily appear in.
-  /// The Xsolla account the session belongs to (`sub` of its JWT), if readable.
-  Future<String?> xsollaUserId() async {
-    try {
-      return await _xsollaChannel.invokeMethod<String>('xsollaUserId');
-    } on MissingPluginException {
-      return null;
-    } on PlatformException catch (error) {
-      debugPrint('GameStore.xsollaUserId: ${error.code} ${error.message}');
-      return null;
-    }
-  }
-
-  /// Whether the bridge holds an authenticated Xsolla session, and for whom.
-  ///
-  /// An empty inventory means one of two opposite things: the query failed, or
-  /// this device is signed in as an Xsolla user who owns nothing. Only the
-  /// session answers which.
-  Future<Map<String, dynamic>?> xsollaSessionInfo() async {
-    try {
-      return await _xsollaChannel.invokeMapMethod<String, dynamic>('sessionInfo');
-    } on MissingPluginException {
-      return null;
-    } on PlatformException catch (error) {
-      debugPrint('GameStore.xsollaSessionInfo: ${error.code} ${error.message}');
-      return null;
-    }
-  }
-
-  /// Reports a Xsolla order id to Xsolla so its account is credited.
-  ///
-  /// The one structural problem the client cannot solve: a purchase is money in
-  /// Xsolla's ledger, and only Xsolla can move it onto the account. This tells
-  /// them which order belongs to which player, so a reconciliation (their
-  /// support, or a webhook) has something to act on.
-  Future<bool> reportOrderForReconciliation({
-    required String orderId,
-    required String firebaseUid,
-    String? xsollaUserId,
-  }) async {
-    try {
-      await _firestore
-          .collection(StoreSkus.playersCollection)
-          .doc(firebaseUid)
-          .collection('purchases')
-          .doc('order_$orderId')
-          .set(<String, dynamic>{
-        'orderId': orderId,
-        'xsollaUserId': xsollaUserId,
-        'reconciliation': 'requested',
-        'store': 'xsolla',
-        'createdAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      return true;
-    } catch (error) {
-      debugPrint('GameStore.reportOrderForReconciliation: $error');
-      return false;
-    }
-  }
-
-  /// The player's Xsolla-side inventory: SKU -> amount actually owned.
-  Future<Map<String, int>> xsollaInventory() async {
-    try {
-      final List<Object?>? raw =
-          await _xsollaChannel.invokeListMethod<Object?>('inventory');
-      if (raw == null) return <String, int>{};
-      final Map<String, int> owned = <String, int>{};
-      for (final Object? entry in raw) {
-        if (entry is! Map) continue;
-        final String? sku = entry['sku'] as String?;
-        final num? amount = entry['amount'] as num?;
-        if (sku == null) continue;
-        owned[sku] = amount?.toInt() ?? 0;
-      }
-      return owned;
-    } on MissingPluginException {
-      return <String, int>{};
-    } on PlatformException catch (error) {
-      debugPrint('GameStore.xsollaInventory: ${error.code} ${error.message}');
-      return <String, int>{};
-    }
-  }
-
-  /// Purchases the Xsolla SDK knows about but never delivered to us.
-  ///
-  /// This is the path back from a charged-but-ungranted order: the payment
-  /// completed while the app was backgrounded, or the callback was lost. It
-  /// asks what was actually bought rather than opening a second payment.
-  Future<List<PurchaseResult>> recoverXsollaPurchases({String? sku}) async {
-    try {
-      final List<Object?>? raw = await _xsollaChannel
-          .invokeListMethod<Object?>('recentPurchases', <String, dynamic>{
-        if (sku != null) 'sku': sku,
-      });
-      if (raw == null) return const <PurchaseResult>[];
-      return raw
-          .whereType<Map<Object?, Object?>>()
-          .map((Map<Object?, Object?> m) {
-            final String? itemSku = m['sku'] as String?;
-            final String? token = m['purchaseToken'] as String?;
-            if (itemSku == null || token == null) return null;
-            return PurchaseResult(
-              success: true,
-              sku: itemSku,
-              transactionId: token,
-              message: 'Recovered a completed order that never reached the app.',
-            );
-          })
-          .whereType<PurchaseResult>()
-          .toList();
-    } on MissingPluginException {
-      return const <PurchaseResult>[];
-    } on PlatformException catch (error) {
-      debugPrint('GameStore.recoverXsollaPurchases: ${error.code} ${error.message}');
-      return const <PurchaseResult>[];
     }
   }
 
@@ -840,12 +606,11 @@ class GameStore {
 
   /// Restores entitlements.
   ///
-  /// The authoritative record for *every* rail is the `players/{uid}` document
+  /// The authoritative record is the `players/{uid}` document
   /// written by [applyPurchase], so the cloud read comes first — that is what
   /// makes a reinstall or a new device recover the purchase. RevenueCat is only
   /// consulted when it is configured and the cloud document is empty.
   Future<bool> restorePurchases() async {
-    _lastRestore = const RestoreReport();
     final String? userId = uid;
     if (userId == null) return false;
 
@@ -858,88 +623,17 @@ class GameStore {
       final Map<String, dynamic> data = snap.data() ?? <String, dynamic>{};
       final int coins = (data[FirestoreFields.coins] as num?)?.toInt() ?? 0;
       final bool pack = data[FirestoreFields.multimediaUnlocked] == true;
-      _lastRestore = _lastRestore.copyWith(
-        cloudCoins: coins,
-        cloudPack: pack,
-        checkedCloud: true,
-      );
       if (pack) _local.multimediaUnlocked = true;
       if (coins > 0) _local.coins = coins;
       // Finding a balance is NOT a restore: it used to return true right here,
       // so a restore that changed nothing reported success and hid the very
-      // failure the player pressed the button for. The read is recorded in the
-      // report; only the Xsolla/RevenueCat branches below can grant.
+      // failure the player pressed the button for. Only the store call below
+      // may return true.
     } catch (error) {
       debugPrint('GameStore.restorePurchases (cloud) failed: $error');
     }
 
-    // 2) Xsolla inventory — what Xsolla's own server says this player owns.
-    //
-    // A completed order can be absent from the SDK's purchase list entirely (as
-    // a settled Pay Station order was), so RESTORE must reconcile against the
-    // balance Xsolla actually holds, not against the client's memory. The ledger
-    // document makes the grant idempotent, so reconciling repeatedly is safe.
-    try {
-      _lastRestore = _lastRestore.copyWith(checkedXsolla: true);
-      final Map<String, int> owned = await xsollaInventory();
-      _lastRestore = _lastRestore.copyWith(xsollaItems: owned);
-      bool reconciled = false;
-      for (final MapEntry<String, int> entry in owned.entries) {
-        final String sku = entry.key;
-        final int amount = entry.value;
-        final int? coinsPerUnit = StoreSkus.coinsForSku(sku);
-        if (coinsPerUnit == null && sku != StoreSkus.multimediaPack) {
-          debugPrint('GameStore.restorePurchases: unknown sku in inventory: $sku');
-          continue;
-        }
-        // One deterministic ledger id per SKU: the inventory reports a running
-        // balance, not per-order quantities, so keying on the balance is what
-        // makes the grant repeatable without double-crediting.
-        final String orderId = 'xsolla_inventory_${sku}_$amount';
-        final DocumentSnapshot<Map<String, dynamic>> ledger = await _firestore
-            .collection(StoreSkus.playersCollection)
-            .doc(userId)
-            .collection('purchases')
-            .doc(orderId)
-            .get();
-        if (ledger.exists) continue;
-        if (coinsPerUnit != null) {
-          await grantCoins(coinsPerUnit * amount, sku: sku, orderId: orderId);
-        } else {
-          await grantMultimediaPackage(sku: sku, orderId: orderId);
-        }
-        reconciled = true;
-      }
-      if (reconciled) return true;
-    } catch (error) {
-      debugPrint('GameStore.restorePurchases (inventory) failed: $error');
-    }
-
-    // 2b) Xsolla: a completed order the app never heard about.
-    //
-    // This is the only way back for a player who paid while the callback was
-    // lost, and it costs nothing to check. RESTORE used to look solely at
-    // Firestore and RevenueCat, so a real Xsolla order that failed to grant was
-    // invisible here as well.
-    try {
-      final List<PurchaseResult> recovered = await recoverXsollaPurchases();
-      if (recovered.isNotEmpty) {
-        bool grantedAny = false;
-        for (final PurchaseResult order in recovered) {
-          try {
-            final Map<String, dynamic>? doc = await applyPurchase(order);
-            if (doc != null) grantedAny = true;
-          } on PurchasePersistenceException catch (error) {
-            debugPrint('GameStore.restorePurchases: recovery grant failed: $error');
-          }
-        }
-        if (grantedAny) return true;
-      }
-    } catch (error) {
-      debugPrint('GameStore.restorePurchases (xsolla) failed: $error');
-    }
-
-    // 3) RevenueCat, when this build has a key.
+    // 2) RevenueCat, when this build has a key.
     //
     // The app reads *non-consumable purchases*, not entitlements: attaching the
     // SKUs to an entitlement in the dashboard is optional, and the old check
@@ -984,47 +678,4 @@ class GameStore {
     }
   }
 
-}
-
-/// What a restore actually found, so the store can report it truthfully.
-///
-/// A restore that grants nothing must say so: the player presses RESTORE because
-/// they believe they were charged, and a green "restored" panel on an unchanged
-/// balance is worse than a plain "nothing found".
-class RestoreReport {
-  const RestoreReport({
-    this.checkedCloud = false,
-    this.cloudCoins = 0,
-    this.cloudPack = false,
-    this.checkedXsolla = false,
-    this.xsollaItems = const <String, int>{},
-  });
-
-  final bool checkedCloud;
-  final int cloudCoins;
-  final bool cloudPack;
-  final bool checkedXsolla;
-
-  /// SKU -> amount, as Xsolla's own server reports it for this session.
-  final Map<String, int> xsollaItems;
-
-  /// True when the session's Xsolla account already owns everything Xsolla
-  /// knows about, i.e. the coins exist server-side but were not granted here.
-  bool get isAccountMismatch => xsollaItems.isNotEmpty;
-
-  RestoreReport copyWith({
-    bool? checkedCloud,
-    int? cloudCoins,
-    bool? cloudPack,
-    bool? checkedXsolla,
-    Map<String, int>? xsollaItems,
-  }) {
-    return RestoreReport(
-      checkedCloud: checkedCloud ?? this.checkedCloud,
-      cloudCoins: cloudCoins ?? this.cloudCoins,
-      cloudPack: cloudPack ?? this.cloudPack,
-      checkedXsolla: checkedXsolla ?? this.checkedXsolla,
-      xsollaItems: xsollaItems ?? this.xsollaItems,
-    );
-  }
 }

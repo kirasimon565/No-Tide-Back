@@ -232,10 +232,10 @@ void main() {
 
       // Sideloaded APKs (a browser download, a release page) have no installer:
       // keep whatever the build was compiled for.
-      expect(StoreChannel.resolve(null, StoreType.xsolla), StoreType.xsolla);
-      expect(StoreChannel.resolve('', StoreType.amazon), StoreType.amazon);
-      expect(StoreChannel.resolve('com.example.filemanager', StoreType.xsolla),
-          StoreType.xsolla);
+      expect(StoreChannel.resolve(null, StoreType.amazon), StoreType.amazon);
+      expect(StoreChannel.resolve('', StoreType.samsung), StoreType.samsung);
+      expect(StoreChannel.resolve('com.example.filemanager', StoreType.googlePlay),
+          StoreType.googlePlay);
     });
 
     test('story clock advances between bubbles and honours script anchors', () {

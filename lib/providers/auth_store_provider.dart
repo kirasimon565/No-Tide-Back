@@ -230,34 +230,6 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     return restored;
   }
 
-  /// What the last restore found, for the store to report honestly.
-  RestoreReport get lastRestoreReport => _store.lastRestore;
-
-  /// The Xsolla account id (`sub` of the session JWT), when readable.
-  Future<String?> xsollaUserId() => _store.xsollaUserId();
-
-  /// Session + inventory detail, for the store to explain an empty restore.
-  Future<Map<String, dynamic>?> xsollaSessionInfo() => _store.xsollaSessionInfo();
-
-  /// Records a Xsolla order against this player so Xsolla can credit the
-  /// account. Returns the uid the request was filed under.
-  Future<String?> reportXsollaOrder(String orderId) async {
-    final String? id = state.user?.uid;
-    if (id == null) return null;
-    final String? xsollaUser = await _store.xsollaUserId();
-    final bool ok = await _store.reportOrderForReconciliation(
-      orderId: orderId,
-      firebaseUid: id,
-      xsollaUserId: xsollaUser,
-    );
-    if (!ok) return null;
-    state = state.copyWith(
-      lastError: 'Order $orderId sent to Xsolla for crediting. Your balance will '
-          'update once Xsolla applies it.',
-    );
-    return id;
-  }
-
   /// Debug-only helper used by the store sheet when no billing rail exists.
   Future<void> devGrant(String sku) async {
     final int? coins = StoreSkus.coinsForSku(sku);

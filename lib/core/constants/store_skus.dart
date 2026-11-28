@@ -1,5 +1,5 @@
 /// Store identifiers. These strings are load-bearing: they are shared between
-/// Dart, the Kotlin Xsolla bridge, RevenueCat and both app stores.
+/// Dart, RevenueCat and all three app stores.
 abstract final class StoreSkus {
   // ---------------------------------------------------------------- products
   static const String coins100 = 'coins_100';
@@ -53,11 +53,6 @@ abstract final class StoreSkus {
     'com.amazon.venezia': 'amzn_XUdUqitSlOeKWirdenGzoprIiQm',
     'com.sec.android.app.samsungapps': 'galx_iMWOSEVoUdbxVRxYTccusGpkLlH',
   };
-
-  // --------------------------------------------------------------- Xsolla
-  static const int xsollaProjectId = 322198;
-  static const String xsollaLoginId = 'e67ef8b3-e55e-4cdd-91d6-f877ae2122c9';
-  static const String xsollaChannel = 'com.eyeswatchinggames.no_tide_back/xsolla';
 
   // --------------------------------------------------------------- Firestore
   static const String playersCollection = 'players';

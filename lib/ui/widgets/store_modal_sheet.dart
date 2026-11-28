@@ -15,9 +15,10 @@ import 'common_widgets.dart';
 /// Opened from the hub, from a locked choice without enough coins, or from the
 /// hacking tool's auto-decrypt.
 ///
-/// Purchase pipeline (same for every rail):
-///   1. `GameStore.buy(sku)` opens the store's own sheet (Xsolla Pay Station /
-///      RevenueCat / Play). It returns only once that window is closed.
+/// Purchase pipeline (same for every store):
+///   1. `GameStore.buy(sku)` opens the store's own purchase screen through
+///      RevenueCat — Amazon Appstore, Samsung Galaxy Store or Google Play. It
+///      returns only once that window is closed.
 ///   2. On success the entitlement is written to `players/{uid}` in Firestore
 ///      by `EconomyNotifier.purchase` → `applyPurchase` → `grantCoins` /
 ///      `grantMultimediaPackage`, which are transactional and idempotent on the
@@ -59,13 +60,6 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
 
   String? _message;
   bool _messageIsError = false;
-  final TextEditingController _orderIdController = TextEditingController();
-
-  @override
-  void dispose() {
-    _orderIdController.dispose();
-    super.dispose();
-  }
 
   Future<void> _buy(String sku) async {
     if (_busySku != null) return;
@@ -88,7 +82,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       _busySku = sku;
       _phase = _Phase.opening;
       _message = null;
-      _status = 'OPENING PAY STATION...';
+      _status = 'OPENING STORE CHECKOUT...';
     });
 
     final PurchaseResult result = await notifier.purchase(sku);
@@ -254,107 +248,21 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               ],
 
               const SizedBox(height: 10),
-              // Last resort for an order Xsolla has already taken money for and
-              // never credited: file it against this player so it can be
-              // reconciled. Client code cannot move money in Xsolla's ledger.
-              if (_orderIdController.text.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: ConsoleButton(
-                    label: 'Report order to Xsolla',
-                    icon: Icons.receipt_long_outlined,
-                    height: 42,
-                    onPressed: () async {
-                      final String? id = await ref
-                          .read(economyProvider.notifier)
-                          .reportXsollaOrder(_orderIdController.text.trim());
-                      if (!mounted) return;
-                      setState(() {
-                        _phase = id == null ? _Phase.failed : _Phase.done;
-                        _messageIsError = id == null;
-                        _message = id == null
-                            ? 'Could not file the order — check you are signed in.'
-                            : 'Order filed against your account. Send Xsolla '
-                                'support this order id; nothing in the app can '
-                                'credit it without them.';
-                      });
-                    },
-                  ),
-                ),
-
-              SizedBox(
-                height: 40,
-                child: TextField(
-                  controller: _orderIdController,
-                  style: AppTypography.monoCaption.copyWith(
-                    fontSize: 10,
-                    color: AppColors.textPrimary,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'ORDER ID FROM YOUR RECEIPT (optional)',
-                    hintStyle: AppTypography.monoCaption.copyWith(
-                      fontSize: 8.5,
-                      color: AppColors.textMuted,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(2),
-                      borderSide:
-                          const BorderSide(color: AppColors.divider, width: 0.7),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(2),
-                      borderSide:
-                          const BorderSide(color: AppColors.divider, width: 0.7),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 10),
               ConsoleButton(
                 label: 'Restore purchases',
                 icon: Icons.restore_rounded,
                 height: 46,
                 onPressed: () async {
-                  final EconomyNotifier notifier = ref.read(economyProvider.notifier);
-                  final bool ok = await notifier.restore();
-                  if (!mounted) return;
-                  final RestoreReport report = notifier.lastRestoreReport;
-                  final Map<String, dynamic>? session =
-                      report.xsollaItems.isEmpty
-                          ? await notifier.xsollaSessionInfo()
-                          : null;
+                  final bool ok =
+                      await ref.read(economyProvider.notifier).restore();
                   if (!mounted) return;
                   setState(() {
                     _messageIsError = !ok;
                     _phase = ok ? _Phase.done : _Phase.failed;
-                    if (ok) {
-                      _message = 'Entitlements restored from your account.';
-                      return;
-                    }
-                    // Nothing was granted. Say what each rail actually saw: a
-                    // green "restored" over an unchanged balance is the reason a
-                    // charged player cannot tell a bug from an empty account.
-                    final String xsolla = report.xsollaItems.isEmpty
-                        ? 'Xsolla: no items on this session\'s account'
-                            '${session != null && session['hasSession'] == true ? ' (signed in as ${session['userId']})' : ' (no Xsolla session)'}.'
-                        : 'Xsolla: ${report.xsollaItems.entries.map((MapEntry<String, int> e) => '${e.key} ×${e.value}').join(', ')}';
-                    _message = <String>[
-                      'Nothing was restored.',
-                      'Firestore: ${report.cloudCoins} coins'
-                          '${report.cloudPack ? ', Multimedia owned' : ''}.',
-                      xsolla,
-                      if (report.isAccountMismatch)
-                        'These are different accounts — the purchase is on the '
-                            'Xsolla account, the balance you see is on your '
-                            'Firebase uid.',
-                    ].join('\n');
+                    _message = ok
+                        ? 'Entitlements restored from your account.'
+                        : 'Nothing to restore on this account yet. Purchases '
+                            'are tied to the store account you bought them with.';
                   });
                 },
               ),
@@ -761,7 +669,7 @@ class _PaymentProgress extends StatelessWidget {
           const SizedBox(width: 11),
           Expanded(
             child: Text(
-              status.isEmpty ? 'OPENING PAY STATION...' : status,
+              status.isEmpty ? 'OPENING STORE CHECKOUT...' : status,
               style: AppTypography.labelDim.copyWith(
                 fontSize: 8,
                 color: AppColors.accentTide,
