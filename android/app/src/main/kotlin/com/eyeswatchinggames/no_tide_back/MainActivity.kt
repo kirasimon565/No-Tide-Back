@@ -396,14 +396,17 @@ class MainActivity : FlutterActivity() {
             // item*; requested as "inapp" without the matching Common flag the
             // SDK rejects the type mismatch with an EMPTY list, which is
             // indistinguishable from "no such product".
-            // The SDK maps catalogue types as VIRTUAL_GOOD -> "inapp",
-            // BUNDLE -> "bundle", VIRTUAL_CURRENCY -> "virtual_currency", and
-            // rejects a mismatch with `Requested product is not available as the
-            // requested type`. Try each one and keep what the server said, so a
-            // failure can name the real reason instead of guessing.
+            // A coin pack is a *virtual currency package*, which the catalogue
+            // reports as `bundle`; the multimedia pack is a `virtual_good`,
+            // reported as `inapp`. "bundle" is asked first because that is the
+            // type only the coin items have.
+            //
+            // "virtual_currency" is deliberately NOT requested: the SDK refuses
+            // that type on purpose ("use virtual currency package (a currency
+            // bundle) instead"), and a direct currency is not what we sell.
             val attempts = mutableListOf<String>()
             fun tryType(index: Int) {
-                val types = listOf("inapp", "bundle", "virtual_currency")
+                val types = listOf("bundle", "inapp")
                 if (index >= types.size) {
                     failSkuUnavailable(sku, attempts)
                     return
@@ -501,11 +504,22 @@ class MainActivity : FlutterActivity() {
     /// The note list carries the server's own code and message per type; it is
     /// the difference between "wrong item type", "not signed in" and "empty
     /// catalogue", which all look identical in an empty product list.
+    /// The client can only sell the three catalogue types it can represent
+    /// (`virtual_good`, `virtual_currency`, `bundle`). A SKU that was created in
+    /// any other shape — notably a *virtual currency package* as the dashboard
+    /// shows it — reaches us as nothing at all, and every type answers the same
+    /// way, which is why the message names the item's shape rather than
+    /// repeating the same failure three times.
     private fun failSkuUnavailable(sku: String, attempts: List<String>) {
         val detail = if (attempts.isEmpty()) "" else " Server said: " + attempts.joinToString("; ")
         failPending(
             "SKU_UNAVAILABLE",
-            "Xsolla returned no product for \"$sku\" in project $XSOLLA_PROJECT_ID.$detail",
+            "Xsolla has no client-side product for \"$sku\" in project " +
+                "$XSOLLA_PROJECT_ID.$detail The item is probably not one of the " +
+                "three shapes the SDK can sell: Virtual Item (reported as " +
+                "\"inapp\") or a bundle whose content is virtual items. A Virtual " +
+                "Currency *package* cannot be sold directly — create the pack as a " +
+                "Virtual Item and attach the currency inside it.",
         )
     }
 

@@ -116,7 +116,19 @@ The store sells in four shapes, and the SDK filters by type. The coin packs are 
 packages** (a *bundle* in SDK terms) and the Multimedia Package is a **virtual item**; asking for
 them as a plain one-time product returns an empty list, which looks exactly like a missing SKU.
 
-The bridge now enables both type bridges on `Config.Common` and retries the query per type:
+**What the client can actually sell.** `XsollaItemType` — the SDK's own parser for the catalogue's
+type field — recognises exactly three strings: `virtual_good` (reported as `inapp`), `virtual_currency`
+and `bundle`. A *virtual currency package* created in the dashboard does not appear to the client as
+any of them, so every product type answers `ITEM_UNAVAILABLE` / "No requested products could be
+fetched". The reliable shapes are:
+
+- a **Virtual Item** (what `multimedia_pack` is), and
+- a **bundle whose content is virtual items**.
+
+A Virtual Currency Package cannot be sold directly. To sell coins, create the coin pack as a Virtual
+Item and attach the currency inside it.
+
+The bridge enables both type bridges on `Config.Common` and retries the query per type:
 
 ```kotlin
 Config.Common.getDefault()
