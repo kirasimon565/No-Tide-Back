@@ -107,6 +107,30 @@ jobs:
               sys.exit(1)
           PY
 
+      - name: Text is readable (no script markup, no leaked tokens)
+        run: |
+          python3 - <<'PY'
+          import glob, re, sys
+
+          # Two classes of bug here, both of which shipped once:
+          #  1. authoring-tool markup (【entity-…】) rendered raw inside a bubble;
+          #  2. unexpanded {tokens} the interpreter has no value for.
+          KNOWN_TOKENS = {'player_name', 'player_gender', 'they', 'them', 'their', 'bro_sis'}
+          problems = []
+          for path in sorted(glob.glob('assets/scripts/*.ntb')):
+              for number, line in enumerate(open(path, encoding='utf-8'), start=1):
+                  if '【' in line or '】' in line:
+                      problems.append(f'{path}:{number} entity markup: {line.strip()[:90]}')
+                  for token in re.findall(r'\{([a-z_]+)\}', line):
+                      if token not in KNOWN_TOKENS:
+                          problems.append(f'{path}:{number} unknown token {{{token}}}')
+
+          print(f'{len(problems)} text problems')
+          for problem in problems:
+              print('  ' + problem)
+          sys.exit(1 if problems else 0)
+          PY
+
       - name: Labels and gotos resolve
         run: |
           python3 - <<'PY'

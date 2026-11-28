@@ -52,11 +52,20 @@ class PlayerProfile {
     this.playerName = 'Player',
     this.gender = PlayerGender.neutral,
     this.avatarIndex = 0,
+    this.photoPath,
+    this.bio = '',
   });
 
   final String playerName;
   final PlayerGender gender;
   final int avatarIndex;
+
+  /// Absolute path to the player's own photo, copied into app storage when
+  /// picked. Null means "show the initial disc instead".
+  final String? photoPath;
+
+  /// A short self-written line for the profile screen.
+  final String bio;
 
   /// Map injected into the .ntb interpreter for `{token}` interpolation.
   Map<String, String> get interpolationTokens => <String, String>{
@@ -72,11 +81,16 @@ class PlayerProfile {
     String? playerName,
     PlayerGender? gender,
     int? avatarIndex,
+    String? photoPath,
+    bool clearPhoto = false,
+    String? bio,
   }) =>
       PlayerProfile(
         playerName: playerName ?? this.playerName,
         gender: gender ?? this.gender,
         avatarIndex: avatarIndex ?? this.avatarIndex,
+        photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
+        bio: bio ?? this.bio,
       );
 
   /// Firestore shape: players/{uid}/profile (also mirrored on the parent doc).
@@ -88,6 +102,15 @@ class PlayerProfile {
         'their': gender.pronounTheir,
         'broSis': gender.broSis,
         'avatarIndex': avatarIndex,
+        // Local only: a file path is meaningless on another device, so it is
+        // kept out of the Firestore document and re-picked per device.
+        if (bio.isNotEmpty) 'bio': bio,
+      };
+
+  /// Fields that are only meaningful on this device (see [toJson]).
+  Map<String, dynamic> toLocalJson() => <String, dynamic>{
+        ...toJson(),
+        if (photoPath != null) 'photoPath': photoPath,
       };
 
   factory PlayerProfile.fromJson(Map<String, dynamic>? json) {
@@ -96,6 +119,8 @@ class PlayerProfile {
       playerName: (json['playerName'] as String?) ?? 'Player',
       gender: PlayerGender.fromId(json['playerGender'] as String?),
       avatarIndex: (json['avatarIndex'] as num?)?.toInt() ?? 0,
+      photoPath: json['photoPath'] as String?,
+      bio: (json['bio'] as String?) ?? '',
     );
   }
 
@@ -104,8 +129,10 @@ class PlayerProfile {
       other is PlayerProfile &&
       other.playerName == playerName &&
       other.gender == gender &&
-      other.avatarIndex == avatarIndex;
+      other.avatarIndex == avatarIndex &&
+      other.photoPath == photoPath &&
+      other.bio == bio;
 
   @override
-  int get hashCode => Object.hash(playerName, gender, avatarIndex);
+  int get hashCode => Object.hash(playerName, gender, avatarIndex, photoPath, bio);
 }

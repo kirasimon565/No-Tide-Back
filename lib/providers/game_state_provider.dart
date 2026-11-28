@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/ntb_interpreter.dart';
+import '../engine/ntb_markup.dart';
 import '../core/util/story_clock.dart';
 import '../models/chat_message.dart';
 import '../models/chat_thread.dart';
@@ -13,12 +14,14 @@ import '../models/ntb_ast_node.dart';
 import '../models/player_profile.dart';
 import '../services/cloud_save_service.dart';
 import '../services/isar_service.dart';
+import '../services/profile_photo.dart';
 import 'app_providers.dart';
 import 'auth_store_provider.dart';
 
 /// Immutable view of the simulated phone (Screen 4 / 5 chrome).
 class GameScreenState {
   const GameScreenState({
+    this.profile = const PlayerProfile(),
     this.threads = const <ChatThread>[],
     this.openThreadId,
     this.evidence = const <EvidenceItem>[],
@@ -50,6 +53,10 @@ class GameScreenState {
     this.bootStatus,
     this.bootError,
   });
+
+  /// The player's own identity. Mirrored into state (rather than read off the
+  /// notifier) so widgets rebuild when the photo or name changes.
+  final PlayerProfile profile;
 
   final List<ChatThread> threads;
   final String? openThreadId;
@@ -145,6 +152,7 @@ class GameScreenState {
     String? networkStatus,
     int? batteryLevel,
     int? signalStrength,
+    PlayerProfile? profile,
     Map<String, int>? unreadByThread,
     InAppNotification? pendingNotification,
     bool clearNotification = false,
@@ -175,6 +183,7 @@ class GameScreenState {
     bool clearBoot = false,
   }) =>
       GameScreenState(
+        profile: profile ?? this.profile,
         threads: threads ?? this.threads,
         openThreadId: clearOpenThread ? null : (openThreadId ?? this.openThreadId),
         evidence: evidence ?? this.evidence,
@@ -335,6 +344,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     _startedThreads.add('group_island');
 
     return GameScreenState(
+      profile: _profile,
       threads: threads,
       evidence: evidence,
       save: save,
@@ -350,9 +360,15 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   PlayerProfile get profile => _profile;
 
   Future<void> saveProfile(PlayerProfile profile) async {
+    final String? previousPhoto = _profile.photoPath;
     _profile = profile;
     _profileSet = true;
+    state = state.copyWith(profile: _profile);
     await db.saveProfile(profile);
+    // Only after the new path is persisted, drop the old file.
+    if (previousPhoto != null && previousPhoto != profile.photoPath) {
+      await ProfilePhoto.discard(previousPhoto);
+    }
     final AuthUserInfo? auth = ref.read(authUserProvider).value;
     if (auth != null && auth.isSignedIn) {
       await ref.read(gameStoreProvider).saveProfile(profile);
@@ -724,7 +740,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     _profile.interpolationTokens.forEach((String key, String value) {
       result = result.replaceAll('{$key}', value);
     });
-    return result;
+    // Script-export markup (【entity-…】) must never reach a bubble as raw text.
+    return NtbMarkup.clean(result);
   }
 
   @override

@@ -142,8 +142,10 @@ class IsarService {
   /// True when a profile document exists locally (Screen 3 completed).
   bool readProfileRaw() => _store.readProfile() != null;
 
+  /// Local profile: includes the photo path, which is device-specific and
+  /// deliberately absent from the Firestore copy.
   Future<void> saveProfile(PlayerProfile profile) =>
-      _store.writeProfile(profile.toJson());
+      _store.writeProfile(profile.toLocalJson());
 
   // -------------------------------------------------------------------- flags
   bool get isOnboarded => _store.isOnboarded;

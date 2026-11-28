@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
+import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
@@ -188,12 +189,13 @@ class _RecordingRuntime implements NtbRuntime {
   @override
   String interpolate(String text) {
     final String name = profile.playerName;
-    return text
+    // Same pipeline as GameStateNotifier.interpolate: tokens, then markup.
+    return NtbMarkup.clean(text
         .replaceAll('{player_name}', name)
         .replaceAll('{they}', profile.gender.pronounThey)
         .replaceAll('{them}', profile.gender.pronounThem)
         .replaceAll('{their}', profile.gender.pronounTheir)
-        .replaceAll('{bro_sis}', profile.gender.broSis);
+        .replaceAll('{bro_sis}', profile.gender.broSis));
   }
 }
 
@@ -297,6 +299,10 @@ void main() {
         expect(message.bodyText, isNot(contains('{them}')));
         expect(message.bodyText, isNot(contains('{their}')));
         expect(message.bodyText, isNot(contains('{bro_sis}')));
+        // Script-export markup leaked into a bubble once; never again.
+        expect(message.bodyText, isNot(contains('【')));
+        expect(message.bodyText, isNot(contains('canonical_name')));
+        expect(message.bodyText, isNot(contains('entity-')));
       }
       expect(
         run.messages.any((ChatMessage m) => m.bodyText.contains('Rae')),

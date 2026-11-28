@@ -29,6 +29,10 @@ dependencies:
   # exercise the real purchase path without a Galaxy or Fire device.
   purchases_flutter: ^11.0.6
 
+  # Player profile photo (system picker / camera). The chosen image is copied
+  # into app storage by ProfilePhoto, so it survives the picker cache.
+  image_picker: ^1.1.2
+
   # Media playback
   audioplayers: ^6.1.0
   video_player: ^2.9.2

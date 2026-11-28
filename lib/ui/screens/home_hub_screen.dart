@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
 import 'phone_inbox_screen.dart';
+import 'player_profile_screen.dart';
 import 'player_setup_screen.dart';
 
 /// Screen 2 — Main Menu / Home Hub.
@@ -139,6 +141,12 @@ class _HomeHubScreenState extends ConsumerState<HomeHubScreen> {
     await showStoreModalSheet(context, focusMultimedia: focusMultimedia);
   }
 
+  Future<void> _openProfile() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (BuildContext _) => const PlayerProfileScreen()),
+    );
+  }
+
   Future<void> _openSaves() async {
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
     await showModalBottomSheet<void>(
@@ -190,44 +198,12 @@ class _HomeHubScreenState extends ConsumerState<HomeHubScreen> {
                         onStore: () => _openStore(),
                         onMultimedia: () => _openStore(focusMultimedia: true),
                         onResync: () => ref.read(economyProvider.notifier).refresh(),
-                        onSignOut: () async {
-                          // The avatar was a one-tap sign-out: no label, no
-                          // confirmation, straight back to the splash.
-                          final bool? confirmed = await showDialog<bool>(
-                            context: context,
-                            builder: (BuildContext context) => AlertDialog(
-                              backgroundColor: AppColors.surfaceCard,
-                              title: Text(
-                                'SIGN OUT?',
-                                style: AppTypography.label.copyWith(fontSize: 12),
-                              ),
-                              content: Text(
-                                'Coins, the Multimedia Package and your saves stay on '
-                                'your Google uid. Sign in again to pick them back up.',
-                                style: AppTypography.bodySmall.copyWith(
-                                  fontSize: 12.5,
-                                  height: 1.5,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              actions: <Widget>[
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(false),
-                                  child: const Text('STAY'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(true),
-                                  child: const Text('SIGN OUT'),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (confirmed != true) return;
-                          await ref.read(economyProvider.notifier).signOut();
-                          if (!context.mounted) return;
-                          Navigator.of(context)
-                              .popUntil((Route<dynamic> route) => route.isFirst);
-                        },
+                        // The avatar used to be a one-tap sign-out with no
+                        // label and no confirmation. It now opens the player's
+                        // own profile; signing out lives there, behind an
+                        // explicit row.
+                        onProfile: _openProfile,
+                        ownPhotoPath: game.profile.photoPath,
                       ),
                       const SizedBox(height: 26),
                       Row(
@@ -356,18 +332,37 @@ class _TopBar extends StatelessWidget {
     required this.auth,
     required this.onStore,
     required this.onMultimedia,
-    required this.onSignOut,
+    required this.onProfile,
     required this.onResync,
+    required this.ownPhotoPath,
   });
 
   final PlayerEconomyState economy;
   final AuthUserInfo? auth;
   final VoidCallback onStore;
   final VoidCallback onMultimedia;
-  final VoidCallback onSignOut;
+
+  /// Opens the player's profile. Signing out is offered *there*, with a
+  /// confirmation, so the disc is no longer a destructive one-tap.
+  final VoidCallback onProfile;
 
   /// Long-press: pull the balance back down from Firestore.
   final VoidCallback onResync;
+
+  /// The player's own photo, when they picked one (see PlayerProfileScreen).
+  final String? ownPhotoPath;
+
+  /// The photo the player picked for themselves, if any. Takes precedence over
+  /// the Google avatar: it is the identity they chose for this game.
+  static Widget _discInitial(bool signedIn, AuthUserInfo? auth) => Center(
+        child: Text(
+          signedIn ? (auth?.initial ?? '·') : '·',
+          style: AppTypography.label.copyWith(
+            fontSize: 12,
+            color: signedIn ? AppColors.textPrimary : AppColors.textMuted,
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -376,7 +371,7 @@ class _TopBar extends StatelessWidget {
       children: <Widget>[
         // Identity disc. Signed in → Google avatar; offline → hollow ring.
         GestureDetector(
-          onTap: signedIn ? onSignOut : null,
+          onTap: onProfile,
           onLongPress: signedIn ? onResync : null,
           child: Container(
             width: 34,
@@ -390,7 +385,14 @@ class _TopBar extends StatelessWidget {
               ),
             ),
             clipBehavior: Clip.antiAlias,
-            child: (signedIn && (auth?.photoUrl ?? '').isNotEmpty)
+            child: ownPhotoPath != null
+                ? Image.file(
+                    File(ownPhotoPath!),
+                    fit: BoxFit.cover,
+                    errorBuilder: (BuildContext c, Object e, StackTrace? st) =>
+                        _discInitial(signedIn, auth),
+                  )
+                : (signedIn && (auth?.photoUrl ?? '').isNotEmpty)
                 ? Image.network(
                     auth!.photoUrl!,
                     fit: BoxFit.cover,
@@ -401,15 +403,7 @@ class _TopBar extends StatelessWidget {
                       ),
                     ),
                   )
-                : Center(
-                    child: Text(
-                      signedIn ? auth!.initial : '·',
-                      style: AppTypography.label.copyWith(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ),
+                : _discInitial(signedIn, auth),
           ),
         ),
         const SizedBox(width: 10),

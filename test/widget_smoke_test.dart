@@ -32,6 +32,10 @@ import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
+import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
+import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
+import 'package:no_tide_back/core/constants/cast_directory.dart';
+import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
 import 'package:no_tide_back/ui/widgets/message_bubble.dart';
 
@@ -538,6 +542,62 @@ void main() {
       for (final String font in fonts) {
         expect(File(font).existsSync(), isTrue, reason: '$font is missing');
       }
+    });
+
+    testWidgets('the player profile renders and every dossier opens',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(_host(const PlayerProfileScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(PlayerProfileScreen), findsOneWidget);
+      expect(find.text('CALL SIGN'), findsOneWidget);
+      // The cast list is the entry point to the dossiers; if it is empty the
+      // screen is decorative.
+      expect(find.text('JESSICA'), findsWidgets);
+      expect(tester.takeException(), isNull);
+
+      for (final CastMember member in <CastMember>[
+        ...CastDirectory.island,
+        ...CastDirectory.home,
+      ]) {
+        await tester.pumpWidget(
+          _host(CharacterProfileScreen(characterId: member.id), store: offlineStore),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.text(member.name.toUpperCase()), findsWidgets,
+            reason: '${member.id} dossier did not render its name');
+        expect(find.text('DOSSIER'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    test('script entity markup never reaches a bubble', () {
+      // The player saw `【entity-American Horror Story¦canonical_name=…】` raw in
+      // a group chat bubble. The scripts were cleaned *and* the interpreter now
+      // resolves the markup, so a future export cannot reintroduce it.
+      expect(
+        NtbMarkup.clean(
+          'let me have my 【entity-American Horror Story¦canonical_name=American Horror Story】 fantasy',
+        ),
+        'let me have my American Horror Story fantasy',
+      );
+      expect(NtbMarkup.clean('no markup here'), 'no markup here');
+      expect(NtbMarkup.clean('【entity-】'), '');
+      expect(NtbMarkup.clean('broken 【bracket'), 'broken bracket');
+      expect(NtbMarkup.clean('**bold** text'), 'bold text');
+    });
+
+    test('the cast directory covers every character the scripts speak as', () {
+      // A character with a thread but no dossier gives the player a dead row.
+      const List<String> speaking = <String>[
+        'abigail', 'beatrice', 'jessica', 'maya', 'kathy', 'kai', 'mom', 'sister',
+      ];
+      for (final String id in speaking) {
+        expect(CastDirectory.byId(id), isNotNull, reason: 'no dossier for $id');
+      }
+      expect(CastDirectory.byId('nobody'), isNull);
     });
 
     test('scripts referenced by the parser loader exist', () {
