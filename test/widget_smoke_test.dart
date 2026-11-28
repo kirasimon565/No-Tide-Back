@@ -35,6 +35,7 @@ import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/core/constants/cast_directory.dart';
+import 'package:no_tide_back/models/cast_member.dart';
 import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
 import 'package:no_tide_back/ui/widgets/message_bubble.dart';
