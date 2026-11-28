@@ -221,6 +221,10 @@ jobs:
       - name: Build debug APK (Test Store)
         if: ${{ inputs.build_type == 'debug' || inputs.test_store_key != '' }}
         run: |
+          # Without pipefail the `tee` below hides a failed build: the step goes
+          # green and the upload then fails with "no files found".
+          set -o pipefail
+          set +e
           if [ -z "${{ inputs.test_store_key }}" ]; then
             echo "::error title=no test key::build_type=debug needs test_store_key (RevenueCat Test Store key, test_...)"
             exit 1
@@ -231,13 +235,27 @@ jobs:
             --dart-define=REVENUECAT_TEST_KEY=${{ inputs.test_store_key }} \
             --build-name 1.0.0-test \
             --build-number ${{ github.run_number }} 2>&1 | tee /tmp/build-apk.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "--- apk outputs ---"
+            find build/app/outputs -name '*.apk' 2>/dev/null || true
+            msg=$(awk '/What went wrong/,/Try:|Get more help/' /tmp/build-apk.log \
+              | head -n 60 | tr -d '\r' | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
+            diag=$(grep -aE 'e: file:|error:|FAILURE|No matching client|Execution failed' /tmp/build-apk.log | head -n 40)
+            [ -n "$diag" ] && msg="${msg}%0A--- compiler ---%0A$(echo "$diag" | tr -d '\r' | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+            echo "::error title=debug apk build::${msg}"
+            exit "$status"
+          fi
+          ls -lh build/app/outputs/flutter-apk/ 2>/dev/null || true
 
       - name: Upload debug APK
         if: ${{ inputs.build_type == 'debug' || inputs.test_store_key != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: no-tide-back-test-apk-${{ github.run_number }}
-          path: build/app/outputs/flutter-apk/*debug*.apk
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/flutter-apk/*/*.apk
           if-no-files-found: error
           retention-days: 14
 

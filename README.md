@@ -120,6 +120,11 @@ refuses to bake a test key into an APK/AAB, and `GameStore` treats a test key as
 mode (anything else would kill the app on a BUY). Use `build_type=debug`, which produces
 `no-tide-back-test-apk-<run>`.
 
+The debug build deliberately keeps the **same application id** as the release build: `google-services.json`
+declares one client (`com.eyeswatchinggames.no_tide_back`), and an `applicationIdSuffix ".debug"` would
+both break the google-services task and sign in to nothing — a test purchase would have no
+`players/{uid}` to credit.
+
 A BUY now opens RevenueCat's own sheet with *successful / failed / cancelled* instead of a store
 sheet, and the result still travels the real path: `purchaseStoreProduct` → `applyPurchase` →
 Firestore `players/{uid}` + `purchases/{orderId}`. This is what verifies the part that broke before

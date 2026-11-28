@@ -71,7 +71,11 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix ".debug"
+            // No `applicationIdSuffix`: android/app/google-services.json only
+            // declares a client for com.eyeswatchinggames.no_tide_back, so a
+            // .debug id makes the google-services task fail and no APK is
+            // produced. A test build must also sign in to the same Firebase
+            // project, or the purchase has no document to credit.
             versionNameSuffix "-debug"
         }
         release {
