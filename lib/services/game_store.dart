@@ -621,8 +621,9 @@ class GameStore {
         return null;
       }
       final StoreProduct product = products.first;
-      final PurchaseResult purchase =
-          await Purchases.purchaseStoreProduct(product);
+      // Deliberately inferred: this file already defines its own
+      // `PurchaseResult`, and naming the SDK type here would shadow it.
+      final purchase = await Purchases.purchaseStoreProduct(product);
       // The ledger row is keyed on this id, so it has to be the store's own
       // transaction — the RevenueCat user id is the same for every purchase on
       // the account and would make the second pack a silent no-op.
