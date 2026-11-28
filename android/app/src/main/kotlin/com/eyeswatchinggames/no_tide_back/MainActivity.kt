@@ -504,22 +504,21 @@ class MainActivity : FlutterActivity() {
     /// The note list carries the server's own code and message per type; it is
     /// the difference between "wrong item type", "not signed in" and "empty
     /// catalogue", which all look identical in an empty product list.
-    /// The client can only sell the three catalogue types it can represent
-    /// (`virtual_good`, `virtual_currency`, `bundle`). A SKU that was created in
-    /// any other shape — notably a *virtual currency package* as the dashboard
-    /// shows it — reaches us as nothing at all, and every type answers the same
-    /// way, which is why the message names the item's shape rather than
-    /// repeating the same failure three times.
+    /// Every product type answering the same way means the item is not in the
+    /// catalogue the client can see at all. The commonest cause, and the one
+    /// that actually happened here, is an item that is not **Available** in the
+    /// dashboard: it is filtered out of every query, so no type can find it and
+    /// the failure looks identical to a bad SKU.
     private fun failSkuUnavailable(sku: String, attempts: List<String>) {
         val detail = if (attempts.isEmpty()) "" else " Server said: " + attempts.joinToString("; ")
         failPending(
             "SKU_UNAVAILABLE",
-            "Xsolla has no client-side product for \"$sku\" in project " +
-                "$XSOLLA_PROJECT_ID.$detail The item is probably not one of the " +
-                "three shapes the SDK can sell: Virtual Item (reported as " +
-                "\"inapp\") or a bundle whose content is virtual items. A Virtual " +
-                "Currency *package* cannot be sold directly — create the pack as a " +
-                "Virtual Item and attach the currency inside it.",
+            "Xsolla has no purchasable item for \"$sku\" in project " +
+                "$XSOLLA_PROJECT_ID.$detail Check, in Publisher Account → Store: " +
+                "the item is Available (not Unavailable), the SKU matches " +
+                "exactly, and its type is one the client can sell — a Virtual Item, " +
+                "or a bundle of virtual items. A Virtual Currency package is not " +
+                "sold directly.",
         )
     }
 
