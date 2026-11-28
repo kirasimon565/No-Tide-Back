@@ -603,6 +603,20 @@ class GameStore {
       // Before taking money, check whether this SKU was already paid for and
       // never granted. Opening the Pay Station again would charge twice; the
       // player pressing BUY is exactly when they notice nothing arrived.
+      // The server-side balance is checked first: a settled order that never
+      // reached the app is visible there even when the client's purchase list is
+      // empty, and charging again would be the second time for the same item.
+      final Map<String, int> owned = await xsollaInventory();
+      if (owned.containsKey(sku)) {
+        return PurchaseResult(
+          success: true,
+          sku: sku,
+          transactionId: 'xsolla_inventory_${sku}_${owned[sku]}',
+          message: 'Xsolla already has this item on your account — granting it '
+              'instead of charging you again.',
+        );
+      }
+
       final List<PurchaseResult> already = await recoverXsollaPurchases(sku: sku);
       if (already.isNotEmpty) {
         debugPrint('GameStore: recovering ${already.length} undelivered order(s) for $sku');
@@ -664,6 +678,34 @@ class GameStore {
         );
       }
       return PurchaseResult.failure(error.message ?? 'Xsolla purchase failed');
+    }
+  }
+
+  /// The player's Xsolla-side inventory: SKU → amount actually owned.
+  ///
+  /// This reads Xsolla's server, so it is the only source that survives a lost
+  /// purchase callback, an app reinstall or a second device. [recoverXsollaPurchases]
+  /// depends on the SDK's client-side purchase list, which a settled Pay Station
+  /// order does not necessarily appear in.
+  Future<Map<String, int>> xsollaInventory() async {
+    try {
+      final List<Object?>? raw =
+          await _xsollaChannel.invokeListMethod<Object?>('inventory');
+      if (raw == null) return <String, int>{};
+      final Map<String, int> owned = <String, int>{};
+      for (final Object? entry in raw) {
+        if (entry is! Map) continue;
+        final String? sku = entry['sku'] as String?;
+        final num? amount = entry['amount'] as num?;
+        if (sku == null) continue;
+        owned[sku] = amount?.toInt() ?? 0;
+      }
+      return owned;
+    } on MissingPluginException {
+      return <String, int>{};
+    } on PlatformException catch (error) {
+      debugPrint('GameStore.xsollaInventory: ${error.code} ${error.message}');
+      return <String, int>{};
     }
   }
 
@@ -755,7 +797,47 @@ class GameStore {
       debugPrint('GameStore.restorePurchases (cloud) failed: $error');
     }
 
-    // 2) Xsolla: a completed order the app never heard about.
+    // 2) Xsolla inventory — what Xsolla's own server says this player owns.
+    //
+    // A completed order can be absent from the SDK's purchase list entirely (as
+    // a settled Pay Station order was), so RESTORE must reconcile against the
+    // balance Xsolla actually holds, not against the client's memory. The ledger
+    // document makes the grant idempotent, so reconciling repeatedly is safe.
+    try {
+      final Map<String, int> owned = await xsollaInventory();
+      bool reconciled = false;
+      for (final MapEntry<String, int> entry in owned.entries) {
+        final String sku = entry.key;
+        final int amount = entry.value;
+        final int? coinsPerUnit = StoreSkus.coinsForSku(sku);
+        if (coinsPerUnit == null && sku != StoreSkus.multimediaPack) {
+          debugPrint('GameStore.restorePurchases: unknown sku in inventory: $sku');
+          continue;
+        }
+        // One deterministic ledger id per SKU: the inventory reports a running
+        // balance, not per-order quantities, so keying on the balance is what
+        // makes the grant repeatable without double-crediting.
+        final String orderId = 'xsolla_inventory_${sku}_$amount';
+        final DocumentSnapshot<Map<String, dynamic>> ledger = await _firestore
+            .collection(StoreSkus.playersCollection)
+            .doc(userId)
+            .collection('purchases')
+            .doc(orderId)
+            .get();
+        if (ledger.exists) continue;
+        if (coinsPerUnit != null) {
+          await grantCoins(coinsPerUnit * amount, sku: sku, orderId: orderId);
+        } else {
+          await grantMultimediaPackage(sku: sku, orderId: orderId);
+        }
+        reconciled = true;
+      }
+      if (reconciled) return true;
+    } catch (error) {
+      debugPrint('GameStore.restorePurchases (inventory) failed: $error');
+    }
+
+    // 2b) Xsolla: a completed order the app never heard about.
     //
     // This is the only way back for a player who paid while the callback was
     // lost, and it costs nothing to check. RESTORE used to look solely at

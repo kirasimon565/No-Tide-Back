@@ -153,6 +153,21 @@ Config.Payments.getDefault()
 If a future SDK drops those variants the bridge falls back to the default presentation rather than
 failing the purchase.
 
+### Restore reconciles against Xsolla, not the client
+
+A settled Pay Station order does **not** necessarily appear in the SDK's client-side purchase list —
+a real completed order was absent from it. The authoritative record is Xsolla's own inventory, read
+through `XsollaInventoryManager.queryVirtualBalanceAsync` with the session's `AuthToken`, which
+returns `sku` + `amount` per owned item.
+
+So:
+
+- **RESTORE** reconciles `players/{uid}` against that inventory. Ledger ids are derived from the sku
+  and the balance (`xsolla_inventory_{sku}_{amount}`), so repeating a restore cannot double-credit.
+- **BUY** checks the inventory first and grants instead of opening Pay Station for something already
+  owned.
+- If the inventory shows items that could not be granted, RESTORE says so and names them.
+
 ### A paid order is never lost
 
 Pay Station can finish without its callback reaching the app — the process is reclaimed while the

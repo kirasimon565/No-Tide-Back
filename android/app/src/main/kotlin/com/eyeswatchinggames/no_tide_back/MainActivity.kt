@@ -77,6 +77,11 @@ class MainActivity : FlutterActivity() {
                     // the SDK what was actually bought turns that into a grant
                     // instead of a second charge.
                     "recentPurchases" -> recoverPurchases(call.argument<String>("sku"), result)
+                    // Xsolla's own record of what the player owns. A completed
+                    // order that never reached the app is visible here even when
+                    // the client's purchase list is empty, because this reads
+                    // the server, not the SDK's local state.
+                    "inventory" -> queryInventory(result)
                     "buySku" -> {
                         val sku = call.argument<String>("sku")
                         if (sku.isNullOrBlank()) {
@@ -661,6 +666,95 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /// The player's Xsolla-side inventory: SKU and amount actually owned.
+    ///
+    /// This is the only source that survives a lost purchase callback, an app
+    /// reinstall, or a second device — it is the server's view, not the SDK's.
+    private fun queryInventory(result: MethodChannel.Result) {
+        val client = billingClient
+        if (client == null) {
+            connect { ok, error ->
+                if (!ok) result.error("XSOLLA_INIT", error, null) else queryInventory(result)
+            }
+            return
+        }
+        try {
+            val tokenCallbackClass = sdkClass("IAuthenticationTokenCallback")
+            val latch = java.util.concurrent.CountDownLatch(1)
+            val held = arrayOfNulls<Any>(1)
+            val callback = java.lang.reflect.Proxy.newProxyInstance(
+                tokenCallbackClass.classLoader,
+                arrayOf(tokenCallbackClass),
+            ) { _, method, args ->
+                if (method.name == "onAuthenticationTokenReceived" && args != null && args.size == 2) {
+                    held[0] = args[1]
+                    latch.countDown()
+                }
+                null
+            }
+            client.javaClass
+                .getMethod("getAuthenticationToken", tokenCallbackClass)
+                .invoke(client, callback)
+            if (!latch.await(20, java.util.concurrent.TimeUnit.SECONDS)) {
+                throw IllegalStateException("Xsolla did not authenticate in time")
+            }
+            val token = held[0]
+                ?: throw IllegalStateException("Xsolla has no session to read the inventory with")
+            // There is no getDefault for the inventory manager; it is built from
+            // an analytics instance and a logger, both exposed as factory
+            // methods on their own types.
+            val manager = sdkClass("XsollaInventoryManager")
+                .getConstructor(
+                    sdkClass("XsollaApiAnalytics"),
+                    sdkClass("Logger"),
+                )
+                .let { ctor ->
+                    ctor.newInstance(
+                        // If either instance cannot be built the constructor
+                        // throws and the caller reports XSOLLA_INVENTORY, which
+                        // is far better than a silent empty inventory.
+                        sdkClass("XsollaApiAnalytics").getMethod("of").invoke(null),
+                        sdkClass("Logger").getMethod("of").invoke(null),
+                    )
+                }
+            val future = manager.javaClass.methods
+                .firstOrNull { it.name == "queryVirtualBalanceAsync" }
+                ?.invoke(manager, buildProjectId(), token, executor)
+                ?: throw NoSuchMethodException("queryVirtualBalanceAsync")
+
+            val parsed = (future as java.util.concurrent.CompletableFuture<*>).get(20, java.util.concurrent.TimeUnit.SECONDS)
+            val either = parsed
+                ?: throw IllegalStateException("Xsolla returned no inventory")
+            val balance = either.javaClass.getMethod("getRightOrThrow").invoke(either)
+            val items = balance.javaClass.getMethod("getItems").invoke(balance) as? List<*> ?: emptyList<Any>()
+            val out = items.mapNotNull { item ->
+                if (item == null) return@mapNotNull null
+                val itemSku = item.javaClass.getMethod("getSku").invoke(item) as? String
+                val amount = item.javaClass.getMethod("getAmount").invoke(item) as? Long
+                if (itemSku == null) null else mapOf("sku" to itemSku, "amount" to (amount ?: 0L))
+            }
+            result.success(out)
+        } catch (e: Throwable) {
+            val cause = (e as? java.util.concurrent.ExecutionException)?.cause ?: e
+            android.util.Log.w("XsollaBridge", "queryInventory failed", cause)
+            result.error(
+                "XSOLLA_INVENTORY",
+                cause.message ?: cause.javaClass.simpleName,
+                null,
+            )
+        }
+    }
+
+    /// The project id, built the same way `connect()` builds it.
+    private fun buildProjectId(): Any = unwrap(
+        sdkClass("ProjectId")
+            .getMethod("parse", Int::class.javaPrimitiveType)
+            .invoke(null, XSOLLA_PROJECT_ID),
+    )
+
+    private val executor: java.util.concurrent.ExecutorService =
+        java.util.concurrent.Executors.newSingleThreadExecutor()
+
     /// Reports purchases the SDK knows about that were never delivered to Dart.
     ///
     /// Covers the case a player has actually been charged for: the payment
@@ -745,6 +839,7 @@ class MainActivity : FlutterActivity() {
         // stays disabled after the player leaves the app to pay.
         pendingResult = null
         pendingSku = null
+        runCatching { executor.shutdownNow() }
         super.onDestroy()
     }
 
