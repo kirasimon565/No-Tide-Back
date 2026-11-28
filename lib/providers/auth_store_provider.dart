@@ -242,7 +242,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
   /// Records a Xsolla order against this player so Xsolla can credit the
   /// account. Returns the uid the request was filed under.
   Future<String?> reportXsollaOrder(String orderId) async {
-    final String? id = uid;
+    final String? id = state.user?.uid;
     if (id == null) return null;
     final String? xsollaUser = await _store.xsollaUserId();
     final bool ok = await _store.reportOrderForReconciliation(

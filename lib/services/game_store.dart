@@ -836,7 +836,6 @@ class GameStore {
         'The grant is queued locally — sign in with the same account and use RESTORE.',
       );
     }
-    return fetchPlayer();
   }
 
   /// Restores entitlements.
@@ -866,11 +865,10 @@ class GameStore {
       );
       if (pack) _local.multimediaUnlocked = true;
       if (coins > 0) _local.coins = coins;
-      // Finding a balance is NOT a restore. It used to return true here, so a
-      // restore that changed nothing still reported success and hid the very
-      // failure the player pressed the button for.
-      final bool grantedFromCloud = false;
-      if (grantedFromCloud) return true;
+      // Finding a balance is NOT a restore: it used to return true right here,
+      // so a restore that changed nothing reported success and hid the very
+      // failure the player pressed the button for. The read is recorded in the
+      // report; only the Xsolla/RevenueCat branches below can grant.
     } catch (error) {
       debugPrint('GameStore.restorePurchases (cloud) failed: $error');
     }
