@@ -336,11 +336,11 @@ class GameStore {
     }
   }
 
-  /// Applies a SKU the way a completed purchase would, without a payment.
+  /// Turns a SKU into coins or an entitlement.
   ///
-  /// Both a real purchase ([applyPurchase]) and the sandbox self-test go through
-  /// here, so a grant that works in the test is the grant that runs after
-  /// payment. Returns the SKU's effect on the player document.
+  /// The single place that mapping happens, so every caller grants the same
+  /// way. Returns the SKU's effect on the player document, or null if the SKU
+  /// is not one this app sells.
   Future<Map<String, dynamic>?> grantSku(
     String sku, {
     String? orderId,

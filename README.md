@@ -153,23 +153,6 @@ Config.Payments.getDefault()
 If a future SDK drops those variants the bridge falls back to the default presentation rather than
 failing the purchase.
 
-### Testing the economy without paying
-
-You cannot buy your own items, so the store sheet has **Run purchase self-test**. It grants each SKU
-through `GameStore.grantSku` — the same function a completed order calls — so the Firestore writes,
-the `players/{uid}/purchases` ledger rows and the local mirror are all exercised, then reads the
-result back and reports it line by line:
-
-- each coin pack must increase the balance by exactly its amount
-- the multimedia pack must unlock
-- replaying an order id must be ignored, proving grants cannot double-credit
-
-Ledger rows from the test are flagged `simulated: true`. It does **not** prove Pay Station works —
-only a real order can — it proves that once an order exists, the coins and entitlement land.
-
-`test/store_grant_test.dart` guards the advertised-amount-to-grant mapping in CI, so a pack that
-credits the wrong number fails before release rather than after a charge.
-
 ### Purchases are consumed
 
 Coin packs are consumable: the bridge calls `consumeAsync` before reporting success, so the same pack
