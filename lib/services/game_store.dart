@@ -530,7 +530,19 @@ class GameStore {
     final String test = StoreSkus.revenueCatTestKey.trim().isEmpty
         ? _testKeyFromPreferences
         : StoreSkus.revenueCatTestKey.trim();
-    if (test.isNotEmpty) return test;
+    if (test.isNotEmpty) {
+      if (kReleaseMode && !_allowTestStoreInRelease) {
+        // RevenueCat kills a release build that carries a `test_` key ("Wrong
+        // API Key ... the app will close now"), so a release build treats it as
+        // absent and says so instead of dying on the first BUY.
+        debugPrint(
+          'GameStore: ignoring a Test Store key in a release build. Test Store '
+          'only works in debug builds — build with build_mode=debug.',
+        );
+        return null;
+      }
+      return test;
+    }
     final String storeKey = StoreSkus.installerKeys[storeType.installerPackage] ?? '';
     if (storeKey.isNotEmpty) return storeKey;
     // The generic key belongs to the Play project. Using it on a Galaxy or
@@ -576,14 +588,19 @@ class GameStore {
 
     // 1) RevenueCat (Amazon / Samsung / Play when a key is configured).
     if (_revenueCatKey() != null) {
+      // A null result already carries its reason in [_lastPurchaseError]; do not
+      // overwrite it with a generic "no product", which is usually wrong.
       final PurchaseResult? rc = await _buyWithRevenueCat(sku);
       if (rc != null) return rc;
-      attempts.add('RevenueCat has no product "$sku"');
     }
 
-    // 2) Nothing opened a payment window. Only debug builds may simulate, and
-    //    the result is flagged so the UI can label it honestly.
-    if (kDebugMode || _allowSimulatedPurchases) {
+    // 2) Nothing opened a payment window.
+    //
+    //    A configured rail must NEVER fall through to a sandbox grant: that is
+    //    how a broken Test Store looks like a working purchase. Simulate only
+    //    when there is no key at all, i.e. nothing could have charged.
+    if (_revenueCatKey() == null &&
+        (kDebugMode || _allowSimulatedPurchases)) {
       return PurchaseResult(
         success: true,
         sku: sku,
@@ -594,17 +611,28 @@ class GameStore {
     }
 
     return PurchaseResult.failure(
-      attempts.isEmpty
-          ? 'This build carries no ${storeType.label} billing key, so it cannot '
-              'charge. Install from the store to buy coins.'
-          : attempts.join(' • '),
+      attempts.isNotEmpty
+          ? attempts.join(' • ')
+          : _lastPurchaseError ??
+              'This build carries no ${storeType.label} billing key, so it '
+                  'cannot charge. Install from the store to buy coins.',
     );
   }
+
+  /// The last RevenueCat complaint, surfaced in the sheet so a failed purchase
+  /// names its cause instead of showing a generic message.
+  String? _lastPurchaseError;
 
   static const bool _allowSimulatedPurchases =
       bool.fromEnvironment('NTB_ALLOW_SIMULATED_PURCHASES', defaultValue: false);
 
+  /// Escape hatch for a deliberate release-mode Test Store build. Off by
+  /// default because the SDK terminates the process when it sees one.
+  static const bool _allowTestStoreInRelease =
+      bool.fromEnvironment('NTB_ALLOW_TEST_STORE_IN_RELEASE', defaultValue: false);
+
   Future<PurchaseResult?> _buyWithRevenueCat(String sku) async {
+    _lastPurchaseError = null;
     try {
       if (!_purchasesConfigured && uid != null) {
         await _configurePurchases(uid!);
@@ -618,6 +646,11 @@ class GameStore {
         // the SKU. Returning null lets the next rail try; it used to end the
         // purchase as a failure named after the wrong provider.
         debugPrint('GameStore: RevenueCat has no product for $sku');
+        _lastPurchaseError = usesTestStore
+            ? 'RevenueCat Test Store has no product "$sku". Create it in the '
+                'Test Store with exactly that identifier.'
+            : 'RevenueCat has no product "$sku" for this store. Check the '
+                'product ids in the dashboard.';
         return null;
       }
       final StoreProduct product = products.first;
@@ -642,9 +675,11 @@ class GameStore {
       // the sku, so the caller gets to fall through to its sandbox path in
       // debug builds instead of the purchase ending as a hard failure.
       debugPrint('GameStore: RevenueCat unavailable: ${error.message}');
+      _lastPurchaseError = 'RevenueCat: ${error.message}';
       return null;
     } catch (error) {
       debugPrint('GameStore: RevenueCat purchase failed: $error');
+      _lastPurchaseError = 'RevenueCat: $error';
       return null;
     }
   }

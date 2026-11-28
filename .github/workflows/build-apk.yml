@@ -32,7 +32,9 @@ on:
         required: true
         default: apk
         type: choice
-        options: [apk, aab, both]
+        options: [apk, aab, both, debug]
+        # `debug` exists for RevenueCat's Test Store, which the SDK refuses to
+        # run in a release build. It builds one debug APK and nothing else.
       store_rail:
         description: 'Billing rail baked into the build'
         required: true
@@ -40,7 +42,7 @@ on:
         type: choice
         options: [googleplay, amazon, samsung]
       test_store_key:
-        description: 'RevenueCat test_ key (optional: bakes Test Store into the APK)'
+        description: 'RevenueCat test_ key — forces build_type=debug (release builds close the app on it)'
         required: false
         default: ''
         type: string
@@ -172,7 +174,6 @@ jobs:
           flutter build apk --release -v \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
             --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
-            --dart-define=REVENUECAT_TEST_KEY=${{ inputs.test_store_key }} \
             --build-name 1.0.0 \
             --build-number ${{ github.run_number }} 2>&1 | tee /tmp/build-apk.log
           status=${PIPESTATUS[0]}
@@ -214,17 +215,43 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+      # --------------------------------------------------------------------
+      # Test Store build (debug only)
+      # --------------------------------------------------------------------
+      - name: Build debug APK (Test Store)
+        if: ${{ inputs.build_type == 'debug' || inputs.test_store_key != '' }}
+        run: |
+          if [ -z "${{ inputs.test_store_key }}" ]; then
+            echo "::error title=no test key::build_type=debug needs test_store_key (RevenueCat Test Store key, test_...)"
+            exit 1
+          fi
+          flutter build apk --debug -v \
+            --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
+            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
+            --dart-define=REVENUECAT_TEST_KEY=${{ inputs.test_store_key }} \
+            --build-name 1.0.0-test \
+            --build-number ${{ github.run_number }} 2>&1 | tee /tmp/build-apk.log
+
+      - name: Upload debug APK
+        if: ${{ inputs.build_type == 'debug' || inputs.test_store_key != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: no-tide-back-test-apk-${{ github.run_number }}
+          path: build/app/outputs/flutter-apk/*debug*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build AAB
         if: ${{ inputs.build_type == 'aab' || inputs.build_type == 'both' }}
         run: |
           flutter build appbundle --release \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
             --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
-            --dart-define=REVENUECAT_TEST_KEY=${{ inputs.test_store_key }} \
             --build-name 1.0.0 \
             --build-number ${{ github.run_number }}
 
       - name: Collect artifacts
+        if: ${{ inputs.build_type != 'debug' }}
         run: |
           mkdir -p build-output
           find build/app/outputs/flutter-apk -name "*.apk" -exec cp {} build-output/ \; 2>/dev/null || true

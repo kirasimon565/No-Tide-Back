@@ -314,9 +314,11 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                     ),
                     decoration: InputDecoration(
                       isDense: true,
-                      hintText: store.usesTestStore
-                          ? 'TEST STORE KEY ACTIVE — CLEAR TO GO LIVE'
-                          : 'PASTE RevenueCat test_ KEY TO TEST PAYMENTS',
+                      hintText: kReleaseMode
+                          ? 'TEST KEYS ARE IGNORED IN RELEASE BUILDS'
+                          : store.usesTestStore
+                              ? 'TEST STORE KEY ACTIVE — CLEAR TO GO LIVE'
+                              : 'PASTE RevenueCat test_ KEY TO TEST PAYMENTS',
                       hintStyle: AppTypography.monoCaption.copyWith(
                         fontSize: 8.5,
                         color: AppColors.textMuted,
@@ -396,7 +398,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               // player (and support) which project a payment would bill through.
               Text(
                 'RAIL: ${store.storeType.label.toUpperCase()}'
-                ' · KEY: ${store.railDescription}',
+                ' · KEY: ${store.railDescription}'
+                ' · MODE: ${kReleaseMode ? 'RELEASE' : 'DEBUG'}',
                 style: AppTypography.labelDim.copyWith(
                   fontSize: 7,
                   color: store.hasConfiguredRail

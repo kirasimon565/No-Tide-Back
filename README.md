@@ -107,12 +107,18 @@ So the everyday phone is a **Play** device, and that is enough to test everythin
 store-specific clients. There are three levels, cheapest first:
 
 **1. RevenueCat Test Store (no store setup, no charge).** Create a Test Store on the project's
-*Apps & providers* tab, copy the `test_…` key, and give it to the app:
+*Apps & providers* tab, copy the `test_…` key, and give it to the app **in a debug build only**:
 
 ```bash
 flutter run --dart-define=REVENUECAT_TEST_KEY=test_xxxxxxxx
-# or build a testing APK from Actions → Build Android APK → test_store_key
+# or: Actions → Build Android APK → build_type=debug + test_store_key
 ```
+
+**A `test_` key in a release build is fatal, by RevenueCat's design**: the SDK shows *Wrong API Key*
+and terminates the app on the first purchase. So release builds never receive one — the workflow
+refuses to bake a test key into an APK/AAB, and `GameStore` treats a test key as absent in release
+mode (anything else would kill the app on a BUY). Use `build_type=debug`, which produces
+`no-tide-back-test-apk-<run>`.
 
 A BUY now opens RevenueCat's own sheet with *successful / failed / cancelled* instead of a store
 sheet, and the result still travels the real path: `purchaseStoreProduct` → `applyPurchase` →
@@ -136,6 +142,9 @@ rather than as a failed payment.
 
 `NTB_ALLOW_SIMULATED_PURCHASES=true` still exists for widget tests and CI, but it is a debug-only
 shortcut that never touches RevenueCat — it proves the Firestore write, not the store integration.
+A **configured** rail never falls back to it: if a key is present and the purchase fails, the sheet
+reports RevenueCat's own reason (`no product "coins_100"`, `…`, a cancelled sheet) instead of faking
+a grant.
 
 ### Where a purchase is stored
 
