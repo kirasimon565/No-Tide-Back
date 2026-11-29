@@ -80,11 +80,15 @@ class CharacterProfileScreen extends StatelessWidget {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        Text(
-                          member.role.toUpperCase(),
-                          style: AppTypography.label.copyWith(
-                            fontSize: 8.5,
-                            color: accent,
+                        Flexible(
+                          child: Text(
+                            member.role.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.label.copyWith(
+                              fontSize: 8.5,
+                              color: accent,
+                            ),
                           ),
                         ),
                         if (member.age != null) ...<Widget>[

@@ -263,6 +263,8 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                   children: <Widget>[
                     Text(
                       _vaultReference(economy, auth),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.scriptCaption.copyWith(fontSize: 15),
                     ),
                     const SizedBox(height: 26),
@@ -310,11 +312,17 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       children: <Widget>[
                         Text('Notes', style: AppTypography.scriptHeading),
                         const SizedBox(width: 10),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 5),
-                          child: Text(
-                            'only you can read this',
-                            style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                        // Flexible, because this pair overflows as soon as the
+                        // caption is long or the text scale is up.
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 5),
+                            child: Text(
+                              'only you can read this',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                            ),
                           ),
                         ),
                       ],
@@ -360,6 +368,8 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       child: Text(
                         '${economy.coins} coins  ·  Multimedia '
                         '${economy.multimediaUnlocked ? 'owned' : 'locked'}',
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
                         style: AppTypography.scriptCaption.copyWith(fontSize: 15),
                       ),
                     ),
