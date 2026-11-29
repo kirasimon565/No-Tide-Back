@@ -277,19 +277,18 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
 
                     _ScriptLabel('Pronouns'),
                     const SizedBox(height: 4),
-                    Row(
+                    Wrap(
+                      spacing: 18,
+                      runSpacing: 8,
                       children: <Widget>[
                         for (final PlayerGender gender in PlayerGender.values)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 18),
-                            child: _PronounLink(
-                              label: gender.shortPronouns,
-                              selected: _gender == gender,
-                              onTap: () {
-                                setState(() => _gender = gender);
-                                _persist();
-                              },
-                            ),
+                          _PronounLink(
+                            label: gender.shortPronouns,
+                            selected: _gender == gender,
+                            onTap: () {
+                              setState(() => _gender = gender);
+                              _persist();
+                            },
                           ),
                       ],
                     ),
@@ -536,9 +535,15 @@ class _NotesPrompt extends StatelessWidget {
           children: <Widget>[
             const Icon(Icons.add_rounded, size: 13, color: AppColors.textMuted),
             const SizedBox(width: 4),
-            Text(
-              text,
-              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+            // Loose fit inside the wrap's width: a long prompt shortens
+            // instead of overflowing the chip.
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+              ),
             ),
           ],
         ),
