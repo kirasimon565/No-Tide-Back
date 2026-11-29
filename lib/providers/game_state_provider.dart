@@ -521,13 +521,40 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   /// Clears a boot failure so the player can retry from the setup screen.
   void clearBootError() => state = state.copyWith(clearBoot: true);
 
-  /// Resumes the stored pointer (Home Hub → RESUME RELAY).
+  /// Resumes the run in progress at its stored pointer.
+  ///
+  /// **This used to restart the story on a cold start.** `_program` is only
+  /// assigned by [startNewGame] and [resume] itself, so on a fresh launch it is
+  /// null even though a save exists — and `resolved == null` fell through to
+  /// `startNewGame()`. The player closed the app mid-episode, opened it, tapped
+  /// CONTINUE, and every conversation began again from the first line.
+  ///
+  /// The parsed program is a provider, not local state, so resolving it here
+  /// (it is already parsed during boot, so this does not block) is enough.
   Future<void> resume({NtbProgram? program}) async {
     final GameSaveState? save = state.save ?? db.activeSave;
-    final NtbProgram? resolved = program ?? _program;
-    if (save == null || resolved == null) {
-      await startNewGame(program: program);
+    NtbProgram? resolved = program ?? _program;
+    if (save == null) {
+      // No run at all: this really is a new game.
+      await startNewGame(program: resolved);
       return;
+    }
+    if (resolved == null) {
+      try {
+        resolved = (await ref.read(ntbProgramProvider.future)).program;
+      } catch (error) {
+        debugPrint('GameStateNotifier.resume: episode would not parse: $error');
+      }
+      if (resolved == null) {
+        // Parsing failed *and* there is a save to honour. Starting over would
+        // throw the run away, and there is nothing useful to resume into, so
+        // say so rather than silently replaying the episode.
+        state = state.copyWith(
+          isRunning: false,
+          bootError: 'EPISODE COULD NOT LOAD - your save is untouched.',
+        );
+        return;
+      }
     }
     _program = resolved;
     _startedThreads.addAll(_decodeStarted(save.variables['started_threads']));
@@ -715,6 +742,46 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       await db.saveMessages(entry.key, entry.value);
     }
     await db.saveEvidence(state.evidence);
+  }
+
+  /// Commits the current position to the local mirror without touching the
+  /// cloud. Used when the app is backgrounded, which is the last moment Android
+  /// guarantees before the process may be killed.
+  ///
+  /// Deliberately bypasses [autosaveNow]: that one takes the sync lock (and
+  /// returns immediately if a sync is already running), and it may push to
+  /// Firestore. Losing a local write because a cloud push was in flight is
+  /// exactly the failure this is here to prevent.
+  Future<void> persistNow() async {
+    final IsarService? service = _db;
+    if (service == null) return;
+    final NtbInterpreter? interpreter = _interpreter;
+    final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
+      slotId: 'active',
+      episodeNumber: 1,
+      partNumber: (interpreter?.variables['current_part'] as num?)?.toInt() ?? 1,
+      currentSceneLabel: interpreter?.sceneLabel ?? state.save?.currentSceneLabel,
+      instructionPointerIndex:
+          interpreter?.instructionPointer ?? state.save?.instructionPointerIndex ?? 0,
+      environmentTime: state.environmentTime,
+      environmentLocation: state.environmentLocation,
+      environmentWeather: state.environmentWeather,
+      variables: <String, dynamic>{
+        ...?interpreter?.variables,
+        'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
+        'player_name': _profile.playerName,
+        'started_threads': _startedThreads.toList(),
+      },
+      achievements: state.achievements,
+      updatedAt: DateTime.now(),
+    );
+    try {
+      await service.saveActive(next);
+      state = state.copyWith(save: next);
+      await _persistThreadState();
+    } catch (error) {
+      debugPrint('GameStateNotifier.persistNow: $error');
+    }
   }
 
   /// Loads a cloud/local slot (Saves & Chapters modal).
@@ -1024,14 +1091,30 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     bool force = false,
   }) {
     final GameSaveState current = state.save ?? GameSaveState.fresh;
-    state = state.copyWith(
-      save: current.copyWith(
-        currentSceneLabel: sceneLabel,
-        instructionPointerIndex: instructionPointer,
-      ),
+    final GameSaveState next = current.copyWith(
+      currentSceneLabel: sceneLabel,
+      instructionPointerIndex: instructionPointer,
     );
-    // Debounced cloud sync: scene changes are cheap locally, but we only push
-    // to Firestore on forced checkpoints (autosave / choice / scene start).
+    state = state.copyWith(save: next);
+    final IsarService? service = _db;
+    if (service == null) return;
+    // **Write the pointer through, every time.**
+    //
+    // This used to only touch in-memory state, so the on-disk checkpoint was
+    // whatever the last *forced* autosave wrote. A player who answered a choice
+    // (→ forced save) and then read and tapped through the next scene had no
+    // checkpoint written for that scene: closing the app and tapping CONTINUE
+    // replayed everything from the choice, which reads as "the chat starts from
+    // the beginning". The pointer is a small map in the local mirror, cheap
+    // enough to persist at every scene boundary and every tap-to-continue.
+    //
+    // No cloud push here: Firestore is still only written on forced checkpoints
+    // (autosave / choice / scene start), so this stays a local write.
+    unawaited(
+      service.saveGame('active', next).catchError((Object error) {
+        debugPrint('GameStateNotifier.onCheckpoint: local write failed: $error');
+      }),
+    );
     if (force) {
       unawaited(autosaveNow());
     }

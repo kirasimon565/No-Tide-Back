@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_typography.dart';
+import 'providers/game_state_provider.dart';
 import 'ui/screens/episode_end_screen.dart';
 import 'ui/screens/splash_auth_screen.dart';
 import 'ui/screens/studio_intro_screen.dart';
@@ -61,8 +64,38 @@ class _RootRouter extends ConsumerStatefulWidget {
   ConsumerState<_RootRouter> createState() => _RootRouterState();
 }
 
-class _RootRouterState extends ConsumerState<_RootRouter> {
+class _RootRouterState extends ConsumerState<_RootRouter>
+    with WidgetsBindingObserver {
   bool _introFinished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Commit the run when the app goes to the background.
+  ///
+  /// Android gives no reliable callback before a process is killed, so
+  /// `paused` is the last guaranteed moment: without this a player who closed
+  /// the game mid-scene had nothing written for that scene, and CONTINUE
+  /// replayed from the previous forced checkpoint.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.paused &&
+        state != AppLifecycleState.inactive) {
+      return;
+    }
+    // `ref` is safe here: the widget is alive, this is not a dispose path.
+    final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
+    unawaited(notifier.persistNow());
+  }
 
   @override
   Widget build(BuildContext context) {
