@@ -149,7 +149,7 @@
 @typing character="beatrice" duration="2"
 @message id="m120a3" chat="dm_beatrice" sender="beatrice" text="And they were just sitting in coolers. Like lunch boxes."
 @typing character="beatrice" duration="2"
-@message id="m120b" chat="dm_beatrice" sender="beatrice" text="I know what I'm looking at. I taught a course on this exact sequencing thing three months ago."
+@message id="m120b" chat="dm_beatrice" sender="beatrice" text="I know what I'm looking at. I taught a course on this exact genome sequencing method three months ago."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m120b2" chat="dm_beatrice" sender="beatrice" text="I showed my students the safety sheets. These were the same chemicals."
@@ -269,9 +269,6 @@
 @message id="m126" chat="dm_maya" sender="maya" text="I'm sitting on the floor with the lights off. My heart is beating out of my chest."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m126a" chat="dm_maya" sender="maya" text="I am on the floor. Back against the door. Lights off."
-@comment NEW
-@typing character="maya" duration="2"
 @message id="m126b" chat="dm_maya" sender="maya" text="My heart is so loud I can hear it. Is that normal? Probably not."
 @comment NEW
 @typing character="maya" duration="2"
@@ -287,6 +284,9 @@
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m127c" chat="dm_maya" sender="maya" text="I am just asking because I am scared. Not because I am nosy."
+@typing character="maya" duration="2"
+@message id="m127d" chat="dm_maya" sender="maya" text="I lost my parents in a car crash when I was fifteen. The police said it was an accident, but I never believed that."
+@comment NEW
 
 @thought text="Maya sounds terrified... She's been my friend since we were kids. Still, why is she asking if Abi sent me something?"
 @comment NEW
@@ -352,9 +352,6 @@
 @else
   @typing character="maya" duration="3"
   @message id="m128" chat="dm_maya" sender="maya" text="Okay... If you find ANYTHING tell me first okay? Since we were kids it's always been us watching each other's backs."
-  @comment NEW
-  @typing character="maya" duration="2"
-  @message id="m128b" chat="dm_maya" sender="maya" text="We have always watched each other's backs. Since we were kids."
   @comment NEW
   @typing character="maya" duration="2"
   @message id="m128c" chat="dm_maya" sender="maya" text="Promise me. Pinky promise. Even over text."
