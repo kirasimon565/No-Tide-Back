@@ -57,6 +57,10 @@ void main() {
     // `_program` has never been assigned.
     await notifier.resume(program: program);
 
+    // Delivery is paced with real timers (a typing beat before each bubble), so
+    // give the resumed pass time to emit rather than asserting synchronously.
+    await Future<void>.delayed(const Duration(seconds: 4));
+
     final List<String> bodies = notifier
         .messagesFor('group_island')
         .map((ChatMessage m) => m.bodyText)
@@ -66,6 +70,7 @@ void main() {
         reason: 'a resumed run must not replay the opening');
     expect(bodies, contains('later'),
         reason: 'the interpreter must pick up at the saved scene');
-    expect(notifier.state.save?.instructionPointerIndex, greaterThanOrEqualTo(later));
+    expect(notifier.state.save?.instructionPointerIndex,
+        greaterThanOrEqualTo(later));
   });
 }
