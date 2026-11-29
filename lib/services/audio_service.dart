@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
@@ -26,12 +28,24 @@ class AudioService {
 
   static const double _musicVolume = 0.42;
 
+  /// True when there is no platform audio channel — i.e. under `flutter test`.
+  ///
+  /// `audioplayers` talks to the platform over a method channel that the test
+  /// binding never answers, so every call throws MissingPluginException. The
+  /// handlers here catch their own errors, but an unawaited one still surfaces
+  /// on a later frame and fails an unrelated widget test. The test runner sets
+  /// FLUTTER_TEST; a real device never does.
+  static bool get _silent =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
   Future<void> init() async {
+    if (_silent) return;
     await _music.setVolume(_musicVolume);
   }
 
   void setMuted(bool value) {
     _muted = value;
+    if (_silent) return;
     if (value) {
       _music.pause();
     } else if (_currentMusicFile != null) {
@@ -40,7 +54,7 @@ class AudioService {
   }
 
   Future<void> playMusic(String file, {bool loop = true, double volume = 0.5}) async {
-    if (_muted || file.isEmpty) return;
+    if (_silent || _muted || file.isEmpty) return;
     final String asset = AssetCatalog.audio(file);
     if (_currentMusicFile == file && _music.state == PlayerState.playing) return;
 
@@ -64,7 +78,7 @@ class AudioService {
     bool loop = true,
     double volume = 0.5,
   }) async {
-    if (_muted || assetPath.isEmpty) return;
+    if (_silent || _muted || assetPath.isEmpty) return;
     if (_currentMusicFile == assetPath && _music.state == PlayerState.playing) {
       return;
     }
@@ -82,6 +96,7 @@ class AudioService {
 
   Future<void> stopMusic({double fadeOut = 1}) async {
     _currentMusicFile = null;
+    if (_silent) return;
     try {
       if (fadeOut > 0) {
         // Simple fade via volume steps — audioplayers' native fade support
@@ -101,7 +116,7 @@ class AudioService {
   }
 
   Future<void> playSfx(String file) async {
-    if (_muted || file.isEmpty) return;
+    if (_silent || _muted || file.isEmpty) return;
     final String asset = AssetCatalog.audio(file);
     final AudioPlayer player = _sfxPool[_sfxCursor % _sfxPool.length];
     _sfxCursor++;
@@ -115,6 +130,7 @@ class AudioService {
   }
 
   Future<void> dispose() async {
+    if (_silent) return;
     await _music.dispose();
     for (final AudioPlayer player in _sfxPool) {
       await player.dispose();
