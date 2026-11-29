@@ -50,15 +50,10 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _playTitleTheme());
   }
 
-  @override
-  void dispose() {
-    // Only stop on the way out if we never handed over: otherwise the next
-    // screen's own bed is already playing and this would cut it.
-    if (!_handedOff) {
-      ref.read(audioServiceProvider).stopMusic(fadeOut: 0.6);
-    }
-    super.dispose();
-  }
+  // No dispose override on purpose: `ref` must not be used while a
+  // ConsumerState is being disposed, and stopping the bed there is also wrong —
+  // the service is owned by the provider and outlives this route. Every exit
+  // path already stops the music through `_leaveTitleScreen`.
 
   /// Looped, low in the mix: it is atmosphere under the title, not the
   /// subject. A missing asset is handled inside the service, so the title
