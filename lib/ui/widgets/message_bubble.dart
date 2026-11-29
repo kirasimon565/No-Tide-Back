@@ -4,7 +4,6 @@ import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/chat_message.dart';
-import '../screens/character_profile_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/media_viewer_overlay.dart';
 

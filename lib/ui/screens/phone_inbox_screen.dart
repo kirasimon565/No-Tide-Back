@@ -15,7 +15,6 @@ import 'character_profile_screen.dart';
 import 'evidence_vault_screen.dart';
 import 'hacking_tool_screen.dart';
 import 'player_profile_screen.dart';
-import 'splash_auth_screen.dart';
 
 /// Screen 4 — Simulated phone inbox.
 ///

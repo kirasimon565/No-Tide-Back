@@ -8,6 +8,7 @@ import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/player_profile.dart';
+import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../../services/profile_photo.dart';
@@ -406,7 +407,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
 /// address was only ever a placeholder.
 String _vaultReference(PlayerEconomyState economy, AuthUserInfo? auth) {
   if (!economy.isSignedIn) return 'not linked to a vault yet';
-  final String id = auth?.id ?? '';
+  final String id = auth?.uid ?? '';
   if (id.isEmpty) return 'vault linked';
   final String compact =
       id.replaceAll(RegExp('[^A-Za-z0-9]'), '').toUpperCase();
