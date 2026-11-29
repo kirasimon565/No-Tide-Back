@@ -54,6 +54,32 @@ class AudioService {
     }
   }
 
+  /// Plays a bed whose asset path is already fully qualified.
+  ///
+  /// Used by the title screen, whose theme is not a script reference — running
+  /// it through [AssetCatalog.resolve] would send an unrecognised `.mp3` to the
+  /// sound-effects folder.
+  Future<void> playMusicAsset(
+    String assetPath, {
+    bool loop = true,
+    double volume = 0.5,
+  }) async {
+    if (_muted || assetPath.isEmpty) return;
+    if (_currentMusicFile == assetPath && _music.state == PlayerState.playing) {
+      return;
+    }
+    _currentMusicFile = assetPath;
+    try {
+      await _music.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.release);
+      await _music.setVolume((volume * _musicVolume).clamp(0.0, 1.0));
+      await _music.play(AssetSource(assetPath));
+    } catch (error) {
+      // A missing file must not break the first screen; the title screen simply
+      // stays silent until the asset is dropped in.
+      debugPrint('AudioService.playMusicAsset($assetPath): $error');
+    }
+  }
+
   Future<void> stopMusic({double fadeOut = 1}) async {
     _currentMusicFile = null;
     try {

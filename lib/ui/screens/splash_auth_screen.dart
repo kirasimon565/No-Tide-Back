@@ -5,6 +5,7 @@ import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
@@ -20,7 +21,8 @@ import 'player_setup_screen.dart';
 ///
 /// Layout, top to bottom:
 ///   • `bg_title_screen.png` full-bleed behind everything;
-///   • the wordmark, centred, with the HORROR STORY rule beneath it;
+///   • the wordmark, centred (the art already carries `HORROR STORY`, so it is
+///     not printed a second time underneath);
 ///   • one hero plate — START GAME with a leading play arrow, or CONTINUE with
 ///     the same shape once a run exists;
 ///   • the Google sign-in banner, once, under the plate (medium, not a hero);
@@ -36,6 +38,57 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
   bool _busy = false;
   String? _note;
   bool _noteIsError = false;
+
+  /// True once the bed has been handed over to another screen. Without it the
+  /// title theme would restart on the way back (or worse, play over a scene
+  /// bed) because this route stays underneath the phone.
+  bool _handedOff = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _playTitleTheme());
+  }
+
+  @override
+  void dispose() {
+    // Only stop on the way out if we never handed over: otherwise the next
+    // screen's own bed is already playing and this would cut it.
+    if (!_handedOff) {
+      ref.read(audioServiceProvider).stopMusic(fadeOut: 0.6);
+    }
+    super.dispose();
+  }
+
+  /// Looped, low in the mix: it is atmosphere under the title, not the
+  /// subject. A missing asset is handled inside the service, so the title
+  /// screen is simply silent until the file exists.
+  void _playTitleTheme() {
+    if (!mounted) return;
+    ref.read(audioServiceProvider).playMusicAsset(
+          AssetCatalog.titleTheme,
+          loop: true,
+          volume: 0.32,
+        );
+  }
+
+  /// Restores the title state after a pushed screen pops back.
+  ///
+  /// Pushing does not dispose this route, so `initState` never runs again and
+  /// the bed would otherwise stay stopped for the life of the app.
+  void _resumeTitleScreen() {
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _handedOff = false;
+    _playTitleTheme();
+  }
+
+  /// Called before any navigation away from the title screen.
+  Future<void> _leaveTitleScreen() async {
+    if (_handedOff) return;
+    _handedOff = true;
+    await ref.read(audioServiceProvider).stopMusic(fadeOut: 1.2);
+  }
 
   Future<void> _signIn() async {
     if (_busy) return;
@@ -68,17 +121,21 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
       });
       return;
     }
+    await _leaveTitleScreen();
+    if (!mounted) return;
     setState(() => _busy = true);
     // Registration is the splash's own next step, not a separate flow: the
     // name and pronouns captured here are the ones the scripts interpolate.
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (BuildContext _) => const PlayerSetupScreen()),
     );
-    if (mounted) setState(() => _busy = false);
+    _resumeTitleScreen();
   }
 
   Future<void> _continue() async {
     if (_busy) return;
+    await _leaveTitleScreen();
+    if (!mounted) return;
     setState(() => _busy = true);
     // Let the reader's bookmark decide: the interpreter resumes at its saved
     // checkpoint rather than replaying the episode. A run that has finished its
@@ -96,6 +153,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
             : const PhoneInboxScreen(),
       ),
     );
+    _resumeTitleScreen();
   }
 
   @override
@@ -149,25 +207,9 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                     style: AppTypography.wordmark.copyWith(fontSize: 30),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    Container(width: 28, height: 1, color: Colors.white24),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        AppConfig.tagline,
-                        style: AppTypography.label.copyWith(
-                          fontSize: 9,
-                          letterSpacing: 6,
-                          color: Colors.white70,
-                        ),
-                      ),
-                    ),
-                    Container(width: 28, height: 1, color: Colors.white24),
-                  ],
-                ),
+                // No tagline row here: the wordmark asset already carries
+                // "HORROR STORY" under the title, and printing it again read as
+                // two different subtitles.
                 const Spacer(flex: 4),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(28, 0, 28, 0),

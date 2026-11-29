@@ -25,6 +25,13 @@ abstract final class AssetCatalog {
   static const String redAlertOverlay = 'assets/images/overlays/overlay_red_alert.png';
   static const String vhsOverlay = 'assets/images/overlays/overlay_vhs_static.png';
 
+  /// The title screen's theme.
+  ///
+  /// Pinned rather than run through [resolve]: the generic helper routes any
+  /// `.mp3` it does not recognise to `sfx/`, which is the wrong folder for a
+  /// music bed and would fail silently if the file were placed here.
+  static const String titleTheme = 'assets/audio/bgm/the_weight_of_the_tide.mp3';
+
   /// Resolve a script file reference to a bundled asset path.
   static String resolve(String file) {
     if (file.isEmpty) return '';
