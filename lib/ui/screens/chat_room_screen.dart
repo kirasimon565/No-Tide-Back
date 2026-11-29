@@ -300,6 +300,13 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                 _ReadOnlyFooter(thread: thread)
               else if (game.activeChoice != null &&
                   game.activeChoice!.isNotEmpty &&
+                  // Only offer options while the interpreter is genuinely
+                  // parked on them. `activeChoice` is plain state and can
+                  // outlive the choice it belongs to; the interpreter's own
+                  // status is published on every transition, so pairing the two
+                  // makes a stale, already-answered drawer impossible.
+                  game.interpreterStatus ==
+                      InterpreterStatus.awaitingChoice &&
                   _ownsChoice(game))
                 ChoiceDrawer(
                   options: game.activeChoice!,

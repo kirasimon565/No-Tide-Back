@@ -565,6 +565,11 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     await _drive();
   }
 
+  /// Puts the choice down without answering it.
+  ///
+  /// The pending completer is completed with null, which parks the interpreter
+  /// as `paused`. It deliberately does not resume on its own: answering a
+  /// choice the player never read is worse than waiting for them.
   void dismissChoice() {
     final Completer<NtbNode?>? completer = _choiceCompleter;
     _choiceCompleter = null;
@@ -1124,6 +1129,18 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       pendingChoiceId: choiceId,
     );
     return false;
+  }
+
+  /// Script defects are surfaced on the game screen, not in a log the player
+  /// cannot read: a silent fault is precisely what makes a broken branch look
+  /// like the story "skipping past" the player.
+  @override
+  void onFault(String message) {
+    debugPrint('GameStateNotifier: script fault: $message');
+    // `showTextBanner` is the transient on-screen line (ntb_overlay_host), so a
+    // fault appears where the player is rather than in the boot readout they
+    // have already passed.
+    state = state.copyWith(showTextBanner: 'SCRIPT FAULT: $message');
   }
 
   @override

@@ -34,6 +34,8 @@ class _RecordingRuntime implements NtbRuntime {
   final Map<String, int> sceneVisits = <String, int>{};
   bool _stuck = false;
   int premiumChoices = 0;
+  /// Script defects the interpreter surfaced during the walk.
+  final List<String> faults = <String>[];
   int puzzles = 0;
   int inputs = 0;
   bool ended = false;
@@ -170,6 +172,9 @@ class _RecordingRuntime implements NtbRuntime {
     // the branch tails get exercised across the passes.
     return choiceCount.isEven ? options.first : options.last;
   }
+
+  @override
+  void onFault(String message) => faults.add(message);
 
   @override
   Future<void> waitForPlayerInput(String prompt) async => inputs++;
@@ -341,6 +346,10 @@ void main() {
           'ended=${run.ended} endTitle=${run.endTitle} '
           'typed=${run.typingCharacters.length} '
           'choiceThreads=${run.choiceThreads.toSet().length}');
+      // A walk that trips a script fault is not a pass, even if it reaches the
+      // end: a dangling jump is exactly what a player sees as the story
+      // skipping past them.
+      expect(run.faults, isEmpty, reason: 'script faults: ${run.faults}');
       expect(run.evidence, isNotEmpty, reason: '@add_evidence never fired');
       expect(run.notifications, isNotEmpty, reason: '@notification never fired');
       expect(run.sounds, isNotEmpty, reason: '@sound/@music never fired');

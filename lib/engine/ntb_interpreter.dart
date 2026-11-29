@@ -111,6 +111,12 @@ abstract class NtbRuntime {
   /// Dynamic string interpolation for {player_name}, {they}, {them},
   /// {their} and {bro_sis}.
   String interpolate(String text);
+
+  /// A script defect the player would otherwise experience as the story
+  /// stopping for no reason (a jump to a scene that does not exist, for
+  /// example). Reported on the game screen instead of vanishing into a log the
+  /// player cannot see.
+  void onFault(String message);
 }
 
 enum InterpreterStatus { idle, running, awaitingChoice, awaitingInput, awaitingPuzzle, ended, paused }
@@ -496,7 +502,14 @@ class NtbInterpreter {
     if (label.isEmpty) return null;
     final int? target = program.indexOfScene(label);
     if (target == null) {
+      // A dangling target used to fail silently: the interpreter kept walking
+      // and the story simply stopped making sense. Surface it as a fault so it
+      // is reported rather than played through.
       debugPrint('[ntb] @goto unknown scene "$label"');
+      final int line = _index >= 0 && _index < program.instructions.length
+          ? program.instructions[_index].lineNumber
+          : -1;
+      runtime.onFault('UNRESOLVED JUMP "$label" (line $line)');
       return null;
     }
     return target;
@@ -852,7 +865,18 @@ class NtbInterpreter {
 
     if (goto != null) return goto;
 
-    // No explicit jump: continue after the whole choice block.
+    // No explicit jump in the chosen option.
+    //
+    // Every shipped option carries a `@goto`, so this is a script defect rather
+    // than a supported shape. It used to fall through `blockEnd(_index)`, which
+    // walks forward while the indent is *greater* than the @choice node's — i.e.
+    // straight over every option body — so the branch vanished and the story
+    // carried on with the characters talking. Report it instead of playing a
+    // story that silently dropped the player's choice.
+    runtime.onFault(
+      'CHOICE "$choiceId" OPTION '
+      '"${chosen.param('id', chosen.lineNumber.toString())}" HAS NO @goto',
+    );
     return program.blockEnd(_index);
   }
 

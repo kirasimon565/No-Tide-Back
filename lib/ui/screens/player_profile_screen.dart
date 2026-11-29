@@ -262,7 +262,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                   padding: const EdgeInsets.fromLTRB(26, 6, 26, 44),
                   children: <Widget>[
                     Text(
-                      _vaultReference(economy, auth),
+                      _accountReference(economy, auth),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.scriptCaption.copyWith(fontSize: 15),
@@ -409,20 +409,20 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
   }
 }
 
-/// A short, non-identifying handle for the signed-in account: `vault 4F2C-91A`.
+/// A short, non-identifying handle for the signed-in account: `ID 4F2C-91A`.
 ///
 /// The Google address is never printed anywhere in the game — a player showing
 /// someone their phone should not leak the account, and the mockup's mock
 /// address was only ever a placeholder.
-String _vaultReference(PlayerEconomyState economy, AuthUserInfo? auth) {
-  if (!economy.isSignedIn) return 'not linked to a vault yet';
+String _accountReference(PlayerEconomyState economy, AuthUserInfo? auth) {
+  if (!economy.isSignedIn) return 'no ID yet';
   final String id = auth?.uid ?? '';
-  if (id.isEmpty) return 'vault linked';
+  if (id.isEmpty) return 'ID pending';
   final String compact =
       id.replaceAll(RegExp('[^A-Za-z0-9]'), '').toUpperCase();
-  if (compact.length < 8) return 'vault $compact';
+  if (compact.length < 8) return 'ID $compact';
   final String tail = compact.substring(compact.length - 8);
-  return 'vault ${tail.substring(0, 4)}-${tail.substring(4)}';
+  return 'ID ${tail.substring(0, 4)}-${tail.substring(4)}';
 }
 
 class _ScriptLabel extends StatelessWidget {

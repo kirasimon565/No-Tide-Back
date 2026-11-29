@@ -12,6 +12,7 @@ import 'package:no_tide_back/services/store_channel.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/core/theme/app_colors.dart';
 import 'package:no_tide_back/core/theme/app_typography.dart';
+import 'package:no_tide_back/ui/widgets/common_widgets.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/providers/chat_threads_provider.dart';
@@ -88,9 +89,18 @@ void main() {
       await tester.pumpWidget(_host(StudioIntroScreen(onFinished: () {}, firebaseReady: false), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(StudioIntroScreen), findsOneWidget);
+
+      // The intro footer is the dots plus the version and nothing else: no
+      // disclaimer, no boot readout, no "reply online" line. The footer rides a
+      // 400 ms fade, so assert once it is visible.
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('v${AppConfig.version}'), findsOneWidget);
+      expect(find.byType(TypingDots), findsOneWidget);
+      expect(find.text('A WORK OF FICTION'), findsNothing);
+      expect(find.text('TAP TO SKIP'), findsNothing);
+
       // Screen 0 runs its own boot timeline (audio + 1 s skip delay + a poll
-      // loop), so the assertion is that it builds and paints; unmount cleanly.
-      expect(find.byType(StudioIntroScreen), findsOneWidget);
+      // loop), so unmount cleanly afterwards.
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 8));
     });

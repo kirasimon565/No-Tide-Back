@@ -95,9 +95,6 @@ class _StudioIntroScreenState extends ConsumerState<StudioIntroScreen>
 
   @override
   Widget build(BuildContext context) {
-    final BootState boot =
-        ref.watch(bootControllerProvider).value ?? const BootState();
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
@@ -138,11 +135,10 @@ class _StudioIntroScreenState extends ConsumerState<StudioIntroScreen>
               ),
             ),
 
-            // Disclaimer + boot readout share one fade. This block used to read
+            // The footer rides the same fade as the logo. It used to read
             // `_fadeController.value` directly, which is only sampled when the
-            // widget rebuilds — and nothing rebuilt it, so both stayed at
-            // opacity 0 and never appeared. AnimatedBuilder is what makes the
-            // fade real.
+            // widget rebuilds — and nothing rebuilt it, so it stayed at opacity
+            // 0 and never appeared. AnimatedBuilder is what makes it real.
             Positioned(
               left: 0,
               right: 0,
@@ -151,87 +147,29 @@ class _StudioIntroScreenState extends ConsumerState<StudioIntroScreen>
                 animation: _fadeController,
                 builder: (BuildContext context, Widget? _) {
                   final double t = _fadeController.value.clamp(0.0, 1.0);
+                  // The brief: the intro carries the three dots and the version,
+                  // exactly like the splash footer — no disclaimer, no boot
+                  // readout, no "reply online" line.
                   return Opacity(
                     opacity: t,
                     child: Transform.translate(
                       offset: Offset(0, (1 - t) * 10),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(24, 0, 24, 30),
-                        child: Column(
+                        child: Row(
                           children: <Widget>[
+                            const TypingDots(
+                              color: AppColors.accentTide,
+                              size: 4.5,
+                              gap: 5,
+                            ),
+                            const Spacer(),
                             Text(
-                              'A WORK OF FICTION',
-                              textAlign: TextAlign.center,
+                              'v${AppConfig.version}',
                               style: AppTypography.labelDim.copyWith(
                                 fontSize: 8,
-                                letterSpacing: 3.2,
-                                color: AppColors.textSecondary,
+                                letterSpacing: 1.8,
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'All characters, organisations, locations and events in '
-                              'this game are fictional. Any resemblance to real '
-                              'people, companies or events is coincidental.',
-                              textAlign: TextAlign.center,
-                              style: AppTypography.bodySmall.copyWith(
-                                fontSize: 10.5,
-                                height: 1.55,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 22),
-                            Row(
-                              children: <Widget>[
-                                Container(
-                                  width: 10,
-                                  height: 1,
-                                  color: AppColors.accentTide,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    boot.status
-                                        .replaceFirst('> ', '')
-                                        .toUpperCase(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.labelDim.copyWith(
-                                      fontSize: 8,
-                                    ),
-                                  ),
-                                ),
-                                if (_allowSkip)
-                                  Text(
-                                    'TAP TO SKIP',
-                                    style: AppTypography.labelDim.copyWith(
-                                      fontSize: 7,
-                                      letterSpacing: 2.6,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            // The footer the brief asked for: the three dots on
-                            // the left, the studio and build version on the
-                            // right. Full width, so neither can drift off.
-                            Row(
-                              children: <Widget>[
-                                const TypingDots(
-                                  color: AppColors.accentTide,
-                                  size: 4.5,
-                                  gap: 5,
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '${AppConfig.studioName.toUpperCase()}  ·  '
-                                  'v${AppConfig.version}',
-                                  style: AppTypography.labelDim.copyWith(
-                                    fontSize: 8,
-                                    letterSpacing: 1.8,
-                                  ),
-                                ),
-                              ],
                             ),
                           ],
                         ),
