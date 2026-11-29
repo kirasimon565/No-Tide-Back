@@ -5,11 +5,58 @@ abstract final class AppConfig {
   static const String packageName = 'com.eyeswatchinggames.no_tide_back';
   static const String tagline = 'HORROR STORY';
 
-  static const String episodeTitle = 'Episode 1: The Contract';
-  static const String nextEpisodeTitle = 'Episode 2: Side Effects';
+  /// The one version string the UI displays.
+  ///
+  /// Baked in at build time from the repository-root `VERSION` file by
+  /// `tool/build.sh` (`--dart-define=NTB_VERSION=…`), so publishing a release
+  /// means editing `VERSION` and nothing else. Falls back to the pubspec
+  /// version so a plain `flutter run` is never blank.
+  static const String version = String.fromEnvironment(
+    'NTB_VERSION',
+    defaultValue: '1.0.0',
+  );
+
+  /// The season. Five episodes ship, so nothing in the UI may hardcode a
+  /// single episode's title or number: everything reads from this table.
+  ///
+  /// A shipped episode has a `title`; a future one has `null` and renders as
+  /// "IN DEVELOPMENT" wherever the UI needs it.
+  static const List<EpisodeInfo> season = <EpisodeInfo>[
+    EpisodeInfo(number: 1, title: 'The Contract', achievementId: 'ach_ep1_clear'),
+    EpisodeInfo(number: 2, title: 'Side Effects'),
+    EpisodeInfo(number: 3, title: 'Low Tide'),
+    EpisodeInfo(number: 4, title: 'The Second Body'),
+    EpisodeInfo(number: 5, title: 'No Tide Back'),
+  ];
 
   static const int totalEpisodes = 5;
   static const int evidenceGoal = 5;
+
+  /// Episode currently installed in `assets/scripts` (Episode 1 is the only
+  /// one shipped so far). Used for end-of-episode copy and achievements.
+  static const int currentEpisode = 1;
+
+  static EpisodeInfo episode(int number) => season.firstWhere(
+        (EpisodeInfo e) => e.number == number,
+        orElse: () => season.first,
+      );
+
+  /// e.g. `Episode 1: The Contract`.
+  static String episodeLabel(int number) {
+    final EpisodeInfo e = episode(number);
+    return 'Episode ${e.number}: ${e.title}';
+  }
+
+  static String get episodeTitle => episodeLabel(currentEpisode);
+
+  /// The episode after the one just finished; `null` on the season finale.
+  static EpisodeInfo? get nextEpisode =>
+      currentEpisode < totalEpisodes ? episode(currentEpisode + 1) : null;
+
+  static String get nextEpisodeTitle =>
+      nextEpisode == null
+          ? 'SEASON FINALE'
+          : 'Episode ${nextEpisode!.number}: ${nextEpisode!.title}';
 
   /// Character trust bars shown on the episode end screen.
   static const List<String> trustCharacters = <String>[
@@ -34,6 +81,28 @@ abstract final class AppConfig {
   static const int maxTrust = 12;
 }
 
+/// One entry in the season table.
+final class EpisodeInfo {
+  const EpisodeInfo({
+    required this.number,
+    required this.title,
+    this.achievementId,
+  });
+
+  final int number;
+
+  /// Episode title without the "Episode N:" prefix.
+  final String title;
+
+  /// Achievement unlocked when this episode is cleared, if one exists.
+  final String? achievementId;
+
+  bool get isShipped => true;
+
+  /// e.g. `Episode 3: Low Tide`.
+  String get label => 'Episode $number: $title';
+}
+
 /// Firestore field names — single source of truth for the cloud schema.
 abstract final class FirestoreFields {
   static const String coins = 'coins';
@@ -50,7 +119,7 @@ abstract final class FirestoreFields {
   static const String unlockedEntitlements = 'unlockedEntitlements';
 }
 
-/// Screen 9 (waiting hub) content: where each character was left at the end of
+/// Screen 9 (waiting screen) content: where each character was left at the end of
 /// Episode 1, and which thread their last conversation lives in.
 ///
 /// Kept in one place so Episode 2 can replace it without touching the UI.
@@ -98,7 +167,7 @@ abstract final class EpisodeWaitConfig {
   static const String relayBanner = 'SECTOR FOUR RELAY: OFFLINE';
   static const String relayBannerDetail = 'AWAITING SIGNAL RESTORATION';
 
-  /// Studio follow link used by the waiting hub.
+  /// Studio follow link used by the waiting screen.
   static const String studioFollowUrl = 'https://linktr.ee/eyeswatchinggames';
 
   static const List<CharacterStatus> lastKnownStatus = <CharacterStatus>[

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +12,7 @@ import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../../services/profile_photo.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/dossier_header.dart';
 import 'character_profile_screen.dart';
 
 /// Screen — the player's own profile.
@@ -180,14 +179,62 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
           bottom: false,
           child: Column(
             children: <Widget>[
-              ConsoleHeader(
-                title: 'Profile',
-                subtitle: 'Transmission identity',
-                onBack: () => Navigator.of(context).maybePop(),
+              // The masthead replaces the old console header: band, avatar,
+              // handwritten name. The account id lives here and nowhere else.
+              SizedBox(
+                width: double.infinity,
+                child: DossierHeader(
+                  name: profile.playerName.isEmpty ? 'Unnamed' : profile.playerName,
+                  pronouns: profile.gender.pronounSummary,
+                  photoFile: hasPhoto ? profile.photoPath : null,
+                  initials: profile.playerName.isEmpty
+                      ? '?'
+                      : profile.playerName.substring(0, 1).toUpperCase(),
+                  onAvatarTap: () => _openPickerSheet(context),
+                  trailing: IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 2, 20, 0),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      'VAULT ID',
+                      style: AppTypography.labelDim.copyWith(fontSize: 7.5),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        economy.isSignedIn
+                            ? (auth?.email?.isNotEmpty == true
+                                ? auth!.email!
+                                : 'GOOGLE ACCOUNT LINKED')
+                            : 'NOT SIGNED IN',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.monoCaption.copyWith(
+                          fontSize: 8,
+                          letterSpacing: 0.6,
+                          color: economy.isSignedIn
+                              ? AppColors.textMuted
+                              : AppColors.accentPremium,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // The masthead is fixed; only the dossier below it scrolls.
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
                   children: <Widget>[
                     _IdentityCard(
                       profile: profile,
@@ -281,16 +328,9 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       padding: const EdgeInsets.all(14),
                       child: Column(
                         children: <Widget>[
-                          _InfoRow(
-                            label: 'SIGN-IN',
-                            value: economy.isSignedIn
-                                ? (auth?.email?.isNotEmpty == true ? auth!.email! : 'Google account linked')
-                                : 'Not signed in',
-                            valueColor: economy.isSignedIn
-                                ? AppColors.textPrimary
-                                : AppColors.accentPremium,
-                          ),
-                          const SizedBox(height: 10),
+                          // The account id is deliberately absent here: it is
+                          // printed once, under the player's name, and nowhere
+                          // else in the app.
                           _InfoRow(label: 'COINS', value: '${economy.coins}'),
                           const SizedBox(height: 10),
                           _InfoRow(
@@ -339,7 +379,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                     const SizedBox(height: 18),
                     Center(
                       child: Text(
-                        '${AppConfig.studioName.toUpperCase()}  •  v1.0.0',
+                        '${AppConfig.studioName.toUpperCase()}  •  v${AppConfig.version}',
                         style: AppTypography.labelDim.copyWith(fontSize: 7.5, letterSpacing: 2.4),
                       ),
                     ),
@@ -350,6 +390,17 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// The masthead portrait is the edit affordance, so the sheet opener has to
+  /// be reachable from the screen state as well as from `_IdentityCard`.
+  void _openPickerSheet(BuildContext context) {
+    _IdentityCard.openPicker(
+      context,
+      onCamera: () => _pickPhoto(ImageSource.camera),
+      onGallery: () => _pickPhoto(ImageSource.gallery),
+      onRemove: ProfilePhoto.exists(_profile.photoPath) ? _removePhoto : null,
     );
   }
 
@@ -370,8 +421,9 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
       );
 }
 
-/// Avatar + name header. The photo is the button: tapping it opens the picker
-/// sheet rather than firing an action the player did not ask for.
+/// Portrait controls. The masthead owns the picture and the tap target; this
+/// panel carries the explicit add / change / remove actions so nothing depends
+/// on the player guessing that the disc is a button.
 class _IdentityCard extends StatelessWidget {
   const _IdentityCard({
     required this.profile,
@@ -389,7 +441,12 @@ class _IdentityCard extends StatelessWidget {
   final VoidCallback onGallery;
   final VoidCallback? onRemove;
 
-  void _openPicker(BuildContext context) {
+  static void openPicker(
+    BuildContext context, {
+    required VoidCallback onCamera,
+    required VoidCallback onGallery,
+    required VoidCallback? onRemove,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surfacePhone,
@@ -438,122 +495,60 @@ class _IdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String initial = profile.playerName.isEmpty
-        ? '?'
-        : profile.playerName.characters.first.toUpperCase();
     return SlatePanel(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       accentEdge: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          GestureDetector(
-            onTap: busy ? null : () => _openPicker(context),
-            child: Stack(
-              children: <Widget>[
-                Container(
-                  width: 84,
-                  height: 84,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surfaceInset,
-                    border: Border.all(
-                      color: AppColors.accentTide.withValues(alpha: 0.5),
-                      width: 1,
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: hasPhoto
-                      ? Image.file(
-                          File(profile.photoPath!),
-                          fit: BoxFit.cover,
-                          errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
-                              _InitialDisc(initial: initial),
-                        )
-                      : _InitialDisc(initial: initial),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.accentTide,
-                      border: Border.all(color: AppColors.surfacePhone, width: 2),
-                    ),
-                    child: busy
-                        ? const Padding(
-                            padding: EdgeInsets.all(6),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 1.4,
-                              valueColor: AlwaysStoppedAnimation<Color>(AppColors.surfacePhone),
-                            ),
-                          )
-                        : const Icon(
-                            Icons.edit_rounded,
-                            size: 13,
-                            color: AppColors.surfacePhone,
-                          ),
-                  ),
-                ),
-              ],
-            ),
+          Text(
+            'PORTRAIT',
+            style: AppTypography.labelDim.copyWith(fontSize: 7.5),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  (profile.playerName.isEmpty ? 'UNNAMED' : profile.playerName).toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.displayTitle.copyWith(fontSize: 19),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: GhostButton(
+                  label: hasPhoto ? 'Change photo' : 'Add a photo',
+                  icon: Icons.photo_camera_outlined,
+                  height: 42,
+                  onPressed: busy
+                      ? null
+                      : () => openPicker(
+                            context,
+                            onCamera: onCamera,
+                            onGallery: onGallery,
+                            onRemove: onRemove,
+                          ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${profile.gender.pronounSummary.toUpperCase()} · OBSERVER, MAINLAND',
-                  style: AppTypography.labelDim.copyWith(fontSize: 8),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  profile.bio.isEmpty
-                      ? 'Tap the disc to add a photo. You are the one on the other end of every thread.'
-                      : profile.bio,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 12,
-                    height: 1.45,
-                    color: AppColors.textSecondary,
-                  ),
+              ),
+              if (onRemove != null) ...<Widget>[
+                const SizedBox(width: 10),
+                GhostButton(
+                  label: 'Remove',
+                  icon: Icons.delete_outline_rounded,
+                  height: 42,
+                  onPressed: busy ? null : onRemove,
                 ),
               ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            profile.bio.isEmpty
+                ? 'You are the one on the other end of every thread. Tap the portrait on your dossier to change it.'
+                : profile.bio,
+            style: AppTypography.bodySmall.copyWith(
+              fontSize: 12,
+              height: 1.5,
+              color: AppColors.textSecondary,
             ),
           ),
         ],
       ),
     );
   }
-}
-
-class _InitialDisc extends StatelessWidget {
-  const _InitialDisc({required this.initial});
-
-  final String initial;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Text(
-          initial,
-          style: AppTypography.displayTitle.copyWith(
-            fontSize: 30,
-            color: AppColors.accentTide.withValues(alpha: 0.8),
-          ),
-        ),
-      );
 }
 
 class _GenderChip extends StatelessWidget {

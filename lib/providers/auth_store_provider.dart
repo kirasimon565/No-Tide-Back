@@ -131,7 +131,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       await cloud.restoreInto(user.uid);
     } catch (error) {
       // Cloud mirror unavailable (rules not deployed / offline). The local
-      // relay keeps working; the hub shows CLOUD OFFLINE.
+      // relay keeps working; the phone shows CLOUD OFFLINE.
       state = state.copyWith(lastError: _readable(error), isSyncing: false);
     }
     return true;

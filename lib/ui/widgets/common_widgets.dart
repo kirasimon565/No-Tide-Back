@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -795,4 +796,78 @@ class TerminalProgress extends StatelessWidget {
 String _firstLetter(String value) {
   final String trimmed = value.trim();
   return trimmed.isEmpty ? '?' : trimmed.substring(0, 1).toUpperCase();
+}
+
+/// Three dots that cycle like a typing indicator.
+///
+/// Used where something is genuinely pending (the studio boot, the splash
+/// screen's "app is working" corner) — never as decoration on a finished
+/// screen. Respects [MediaQuery.disableAnimations]: the dots then render as a
+/// static trio rather than endlessly pulsing.
+class TypingDots extends StatefulWidget {
+  const TypingDots({
+    this.color = AppColors.accentTide,
+    this.size = 3,
+    this.gap = 4,
+    this.period = const Duration(milliseconds: 1100),
+    super.key,
+  });
+
+  final Color color;
+  final double size;
+  final double gap;
+  final Duration period;
+
+  @override
+  State<TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.period,
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool still = MediaQuery.of(context).disableAnimations;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? child) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (int i = 0; i < 3; i++)
+              Padding(
+                padding: EdgeInsets.only(right: i == 2 ? 0 : widget.gap),
+                child: Opacity(
+                  opacity: still ? 0.7 : _dotOpacity(i),
+                  child: Container(
+                    width: widget.size,
+                    height: widget.size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: widget.color,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Each dot peaks a third of a cycle apart, like a chat client.
+  double _dotOpacity(int index) {
+    final double phase = (_controller.value + index / 3) % 1.0;
+    final double wave = 0.5 - 0.5 * math.cos(phase * math.pi * 2);
+    return 0.25 + 0.75 * wave;
+  }
 }

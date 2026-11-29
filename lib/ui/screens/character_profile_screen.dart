@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/cast_member.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/dossier_header.dart';
 
 /// One character's dossier.
 ///
@@ -51,16 +52,64 @@ class CharacterProfileScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: <Widget>[
-              ConsoleHeader(
-                title: member.name,
-                subtitle: member.role,
-                onBack: () => Navigator.of(context).maybePop(),
+              // Same masthead as the player dossier: dotted band, avatar
+              // straddling its edge, name and pronouns in the hand-written
+              // voice. Role and age follow underneath in the console voice so
+              // the file still reads as an in-world document.
+              SizedBox(
+                width: double.infinity,
+                child: DossierHeader(
+                  name: member.name,
+                  pronouns: member.pronouns,
+                  avatarAsset: AssetCatalog.avatar(member.id),
+                  accent: accent,
+                  trailing: IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 2, 20, 0),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      member.role.toUpperCase(),
+                      style: AppTypography.label.copyWith(
+                        fontSize: 8.5,
+                        color: accent,
+                      ),
+                    ),
+                    if (member.age != null) ...<Widget>[
+                      const SizedBox(width: 10),
+                      Text(
+                        'AGE ${member.age}',
+                        style: AppTypography.labelDim.copyWith(fontSize: 7.5),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 40),
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 40),
                   children: <Widget>[
-                    _Hero(member: member, accent: accent),
+                    if (member.tagline.isNotEmpty) ...<Widget>[
+                      Text(
+                        member.tagline,
+                        style: AppTypography.body.copyWith(
+                          fontSize: 14,
+                          height: 1.55,
+                          fontStyle: FontStyle.italic,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
                     const SizedBox(height: 18),
                     RuleLabel('DOSSIER'),
                     const SizedBox(height: 8),
@@ -127,68 +176,6 @@ class CharacterProfileScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.member, required this.accent});
-
-  final CastMember member;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            accent.withValues(alpha: 0.16),
-            AppColors.surfaceCard.withValues(alpha: 0.92),
-          ],
-        ),
-        border: Border.all(color: accent.withValues(alpha: 0.4), width: 0.8),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Column(
-        children: <Widget>[
-          CharacterAvatar(
-            assetPath: AssetCatalog.avatar(member.id),
-            size: 108,
-            label: member.name,
-            accent: accent,
-          ),
-          const SizedBox(height: 14),
-          Text(
-            member.name.toUpperCase(),
-            textAlign: TextAlign.center,
-            style: AppTypography.displayTitle.copyWith(fontSize: 22, color: AppColors.textPrimary),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            <String>[
-              member.role.toUpperCase(),
-              if (member.age != null) '${member.age}',
-              if (member.pronouns.isNotEmpty) member.pronouns.toUpperCase(),
-            ].join('  ·  '),
-            textAlign: TextAlign.center,
-            style: AppTypography.labelDim.copyWith(fontSize: 8, color: accent),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            member.tagline,
-            textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(
-              fontSize: 13,
-              height: 1.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
       ),
     );
   }

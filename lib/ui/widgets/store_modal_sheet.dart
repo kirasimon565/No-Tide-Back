@@ -12,7 +12,7 @@ import 'common_widgets.dart';
 
 /// Screen 8 — the relay store.
 ///
-/// Opened from the hub, from a locked choice without enough coins, or from the
+/// Opened from the coins pill, from a locked choice without enough coins, or from the
 /// hacking tool's auto-decrypt.
 ///
 /// Purchase pipeline (same for every store):
@@ -205,7 +205,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 const _Notice(
                   tone: _Tone.danger,
                   text: 'Not signed in. Coins and the package are stored on your Google '
-                      'uid so they survive a reinstall — sign in from the hub first.',
+                      'uid so they survive a reinstall — go back to the title screen and sign in '
+                      'there first.',
                 ),
               ],
               if (widget.missingCoins != null) ...<Widget>[

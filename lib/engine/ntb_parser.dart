@@ -13,7 +13,7 @@ import '../models/ntb_ast_node.dart';
 ///  * index every `:: scene_label` so `@goto` can jump across part boundaries;
 ///  * resolve indentation into a tree so `@choice` options and `@if` branches
 ///    keep their nested `@set` / `@goto` / `@message` bodies;
-///  * strip `@comment` lines and keep `@metadata` for the hub/episode cards.
+///  * strip `@comment` lines and keep `@metadata` for the season/episode cards.
 class NtbParser {
   NtbParser({this.assetLoader});
 

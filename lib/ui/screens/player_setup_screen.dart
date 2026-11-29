@@ -119,13 +119,15 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
   }
 
   void _goToPhone() {
-    // pushReplacement, not pushAndRemoveUntil: the hub must stay underneath so
-    // leaving the phone returns to episode select instead of the splash.
-    Navigator.of(context).pushReplacement(
+    // The phone replaces the whole stack. There is no hub behind it any more,
+    // and leaving the run must not drop the player back on registration: the
+    // splash (the app root) is the only thing they should see behind them.
+    Navigator.of(context).pushAndRemoveUntil(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 380),
         pageBuilder: (BuildContext c, Animation<double> a, Animation<double> b) =>
             const PhoneInboxScreen(firstLaunch: true),
+        settings: const RouteSettings(name: 'phone'),
         transitionsBuilder: (
           BuildContext c,
           Animation<double> a,
@@ -134,6 +136,9 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
         ) =>
             FadeTransition(opacity: a, child: child),
       ),
+      // The splash is the app root and must stay first in the stack, so the
+      // only route removed is registration itself.
+      (Route<dynamic> route) => route.isFirst,
     );
   }
 

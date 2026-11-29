@@ -71,42 +71,52 @@ jobs:
       - name: Resolve version
         id: version
         run: |
-          v="${VERSION_NAME#v}"
-          # Fall back to pubspec's version when the ref is not a v* tag
-          # (manual runs from a branch).
-          case "$v" in
-            [0-9]*) ;;
-            *) v=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml) ;;
+          set -euo pipefail
+          # version.yml is the single source of truth. A v* tag is only an
+          # assertion that the tag and the file agree: if they disagree the
+          # release would ship a version string nobody can find in the repo.
+          file_version="$(sed -n 's/^[[:space:]]*version:[[:space:]]*//p' version.yml | head -n 1 | tr -d '[:space:]')"
+          [ -n "$file_version" ] || { echo "::error title=version::version.yml has no version key"; exit 1; }
+
+          tag_version="${VERSION_NAME#v}"
+          case "$tag_version" in
+            [0-9]*)
+              if [ "$tag_version" != "$file_version" ]; then
+                echo "::error title=version mismatch::tag says $tag_version, version.yml says $file_version — bump version.yml and re-tag"
+                exit 1
+              fi
+              ;;
           esac
-          echo "name=$v" >> "$GITHUB_OUTPUT"
-          echo "Building version $v"
+          echo "name=$file_version" >> "$GITHUB_OUTPUT"
+          echo "Building version $file_version"
 
       - name: Build split-per-ABI APKs
+        env:
+          NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          flutter build apk --release --split-per-abi \
+          chmod +x tool/build.sh
+          tool/build.sh apk --split-per-abi \
             --dart-define=NTB_STORE=googleplay \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
-            --build-name "${{ steps.version.outputs.name }}" \
-            --build-number ${{ github.run_number }}
+            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
           mkdir -p dist/split
           cp build/app/outputs/flutter-apk/*.apk dist/split/
 
       - name: Build universal APK
+        env:
+          NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          flutter build apk --release \
+          tool/build.sh apk \
             --dart-define=NTB_STORE=googleplay \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
-            --build-name "${{ steps.version.outputs.name }}" \
-            --build-number ${{ github.run_number }}
+            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
           cp build/app/outputs/flutter-apk/app-release.apk dist/no-tide-back-${{ steps.version.outputs.name }}-universal.apk
 
       - name: Build Play bundle (AAB)
+        env:
+          NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          flutter build appbundle --release \
+          tool/build.sh aab \
             --dart-define=NTB_STORE=googleplay \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
-            --build-name "${{ steps.version.outputs.name }}" \
-            --build-number ${{ github.run_number }}
+            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
           cp build/app/outputs/bundle/release/app-release.aab dist/no-tide-back-${{ steps.version.outputs.name }}.aab
 
       - name: Verify signature

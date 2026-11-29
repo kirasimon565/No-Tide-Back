@@ -67,7 +67,7 @@ final visibleThreadsProvider =
   );
 });
 
-/// Total thread count for the waiting-hub readout.
+/// Total thread count for the waiting-screen readout.
 final startedThreadCountProvider = Provider<int>((Ref ref) {
   final GameScreenState state = ref.watch(gameStateProvider);
   final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);

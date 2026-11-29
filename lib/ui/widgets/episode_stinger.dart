@@ -27,7 +27,7 @@ class StingerCard {
 /// The four cards from `episode_01_part_4.ntb` lines 498-501.
 ///
 /// This is the fallback used when the interpreter did not deliver the cards
-/// (for example when the player opens the hub from a completed save rather
+/// (for example when the player resumes a completed save rather
 /// than at the end of a live playthrough).
 const List<StingerCard> defaultStingerCards = <StingerCard>[
   StingerCard(text: 'NO TIDE BACK', duration: 3),
@@ -161,7 +161,7 @@ class _EpisodeStingerState extends State<EpisodeStinger>
 
     if (!mounted) return;
 
-    // @fade_out duration="2" → hand over to the waiting hub.
+    // @fade_out duration="2" → hand over to the waiting screen.
     setState(() => _closing = true);
     await Future<void>.delayed(
       Duration(milliseconds: (widget.finalFadeOutDuration * 1000).round()),
@@ -247,7 +247,7 @@ class _EpisodeStingerState extends State<EpisodeStinger>
               ),
             ),
 
-          // Final fade to black before the hub takes over.
+          // Final fade to black before the waiting screen takes over.
           if (_closing)
             const Positioned.fill(child: ColoredBox(color: AppColors.bootBlack)),
 

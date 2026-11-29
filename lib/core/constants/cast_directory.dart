@@ -36,6 +36,7 @@ abstract final class CastDirectory {
       id: 'abigail',
       name: 'Abigail',
       role: 'Photographer',
+      pronouns: 'she / her',
       tagline: 'Shoots everything. Says nothing on the record.',
       bio: 'Takes pictures the way other people take notes — forty of the pier '
           'before breakfast, because one of them will be the one that matters. '
@@ -58,6 +59,7 @@ abstract final class CastDirectory {
       id: 'beatrice',
       name: 'Beatrice',
       role: 'Genetic engineer',
+      pronouns: 'she / her',
       tagline: 'Read all twenty-two pages. Has the citations.',
       bio: 'Blunt to the point of discomfort, and completely uninterested in being '
           'liked about it. She read every clause of the contract, counted the '
@@ -80,6 +82,7 @@ abstract final class CastDirectory {
       id: 'maya',
       name: 'Maya',
       role: 'Graphic designer',
+      pronouns: 'she / her',
       tagline: 'Makes it beautiful. Keeps the files.',
       bio: 'The one who knows how you think, because she has been watching since '
           'you were both children. Warm, funny, allergic to conflict, first to '
@@ -102,6 +105,7 @@ abstract final class CastDirectory {
       id: 'kai',
       name: 'Captain Kai',
       role: 'Boat captain',
+      pronouns: 'he / him',
       tagline: 'Engine on. Anchor down. Waiting.',
       bio: 'Twelve years running this coastline and he can read weather by the '
           'colour of the water. Hired to bring the crew out and stay on standby '
@@ -124,6 +128,7 @@ abstract final class CastDirectory {
       id: 'kathy',
       name: 'Kathy',
       role: 'Operations manager',
+      pronouns: 'she / her',
       tagline: 'Rules because she has seen the alternative.',
       bio: 'Senior Operations Manager for B.H. at Sector Four, ten years on remote '
           'sites before that, and military before that. She gives safety briefings '

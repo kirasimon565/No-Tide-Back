@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,14 +6,25 @@ import '../../core/constants/asset_catalog.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/auth_store_provider.dart';
+import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
-import 'home_hub_screen.dart';
+import 'episode_waiting_screen.dart';
+import 'phone_inbox_screen.dart';
+import 'player_setup_screen.dart';
 
-/// Screen 1 — Terminal handshake (splash, sign-in, offline entry).
+/// Screen 1 — the title screen the player lands on every time the app opens.
 ///
-/// Layout follows the Dreadmoor production OS: brand mark centred, one hero
-/// action, console readout at the bottom, everything on slate with a single
-/// cyan accent. No floating glass cards, no gradient buttons.
+/// This is the *only* front door: there is no separate hub. From here the
+/// player either starts a new run (→ device registration), continues the run in
+/// progress, or opens the phone.
+///
+/// Layout, top to bottom:
+///   • `bg_title_screen.png` full-bleed behind everything;
+///   • the wordmark, centred, with the HORROR STORY rule beneath it;
+///   • one hero plate — START GAME with a leading play arrow, or CONTINUE with
+///     the same shape once a run exists;
+///   • the Google sign-in banner, once, under the plate (medium, not a hero);
+///   • studio name bottom-left, animated dots bottom-right.
 class SplashAuthScreen extends ConsumerStatefulWidget {
   const SplashAuthScreen({super.key});
 
@@ -23,63 +32,68 @@ class SplashAuthScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashAuthScreen> createState() => _SplashAuthScreenState();
 }
 
-class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _breath = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3400),
-  )..repeat(reverse: true);
-
+class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
   bool _busy = false;
-  bool _autoRouted = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _autoResumeSession());
-  }
-
-  @override
-  void dispose() {
-    _breath.dispose();
-    super.dispose();
-  }
-
-  Future<void> _autoResumeSession() async {
-    if (_autoRouted) return;
-    final bool signedIn = ref.read(economyProvider).isSignedIn;
-    if (!signedIn) return;
-    _autoRouted = true;
-    await _enterHub();
-  }
+  String? _note;
+  bool _noteIsError = false;
 
   Future<void> _signIn() async {
     if (_busy) return;
-    setState(() => _busy = true);
-    // Sign-in now succeeds even when Firestore is unreachable; the hub shows
-    // CLOUD OFFLINE and the error sits in the readout.
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
     await ref.read(economyProvider.notifier).signIn();
     if (!mounted) return;
-    setState(() => _busy = false);
-    if (ref.read(economyProvider).isSignedIn) {
-      await _enterHub();
-    }
+    final PlayerEconomyState economy = ref.read(economyProvider);
+    setState(() {
+      _busy = false;
+      _noteIsError = !economy.isSignedIn;
+      _note = economy.isSignedIn
+          ? null
+          : (economy.lastError ?? 'Sign-in did not complete. Try again.');
+    });
   }
 
-  Future<void> _enterHub() async {
+  Future<void> _startGame() async {
+    if (_busy) return;
+    // Purchases, saves and the balance all key off the Firebase uid, so a run
+    // started signed-out can never be recovered. Sign-in is required to start;
+    // the banner below is the only way to do it, and it says why.
+    if (!ref.read(economyProvider).isSignedIn) {
+      setState(() {
+        _noteIsError = true;
+        _note = 'Connect your Google account first — after that you are never '
+            'asked on this screen again.';
+      });
+      return;
+    }
+    setState(() => _busy = true);
+    // Registration is the splash's own next step, not a separate flow: the
+    // name and pronouns captured here are the ones the scripts interpolate.
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (BuildContext _) => const PlayerSetupScreen()),
+    );
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _continue() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    // Let the reader's bookmark decide: the interpreter resumes at its saved
+    // checkpoint rather than replaying the episode. A run that has finished its
+    // shipped episodes resumes into the waiting relay instead, which is the only
+    // screen that offers REPLAY.
+    await ref.read(gameStateProvider.notifier).resume();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 420),
-        pageBuilder: (BuildContext c, Animation<double> a, Animation<double> b) =>
-            const HomeHubScreen(),
-        transitionsBuilder: (
-          BuildContext c,
-          Animation<double> a,
-          Animation<double> b,
-          Widget child,
-        ) =>
-            FadeTransition(opacity: a, child: child),
+    setState(() => _busy = false);
+    final bool finished =
+        ref.read(gameStateProvider).achievements.contains('ach_ep1_clear');
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => finished
+            ? const EpisodeWaitingScreen()
+            : const PhoneInboxScreen(),
       ),
     );
   }
@@ -87,109 +101,190 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen>
   @override
   Widget build(BuildContext context) {
     final PlayerEconomyState economy = ref.watch(economyProvider);
+    final GameScreenState game = ref.watch(gameStateProvider);
+    final bool hasRun = game.save != null;
     final bool signedIn = economy.isSignedIn;
-    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+    final double width = MediaQuery.of(context).size.width;
+    // The wordmark is 2:1; clamp so it never crowds the plate on a short phone.
+    final double logoWidth = (width * 0.78).clamp(200.0, 420.0);
 
     return Scaffold(
-      backgroundColor: AppColors.bgVoid,
-      body: OceanBackdrop(
-        intensity: 1,
-        child: SafeArea(
-          child: Column(
-            children: <Widget>[
-              _TopStrip(economy: economy),
-
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        AnimatedBuilder(
-                          animation: _breath,
-                          builder: (BuildContext context, Widget? child) {
-                            final double t = reduceMotion
-                                ? 1
-                                : 1 + math.sin(_breath.value * math.pi * 2) * 0.012;
-                            return Transform.scale(scale: t, child: child);
-                          },
-                          child: _BrandMark(),
-                        ),
-                        const SizedBox(height: 34),
-                        Text(
-                          AppConfig.appName.toUpperCase(),
-                          textAlign: TextAlign.center,
-                          style: AppTypography.wordmark.copyWith(fontSize: 24),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            Container(width: 18, height: 1, color: AppColors.divider),
-                            const SizedBox(width: 10),
-                            Text(
-                              AppConfig.tagline,
-                              style: AppTypography.labelDim.copyWith(
-                                fontSize: 9,
-                                color: AppColors.accentCrimson,
-                                letterSpacing: 4.4,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Container(width: 18, height: 1, color: AppColors.divider),
-                          ],
-                        ),
-                        const SizedBox(height: 30),
-                        Text(
-                          'A friendship. A private island.\nOne message you cannot unsend.',
-                          textAlign: TextAlign.center,
-                          style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
-                            height: 1.75,
-                          ),
-                        ),
-                      ],
-                    ),
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Image.asset(
+            AssetCatalog.titleBackground,
+            fit: BoxFit.cover,
+            errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
+                const ColoredBox(color: AppColors.bgVoid),
+          ),
+          // Darken the top and bottom only: the photo stays readable, the text
+          // stays legible.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[
+                  Colors.black.withValues(alpha: 0.72),
+                  Colors.black.withValues(alpha: 0.18),
+                  Colors.black.withValues(alpha: 0.55),
+                  Colors.black.withValues(alpha: 0.92),
+                ],
+                stops: const <double>[0, 0.32, 0.7, 1],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              children: <Widget>[
+                const Spacer(flex: 3),
+                Image.asset(
+                  AssetCatalog.titleLogo,
+                  width: logoWidth,
+                  fit: BoxFit.contain,
+                  errorBuilder: (BuildContext c, Object e, StackTrace? s) => Text(
+                    AppConfig.appName.toUpperCase(),
+                    style: AppTypography.wordmark.copyWith(fontSize: 30),
                   ),
                 ),
-              ),
-
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-                child: Column(
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    _TerminalReadout(economy: economy),
-                    const SizedBox(height: 14),
-                    ConsoleButton(
-                      label: signedIn ? 'SYNC MY RELAY' : 'CONTINUE WITH GOOGLE',
-                      icon: Icons.login_rounded,
-                      busy: _busy,
-                      onPressed: _busy ? null : _signIn,
+                    Container(width: 28, height: 1, color: Colors.white24),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        AppConfig.tagline,
+                        style: AppTypography.label.copyWith(
+                          fontSize: 9,
+                          letterSpacing: 6,
+                          color: Colors.white70,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    ConsoleButton(
-                      label: 'PLAY OFFLINE',
-                      icon: Icons.sensors_off_rounded,
-                      height: 46,
-                      onPressed: _busy ? null : _enterHub,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            'BALANCES & SAVES FOLLOW YOUR GOOGLE UID',
-                            style: AppTypography.labelDim.copyWith(fontSize: 7.5),
+                    Container(width: 28, height: 1, color: Colors.white24),
+                  ],
+                ),
+                const Spacer(flex: 4),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 0, 28, 0),
+                  child: Column(
+                    children: <Widget>[
+                      _StartPlate(
+                        label: hasRun ? 'CONTINUE' : 'START GAME',
+                        icon: hasRun
+                            ? Icons.play_for_work_outlined
+                            : Icons.play_arrow_rounded,
+                        busy: _busy,
+                        onPressed: _busy ? null : (hasRun ? _continue : _startGame),
+                      ),
+                      // The login banner is only for players who have never
+                      // signed in. Once the uid is known it never appears again.
+                      if (!signedIn) ...<Widget>[
+                        const SizedBox(height: 12),
+                        _GoogleBanner(busy: _busy, onPressed: _busy ? null : _signIn),
+                      ],
+                      if (_note != null) ...<Widget>[
+                        const SizedBox(height: 12),
+                        Text(
+                          _note!,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodySmall.copyWith(
+                            fontSize: 11.5,
+                            height: 1.45,
+                            color: _noteIsError
+                                ? AppColors.accentCrimson
+                                : AppColors.textSecondary,
                           ),
                         ),
-                        Text(
-                          AppConfig.studioName.toUpperCase(),
-                          style: AppTypography.labelDim.copyWith(fontSize: 7.5),
-                        ),
                       ],
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+                const Spacer(flex: 2),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          AppConfig.studioName.toUpperCase(),
+                          style: AppTypography.labelDim.copyWith(
+                            fontSize: 7.5,
+                            letterSpacing: 2.2,
+                            color: Colors.white38,
+                          ),
+                        ),
+                      ),
+                      const TypingDots(color: Colors.white54, size: 3, gap: 4),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The one hero action: a bordered plate with a real arrow, not an emoji.
+class _StartPlate extends StatelessWidget {
+  const _StartPlate({
+    required this.label,
+    required this.icon,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool enabled = onPressed != null && !busy;
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 62,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.42),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: enabled ? 0.55 : 0.2),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (busy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.6,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              else
+                Icon(icon, size: 26, color: Colors.white.withValues(alpha: enabled ? 1 : 0.4)),
+              const SizedBox(width: 14),
+              Text(
+                label,
+                style: AppTypography.wordmark.copyWith(
+                  fontSize: 15,
+                  letterSpacing: 3.4,
+                  color: Colors.white.withValues(alpha: enabled ? 1 : 0.4),
                 ),
               ),
             ],
@@ -200,232 +295,92 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen>
   }
 }
 
-/// Relay status + version, top of screen.
-class _TopStrip extends StatelessWidget {
-  const _TopStrip({required this.economy});
+/// Medium, not hero: the Google button exists to be found once, not to compete
+/// with START GAME.
+class _GoogleBanner extends StatelessWidget {
+  const _GoogleBanner({required this.busy, required this.onPressed});
 
-  final PlayerEconomyState economy;
+  final bool busy;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-      child: Row(
-        children: <Widget>[
-          StatusPill(
-            economy.isSignedIn ? 'SECURE RELAY' : 'UNSECURE RELAY',
-            color: economy.isSignedIn ? AppColors.accentTide : AppColors.accentPremium,
-            icon: economy.isSignedIn ? Icons.lock_rounded : Icons.lock_open_rounded,
-          ),
-          const Spacer(),
-          Text('v1.0.0', style: AppTypography.labelDim.copyWith(fontSize: 8)),
-        ],
-      ),
-    );
-  }
-}
-
-/// The fingerprint disc. Drawn, not an asset — keeps the palette exact and the
-/// APK small.
-class _BrandMark extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 148,
-      height: 148,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.slateHeader,
-        border: Border.all(color: AppColors.divider, width: 0.8),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          CustomPaint(
-            size: const Size(148, 148),
-            painter: _PrintPainter(),
-          ),
-          ClipOval(
-            child: Image.asset(
-              AssetCatalog.appIcon,
-              width: 108,
-              height: 108,
-              fit: BoxFit.cover,
-              errorBuilder: (BuildContext c, Object e, StackTrace? s) => Icon(
-                Icons.fingerprint_rounded,
-                size: 56,
-                color: AppColors.accentTide.withValues(alpha: 0.55),
+    final bool enabled = onPressed != null && !busy;
+    return GestureDetector(
+      onTap: onPressed,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(23),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            // The Google "G" drawn with four arcs: no bundled brand asset and
+            // no network fetch on the first screen.
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CustomPaint(painter: _GooglePainter()),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'CONTINUE WITH GOOGLE',
+              style: AppTypography.label.copyWith(
+                fontSize: 10,
+                letterSpacing: 1.6,
+                color: const Color(0xFF1F1F1F).withValues(alpha: enabled ? 1 : 0.4),
               ),
             ),
-          ),
-          // Corner ticks — a HUD frame, not a stack of rounded icons.
-          Positioned(top: 6, left: 6, child: _Tick(alignment: Alignment.topLeft)),
-          Positioned(top: 6, right: 6, child: _Tick(alignment: Alignment.topRight)),
-          Positioned(bottom: 6, left: 6, child: _Tick(alignment: Alignment.bottomLeft)),
-          Positioned(bottom: 6, right: 6, child: _Tick(alignment: Alignment.bottomRight)),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _Tick extends StatelessWidget {
-  const _Tick({required this.alignment});
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool right = alignment.x > 0;
-    final bool bottom = alignment.y > 0;
-    return SizedBox(
-      width: 12,
-      height: 12,
-      child: CustomPaint(
-        painter: _CornerPainter(right: right, bottom: bottom),
-      ),
-    );
-  }
-}
-
-class _CornerPainter extends CustomPainter {
-  _CornerPainter({required this.right, required this.bottom});
-  final bool right;
-  final bool bottom;
-
+class _GooglePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint p = Paint()
-      ..color = AppColors.accentTide.withValues(alpha: 0.6)
-      ..strokeWidth = 1;
-    final double x = right ? size.width : 0;
-    final double y = bottom ? size.height : 0;
-    canvas.drawLine(Offset(right ? 0 : size.width, y), Offset(x, y), p);
-    canvas.drawLine(Offset(x, bottom ? 0 : size.height), Offset(x, y), p);
-  }
-
-  @override
-  bool shouldRepaint(_CornerPainter old) => false;
-}
-
-/// Concentric print rings behind the icon disc.
-class _PrintPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Offset c = Offset(size.width / 2, size.height / 2);
-    final Paint p = Paint()
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final double radius = size.width * 0.34;
+    final Paint stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7
-      ..color = AppColors.accentTide.withValues(alpha: 0.16);
-    for (final double r in <double>[52, 62, 71]) {
-      canvas.drawCircle(c, r, p);
-    }
-    // Dashed outer ring, drawn manually: no dashPathEffect in Flutter core.
-    final Paint dash = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = AppColors.accentCrimson.withValues(alpha: 0.28);
-    for (int i = 0; i < 36; i += 2) {
-      final double a0 = (i / 36) * math.pi * 2;
-      final double a1 = ((i + 1) / 36) * math.pi * 2;
+      ..strokeWidth = size.width * 0.22
+      ..strokeCap = StrokeCap.butt;
+
+    const List<Color> colors = <Color>[
+      Color(0xFF4285F4), // blue
+      Color(0xFF34A853), // green
+      Color(0xFFFBBC05), // yellow
+      Color(0xFFEA4335), // red
+    ];
+    for (int i = 0; i < 4; i++) {
+      stroke.color = colors[i];
       canvas.drawArc(
-        Rect.fromCircle(center: c, radius: 72),
-        a0,
-        a1 - a0,
+        Rect.fromCircle(center: center, radius: radius),
+        -1.9 + i * 1.57,
+        1.42,
         false,
-        dash,
+        stroke,
       );
     }
-  }
-
-  @override
-  bool shouldRepaint(_PrintPainter old) => false;
-}
-
-/// The bottom console plate: session state, identity, and the failure reason
-/// in plain language.
-class _TerminalReadout extends StatelessWidget {
-  const _TerminalReadout({required this.economy});
-
-  final PlayerEconomyState economy;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool signedIn = economy.isSignedIn;
-    final String? error = economy.lastError;
-
-    final String status = signedIn
-        ? '> SESSION ACTIVE'
-        : '> AWAITING HANDSHAKE';
-
-    return SlatePanel(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
-      color: AppColors.slateHeader.withValues(alpha: 0.72),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 5,
-                height: 5,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: signedIn
-                      ? AppColors.accentTide
-                      : (error != null ? AppColors.accentCrimson : AppColors.accentPremium),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                status,
-                style: AppTypography.terminal.copyWith(
-                  color: signedIn ? AppColors.accentTide : AppColors.textSecondary,
-                ),
-              ),
-              const Spacer(),
-              if (economy.isLoading)
-                Text('LINKING…', style: AppTypography.labelDim.copyWith(fontSize: 8)),
-            ],
-          ),
-          if (signedIn && economy.user?.email != null) ...<Widget>[
-            const SizedBox(height: 7),
-            Text(
-              economy.user!.email!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-          if (error != null) ...<Widget>[
-            const SizedBox(height: 9),
-            Container(height: 1, color: AppColors.divider.withValues(alpha: 0.7)),
-            const SizedBox(height: 9),
-            Text(
-              error,
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 12,
-                height: 1.5,
-                color: AppColors.accentCrimson.withValues(alpha: 0.92),
-              ),
-            ),
-          ],
-          if (!signedIn && error == null) ...<Widget>[
-            const SizedBox(height: 7),
-            Text(
-              'Sign in to keep coins, purchases and saves on every device.\n'
-              'Offline progress stays on this phone only.',
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 12,
-                height: 1.55,
-                color: AppColors.textMuted,
-              ),
-            ),
-          ],
-        ],
+    // The blue bar of the G.
+    final Paint bar = Paint()..color = colors[0];
+    canvas.drawRect(
+      Rect.fromLTWH(
+        center.dx,
+        center.dy - size.height * 0.11,
+        size.width * 0.44,
+        size.height * 0.22,
       ),
+      bar,
     );
   }
+
+  @override
+  bool shouldRepaint(_GooglePainter oldDelegate) => false;
 }

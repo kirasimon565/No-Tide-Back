@@ -29,7 +29,7 @@ class ChatRoomScreen extends ConsumerStatefulWidget {
   final String threadId;
 
   /// Archive mode: the thread scrolls like history, and the choice drawer /
-  /// composer / puzzle push are suppressed. Used by the waiting hub's
+  /// composer / puzzle push are suppressed. Used by the waiting screen's
   /// "Review Chat Logs" so re-reading cannot advance or spend anything.
   final bool readOnly;
 

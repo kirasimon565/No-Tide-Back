@@ -22,9 +22,33 @@ successfully in GitHub Actions on every push to this branch.
 ```bash
 flutter pub get
 flutter run                             # debug (billing simulated, Firebase live)
-flutter build apk --debug               # signed with the debug key
-flutter build apk --release             # uses android/key.properties if present
+tool/build.sh debug                     # debug APK, versioned from ./version.yml
+tool/build.sh apk                       # release APK (android/key.properties if present)
+tool/build.sh aab                       # Play App Bundle
 ```
+
+### Versions
+
+`version.yml` in the repository root is the **only** place a version number lives. It is
+one line:
+
+```yaml
+version: 1.0.1
+```
+
+Edit that line and build; the number in the UI, in the APK and in CI artifact names all
+follow from it:
+
+```bash
+tool/build.sh apk
+```
+
+`tool/build.sh` reads it and passes it as `--build-name` **and**
+`--dart-define=NTB_VERSION=…`, which `AppConfig.version` reads. So the number in the
+studio intro and the title screen footer, `versionName` in the APK, and the artifact
+name are all the same string; there is no second place to edit and no `v1.0.0` literal
+in the Dart source. The Android build number is `NTB_BUILD_NUMBER` when CI sets it,
+otherwise derived from the version (`major*10000 + minor*100 + patch`).
 
 The game has exactly three billing rails: **Google Play**, **Amazon Appstore** and
 **Samsung Galaxy Store**. All three go through RevenueCat; there is no hosted
@@ -118,7 +142,7 @@ flutter run --dart-define=REVENUECAT_TEST_KEY=test_xxxxxxxx
 and terminates the app on the first purchase. So release builds never receive one — the workflow
 refuses to bake a test key into an APK/AAB, and `GameStore` treats a test key as absent in release
 mode (anything else would kill the app on a BUY). Use `build_type=debug`, which produces
-`no-tide-back-test-apk-<run>`.
+`no-tide-back-test-apk-<version>-<run>`.
 
 The debug build deliberately keeps the **same application id** as the release build: `google-services.json`
 declares one client (`com.eyeswatchinggames.no_tide_back`), and an `applicationIdSuffix ".debug"` would

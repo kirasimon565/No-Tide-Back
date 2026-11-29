@@ -511,7 +511,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     );
 
     // Deliberately not awaited: `run()` parks on the first @choice, and awaiting
-    // it there froze the hub on "SYNCING..." until the player made a choice
+    // it there froze the screen on "SYNCING..." until the player made a choice
     // they could not see. Drive in the background and let the UI proceed.
     unawaited(_drive());
   }
@@ -761,7 +761,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     _lastStampedThread = message.threadId;
     final ChatMessage stamped = message.copyWith(inGameTimestamp: stamp);
     bucket.add(stamped);
-    // The environment readout (hub, chat header, save file) shows story time,
+    // The environment readout (phone, chat header, save file) shows story time,
     // so it moves with the conversation instead of lagging behind the bubbles.
     state = state.copyWith(environmentTime: stamp);
     // A DM appears in the inbox the moment the character writes to it.

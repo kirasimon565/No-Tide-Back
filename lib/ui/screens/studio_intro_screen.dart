@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
 import '../../services/audio_service.dart';
+import '../widgets/common_widgets.dart';
 
 /// Screen 0 — EyesWatching Games boot sequence.
 ///
@@ -136,6 +138,45 @@ class _StudioIntroScreenState extends ConsumerState<StudioIntroScreen>
               ),
             ),
 
+            // Fictional-work disclaimer. Required on the first screen the
+            // player ever sees: every person, company and place in this game is
+            // invented.
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: 118,
+              child: AnimatedOpacity(
+                opacity: _fadeController.value > 0.75 ? 1 : 0,
+                duration: const Duration(milliseconds: 700),
+                child: Column(
+                  children: <Widget>[
+                    Text(
+                      'A WORK OF FICTION',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.labelDim.copyWith(
+                        fontSize: 7.5,
+                        letterSpacing: 3,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'All characters, organisations, locations and events in this '
+                      'game are fictional. Any resemblance to real people, companies '
+                      'or events is coincidental. This game contains content intended '
+                      'for mature audiences.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.bodySmall.copyWith(
+                        fontSize: 10.5,
+                        height: 1.6,
+                        color: AppColors.textMuted.withValues(alpha: 0.9),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
             // Boot readout (bottom) — keeps the "silently initialising" feeling
             // honest about what is actually happening.
             Positioned(
@@ -171,14 +212,33 @@ class _StudioIntroScreenState extends ConsumerState<StudioIntroScreen>
                       ),
                     ),
                     const SizedBox(height: 20),
-                    if (_allowSkip)
-                      Text(
-                        'TAP TO SKIP',
-                        style: AppTypography.labelDim.copyWith(
-                          fontSize: 7,
-                          letterSpacing: 3,
+                    Row(
+                      children: <Widget>[
+                        const TypingDots(
+                          color: AppColors.accentTide,
+                          size: 3,
+                          gap: 4,
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        if (_allowSkip)
+                          Text(
+                            'TAP TO SKIP',
+                            style: AppTypography.labelDim.copyWith(
+                              fontSize: 7,
+                              letterSpacing: 3,
+                            ),
+                          ),
+                        const Spacer(),
+                        // Baked from the repository-root VERSION file.
+                        Text(
+                          'v${AppConfig.version}',
+                          style: AppTypography.labelDim.copyWith(
+                            fontSize: 7.5,
+                            letterSpacing: 1.6,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),

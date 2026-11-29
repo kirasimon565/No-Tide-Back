@@ -17,6 +17,9 @@ abstract final class AssetCatalog {
   static const String studioLogo = 'assets/images/branding/studio_logo.png';
   static const String appIcon = 'assets/images/branding/app_icon.png';
   static const String titleBackground = 'assets/images/title/bg_title_screen.png';
+
+  /// Transparent wordmark drawn on the splash screen.
+  static const String titleLogo = 'assets/images/title/logo_no_tide_back.png';
   static const String chatBackground = 'assets/images/chat/bg_chat_dark.png';
   static const String hackingBackground = 'assets/images/hacking/bg_hacking_grid.png';
   static const String redAlertOverlay = 'assets/images/overlays/overlay_red_alert.png';

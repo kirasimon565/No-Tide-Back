@@ -38,6 +38,7 @@ import 'package:no_tide_back/core/constants/cast_directory.dart';
 import 'package:no_tide_back/models/cast_member.dart';
 import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
+import 'package:no_tide_back/ui/screens/splash_auth_screen.dart';
 import 'package:no_tide_back/ui/widgets/message_bubble.dart';
 
 /// Every screen is mounted once, so a layout exception (overflow, null
@@ -92,6 +93,38 @@ void main() {
       expect(find.byType(StudioIntroScreen), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('title screen renders the plate, studio and version',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(const SplashAuthScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(SplashAuthScreen), findsOneWidget);
+      // Signed out with no save: the plate is START GAME and the single Google
+      // banner is offered once, under it.
+      expect(find.text('START GAME'), findsOneWidget);
+      expect(find.text('CONTINUE WITH GOOGLE'), findsOneWidget);
+      expect(find.text(AppConfig.studioName.toUpperCase()), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('dossier masthead fits the narrowest phone without overflow',
+        (WidgetTester tester) async {
+      // 320dp is the floor for a phone; the name column must survive it with
+      // the longest name in the cast.
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const CharacterProfileScreen(characterId: 'kai'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Captain Kai'), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('player setup renders the identity form', (WidgetTester tester) async {
@@ -409,6 +442,11 @@ void main() {
       await tester.pumpWidget(_host(const PhoneInboxScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
+      // Coins and the pack are one control now: the old separate folder icon
+      // must be gone from the status bar, and the profile needs a way in with
+      // the hub deleted.
+      expect(find.byIcon(Icons.toll_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -556,7 +594,7 @@ void main() {
       expect(find.text('CALL SIGN'), findsOneWidget);
       // The cast list is the entry point to the dossiers; if it is empty the
       // screen is decorative.
-      expect(find.text('JESSICA'), findsWidgets);
+      expect(find.text('Jessica'), findsWidgets);
       expect(tester.takeException(), isNull);
 
       for (final CastMember member in <CastMember>[
@@ -567,7 +605,7 @@ void main() {
           _host(CharacterProfileScreen(characterId: member.id), store: offlineStore),
         );
         await tester.pump(const Duration(milliseconds: 200));
-        expect(find.text(member.name.toUpperCase()), findsWidgets,
+        expect(find.text(member.name), findsWidgets,
             reason: '${member.id} dossier did not render its name');
         expect(find.text('DOSSIER'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -599,6 +637,40 @@ void main() {
         expect(CastDirectory.byId(id), isNotNull, reason: 'no dossier for $id');
       }
       expect(CastDirectory.byId('nobody'), isNull);
+    });
+
+    /// Guards the two things the release process depends on being true.
+    test('no version literal is hardcoded in the Dart source', () {
+      final RegExp literal = RegExp(r'v\d+\.\d+\.\d+');
+      final List<String> offenders = <String>[];
+      for (final FileSystemEntity entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        for (final String line in entity.readAsLinesSync()) {
+          if (line.trimLeft().startsWith('//')) continue;
+          // The version comes from ./VERSION via --dart-define only.
+          if (literal.hasMatch(line)) offenders.add('${entity.path}: ${line.trim()}');
+        }
+      }
+      expect(offenders, isEmpty,
+          reason: 'use AppConfig.version, not a literal:\n${offenders.join('\n')}');
+    });
+
+    test('the season table drives episode copy', () {
+      expect(AppConfig.season, hasLength(AppConfig.totalEpisodes));
+      expect(AppConfig.episodeTitle, AppConfig.episode(AppConfig.currentEpisode).label);
+
+      // No screen may hardcode which episode it is showing.
+      final RegExp hardcoded = RegExp(r'(EPISODE|Episode)\s+1\b');
+      final List<String> offenders = <String>[];
+      for (final FileSystemEntity entity in Directory('lib/ui').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        for (final String line in entity.readAsLinesSync()) {
+          if (line.trimLeft().startsWith('//')) continue;
+          if (hardcoded.hasMatch(line)) offenders.add('${entity.path}: ${line.trim()}');
+        }
+      }
+      expect(offenders, isEmpty,
+          reason: 'read the number from AppConfig:\n${offenders.join('\n')}');
     });
 
     test('scripts referenced by the parser loader exist', () {

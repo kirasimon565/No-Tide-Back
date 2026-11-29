@@ -86,3 +86,8 @@ flutter:
           weight: 500
         - asset: assets/fonts/JetBrainsMono-Bold.ttf
           weight: 700
+    # Handwritten voice — dossier names and pronouns only. Variable weight
+    # font (Caveat, OFL), so one file covers the whole range.
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat-Variable.ttf

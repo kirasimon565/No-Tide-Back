@@ -5,7 +5,7 @@ import '../screens/chat_room_screen.dart';
 /// Fade-through route used by the inbox → chat transition.
 ///
 /// [readOnly] opens the thread as an archive: no composer, no choices, no
-/// puzzle push (waiting hub → "Review Chat Logs").
+/// puzzle push (waiting screen → "Review Chat Logs").
 Route<void> chatRoomRoute(String threadId, {bool readOnly = false}) =>
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 220),

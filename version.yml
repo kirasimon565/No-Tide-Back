@@ -1,0 +1,8 @@
+# No Tide Back — the only place the version number lives.
+#
+# Publishing a release means editing this one line and building with
+# `tool/build.sh`, which forwards it as `--build-name` and
+# `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
+# the studio intro footer, the APK's versionName and the CI artifact names all
+# read from here, so nothing else in the repository needs touching.
+version: 1.0.0

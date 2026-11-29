@@ -9,7 +9,7 @@ import 'ui/screens/studio_intro_screen.dart';
 import 'ui/widgets/notification_banner.dart';
 import 'ui/widgets/ntb_overlay_host.dart';
 
-/// Root widget: studio boot → auth → hub, with a global observer that swaps to
+/// Root widget: studio boot → title screen, with a global observer that swaps to
 /// the stinger screen when `@end_scene` resolves.
 class NoTideBackApp extends ConsumerWidget {
   const NoTideBackApp({required this.firebaseReady, super.key});

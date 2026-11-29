@@ -18,10 +18,9 @@ import '../widgets/chat_room_screen_route.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'evidence_vault_screen.dart';
-import 'home_hub_screen.dart';
 import 'phone_inbox_screen.dart';
 
-/// Screen 9b — the Everbyte-style "Episode 2 in development" waiting hub.
+/// Screen 9b — the Everbyte-style "next episode in development" waiting screen.
 ///
 /// Shown after the stinger and whenever a finished player taps RESUME RELAY.
 /// Everything here is read-only except REPLAY, which deliberately keeps the
@@ -70,7 +69,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       builder: (BuildContext context) => AlertDialog(
         backgroundColor: AppColors.surfaceCard,
         title: Text(
-          'REPLAY EPISODE 1?',
+          'REPLAY EPISODE ${AppConfig.currentEpisode}?',
           style: AppTypography.monoLabel.copyWith(fontSize: 12),
         ),
         content: Text(
@@ -133,11 +132,12 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
     );
   }
 
+  /// The title screen is the app's root, so "back" means unwinding to it rather
+  /// than pushing a second copy. With the hub deleted there is no episode-select
+  /// screen behind this one, which is exactly why the stack is unwound instead
+  /// of pushed onto.
   void _backToHub() {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (BuildContext _) => const HomeHubScreen()),
-      (Route<dynamic> route) => route.isFirst,
-    );
+    Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
   }
 
   @override
@@ -217,7 +217,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                       ),
                       _ActionTile(
                         icon: Icons.restart_alt_rounded,
-                        label: _replaying ? 'STARTING BROADCAST...' : 'REPLAY EPISODE 1',
+                        label: _replaying ? 'STARTING BROADCAST...' : 'REPLAY EPISODE ${AppConfig.currentEpisode}',
                         detail: 'KEEPS ${economy.coins} COINS'
                             '${economy.multimediaUnlocked ? ' + MULTIMEDIA PACK' : ''}',
                         accent: AppColors.accentPremium,
@@ -303,7 +303,7 @@ class _JustFinishedStrip extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'PROGRESS SAVED TO CLOUD • EPISODE 1 LOCKED IN',
+              'PROGRESS SAVED TO CLOUD • EPISODE ${AppConfig.currentEpisode} LOCKED IN',
               style: AppTypography.monoCaption.copyWith(
                 fontSize: 8.5,
                 letterSpacing: 1.1,
@@ -507,7 +507,7 @@ class _EpisodeProgressCard extends StatelessWidget {
             Row(
               children: <Widget>[
                 NtbTag(
-                  'EPISODE 1 COMPLETED',
+                  'EPISODE ${AppConfig.currentEpisode} COMPLETED',
                   color: AppColors.accentSuccess,
                   filled: true,
                   icon: Icons.check_rounded,
@@ -810,7 +810,7 @@ class _ActionTile extends StatelessWidget {
   }
 }
 
-/// Convenience route used by the stinger hand-off and the Home Hub.
+/// Convenience route used by the stinger hand-off and the title screen.
 Route<void> episodeWaitingRoute({String? achievementTitle}) {
   return PageRouteBuilder<void>(
     transitionDuration: const Duration(milliseconds: 700),

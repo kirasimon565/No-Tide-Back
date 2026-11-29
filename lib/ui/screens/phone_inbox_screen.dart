@@ -12,7 +12,8 @@ import '../widgets/common_widgets.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'evidence_vault_screen.dart';
 import 'hacking_tool_screen.dart';
-import 'home_hub_screen.dart';
+import 'player_profile_screen.dart';
+import 'splash_auth_screen.dart';
 
 /// Screen 4 — Simulated phone inbox.
 ///
@@ -23,8 +24,9 @@ enum _InboxTab { all, island, home }
 class PhoneInboxScreen extends ConsumerStatefulWidget {
   const PhoneInboxScreen({this.firstLaunch = false, super.key});
 
-  /// True when we came straight from device registration: closing the phone
-  /// then returns to the hub, which is already underneath in the stack.
+  /// True when we came straight from device registration. The flag now only
+  /// suppresses the thread auto-close on the first frame; navigation no longer
+  /// depends on it, because the title screen is always the route underneath.
   final bool firstLaunch;
 
   @override
@@ -37,10 +39,10 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
   @override
   void initState() {
     super.initState();
-    // A first launch landing on top of the list is wrong twice over: the router
-    // pops back to whatever is first in the stack (the splash), and the scene
-    // is already running behind the list. Closing the phone instead returns to
-    // the hub with the relay live and unread counts intact.
+    // A first launch landing on top of the list is wrong twice over: the scene
+    // is already running behind the list, and the thread it would show is the
+    // one registration just opened. Closing it here means the relay stays live
+    // and the unread counts survive the hand-off.
     if (widget.firstLaunch) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -84,20 +86,14 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
             _StatusBar(
               game: game,
               coins: economy.coins,
-              onVault: () => _push(const EvidenceVaultScreen()),
               onStore: () => showStoreModalSheet(context),
               onClose: () {
-                // Everything the phone opened (evidence, hacking, store) pops
-                // first; the phone itself is the root and has nowhere to pop
-                // to, so it would otherwise stay put and look frozen.
+                // The phone sits on the title screen, which is the route it was
+                // opened from. Popping to `isFirst` is therefore always correct:
+                // it closes whatever the phone opened (evidence, hacking, store)
+                // and lands back on the splash, where CONTINUE now appears.
                 final NavigatorState nav = Navigator.of(context);
-                if (nav.canPop()) {
-                  nav.pop();
-                } else {
-                  nav.pushReplacement(
-                    MaterialPageRoute<void>(builder: (BuildContext _) => const HomeHubScreen()),
-                  );
-                }
+                nav.popUntil((Route<dynamic> route) => route.isFirst);
               },
             ),
             _TabStrip(
@@ -158,6 +154,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
           ),
         ),
         onCloud: () => _showCloudSheet(context),
+        onProfile: () => _push(const PlayerProfileScreen()),
       ),
     );
   }
@@ -232,14 +229,15 @@ class _StatusBar extends StatelessWidget {
   const _StatusBar({
     required this.game,
     required this.coins,
-    required this.onVault,
     required this.onStore,
     required this.onClose,
   });
 
   final GameScreenState game;
   final int coins;
-  final VoidCallback onVault;
+
+  /// The coins pill opens the store: that is the only place the balance and
+  /// the Multimedia Package can actually be changed.
   final VoidCallback onStore;
   final VoidCallback onClose;
 
@@ -316,42 +314,63 @@ class _StatusBar extends StatelessWidget {
               ],
               ),
             ),
+            // Coins and the pack are one control: the single icon opens the
+            // store, and the balance reads as part of it rather than as a
+            // second, separate tap target.
             const SizedBox(width: 8),
-            InkResponse(
-              onTap: onStore,
-              radius: 20,
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.monetization_on_outlined,
-                    size: 13,
-                    color: AppColors.accentPremium.withValues(alpha: 0.9),
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    '$coins',
-                    style: AppTypography.label.copyWith(
-                      fontSize: 9,
-                      color: AppColors.accentPremium,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            InkResponse(
-              onTap: onVault,
-              radius: 20,
-              child: const Icon(
-                Icons.folder_copy_outlined,
-                size: 15,
-                color: AppColors.textSecondary,
-              ),
-            ),
+            _CoinsPill(coins: coins, onTap: onStore),
             const SizedBox(width: 12),
             _SignalBars(strength: game.signalStrength),
             const SizedBox(width: 8),
             _Battery(level: game.batteryLevel),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One icon for the economy.
+///
+/// The bar used to carry two: a coin for the balance and a folder for the
+/// pack. They opened the same sheet, so they are now a single pill — the
+/// balance is a read-out inside it, not a second button.
+class _CoinsPill extends StatelessWidget {
+  const _CoinsPill({required this.coins, required this.onTap});
+
+  final int coins;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkResponse(
+      onTap: onTap,
+      radius: 24,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: AppColors.accentPremium.withValues(alpha: 0.10),
+          border: Border.all(
+            color: AppColors.accentPremium.withValues(alpha: 0.28),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              Icons.toll_rounded,
+              size: 14,
+              color: AppColors.accentPremium.withValues(alpha: 0.95),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              '$coins',
+              style: AppTypography.label.copyWith(
+                fontSize: 9,
+                color: AppColors.accentPremium,
+              ),
+            ),
           ],
         ),
       ),
@@ -621,6 +640,7 @@ class _BottomDock extends StatelessWidget {
     required this.onVault,
     required this.onHacking,
     required this.onCloud,
+    required this.onProfile,
   });
 
   final int unreadTotal;
@@ -629,6 +649,7 @@ class _BottomDock extends StatelessWidget {
   final VoidCallback onVault;
   final VoidCallback onHacking;
   final VoidCallback onCloud;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -667,6 +688,13 @@ class _BottomDock extends StatelessWidget {
                 icon: Icons.cloud_queue_rounded,
                 label: 'CLOUD',
                 onTap: onCloud,
+              ),
+              // The profile only lives here and on the splash; the hub that used
+              // to own the avatar is gone.
+              _DockItem(
+                icon: Icons.person_outline_rounded,
+                label: 'PROFILE',
+                onTap: onProfile,
               ),
             ],
           ),

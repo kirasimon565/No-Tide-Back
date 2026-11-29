@@ -18,6 +18,9 @@ abstract final class AppTypography {
   /// Prose family.
   static const String inter = 'Inter';
 
+  /// Handwritten family — dossier names and pronouns only, never body copy.
+  static const String script = 'Caveat';
+
   /// Legacy alias — the forensic mono voice is now the console family.
   static const String mono = display;
 
@@ -156,6 +159,24 @@ abstract final class AppTypography {
     fontStyle: FontStyle.italic,
     height: 1.5,
     color: AppColors.textSecondary,
+  );
+
+  /// Dossier name in the handwritten voice (mockup: `Chloe`).
+  static const TextStyle scriptName = TextStyle(
+    fontFamily: script,
+    fontSize: 34,
+    color: AppColors.textPrimary,
+    height: 1.0,
+    letterSpacing: 0,
+  );
+
+  /// `she/her` line under a dossier name.
+  static const TextStyle scriptPronouns = TextStyle(
+    fontFamily: script,
+    fontSize: 20,
+    color: AppColors.textSecondary,
+    height: 1.1,
+    letterSpacing: 0,
   );
 
   static TextTheme textTheme() => const TextTheme(

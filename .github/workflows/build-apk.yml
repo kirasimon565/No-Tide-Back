@@ -165,17 +165,30 @@ jobs:
       # --------------------------------------------------------------------
       # Build
       # --------------------------------------------------------------------
+      # The one place the version enters the build. `tool/build.sh` reads
+      # ./version.yml and forwards it as --build-name and --dart-define=NTB_VERSION,
+      # so the number on the splash screen and the number in the APK filename
+      # are the same string.
+      - name: Read version
+        id: version
+        run: |
+          chmod +x tool/build.sh
+          version="$(sed -n 's/^[[:space:]]*version:[[:space:]]*//p' version.yml | head -n 1 | tr -d '[:space:]')"
+          [ -n "$version" ] || { echo "::error title=version::version.yml has no version key"; exit 1; }
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "No Tide Back ${version} (run ${{ github.run_number }})"
+
       - name: Build APK
         if: ${{ inputs.build_type == '' || inputs.build_type == 'apk' || inputs.build_type == 'both' }}
+        env:
+          NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set +e
           # Universal APK: one file that sideloads on any device. The Play
           # deliverable is the AAB below (Play generates the split APKs).
-          flutter build apk --release -v \
+          tool/build.sh apk -v \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
-            --build-name 1.0.0 \
-            --build-number ${{ github.run_number }} 2>&1 | tee /tmp/build-apk.log
+            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} 2>&1 | tee /tmp/build-apk.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             # Publish the tail as one multi-line annotation: run logs and
@@ -220,6 +233,8 @@ jobs:
       # --------------------------------------------------------------------
       - name: Build debug APK (Test Store)
         if: ${{ inputs.build_type == 'debug' || inputs.test_store_key != '' }}
+        env:
+          NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
           # Without pipefail the `tee` below hides a failed build: the step goes
           # green and the upload then fails with "no files found".
@@ -229,12 +244,10 @@ jobs:
             echo "::error title=no test key::build_type=debug needs test_store_key (RevenueCat Test Store key, test_...)"
             exit 1
           fi
-          flutter build apk --debug -v \
+          tool/build.sh debug -v \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
             --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
-            --dart-define=REVENUECAT_TEST_KEY=${{ inputs.test_store_key }} \
-            --build-name 1.0.0-test \
-            --build-number ${{ github.run_number }} 2>&1 | tee /tmp/build-apk.log
+            --dart-define=REVENUECAT_TEST_KEY=${{ inputs.test_store_key }} 2>&1 | tee /tmp/build-apk.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             echo "--- apk outputs ---"
@@ -252,7 +265,7 @@ jobs:
         if: ${{ inputs.build_type == 'debug' || inputs.test_store_key != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: no-tide-back-test-apk-${{ github.run_number }}
+          name: no-tide-back-test-apk-${{ steps.version.outputs.version }}-${{ github.run_number }}
           path: |
             build/app/outputs/flutter-apk/*.apk
             build/app/outputs/flutter-apk/*/*.apk
@@ -261,12 +274,12 @@ jobs:
 
       - name: Build AAB
         if: ${{ inputs.build_type == 'aab' || inputs.build_type == 'both' }}
+        env:
+          NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          flutter build appbundle --release \
+          tool/build.sh aab \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
-            --build-name 1.0.0 \
-            --build-number ${{ github.run_number }}
+            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
 
       - name: Collect artifacts
         if: ${{ inputs.build_type != 'debug' }}
@@ -280,7 +293,7 @@ jobs:
         if: ${{ inputs.build_type == '' || inputs.build_type == 'apk' || inputs.build_type == 'both' }}
         uses: actions/upload-artifact@v4
         with:
-          name: no-tide-back-apk-${{ github.run_number }}
+          name: no-tide-back-apk-${{ steps.version.outputs.version }}-${{ github.run_number }}
           path: build-output/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -289,7 +302,7 @@ jobs:
         if: ${{ inputs.build_type == 'aab' || inputs.build_type == 'both' }}
         uses: actions/upload-artifact@v4
         with:
-          name: no-tide-back-aab-${{ github.run_number }}
+          name: no-tide-back-aab-${{ steps.version.outputs.version }}-${{ github.run_number }}
           path: build-output/*.aab
           if-no-files-found: error
           retention-days: 30

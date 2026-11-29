@@ -41,7 +41,7 @@ class EpisodeEndScreenGate extends ConsumerWidget {
 ///   `@music bgm_to_be_continued.mp3`
 ///   `@fade_in` + `@show_text` × 4        → NO TIDE BACK → EPISODE 2 … → IN DEVELOPMENT
 ///                                          → "hang in there until the next episode."
-///   `@fade_out duration="2"`             → hand off to the waiting hub
+///   `@fade_out duration="2"`             → hand off to the waiting screen
 ///
 /// The cards are the ones the interpreter captured from the script (see
 /// [GameScreenState.showTextCards]); [defaultStingerCards] is the fallback for a
@@ -65,7 +65,8 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
   }
 
   /// `@autosave` already ran inside the interpreter; this is the belt-and-braces
-  /// commit that guarantees the checkpoint exists before the hub is reachable.
+  /// commit that guarantees the checkpoint exists before the waiting screen is
+  /// reachable.
   Future<void> _forceSync() async {
     if (_forceSyncStarted) return;
     _forceSyncStarted = true;
@@ -115,9 +116,9 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
       cards: cards,
       synced: _synced,
       showAchievementToast: cleared,
-      achievementTitle: cleared ? 'The Contract' : null,
+      achievementTitle: cleared ? AppConfig.episodeTitle : null,
       achievementDescription: cleared
-          ? 'Completed Episode 1: The Contract.'
+          ? 'Completed ${AppConfig.episodeTitle}.'
           : null,
       onFinished: _openWaitingHub,
     );
@@ -125,9 +126,9 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
 }
 
 /// Fallback ending summary, kept for the (rare) case where a player reaches the
-/// end while offline and wants to see the trust/case recap before the hub.
+/// end while offline and wants to see the trust/case recap later.
 ///
-/// Reachable from the waiting hub's overflow menu; not part of the stinger.
+/// Reachable from the waiting screen's overflow menu; not part of the stinger.
 class EpisodeEndSummary extends ConsumerWidget {
   const EpisodeEndSummary({super.key});
 
@@ -141,7 +142,7 @@ class EpisodeEndSummary extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(
-          'EPISODE 1 SUMMARY',
+          'EPISODE ${AppConfig.currentEpisode} SUMMARY',
           style: AppTypography.monoLabel.copyWith(fontSize: 11.5),
         ),
       ),
@@ -149,7 +150,7 @@ class EpisodeEndSummary extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: <Widget>[
           Text(
-            game.ending?.title ?? 'END OF EPISODE 1: THE CONTRACT',
+            game.ending?.title ?? 'END OF ${AppConfig.episodeTitle.toUpperCase()}',
             style: AppTypography.monoBase.copyWith(
               fontSize: 17,
               height: 1.4,

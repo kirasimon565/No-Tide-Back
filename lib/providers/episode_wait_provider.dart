@@ -5,7 +5,7 @@ import '../models/game_save_state.dart';
 import '../services/isar_service.dart';
 import 'game_state_provider.dart';
 
-/// Everything Screen 9's waiting hub needs to render, resolved once.
+/// Everything Screen 9's waiting screen needs to render, resolved once.
 class EpisodeWaitState {
   const EpisodeWaitState({
     required this.episodeCompleted,
@@ -136,8 +136,8 @@ class EpisodeWaitNotifier extends Notifier<EpisodeWaitState> {
 final episodeWaitProvider =
     NotifierProvider<EpisodeWaitNotifier, EpisodeWaitState>(EpisodeWaitNotifier.new);
 
-/// Read-only helper for the hub's Resume Relay card: true when the player has
-/// finished Episode 1, so Resume Relay routes to the waiting hub instead of
+/// Read-only helper for the resume card: true when the player has
+/// finished the shipped episode, so resume routes to the waiting screen instead of
 /// dropping them back into the last scene.
 final episodeCompletedProvider = Provider<bool>((Ref ref) {
   final GameScreenState game = ref.watch(gameStateProvider);
