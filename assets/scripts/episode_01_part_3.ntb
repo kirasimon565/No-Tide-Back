@@ -33,7 +33,7 @@
 @message id="m113" chat="group_island" sender="beatrice" text="Kathy what the hell is going on? You said these were just security badges!"
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m113a" chat="group_island" sender="beatrice" text="You said badges. You did not say locking doors."
+@message id="m113a" chat="group_island" sender="beatrice" text="You did not say the doors would lock."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m113b" chat="group_island" sender="beatrice" text="My door just locked too. I am stuck in here."
@@ -67,11 +67,21 @@
 @choice id="c019"
   @reply text="Kathy check Jessica's room right now! We need to know if she's safe."
     @set trust_jessica +1
-    @goto ep1_kathy_sweeps
+    @goto c019_r1
   @reply text="Wait, what if Jessica isn't in her room at all?"
     @set suspicion +1
-    @goto ep1_kathy_sweeps
+    @goto c019_r2
 
+
+:: c019_r1
+@typing character="kathy" duration="2"
+@message id="c019r1" chat="group_island" sender="kathy" text="I am on my way to her room now. Stay inside."
+@goto ep1_kathy_sweeps
+
+:: c019_r2
+@typing character="maya" duration="2"
+@message id="c019r2" chat="group_island" sender="maya" text="What if she is not in her room at all? Where else could she be?"
+@goto ep1_kathy_sweeps
 :: ep1_kathy_sweeps
 @typing character="kathy" duration="2"
 @message id="m116" chat="group_island" sender="kathy" text="Moving to her area now. Keep quiet unless you hear movement outside your doors."
@@ -142,13 +152,7 @@
 @message id="m120b" chat="dm_beatrice" sender="beatrice" text="I know what I'm looking at. I taught a course on this exact sequencing thing three months ago."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m120b1" chat="dm_beatrice" sender="beatrice" text="I taught a whole course on this. three months ago. I know the names."
-@comment NEW
-@typing character="beatrice" duration="2"
 @message id="m120b2" chat="dm_beatrice" sender="beatrice" text="I showed my students the safety sheets. These were the same chemicals."
-@comment NEW
-@typing character="beatrice" duration="2"
-@message id="m120b3" chat="dm_beatrice" sender="beatrice" text="I am not guessing. I am sure."
 @typing character="beatrice" duration="2"
 @message id="m121" chat="dm_beatrice" sender="beatrice" text="Tell me the truth... Did Jessica say anything weird to you before we left?"
 @comment NEW
@@ -165,12 +169,22 @@
   @reply text="I found a public B.H. payment record for $85,000 under Jessica's name from three days ago."
     @set trust_beatrice +2
     @set jessica_exposed_to_beatrice = true
-    @goto ep1_beatrice_reaction
+    @goto c020_r1
   @reply text="I'm still piecing stuff together Bea. Don't confront anyone until we have real proof."
     @set trust_beatrice +1
     @set jessica_exposed_to_beatrice = false
-    @goto ep1_beatrice_reaction
+    @goto c020_r2
 
+
+:: c020_r1
+@typing character="beatrice" duration="2"
+@message id="c020r1" chat="dm_beatrice" sender="beatrice" text="Tell me everything you found. I need to hear it before I decide what to do."
+@goto ep1_beatrice_reaction
+
+:: c020_r2
+@typing character="beatrice" duration="2"
+@message id="c020r2" chat="dm_beatrice" sender="beatrice" text="You are right. I will not accuse anyone until we have real proof."
+@goto ep1_beatrice_reaction
 :: ep1_beatrice_reaction
 @if jessica_exposed_to_beatrice == true
   @typing character="beatrice" duration="3"
@@ -241,7 +255,7 @@
 @ui open="dm_maya"
 @online character="maya"
 @typing character="maya" duration="2"
-@message id="m125" chat="dm_maya" sender="maya" text="Hey... Are you Okay? Uve been super quiet in the main chat 💙"
+@message id="m125" chat="dm_maya" sender="maya" text="Hey... Are you okay? You've been super quiet in the main chat 💙"
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m125a" chat="dm_maya" sender="maya" text="You have been quiet. I noticed. I always notice."
@@ -283,12 +297,22 @@
 @choice id="c021"
   @reply text="Nothing solid yet Maya. Just focus on staying hidden until Kathy clears the hall."
     @set maya_knows_leak = false
-    @goto ep1_maya_probe
+    @goto c021_r1
   @reply text="Abigail caught something weird near sub-level b on camera, and I found a sketchy payout record."
     @set maya_knows_leak = true
     @set suspicion +1
-    @goto ep1_maya_probe
+    @goto c021_r2
 
+
+:: c021_r1
+@typing character="maya" duration="2"
+@message id="c021r1" chat="dm_maya" sender="maya" text="All right. I will focus on staying hidden until Kathy clears the hall."
+@goto ep1_maya_probe
+
+:: c021_r2
+@typing character="maya" duration="2"
+@message id="c021r2" chat="dm_maya" sender="maya" text="You found a payout record too? Whose name was on it?"
+@goto ep1_maya_probe
 :: ep1_maya_probe
 @if maya_knows_leak == true
   @typing character="maya" duration="3"
@@ -327,13 +351,10 @@
   @thought text="She is pushing too hard. She wants a name. Now."
 @else
   @typing character="maya" duration="3"
-  @message id="m128" chat="dm_maya" sender="maya" text="Okay... If you find ANYTHING tell me first Okay? Since we were kids it's always been us watching each others backs."
+  @message id="m128" chat="dm_maya" sender="maya" text="Okay... If you find ANYTHING tell me first okay? Since we were kids it's always been us watching each other's backs."
   @comment NEW
   @typing character="maya" duration="2"
-  @message id="m128a" chat="dm_maya" sender="maya" text="If you find anything, tell me first. Before the group. Okay?"
-  @comment NEW
-  @typing character="maya" duration="2"
-  @message id="m128b" chat="dm_maya" sender="maya" text="We have always watched each others backs. Since we were kids."
+  @message id="m128b" chat="dm_maya" sender="maya" text="We have always watched each other's backs. Since we were kids."
   @comment NEW
   @typing character="maya" duration="2"
   @message id="m128c" chat="dm_maya" sender="maya" text="Promise me. Pinky promise. Even over text."
@@ -418,10 +439,20 @@
 @choice id="c023"
   @reply text="Something is seriously wrong on that island Kai. Please don't leave, they might need an emergency pickup."
     @set trust_kai +1
-    @goto ep1_kai_response
+    @goto c023_r1
   @reply text="B.H. said it's a drill, but keep your engine ready just in case."
-    @goto ep1_kai_response
+    @goto c023_r2
 
+
+:: c023_r1
+@typing character="kai" duration="2"
+@message id="c023r1" chat="dm_kai" sender="kai" text="I am not going anywhere tonight. My contract says wait until the job is done, and I do not leave people stranded."
+@goto ep1_kai_response
+
+:: c023_r2
+@typing character="kai" duration="2"
+@message id="c023r2" chat="dm_kai" sender="kai" text="A drill? The lights do not look like a drill from out here. But I will keep my engine ready, just in case."
+@goto ep1_kai_response
 :: ep1_kai_response
 @typing character="kai" duration="3"
 @message id="m134" chat="dm_kai" sender="kai" text="I'm not going anywhere tonight {player_name}. My contract says wait until the jobs done, and I don't leave people stranded."
@@ -531,9 +562,6 @@
 @message id="m141" chat="group_island" sender="kathy" text="Security logs show her keycard used the Sub-Level B elevator ten minutes before the alarm went off."
 @comment NEW
 @typing character="kathy" duration="2"
-@message id="m141a" chat="group_island" sender="kathy" text="Logs do not lie. Her keycard. Sub-Level B elevator. ten minutes before alarm."
-@comment NEW
-@typing character="kathy" duration="2"
 @message id="m141b" chat="group_island" sender="kathy" text="I checked twice. Same time. Same card."
 @comment NEW
 @typing character="kathy" duration="2"
@@ -552,9 +580,6 @@
 
 @typing character="kathy" duration="3"
 @message id="m143" chat="group_island" sender="kathy" text="It is. And the guard down there is in the infirmary right now, says a wild animal broke through the fence and attacked him."
-@comment NEW
-@typing character="kathy" duration="2"
-@message id="m143a" chat="group_island" sender="kathy" text="Guard is in infirmary. He says an animal broke through the fence."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m143b" chat="group_island" sender="kathy" text="He has scratches on his arm. He is shaken. Not badly hurt."
@@ -617,18 +642,12 @@
 @message id="m147" chat="dm_kathy" sender="kathy" text="...If your lying to me {player_name}, I'll have your access cut before morning."
 @comment NEW
 @typing character="kathy" duration="2"
-@message id="m147a" chat="dm_kathy" sender="kathy" text="If you are lying, I will cut your access. I mean it."
-@comment NEW
-@typing character="kathy" duration="2"
 @message id="m147b" chat="dm_kathy" sender="kathy" text="I do not like being played. Especially not tonight."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m147c" chat="dm_kathy" sender="kathy" text="But if you are telling the truth, I need to know what I am walking into."
 @typing character="kathy" duration="3"
 @message id="m148" chat="dm_kathy" sender="kathy" text="If your telling the truth... God help whoever signed off on this. Keep your phone close."
-@comment NEW
-@typing character="kathy" duration="2"
-@message id="m148a" chat="dm_kathy" sender="kathy" text="Keep your phone close. I will text you from down there."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m148b" chat="dm_kathy" sender="kathy" text="If I go quiet, tell the girls to stay in their rooms. Do not let them follow me."

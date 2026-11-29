@@ -30,10 +30,20 @@
 
 @choice id="c012"
   @reply text="I got the file. Stay hidden and lock your door!"
-    @goto ep1_launch_hack_1
+    @goto c012_r1
   @reply text="Did anyone see you out there? What about Kathy?"
-    @goto ep1_launch_hack_1
+    @goto c012_r2
 
+
+:: c012_r1
+@typing character="abigail" duration="2"
+@message id="c012r1" chat="dm_abigail" sender="abigail" text="Good. I am locking my door twice. Text me the second you fix the clip."
+@goto ep1_launch_hack_1
+
+:: c012_r2
+@typing character="abigail" duration="2"
+@message id="c012r2" chat="dm_abigail" sender="abigail" text="No one saw me. I took the long way back so no one would see me near the trees."
+@goto ep1_launch_hack_1
 :: ep1_launch_hack_1
 @typing character="abigail" duration="2"
 @message id="m087" chat="dm_abigail" sender="abigail" text="No one saw me. Locking my door right now, text me the second you fix the clip!"
@@ -203,11 +213,21 @@
 @choice id="c015"
   @reply text="Don't jump to conclusions yet. Stay in your room and let me dig from my end."
     @set trust_abigail +1
-    @goto ep1_home_late_check
+    @goto c015_r1
   @reply text="Keep an eye on Jessica tomorrow, just in case. Don't let her know you were outside."
     @set suspicion +1
-    @goto ep1_home_late_check
+    @goto c015_r2
 
+
+:: c015_r1
+@typing character="abigail" duration="2"
+@message id="c015r1" chat="dm_abigail" sender="abigail" text="All right. I will stay in my room and let you dig from your end."
+@goto ep1_home_late_check
+
+:: c015_r2
+@typing character="abigail" duration="2"
+@message id="c015r2" chat="dm_abigail" sender="abigail" text="I will watch her tomorrow. I will not let her know I was outside."
+@goto ep1_home_late_check
 :: ep1_home_late_check
 @typing character="abigail" duration="2"
 @message id="m094" chat="dm_abigail" sender="abigail" text="Deal. Be careful {player_name}. You are the only one who can look stuff up without B.H. watching the wifi."
@@ -255,10 +275,20 @@
 
 @choice id="c016"
   @reply text="Yeah left them on the kitchen counter before dinner. Go to sleep Chloe."
-    @goto ep1_sister_digging
+    @goto c016_r1
   @reply text="Just finishing some stuff up. You have class tomorrow, go to bed."
-    @goto ep1_sister_digging
+    @goto c016_r2
 
+
+:: c016_r1
+@typing character="sister" duration="2"
+@message id="c016r1" chat="dm_sister" sender="sister" text="Thank you. Mom was asking me about them."
+@goto ep1_sister_digging
+
+:: c016_r2
+@typing character="sister" duration="2"
+@message id="c016r2" chat="dm_sister" sender="sister" text="All right. I have class tomorrow, but I am too curious to sleep now."
+@goto ep1_sister_digging
 :: ep1_sister_digging
 @if sister_suspicious == true
   @typing character="sister" duration="3"
@@ -270,7 +300,7 @@
   @typing character="sister" duration="2"
   @message id="m097b" chat="dm_sister" sender="sister" text="I was just going to check one page. Then it was 3 pages. Then it was like 20."
   @typing character="sister" duration="3"
-  @message id="m098" chat="dm_sister" sender="sister" text="Theyre not a normal biotech startup {bro_sis}. Three of their board members used to run defense shell companies."
+  @message id="m098" chat="dm_sister" sender="sister" text="They're not a normal biotech startup {bro_sis}. Three of their board members used to run defense shell companies."
   @comment NEW
   @typing character="sister" duration="2"
   @message id="m098a" chat="dm_sister" sender="sister" text="Defense. Like military contracts. Not vitamins."
@@ -292,7 +322,7 @@
   @set evidence_count +1
 @else
   @typing character="sister" duration="2"
-  @message id="m097" chat="dm_sister" sender="sister" text="Okay Okay mom mode off."
+  @message id="m097" chat="dm_sister" sender="sister" text="Okay okay mom mode off."
   @comment NEW
   @typing character="sister" duration="2"
   @message id="m097a" chat="dm_sister" sender="sister" text="I am not mom. I am just tired and nosy."
@@ -311,7 +341,7 @@
 
 @choice id="c017"
   @choice_if sister_suspicious == true
-    @reply text="Chloe listen to me, delete your search history and DO NOT look them up again Okay?"
+    @reply text="Chloe listen to me, delete your search history and DO NOT look them up again okay?"
       @set home_safe = true
       @goto ep1_sister_sleep
   @choice_if sister_suspicious == true
@@ -327,7 +357,7 @@
 @if sister_suspicious == true
   @if home_safe == true
     @typing character="sister" duration="2"
-    @message id="m100" chat="dm_sister" sender="sister" text="Okay now your actually scaring me. Wiping my browser now. Night."
+    @message id="m100" chat="dm_sister" sender="sister" text="Okay now you're actually scaring me. Wiping my browser now. Night."
     @comment NEW
     @typing character="sister" duration="2"
     @message id="m100a" chat="dm_sister" sender="sister" text="I wiped it. History, cookies, all of it."
@@ -339,7 +369,7 @@
     @message id="m100" chat="dm_sister" sender="sister" text="Sent it to your inbox. Be careful whatever is going on."
     @comment NEW
     @typing character="sister" duration="2"
-    @message id="m100a" chat="dm_sister" sender="sister" text="Sent. Check your inbox. It has 2 links."
+    @message id="m100a" chat="dm_sister" sender="sister" text="It has two links. The second one is the registry page."
     @comment NEW
     @typing character="sister" duration="2"
     @message id="m100b" chat="dm_sister" sender="sister" text="If those links stop working, screenshot them fast."
@@ -371,7 +401,7 @@
 @comment INVESTIGATING THE WIRE TRANSFER AND LATE NIGHT GROUP CHAT
 @delay seconds="2"
 @environment time="11:52 PM"
-@thought text="If theyre hiding behind shell companies, let's check their public payouts..."
+@thought text="If they're hiding behind shell companies, let's check their public payouts..."
 @comment NEW
 @thought text="Okay. Chloe found shell companies. Let's see if they paid anyone recently."
 @comment NEW
@@ -469,7 +499,7 @@
 @message id="m107" chat="group_island" sender="maya" text="Where is Jessica?! Her room is right next to the wing b stairs!"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m107a" chat="group_island" sender="maya" text="Jessica's room is next to the stairs. She is closest to it."
+@message id="m107a" chat="group_island" sender="maya" text="If something is in the hallway, it reaches her room first."
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m107b" chat="group_island" sender="maya" text="Jessica please answer. Jessica."
@@ -479,18 +509,25 @@
 
 @choice id="c018"
   @reply text="Everyone lock your doors and stay away from the vents! Wheres Kathy?!"
-    @goto ep1_part2_bridge
+    @goto c018_r1
   @reply text="Has anyone heard from Jessica since she went to bed?!"
     @set suspicion +1
-    @goto ep1_part2_bridge
+    @goto c018_r2
 
+
+:: c018_r1
+@typing character="beatrice" duration="2"
+@message id="c018r1" chat="group_island" sender="beatrice" text="Everyone lock your doors and stay away from the vents. I am texting Kathy now."
+@goto ep1_part2_bridge
+
+:: c018_r2
+@typing character="maya" duration="2"
+@message id="c018r2" chat="group_island" sender="maya" text="She has not answered since she went to bed. I am worried about her."
+@goto ep1_part2_bridge
 :: ep1_part2_bridge
 @online character="kathy"
 @typing character="kathy" duration="2"
 @message id="m108" chat="group_island" sender="kathy" text="All personnel: stay in your rooms with lights off. Do NOT open your doors for anyone except me."
-@comment NEW
-@typing character="kathy" duration="2"
-@message id="m108a" chat="group_island" sender="kathy" text="Lights off. Doors locked. Do not open for anyone except me."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m108b" chat="group_island" sender="kathy" text="I am doing a hallway check now. Stay inside."
