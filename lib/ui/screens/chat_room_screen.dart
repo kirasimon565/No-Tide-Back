@@ -43,6 +43,11 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   final ScrollController _scrollController = ScrollController();
   int _lastMessageCount = 0;
   bool _budgetSheetOpen = false;
+
+  /// The last purchase request the store sheet was opened for, so one script
+  /// request opens it once rather than on every rebuild. `-1` means "nothing
+  /// handled yet", so the very first request (token 0) still fires.
+  int _handledPurchaseRequest = -1;
   String? _pushedPuzzleId;
   bool _pushingPuzzle = false;
 
@@ -88,15 +93,18 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     if (_budgetSheetOpen) return;
     final int? cost = game.pendingChoiceCost;
     if (cost == null || cost <= 0) return;
+    // One sheet per request. Keying on the request token (not the cost) means
+    // dismissing the sheet cannot reopen it on the next rebuild, while asking
+    // for the same option again is still a fresh request.
+    if (game.pendingPurchaseRequest == _handledPurchaseRequest) return;
+    _handledPurchaseRequest = game.pendingPurchaseRequest;
     _budgetSheetOpen = true;
     await showStoreModalSheet(context, missingCoins: cost);
     if (!mounted) return;
     _budgetSheetOpen = false;
-    // If the player topped up, retry the blocked option.
-    final PlayerEconomyState economy = ref.read(economyProvider);
-    if (economy.multimediaUnlocked || economy.coins >= cost) {
-      await ref.read(gameStateProvider.notifier).retryPendingChoice();
-    }
+    // Retrying clears the pending request whether or not the player bought;
+    // leaving it set is what kept the sheet coming back.
+    await ref.read(gameStateProvider.notifier).retryPendingChoice();
   }
 
   Future<void> _onChoiceSelected(NtbNode option) async {
@@ -166,7 +174,9 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
     // Budget gate → open the store sheet over the chat without losing the
     // script position.
-    if (game.pendingChoiceCost != null && (game.pendingChoiceCost ?? 0) > 0) {
+    if (game.pendingChoiceCost != null &&
+        (game.pendingChoiceCost ?? 0) > 0 &&
+        game.pendingPurchaseRequest != _handledPurchaseRequest) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _handlePremiumBudget(game));
     }
 

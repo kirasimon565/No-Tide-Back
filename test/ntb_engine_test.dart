@@ -231,8 +231,7 @@ class _ChoiceRuntime implements NtbRuntime {
     String? time,
     String? location,
     String? weather,
-    int? battery,
-    int? signal,
+    String? network,
   }) {}
 
   @override
@@ -241,7 +240,8 @@ class _ChoiceRuntime implements NtbRuntime {
   @override
   void onReaction({
     required String threadId,
-    required String messageId,
+    required String targetMessageId,
+    required String senderId,
     required String emoji,
   }) {}
 

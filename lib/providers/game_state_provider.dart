@@ -37,6 +37,7 @@ class GameScreenState {
     this.choiceThreadId,
     this.pendingChoiceCost,
     this.pendingChoiceId,
+    this.pendingPurchaseRequest = 0,
     this.interpreterStatus = InterpreterStatus.idle,
     this.puzzleRequest,
     this.fadeToBlack = false,
@@ -80,6 +81,11 @@ class GameScreenState {
   /// asked in the group chat could be answered from a private DM.
   final String? choiceThreadId;
   final int? pendingChoiceCost;
+
+  /// Incremented for every coin request, so the UI can tell "same option asked
+  /// again" from "the request I already handled". Without it, a dismissed store
+  /// sheet either reopened on every rebuild or swallowed the next attempt.
+  final int pendingPurchaseRequest;
   final String? pendingChoiceId;
   final InterpreterStatus interpreterStatus;
   final HackingRequest? puzzleRequest;
@@ -161,6 +167,7 @@ class GameScreenState {
     bool clearChoice = false,
     int? pendingChoiceCost,
     String? pendingChoiceId,
+    int? pendingPurchaseRequest,
     InterpreterStatus? interpreterStatus,
     HackingRequest? puzzleRequest,
     bool clearPuzzle = false,
@@ -200,6 +207,8 @@ class GameScreenState {
         choiceThreadId: clearChoice ? null : (choiceThreadId ?? this.choiceThreadId),
         pendingChoiceCost: pendingChoiceCost ?? this.pendingChoiceCost,
         pendingChoiceId: pendingChoiceId ?? this.pendingChoiceId,
+        pendingPurchaseRequest:
+            pendingPurchaseRequest ?? this.pendingPurchaseRequest,
         interpreterStatus: interpreterStatus ?? this.interpreterStatus,
         puzzleRequest: clearPuzzle ? null : (puzzleRequest ?? this.puzzleRequest),
         fadeToBlack: fadeToBlack ?? this.fadeToBlack,
@@ -579,7 +588,13 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   }
 
   /// Called by the store sheet: retry the blocked premium option.
+  ///
+  /// The pending request is cleared *before* driving again. It used to survive
+  /// the retry, so a player who closed the sheet without buying left
+  /// `pendingChoiceCost` set — and the chat screen reopens the store sheet from
+  /// a post-frame hook on every rebuild, which made the popup unclosable.
   Future<void> retryPendingChoice() async {
+    state = state.copyWith(pendingChoiceCost: -1, pendingChoiceId: '');
     await _drive();
   }
 
@@ -1127,6 +1142,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     state = state.copyWith(
       pendingChoiceCost: cost,
       pendingChoiceId: choiceId,
+      pendingPurchaseRequest: state.pendingPurchaseRequest + 1,
     );
     return false;
   }
