@@ -83,7 +83,8 @@ void main() {
   });
 
   group('screen smoke tests', () {
-    testWidgets('studio intro renders the logo and boot readout', (WidgetTester tester) async {
+    testWidgets('studio intro renders the logo, the dots and the version',
+        (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(_host(StudioIntroScreen(onFinished: () {}, firebaseReady: false), store: offlineStore));
@@ -605,7 +606,10 @@ void main() {
       // account reference. The cast list moved into the chats, so there is
       // deliberately no cast section here any more.
       expect(find.text('Notes'), findsOneWidget);
-      expect(find.textContaining('vault'), findsWidgets);
+      // The account reference is labelled ID, not "vault", and it must never
+      // be the Google address.
+      expect(find.textContaining('ID '), findsWidgets);
+      expect(find.textContaining('vault'), findsNothing);
       expect(find.text('THE PEOPLE IN THIS STORY'), findsNothing);
       expect(tester.takeException(), isNull);
 
