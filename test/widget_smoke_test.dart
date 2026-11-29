@@ -593,8 +593,9 @@ void main() {
       expect(find.byType(PlayerProfileScreen), findsOneWidget);
       expect(find.text('CALL SIGN'), findsOneWidget);
       // The cast list is the entry point to the dossiers; if it is empty the
-      // screen is decorative.
-      expect(find.text('Jessica'), findsWidgets);
+      // screen is decorative. Rows print the name in the console voice, so it
+      // is upper-case there; the dossier masthead prints it as written.
+      expect(find.text('JESSICA'), findsWidgets);
       expect(tester.takeException(), isNull);
 
       for (final CastMember member in <CastMember>[
