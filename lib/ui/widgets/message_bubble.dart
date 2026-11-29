@@ -4,6 +4,7 @@ import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/chat_message.dart';
+import '../screens/character_profile_screen.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/media_viewer_overlay.dart';
 
@@ -14,6 +15,7 @@ class MessageBubble extends StatelessWidget {
     required this.isGroup,
     this.onDecrypt,
     this.onReveal,
+    this.onOpenSender,
     super.key,
   });
 
@@ -21,6 +23,10 @@ class MessageBubble extends StatelessWidget {
   final bool isGroup;
   final VoidCallback? onDecrypt;
   final ValueChanged<String>? onReveal;
+
+  /// Opens the sender's dossier. Only the group thread shows a sender name, so
+  /// this is what makes that name live there.
+  final ValueChanged<String>? onOpenSender;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +41,7 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
           child: _ImageAttachment(message: message, onDecrypt: onDecrypt, onReveal: onReveal),
@@ -43,6 +50,7 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
           child: _ImageAttachment(message: message, onDecrypt: onDecrypt, onReveal: onReveal),
@@ -51,6 +59,7 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
           child: _VideoAttachment(message: message, onDecrypt: onDecrypt),
@@ -59,6 +68,7 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
           child: AudioWaveformBubble(
@@ -74,6 +84,7 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
           child: Text(
@@ -90,6 +101,7 @@ class _Incoming extends StatelessWidget {
     required this.message,
     required this.isGroup,
     required this.child,
+    this.onOpenSender,
     this.onDecrypt,
     this.onReveal,
   });
@@ -97,6 +109,7 @@ class _Incoming extends StatelessWidget {
   final ChatMessage message;
   final bool isGroup;
   final Widget child;
+  final ValueChanged<String>? onOpenSender;
   final VoidCallback? onDecrypt;
   final ValueChanged<String>? onReveal;
 
@@ -115,11 +128,28 @@ class _Incoming extends StatelessWidget {
           if (isGroup)
             Padding(
               padding: const EdgeInsets.only(left: 2, bottom: 5),
-              child: Text(
-                name.toUpperCase(),
-                style: AppTypography.labelDim.copyWith(
-                  fontSize: 7.5,
-                  color: accent,
+              child: GestureDetector(
+                // In a group thread every name is a way into that person's
+                // dossier: tapping a message would open the thread's own
+                // dossier, which is the wrong person.
+                onTap: onOpenSender == null
+                    ? null
+                    : () => onOpenSender!(message.senderId),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    name.toUpperCase(),
+                    style: AppTypography.labelDim.copyWith(
+                      fontSize: 7.5,
+                      color: accent,
+                      decoration: onOpenSender == null
+                          ? null
+                          : TextDecoration.underline,
+                      decorationColor: accent.withValues(alpha: 0.45),
+                      decorationStyle: TextDecorationStyle.dotted,
+                    ),
+                  ),
                 ),
               ),
             ),

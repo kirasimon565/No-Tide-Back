@@ -8,12 +8,14 @@ import '../../models/cast_member.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
 
-/// One character's dossier.
+/// One character's dossier — the page the player keeps on someone.
 ///
-/// This is the *in-world* profile the player can read: how they introduce
-/// themselves, what they are here for, and one line in their own voice. It
-/// deliberately contains nothing the player has not been told in a thread —
-/// secrets belong to the episode, not to this screen.
+/// Three things only: who they are (role, age, one line), what they have told
+/// you about themselves (the bio), and how they talk. Everything else the old
+/// version carried — a RECORD table of role/based/then/now rows, a graded
+/// panel sweep — read like an HR file and made reading anyone a chore. The
+/// prose is set in the hand-written face so the page reads like notes, not a
+/// database row.
 class CharacterProfileScreen extends StatelessWidget {
   const CharacterProfileScreen({required this.characterId, super.key});
 
@@ -28,7 +30,10 @@ class CharacterProfileScreen extends StatelessWidget {
         body: SafeArea(
           child: Column(
             children: <Widget>[
-              ConsoleHeader(title: 'No file', onBack: () => Navigator.of(context).maybePop()),
+              ConsoleHeader(
+                title: 'No file',
+                onBack: () => Navigator.of(context).maybePop(),
+              ),
               Expanded(
                 child: Center(
                   child: Text(
@@ -52,10 +57,6 @@ class CharacterProfileScreen extends StatelessWidget {
           bottom: false,
           child: Column(
             children: <Widget>[
-              // Same masthead as the player dossier: dotted band, avatar
-              // straddling its edge, name and pronouns in the hand-written
-              // voice. Role and age follow underneath in the console voice so
-              // the file still reads as an in-world document.
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -73,102 +74,66 @@ class CharacterProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 2, 20, 0),
-                child: Row(
-                  children: <Widget>[
-                    Text(
-                      member.role.toUpperCase(),
-                      style: AppTypography.label.copyWith(
-                        fontSize: 8.5,
-                        color: accent,
-                      ),
-                    ),
-                    if (member.age != null) ...<Widget>[
-                      const SizedBox(width: 10),
-                      Text(
-                        'AGE ${member.age}',
-                        style: AppTypography.labelDim.copyWith(fontSize: 7.5),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 40),
+                  padding: const EdgeInsets.fromLTRB(26, 4, 26, 44),
                   children: <Widget>[
-                    if (member.tagline.isNotEmpty) ...<Widget>[
-                      Text(
-                        member.tagline,
-                        style: AppTypography.body.copyWith(
-                          fontSize: 14,
-                          height: 1.55,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                    ],
-                    const SizedBox(height: 18),
-                    RuleLabel('DOSSIER'),
-                    const SizedBox(height: 8),
-                    SlatePanel(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        member.bio,
-                        style: AppTypography.body.copyWith(
-                          fontSize: 13.5,
-                          height: 1.62,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    if (member.voice != null) ...<Widget>[
-                      const SizedBox(height: 18),
-                      RuleLabel('HOW THEY TALK'),
-                      const SizedBox(height: 8),
-                      SlatePanel(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                        color: accent.withValues(alpha: 0.07),
-                        borderColor: accent.withValues(alpha: 0.35),
-                        child: Text(
-                          member.voice!,
-                          style: AppTypography.body.copyWith(
-                            fontSize: 13,
-                            height: 1.55,
-                            fontStyle: FontStyle.italic,
-                            color: AppColors.textPrimary,
+                    Row(
+                      children: <Widget>[
+                        Text(
+                          member.role.toUpperCase(),
+                          style: AppTypography.label.copyWith(
+                            fontSize: 8.5,
+                            color: accent,
                           ),
                         ),
+                        if (member.age != null) ...<Widget>[
+                          const SizedBox(width: 12),
+                          Text(
+                            'AGE ${member.age}',
+                            style: AppTypography.labelDim.copyWith(fontSize: 7.5),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    if (member.tagline.isNotEmpty)
+                      Text(
+                        member.tagline,
+                        style: AppTypography.scriptBody.copyWith(
+                          fontSize: 24,
+                          height: 1.25,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                    ],
-                    if (member.fields.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 18),
-                      RuleLabel('RECORD'),
-                      const SizedBox(height: 8),
-                      SlatePanel(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                        child: Column(
-                          children: <Widget>[
-                            for (int i = 0; i < member.fields.length; i++) ...<Widget>[
-                              _RecordRow(field: member.fields[i], accent: accent),
-                              if (i != member.fields.length - 1)
-                                Container(
-                                  height: 0.7,
-                                  color: AppColors.divider.withValues(alpha: 0.55),
-                                ),
-                            ],
-                          ],
+                    const SizedBox(height: 26),
+                    Container(height: 1, color: AppColors.divider.withValues(alpha: 0.5)),
+                    const SizedBox(height: 18),
+                    Text(
+                      member.bio,
+                      style: AppTypography.scriptBody,
+                    ),
+                    if (member.voice != null && member.voice!.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 30),
+                      Text(
+                        'How they talk',
+                        style: AppTypography.scriptHeading.copyWith(fontSize: 22),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(height: 1, color: AppColors.divider.withValues(alpha: 0.5)),
+                      const SizedBox(height: 14),
+                      Text(
+                        member.voice!,
+                        style: AppTypography.scriptBody.copyWith(
+                          fontSize: 21,
+                          color: accent,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 22),
-                    Center(
-                      child: Text(
-                        'WHAT IS WRITTEN HERE IS WHAT THEY TOLD YOU',
-                        style: AppTypography.labelDim.copyWith(fontSize: 7, letterSpacing: 1.8),
-                      ),
+                    const SizedBox(height: 34),
+                    Text(
+                      'What is written here is what they told you.',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 15),
                     ),
                   ],
                 ),
@@ -179,39 +144,4 @@ class CharacterProfileScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-class _RecordRow extends StatelessWidget {
-  const _RecordRow({required this.field, required this.accent});
-
-  final CastField field;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(
-              width: 66,
-              child: Text(
-                field.label,
-                style: AppTypography.labelDim.copyWith(fontSize: 7.5, color: accent),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                field.value,
-                style: AppTypography.bodySmall.copyWith(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
 }

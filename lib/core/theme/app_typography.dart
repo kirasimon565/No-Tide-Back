@@ -179,6 +179,42 @@ abstract final class AppTypography {
     letterSpacing: 0,
   );
 
+  /// Section heading in the hand-written voice (`Notes`, `Dossier`).
+  static const TextStyle scriptHeading = TextStyle(
+    fontFamily: script,
+    fontSize: 26,
+    color: AppColors.textPrimary,
+    height: 1.1,
+    letterSpacing: 0.2,
+  );
+
+  /// Dossier body copy. The profiles are written by hand, not printed, so the
+  /// prose itself is in the script face — large enough to stay readable.
+  static const TextStyle scriptBody = TextStyle(
+    fontFamily: script,
+    fontSize: 21,
+    color: AppColors.textSecondary,
+    height: 1.32,
+    letterSpacing: 0.1,
+  );
+
+  /// Quieter hand-written line: captions, hints, the vault id.
+  static const TextStyle scriptCaption = TextStyle(
+    fontFamily: script,
+    fontSize: 17,
+    color: AppColors.textMuted,
+    height: 1.25,
+    letterSpacing: 0.2,
+  );
+
+  /// Hand-written input text, sized to match [scriptBody].
+  static const TextStyle scriptInput = TextStyle(
+    fontFamily: script,
+    fontSize: 22,
+    color: AppColors.textPrimary,
+    height: 1.3,
+  );
+
   static TextTheme textTheme() => const TextTheme(
         headlineLarge: displayTitle,
         titleLarge: title,

@@ -1,31 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/app_config.dart';
-import '../../core/constants/cast_directory.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/player_profile.dart';
-import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../../services/profile_photo.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
-import 'character_profile_screen.dart';
 
-/// Screen — the player's own profile.
+/// The player's own dossier.
 ///
-/// What a phone would show you about yourself: the photo you chose, the name the
-/// script interpolates as `{player_name}`, the pronouns it resolves, and the
-/// people you are talking to. Everything here is editable except the account.
+/// Deliberately *not* a settings form. It reads as the page a person would keep
+/// about themselves: a portrait, the name the crew calls them, one line about
+/// who they are, and the notes they are keeping on the case. There are no
+/// panels or cards — the mockup's design is a band with writing on the page
+/// underneath it, and boxed sections fought that.
 ///
-/// Two deliberate choices:
-///  * tapping the avatar edits, it does not sign out (sign-out lives behind an
-///    explicit row at the bottom, with a confirmation);
-///  * the photo is copied into app storage by [ProfilePhoto], so it survives the
-///    OS clearing its picker cache.
+/// What is editable: portrait, name, pronouns, the one-line bio, and the notes.
+/// What is not: the account. The Google id appears here, once, as a short
+/// reference — never as an address, and nowhere else in the app.
 class PlayerProfileScreen extends ConsumerStatefulWidget {
   const PlayerProfileScreen({super.key});
 
@@ -36,120 +35,168 @@ class PlayerProfileScreen extends ConsumerStatefulWidget {
 class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _bioController;
+  late final TextEditingController _notesController;
   late PlayerGender _gender;
   bool _busy = false;
-  String? _note;
-  bool _noteIsError = false;
+
+  /// Bumped on every successful save. Two jobs: it forces the masthead to evict
+  /// the decoded file (so a re-picked photo appears at once) and it lets the
+  /// page rebuild even while a text field has focus.
+  int _revision = 0;
+
+  /// Text is written 400 ms after typing stops. Every keystroke writing to
+  /// prefs *and* Firestore is both janky and wasteful.
+  Timer? _saveDebounce;
 
   @override
   void initState() {
     super.initState();
-    final PlayerProfile profile = ref.read(gameStateProvider.notifier).profile;
+    final PlayerProfile profile = ref.read(gameStateProvider).profile;
     _nameController = TextEditingController(
       text: profile.playerName == 'Player' ? '' : profile.playerName,
     );
     _bioController = TextEditingController(text: profile.bio);
+    _notesController = TextEditingController(text: profile.notes);
     _gender = profile.gender;
   }
 
   @override
   void dispose() {
+    _saveDebounce?.cancel();
     _nameController.dispose();
     _bioController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
-  PlayerProfile get _profile => ref.read(gameStateProvider.notifier).profile;
+  PlayerProfile get _profile => ref.read(gameStateProvider).profile;
 
-  Future<void> _save({PlayerProfile? override}) async {
-    if (_busy) return;
-    final PlayerProfile current = _profile;
-    final String name = _nameController.text.trim();
-    if ((override?.playerName ?? name).isEmpty) {
-      setState(() {
-        _noteIsError = true;
-        _note = 'The crew has to call you something.';
-      });
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _note = null;
-    });
-    final PlayerProfile next = (override ?? current).copyWith(
-      playerName: override?.playerName ?? name,
-      gender: override?.gender ?? _gender,
-      bio: _bioController.text.trim(),
-    );
-    await ref.read(gameStateProvider.notifier).saveProfile(next);
+  /// Text edits only. Deliberately does *not* round-trip a whole profile
+  /// snapshot: that would carry a stale photo path and could discard the file
+  /// a pick had just written.
+  void _persist() {
+    _saveDebounce?.cancel();
+    _saveDebounce = Timer(const Duration(milliseconds: 400), _flush);
+  }
+
+  Future<void> _flush() async {
     if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _noteIsError = false;
-      _note = override == null ? 'Profile saved.' : null;
-    });
+    final String name = _nameController.text.trim();
+    await ref.read(gameStateProvider.notifier).updateProfileText(
+          playerName: name.isEmpty ? null : name,
+          gender: _gender,
+          bio: _bioController.text.trim(),
+          notes: _notesController.text,
+        );
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
     if (_busy) return;
-    setState(() {
-      _busy = true;
-      _note = null;
-    });
+    setState(() => _busy = true);
     try {
       final String? path = await ProfilePhoto.pick(source: source);
-      if (path == null) {
-        // Backing out of the picker is not a failure.
-        if (mounted) setState(() => _busy = false);
-        return;
-      }
-      await _save(override: _profile.copyWith(photoPath: path));
-      if (!mounted) return;
-      setState(() {
-        _noteIsError = false;
-        _note = 'Photo updated.';
-      });
+      if (path == null) return; // backed out, not an error
+      // Persist the path *and* drop the previous file, so the disc shows the
+      // new picture on the next frame.
+      await ref
+          .read(gameStateProvider.notifier)
+          .saveProfile(_profile.copyWith(photoPath: path));
+      if (mounted) setState(() => _revision++);
     } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _noteIsError = true;
-        _note = 'Could not read that image: $error';
-      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.surfaceCard,
+          content: Text(
+            'Could not read that image: $error',
+            style: AppTypography.bodySmall,
+          ),
+        ),
+      );
     } finally {
-      if (mounted && _busy) setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _removePhoto() async {
-    final PlayerProfile current = _profile;
-    if (current.photoPath == null) return;
-    await ref.read(gameStateProvider.notifier).saveProfile(
-          current.copyWith(clearPhoto: true, playerName: _nameController.text.trim().isEmpty
-              ? current.playerName
-              : _nameController.text.trim()),
-        );
-    if (!mounted) return;
-    setState(() => _note = 'Photo removed.');
+    await ref
+        .read(gameStateProvider.notifier)
+        .saveProfile(_profile.copyWith(clearPhoto: true));
+    if (mounted) setState(() => _revision++);
+  }
+
+  void _openPhotoSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfacePhone,
+      builder: (BuildContext sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const SizedBox(height: 8),
+            _SheetRow(
+              icon: Icons.photo_camera_outlined,
+              label: 'Take a photo',
+              color: AppColors.accentTide,
+              onTap: () {
+                Navigator.of(sheet).pop();
+                _pickPhoto(ImageSource.camera);
+              },
+            ),
+            _SheetRow(
+              icon: Icons.photo_library_outlined,
+              label: 'Choose from gallery',
+              color: AppColors.accentTide,
+              onTap: () {
+                Navigator.of(sheet).pop();
+                _pickPhoto(ImageSource.gallery);
+              },
+            ),
+            if (ProfilePhoto.exists(_profile.photoPath))
+              _SheetRow(
+                icon: Icons.delete_outline_rounded,
+                label: 'Remove photo',
+                color: AppColors.accentCrimson,
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  _removePhoto();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Leaving the page must not lose whatever the debounce is still holding,
+  /// so the pending write is issued here while the controllers are still alive.
+  void _close() {
+    if (_saveDebounce?.isActive ?? false) {
+      _saveDebounce!.cancel();
+      unawaited(_flush());
+    }
+    Navigator.of(context).maybePop();
   }
 
   Future<void> _confirmSignOut() async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
+      builder: (BuildContext dialog) => AlertDialog(
         backgroundColor: AppColors.surfaceCard,
-        title: Text('SIGN OUT?', style: AppTypography.label.copyWith(fontSize: 12)),
+        title: Text('Sign out?', style: AppTypography.scriptHeading),
         content: Text(
           'Coins, the Multimedia Package and your saves stay on your Google '
           'account. Sign in again to pick them back up.',
-          style: AppTypography.bodySmall.copyWith(height: 1.5, color: AppColors.textSecondary),
+          style: AppTypography.scriptBody.copyWith(fontSize: 19),
         ),
         actions: <Widget>[
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => Navigator.of(dialog).pop(false),
             child: const Text('STAY'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(dialog).pop(true),
             child: const Text('SIGN OUT'),
           ),
         ],
@@ -163,15 +210,24 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Watch so a save from another screen (the store sheet's rename, a cloud
-    // restore) is reflected here without a manual refresh.
-    ref.watch(gameStateProvider.select((GameScreenState s) => s.save?.environmentTime));
-    final PlayerProfile profile = _profile;
+    // Watch the state object so a save from elsewhere is reflected here.
+    final GameScreenState game = ref.watch(gameStateProvider);
+    final PlayerProfile profile = game.profile;
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final AuthUserInfo? auth = ref.watch(authUserProvider).value;
     final bool hasPhoto = ProfilePhoto.exists(profile.photoPath);
 
-    return Scaffold(
+    return PopScope(
+      // A hardware back press bypasses `_close`, so flush the pending write as
+      // the route is popped rather than trusting the debounce to have fired.
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (!didPop) return;
+        if (_saveDebounce?.isActive ?? false) {
+          _saveDebounce!.cancel();
+          unawaited(_flush());
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.bgVoid,
       body: OceanBackdrop(
         intensity: 0.4,
@@ -179,20 +235,19 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
           bottom: false,
           child: Column(
             children: <Widget>[
-              // The masthead replaces the old console header: band, avatar,
-              // handwritten name. The account id lives here and nowhere else.
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
                   name: profile.playerName.isEmpty ? 'Unnamed' : profile.playerName,
-                  pronouns: profile.gender.pronounSummary,
+                  pronouns: profile.gender.shortPronouns,
                   photoFile: hasPhoto ? profile.photoPath : null,
+                  avatarCacheKey: '${profile.photoPath}-$_revision',
                   initials: profile.playerName.isEmpty
                       ? '?'
                       : profile.playerName.substring(0, 1).toUpperCase(),
-                  onAvatarTap: () => _openPickerSheet(context),
+                  onAvatarTap: _openPhotoSheet,
                   trailing: IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
+                    onPressed: _close,
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 20,
@@ -201,186 +256,135 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 2, 20, 0),
-                child: Row(
-                  children: <Widget>[
-                    Text(
-                      'VAULT ID',
-                      style: AppTypography.labelDim.copyWith(fontSize: 7.5),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        economy.isSignedIn
-                            ? (auth?.email?.isNotEmpty == true
-                                ? auth!.email!
-                                : 'GOOGLE ACCOUNT LINKED')
-                            : 'NOT SIGNED IN',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.monoCaption.copyWith(
-                          fontSize: 8,
-                          letterSpacing: 0.6,
-                          color: economy.isSignedIn
-                              ? AppColors.textMuted
-                              : AppColors.accentPremium,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // The masthead is fixed; only the dossier below it scrolls.
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
+                  padding: const EdgeInsets.fromLTRB(26, 6, 26, 44),
                   children: <Widget>[
-                    _IdentityCard(
-                      profile: profile,
-                      hasPhoto: hasPhoto,
-                      busy: _busy,
-                      onCamera: () => _pickPhoto(ImageSource.camera),
-                      onGallery: () => _pickPhoto(ImageSource.gallery),
-                      onRemove: hasPhoto ? _removePhoto : null,
-                    ),
-                    const SizedBox(height: 20),
-                    RuleLabel('CALL SIGN'),
-                    const SizedBox(height: 8),
-                    SlatePanel(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          TextField(
-                            controller: _nameController,
-                            textCapitalization: TextCapitalization.words,
-                            style: AppTypography.body.copyWith(
-                              fontSize: 15,
-                              color: AppColors.textPrimary,
-                            ),
-                            decoration: _fieldDecoration('FIRST NAME THE CREW USES'),
-                          ),
-                          const SizedBox(height: 14),
-                          Text('THEY / THEM / THEIR', style: AppTypography.labelDim.copyWith(fontSize: 8)),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: <Widget>[
-                              for (final PlayerGender gender in PlayerGender.values)
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: _GenderChip(
-                                      label: gender.label,
-                                      hint: gender.pronounSummary,
-                                      selected: _gender == gender,
-                                      onTap: () => setState(() => _gender = gender),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Text('ONE LINE ABOUT YOU', style: AppTypography.labelDim.copyWith(fontSize: 8)),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _bioController,
-                            maxLength: 120,
-                            maxLines: 3,
-                            style: AppTypography.body.copyWith(
-                              fontSize: 14,
-                              height: 1.45,
-                              color: AppColors.textPrimary,
-                            ),
-                            decoration: _fieldDecoration('Optional. Shown on this screen only.'),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: ConsoleButton(
-                                  label: 'Save profile',
-                                  icon: Icons.save_outlined,
-                                  height: 44,
-                                  busy: _busy,
-                                  onPressed: () => _save(),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (_note != null) ...<Widget>[
-                            const SizedBox(height: 10),
-                            Text(
-                              _note!.toUpperCase(),
-                              style: AppTypography.labelDim.copyWith(
-                                fontSize: 8,
-                                color: _noteIsError ? AppColors.accentCrimson : AppColors.accentSuccess,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    RuleLabel('ACCOUNT'),
-                    const SizedBox(height: 8),
-                    SlatePanel(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        children: <Widget>[
-                          // The account id is deliberately absent here: it is
-                          // printed once, under the player's name, and nowhere
-                          // else in the app.
-                          _InfoRow(label: 'COINS', value: '${economy.coins}'),
-                          const SizedBox(height: 10),
-                          _InfoRow(
-                            label: 'MULTIMEDIA PACK',
-                            value: economy.multimediaUnlocked ? 'OWNED' : 'LOCKED',
-                            valueColor: economy.multimediaUnlocked
-                                ? AppColors.accentSuccess
-                                : AppColors.textMuted,
-                          ),
-                          if (economy.isSignedIn) ...<Widget>[
-                            const SizedBox(height: 14),
-                            GhostButton(
-                              label: 'Sign out',
-                              icon: Icons.logout_rounded,
-                              height: 42,
-                              onPressed: _confirmSignOut,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    RuleLabel('THE PEOPLE IN THIS STORY'),
-                    const SizedBox(height: 8),
-                    ...CastDirectory.island.map(
-                      (member) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _CastRow(
-                          memberId: member.id,
-                          name: member.name,
-                          role: member.role,
-                          tagline: member.tagline,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
                     Text(
-                      'Dossiers reflect what the crew has told you. They change '
-                      'as the episode does.',
-                      style: AppTypography.bodySmall.copyWith(
-                        fontSize: 11,
-                        height: 1.5,
-                        color: AppColors.textMuted,
-                      ),
+                      _vaultReference(economy, auth),
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 15),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 26),
+
+                    _ScriptLabel('Name the crew calls you'),
+                    _UnderlinedField(
+                      controller: _nameController,
+                      hint: 'Your name',
+                      onChanged: (_) => _persist(),
+                    ),
+                    const SizedBox(height: 22),
+
+                    _ScriptLabel('Pronouns'),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: <Widget>[
+                        for (final PlayerGender gender in PlayerGender.values)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 18),
+                            child: _PronounLink(
+                              label: gender.shortPronouns,
+                              selected: _gender == gender,
+                              onTap: () {
+                                setState(() => _gender = gender);
+                                _persist();
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    _ScriptLabel('One line about you'),
+                    _UnderlinedField(
+                      controller: _bioController,
+                      hint: 'Something true',
+                      maxLines: 2,
+                      onChanged: (_) => _persist(),
+                    ),
+                    const SizedBox(height: 30),
+
+                    // The fun part: the player's own case notes, in their own
+                    // hand, with a few starts for a blank page.
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        Text('Notes', style: AppTypography.scriptHeading),
+                        const SizedBox(width: 10),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 5),
+                          child: Text(
+                            'only you can read this',
+                            style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Container(height: 1, color: AppColors.divider.withValues(alpha: 0.5)),
+                    const SizedBox(height: 12),
+                    _UnderlinedField(
+                      controller: _notesController,
+                      hint: 'What are you not saying out loud?',
+                      maxLines: 8,
+                      onChanged: (_) => _persist(),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        for (final String prompt in const <String>[
+                          'Who do I not believe?',
+                          'The detail that does not add up',
+                          'What I owe',
+                          'What I am not telling them',
+                        ])
+                          _NotesPrompt(
+                            text: prompt,
+                            onTap: () {
+                              final String current = _notesController.text;
+                              final String addition =
+                                  '${current.trimRight().isEmpty ? '' : '\n\n'}$prompt\n';
+                              _notesController.text = addition;
+                              _notesController.selection =
+                                  TextSelection.collapsed(offset: addition.length);
+                              _persist();
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 34),
+
+                    // Quiet, plain account controls — no panel.
                     Center(
                       child: Text(
-                        '${AppConfig.studioName.toUpperCase()}  •  v${AppConfig.version}',
-                        style: AppTypography.labelDim.copyWith(fontSize: 7.5, letterSpacing: 2.4),
+                        '${economy.coins} coins  ·  Multimedia '
+                        '${economy.multimediaUnlocked ? 'owned' : 'locked'}',
+                        style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+                      ),
+                    ),
+                    if (economy.isSignedIn) ...<Widget>[
+                      const SizedBox(height: 6),
+                      Center(
+                        child: TextButton(
+                          onPressed: _confirmSignOut,
+                          child: Text(
+                            'Sign out',
+                            style: AppTypography.scriptCaption.copyWith(
+                              fontSize: 16,
+                              color: AppColors.textMuted,
+                              decoration: TextDecoration.underline,
+                              decorationColor: AppColors.divider,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Center(
+                      child: Text(
+                        '${AppConfig.studioName}  ·  v${AppConfig.version}',
+                        style: AppTypography.scriptCaption.copyWith(fontSize: 13),
                       ),
                     ),
                   ],
@@ -390,177 +394,93 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
           ),
         ),
       ),
+      ),
     );
   }
+}
 
-  /// The masthead portrait is the edit affordance, so the sheet opener has to
-  /// be reachable from the screen state as well as from `_IdentityCard`.
-  void _openPickerSheet(BuildContext context) {
-    _IdentityCard.openPicker(
-      context,
-      onCamera: () => _pickPhoto(ImageSource.camera),
-      onGallery: () => _pickPhoto(ImageSource.gallery),
-      onRemove: ProfilePhoto.exists(_profile.photoPath) ? _removePhoto : null,
-    );
-  }
+/// A short, non-identifying handle for the signed-in account: `vault 4F2C-91A`.
+///
+/// The Google address is never printed anywhere in the game — a player showing
+/// someone their phone should not leak the account, and the mockup's mock
+/// address was only ever a placeholder.
+String _vaultReference(PlayerEconomyState economy, AuthUserInfo? auth) {
+  if (!economy.isSignedIn) return 'not linked to a vault yet';
+  final String id = auth?.id ?? '';
+  if (id.isEmpty) return 'vault linked';
+  final String compact =
+      id.replaceAll(RegExp('[^A-Za-z0-9]'), '').toUpperCase();
+  if (compact.length < 8) return 'vault $compact';
+  final String tail = compact.substring(compact.length - 8);
+  return 'vault ${tail.substring(0, 4)}-${tail.substring(4)}';
+}
 
-  InputDecoration _fieldDecoration(String hint) => InputDecoration(
-        isDense: true,
-        counterStyle: AppTypography.labelDim.copyWith(fontSize: 7),
-        hintText: hint,
-        hintStyle: AppTypography.labelDim.copyWith(fontSize: 8.5),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(2),
-          borderSide: const BorderSide(color: AppColors.divider, width: 0.7),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(2),
-          borderSide: const BorderSide(color: AppColors.divider, width: 0.7),
-        ),
+class _ScriptLabel extends StatelessWidget {
+  const _ScriptLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: AppTypography.scriptCaption.copyWith(fontSize: 16),
       );
 }
 
-/// Portrait controls. The masthead owns the picture and the tap target; this
-/// panel carries the explicit add / change / remove actions so nothing depends
-/// on the player guessing that the disc is a button.
-class _IdentityCard extends StatelessWidget {
-  const _IdentityCard({
-    required this.profile,
-    required this.hasPhoto,
-    required this.busy,
-    required this.onCamera,
-    required this.onGallery,
-    required this.onRemove,
+/// A ruled line, not a text box: the writing sits on the page.
+class _UnderlinedField extends StatelessWidget {
+  const _UnderlinedField({
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    this.maxLines = 1,
   });
 
-  final PlayerProfile profile;
-  final bool hasPhoto;
-  final bool busy;
-  final VoidCallback onCamera;
-  final VoidCallback onGallery;
-  final VoidCallback? onRemove;
-
-  static void openPicker(
-    BuildContext context, {
-    required VoidCallback onCamera,
-    required VoidCallback onGallery,
-    required VoidCallback? onRemove,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surfacePhone,
-      builder: (BuildContext context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: AppColors.accentTide),
-              title: Text('TAKE A PHOTO', style: AppTypography.label.copyWith(fontSize: 10)),
-              onTap: () {
-                Navigator.of(context).pop();
-                onCamera();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: AppColors.accentTide),
-              title: Text('CHOOSE FROM GALLERY', style: AppTypography.label.copyWith(fontSize: 10)),
-              onTap: () {
-                Navigator.of(context).pop();
-                onGallery();
-              },
-            ),
-            if (onRemove != null)
-              ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.accentCrimson),
-                title: Text(
-                  'REMOVE PHOTO',
-                  style: AppTypography.label.copyWith(
-                    fontSize: 10,
-                    color: AppColors.accentCrimson,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  onRemove!();
-                },
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
-    return SlatePanel(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      accentEdge: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'PORTRAIT',
-            style: AppTypography.labelDim.copyWith(fontSize: 7.5),
+    return TextField(
+      controller: controller,
+      onChanged: onChanged,
+      maxLines: maxLines,
+      minLines: maxLines,
+      cursorColor: AppColors.accentTide,
+      cursorWidth: 1.4,
+      style: AppTypography.scriptInput,
+      decoration: InputDecoration(
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+        hintText: hint,
+        hintStyle: AppTypography.scriptInput.copyWith(
+          color: AppColors.textMuted.withValues(alpha: 0.55),
+        ),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(
+            color: AppColors.divider.withValues(alpha: 0.7),
+            width: 0.8,
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: GhostButton(
-                  label: hasPhoto ? 'Change photo' : 'Add a photo',
-                  icon: Icons.photo_camera_outlined,
-                  height: 42,
-                  onPressed: busy
-                      ? null
-                      : () => openPicker(
-                            context,
-                            onCamera: onCamera,
-                            onGallery: onGallery,
-                            onRemove: onRemove,
-                          ),
-                ),
-              ),
-              if (onRemove != null) ...<Widget>[
-                const SizedBox(width: 10),
-                GhostButton(
-                  label: 'Remove',
-                  icon: Icons.delete_outline_rounded,
-                  height: 42,
-                  onPressed: busy ? null : onRemove,
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            profile.bio.isEmpty
-                ? 'You are the one on the other end of every thread. Tap the portrait on your dossier to change it.'
-                : profile.bio,
-            style: AppTypography.bodySmall.copyWith(
-              fontSize: 12,
-              height: 1.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
+        ),
+        focusedBorder: const UnderlineInputBorder(
+          borderSide: BorderSide(color: AppColors.accentTide, width: 1),
+        ),
+        border: const UnderlineInputBorder(),
       ),
     );
   }
 }
 
-class _GenderChip extends StatelessWidget {
-  const _GenderChip({
+class _PronounLink extends StatelessWidget {
+  const _PronounLink({
     required this.label,
-    required this.hint,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final String hint;
   final bool selected;
   final VoidCallback onTap;
 
@@ -569,40 +489,55 @@ class _GenderChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 3),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.accentTide.withValues(alpha: 0.12)
-              : Colors.transparent,
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppColors.accentTide : Colors.transparent,
+              width: 1.6,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTypography.scriptCaption.copyWith(
+            fontSize: 19,
+            color: selected ? AppColors.accentTide : AppColors.textMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotesPrompt extends StatelessWidget {
+  const _NotesPrompt({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
           border: Border.all(
-            color: selected
-                ? AppColors.accentTide.withValues(alpha: 0.7)
-                : AppColors.divider,
-            width: 0.8,
+            color: AppColors.divider.withValues(alpha: 0.6),
+            width: 0.7,
           ),
           borderRadius: BorderRadius.circular(2),
         ),
-        child: Column(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label.toUpperCase(),
-                style: AppTypography.label.copyWith(
-                  fontSize: 9,
-                  color: selected ? AppColors.accentTide : AppColors.textSecondary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                hint,
-                style: AppTypography.labelDim.copyWith(fontSize: 7),
-              ),
+            const Icon(Icons.add_rounded, size: 13, color: AppColors.textMuted),
+            const SizedBox(width: 4),
+            Text(
+              text,
+              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
             ),
           ],
         ),
@@ -611,109 +546,28 @@ class _GenderChip extends StatelessWidget {
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value, this.valueColor});
-
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: <Widget>[
-          Text(label, style: AppTypography.labelDim.copyWith(fontSize: 8)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 11.5,
-                color: valueColor ?? AppColors.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      );
-}
-
-class _CastRow extends StatelessWidget {
-  const _CastRow({
-    required this.memberId,
-    required this.name,
-    required this.role,
-    required this.tagline,
+class _SheetRow extends StatelessWidget {
+  const _SheetRow({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
   });
 
-  final String memberId;
-  final String name;
-  final String role;
-  final String tagline;
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return SlatePanel(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (BuildContext _) => CharacterProfileScreen(characterId: memberId),
-        ),
+    return ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(
+        label,
+        style: AppTypography.scriptBody.copyWith(fontSize: 20, color: color),
       ),
-      child: Row(
-        children: <Widget>[
-          CharacterAvatar(
-            assetPath: 'avatar_$memberId.png',
-            size: 40,
-            label: name,
-            accent: AppColors.forCharacter(memberId),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        name.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.label.copyWith(
-                          fontSize: 10.5,
-                          color: AppColors.forCharacter(memberId),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        role.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelDim.copyWith(fontSize: 7.5),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  tagline,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 11.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textMuted),
-        ],
-      ),
+      onTap: onTap,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/cast_directory.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/chat_thread.dart';
@@ -10,6 +11,7 @@ import '../../providers/game_state_provider.dart';
 import '../widgets/chat_room_screen_route.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/store_modal_sheet.dart';
+import 'character_profile_screen.dart';
 import 'evidence_vault_screen.dart';
 import 'hacking_tool_screen.dart';
 import 'player_profile_screen.dart';
@@ -536,14 +538,32 @@ class _ThreadTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            CharacterAvatar(
-              assetPath: thread.avatarPath,
-              label: thread.displayName,
-              isGroup: thread.isGroup,
-              size: 48,
-              accent: accent,
-              showStatus: !thread.isGroup,
-              isOnline: thread.onlineStatus != ThreadStatus.offline,
+            // A direct message's avatar opens that person's dossier; the group
+            // relay has no single person behind it, so it just opens the
+            // thread like the rest of the row.
+            GestureDetector(
+              onTap: thread.isGroup
+                  ? null
+                  : () {
+                      final String id =
+                          ChatThreads.characterForThread(thread.threadId);
+                      if (CastDirectory.byId(id) == null) return;
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext _) =>
+                              CharacterProfileScreen(characterId: id),
+                        ),
+                      );
+                    },
+              child: CharacterAvatar(
+                assetPath: thread.avatarPath,
+                label: thread.displayName,
+                isGroup: thread.isGroup,
+                size: 48,
+                accent: accent,
+                showStatus: !thread.isGroup,
+                isOnline: thread.onlineStatus != ThreadStatus.offline,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

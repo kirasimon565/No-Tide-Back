@@ -32,6 +32,7 @@ class DossierHeader extends StatelessWidget {
     this.bandHeight = 168,
     this.trailing,
     this.onAvatarTap,
+    this.avatarCacheKey,
   });
 
   /// Display name, e.g. `Chloe`.
@@ -59,8 +60,15 @@ class DossierHeader extends StatelessWidget {
   /// Optional control pinned to the band's top-right (back, edit, …).
   final Widget? trailing;
 
-  /// Tapping the portrait, if the screen lets the player change it.
+  /// Tapping the portrait, if the screen lets the player change it. When set,
+  /// a camera badge is drawn on the disc so the affordance is visible rather
+  /// than guessed.
   final VoidCallback? onAvatarTap;
+
+  /// Changes whenever the file behind [photoFile] changes. Flutter's image
+  /// cache is keyed on path, so a re-picked photo at the same path would keep
+  /// showing the old picture without this.
+  final Object? avatarCacheKey;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +118,8 @@ class DossierHeader extends StatelessWidget {
                 initials: initials ?? _initialsFrom(name),
                 accent: accent,
                 tint: accent,
+                cacheKey: avatarCacheKey,
+                showEditBadge: onAvatarTap != null,
               ),
             ),
           ),
@@ -174,6 +184,8 @@ class _DossierAvatar extends StatelessWidget {
     required this.initials,
     required this.accent,
     required this.tint,
+    this.cacheKey,
+    this.showEditBadge = false,
   });
 
   final double size;
@@ -182,6 +194,8 @@ class _DossierAvatar extends StatelessWidget {
   final String initials;
   final Color accent;
   final Color tint;
+  final Object? cacheKey;
+  final bool showEditBadge;
 
   Widget _fallback() => Center(
         child: Text(
@@ -198,9 +212,18 @@ class _DossierAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget inner;
     if (photoFile != null) {
+      // `evict` is what makes a newly picked photo appear immediately: the
+      // decoded image for this path is dropped before the new frame decodes it.
+      final File file = File(photoFile!);
+      if (cacheKey != null) {
+        imageCache.evict(FileImage(file));
+      }
       inner = Image.file(
-        File(photoFile!),
+        file,
         fit: BoxFit.cover,
+        cacheWidth: (size * 3).round(),
+        gaplessPlayback: true,
+        key: ValueKey<Object?>(cacheKey ?? photoFile),
         errorBuilder: (BuildContext _, Object __, StackTrace? ___) => _fallback(),
       );
     } else if (assetPath != null && assetPath!.isNotEmpty) {
@@ -229,7 +252,31 @@ class _DossierAvatar extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipOval(child: SizedBox.expand(child: inner)),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          ClipOval(child: SizedBox.expand(child: inner)),
+          if (showEditBadge)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: (size * 0.3).clamp(24.0, 38.0),
+                height: (size * 0.3).clamp(24.0, 38.0),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: accent,
+                  border: Border.all(color: AppColors.slateHeader, width: 2),
+                ),
+                child: Icon(
+                  Icons.photo_camera_rounded,
+                  size: (size * 0.15).clamp(12.0, 18.0),
+                  color: AppColors.slateHeader,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

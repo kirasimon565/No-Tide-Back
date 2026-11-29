@@ -138,109 +138,107 @@ class _StudioIntroScreenState extends ConsumerState<StudioIntroScreen>
               ),
             ),
 
-            // Fictional-work disclaimer. Required on the first screen the
-            // player ever sees: every person, company and place in this game is
-            // invented.
+            // Disclaimer + boot readout share one fade. This block used to read
+            // `_fadeController.value` directly, which is only sampled when the
+            // widget rebuilds — and nothing rebuilt it, so both stayed at
+            // opacity 0 and never appeared. AnimatedBuilder is what makes the
+            // fade real.
             Positioned(
-              left: 24,
-              right: 24,
-              bottom: 118,
-              child: AnimatedOpacity(
-                opacity: _fadeController.value > 0.75 ? 1 : 0,
-                duration: const Duration(milliseconds: 700),
-                child: Column(
-                  children: <Widget>[
-                    Text(
-                      'A WORK OF FICTION',
-                      textAlign: TextAlign.center,
-                      style: AppTypography.labelDim.copyWith(
-                        fontSize: 7.5,
-                        letterSpacing: 3,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'All characters, organisations, locations and events in this '
-                      'game are fictional. Any resemblance to real people, companies '
-                      'or events is coincidental. This game contains content intended '
-                      'for mature audiences.',
-                      textAlign: TextAlign.center,
-                      style: AppTypography.bodySmall.copyWith(
-                        fontSize: 10.5,
-                        height: 1.6,
-                        color: AppColors.textMuted.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Boot readout (bottom) — keeps the "silently initialising" feeling
-            // honest about what is actually happening.
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: 44,
-              child: AnimatedOpacity(
-                opacity: _fadeController.value > 0.9 ? 1 : 0,
-                duration: const Duration(milliseconds: 500),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Container(width: 10, height: 1, color: AppColors.accentTide),
-                        const SizedBox(width: 8),
-                        Text(
-                          boot.status.replaceFirst('> ', '').toUpperCase(),
-                          style: AppTypography.labelDim.copyWith(fontSize: 8),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 9),
-                    Text(
-                      widget.firebaseReady
-                          ? 'CLOUD RELAY LINKED'
-                          : 'OFFLINE MODE / LOCAL RELAY ONLY',
-                      style: AppTypography.labelDim.copyWith(
-                        fontSize: 7,
-                        color: widget.firebaseReady
-                            ? AppColors.accentTide.withValues(alpha: 0.75)
-                            : AppColors.accentPremium.withValues(alpha: 0.75),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: <Widget>[
-                        const TypingDots(
-                          color: AppColors.accentTide,
-                          size: 3,
-                          gap: 4,
-                        ),
-                        const SizedBox(width: 10),
-                        if (_allowSkip)
-                          Text(
-                            'TAP TO SKIP',
-                            style: AppTypography.labelDim.copyWith(
-                              fontSize: 7,
-                              letterSpacing: 3,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AnimatedBuilder(
+                animation: _fadeController,
+                builder: (BuildContext context, Widget? _) {
+                  final double t = _fadeController.value.clamp(0.0, 1.0);
+                  return Opacity(
+                    opacity: t,
+                    child: Transform.translate(
+                      offset: Offset(0, (1 - t) * 10),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 30),
+                        child: Column(
+                          children: <Widget>[
+                            Text(
+                              'A WORK OF FICTION',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.labelDim.copyWith(
+                                fontSize: 8,
+                                letterSpacing: 3.2,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                        const Spacer(),
-                        // Baked from the repository-root VERSION file.
-                        Text(
-                          'v${AppConfig.version}',
-                          style: AppTypography.labelDim.copyWith(
-                            fontSize: 7.5,
-                            letterSpacing: 1.6,
-                          ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'All characters, organisations, locations and events in '
+                              'this game are fictional. Any resemblance to real '
+                              'people, companies or events is coincidental.',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.bodySmall.copyWith(
+                                fontSize: 10.5,
+                                height: 1.55,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            Row(
+                              children: <Widget>[
+                                Container(
+                                  width: 10,
+                                  height: 1,
+                                  color: AppColors.accentTide,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    boot.status
+                                        .replaceFirst('> ', '')
+                                        .toUpperCase(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.labelDim.copyWith(
+                                      fontSize: 8,
+                                    ),
+                                  ),
+                                ),
+                                if (_allowSkip)
+                                  Text(
+                                    'TAP TO SKIP',
+                                    style: AppTypography.labelDim.copyWith(
+                                      fontSize: 7,
+                                      letterSpacing: 2.6,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            // The footer the brief asked for: the three dots on
+                            // the left, the studio and build version on the
+                            // right. Full width, so neither can drift off.
+                            Row(
+                              children: <Widget>[
+                                const TypingDots(
+                                  color: AppColors.accentTide,
+                                  size: 4.5,
+                                  gap: 5,
+                                ),
+                                const Spacer(),
+                                Text(
+                                  '${AppConfig.studioName.toUpperCase()}  ·  '
+                                  'v${AppConfig.version}',
+                                  style: AppTypography.labelDim.copyWith(
+                                    fontSize: 8,
+                                    letterSpacing: 1.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
           ],

@@ -591,21 +591,15 @@ void main() {
       await tester.pumpWidget(_host(const PlayerProfileScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(PlayerProfileScreen), findsOneWidget);
-      expect(find.text('CALL SIGN'), findsOneWidget);
-      // The cast list is the entry point to the dossiers; if it is empty the
-      // screen is decorative. It sits below the masthead, so scroll to it the
-      // way a player would — the list is lazy and has not built it yet. Rows
-      // print the name in the console voice (upper-case); the dossier masthead
-      // prints it as written.
-      await tester.scrollUntilVisible(
-        find.text('JESSICA'),
-        260,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pump();
-      expect(find.text('JESSICA'), findsWidgets);
+      // The page is a written sheet now: name, pronouns, the notes, and the
+      // account reference. The cast list moved into the chats, so there is
+      // deliberately no cast section here any more.
+      expect(find.text('Notes'), findsOneWidget);
+      expect(find.textContaining('vault'), findsWidgets);
+      expect(find.text('THE PEOPLE IN THIS STORY'), findsNothing);
       expect(tester.takeException(), isNull);
 
+      // Every dossier still opens with its prose.
       for (final CastMember member in <CastMember>[
         ...CastDirectory.island,
         ...CastDirectory.home,
@@ -616,7 +610,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         expect(find.text(member.name), findsWidgets,
             reason: '${member.id} dossier did not render its name');
-        expect(find.text('DOSSIER'), findsOneWidget);
+        expect(find.text(member.tagline), findsWidgets,
+            reason: '${member.id} dossier lost its tagline');
+        expect(find.text(member.bio), findsWidgets,
+            reason: '${member.id} dossier lost its bio');
         expect(tester.takeException(), isNull);
       }
     });

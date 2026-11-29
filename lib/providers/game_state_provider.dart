@@ -359,14 +359,46 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   // ------------------------------------------------------------------ profile
   PlayerProfile get profile => _profile;
 
+  /// Applies a text-only edit (name, pronouns, bio, notes).
+  ///
+  /// Text edits must never touch the photo: the profile screen saves on every
+  /// keystroke, and a stale snapshot racing a pending photo pick would either
+  /// drop the new path or delete the file that was just written. This keeps
+  /// whatever portrait is currently stored.
+  Future<void> updateProfileText({
+    String? playerName,
+    PlayerGender? gender,
+    String? bio,
+    String? notes,
+  }) async {
+    final PlayerProfile next = _profile.copyWith(
+      playerName: playerName,
+      gender: gender,
+      bio: bio,
+      notes: notes,
+    );
+    if (next == _profile) return;
+    _profile = next;
+    _profileSet = true;
+    state = state.copyWith(profile: _profile);
+    await db.saveProfile(next);
+    final AuthUserInfo? auth = ref.read(authUserProvider).value;
+    if (auth != null && auth.isSignedIn) {
+      await ref.read(gameStoreProvider).saveProfile(next);
+    }
+  }
+
   Future<void> saveProfile(PlayerProfile profile) async {
     final String? previousPhoto = _profile.photoPath;
     _profile = profile;
     _profileSet = true;
     state = state.copyWith(profile: _profile);
     await db.saveProfile(profile);
-    // Only after the new path is persisted, drop the old file.
-    if (previousPhoto != null && previousPhoto != profile.photoPath) {
+    // Only after the new path is persisted, drop the old file. Guarded so a
+    // save that carries the same path twice cannot delete the live photo.
+    if (previousPhoto != null &&
+        previousPhoto != profile.photoPath &&
+        ProfilePhoto.exists(previousPhoto)) {
       await ProfilePhoto.discard(previousPhoto);
     }
     final AuthUserInfo? auth = ref.read(authUserProvider).value;

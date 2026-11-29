@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/asset_catalog.dart';
+import '../../core/constants/cast_directory.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../engine/ntb_interpreter.dart';
@@ -16,6 +17,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/store_modal_sheet.dart';
 import '../widgets/typing_indicator_bubble.dart';
+import 'character_profile_screen.dart';
 import 'hacking_tool_screen.dart';
 
 /// Screen 5 — Chat room where the `.ntb` script plays out.
@@ -222,6 +224,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             children: <Widget>[
               _ChatHeader(
                 thread: thread,
+                dossierId: _dossierIdFor(thread),
                 economy: economy,
                 playerName:
                     ref.read(gameStateProvider.notifier).profile.playerName,
@@ -266,6 +269,8 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                         return MessageBubble(
                           message: message,
                           isGroup: thread.isGroup,
+                          onOpenSender: (String senderId) =>
+                              _openDossier(context, senderId),
                           onDecrypt: message.needsDecryption
                               ? () => _openHacking(message.mediaFile ?? '')
                               : null,
@@ -331,6 +336,22 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     return owner == widget.threadId;
   }
 
+  /// Opens a character's dossier. The sender id from a script is the same id
+  /// the cast directory keys on, so no mapping is needed; unknown ids (the
+  /// player, a system line) simply do nothing.
+  void _openDossier(BuildContext context, String characterId) {
+    if (characterId.isEmpty || characterId == 'player' || characterId == 'system') {
+      return;
+    }
+    if (CastDirectory.byId(characterId) == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) =>
+            CharacterProfileScreen(characterId: characterId),
+      ),
+    );
+  }
+
   String _displayName(String threadId, ChatThread thread) {
     if (thread.isGroup) return 'Someone';
     final String id = ChatThreads.characterForThread(threadId);
@@ -377,12 +398,17 @@ class _JumpToLatest extends StatelessWidget {
 class _ChatHeader extends ConsumerWidget {
   const _ChatHeader({
     required this.thread,
+    required this.dossierId,
     required this.economy,
     required this.playerName,
     this.typingName,
   });
 
   final ChatThread thread;
+
+  /// Set for a private relay: tapping the avatar or the name opens that
+  /// person's dossier. The group relay has no single person to open.
+  final String? dossierId;
   final PlayerEconomyState economy;
   final String playerName;
 
@@ -421,12 +447,22 @@ class _ChatHeader extends ConsumerWidget {
                 ),
               ),
             ),
-            CharacterAvatar(
-              assetPath: thread.avatarPath,
-              label: thread.displayName,
-              isGroup: thread.isGroup,
-              size: 34,
-              accent: accent,
+            GestureDetector(
+              onTap: dossierId == null
+                  ? null
+                  : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext _) =>
+                              CharacterProfileScreen(characterId: dossierId!),
+                        ),
+                      ),
+              child: CharacterAvatar(
+                assetPath: thread.avatarPath,
+                label: thread.displayName,
+                isGroup: thread.isGroup,
+                size: 34,
+                accent: accent,
+              ),
             ),
             const SizedBox(width: 11),
             Expanded(
@@ -434,13 +470,39 @@ class _ChatHeader extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    thread.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.sectionTitle.copyWith(
-                      fontSize: 14.5,
-                      color: AppColors.textPrimary,
+                  GestureDetector(
+                    onTap: dossierId == null
+                        ? null
+                        : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (BuildContext _) =>
+                                    CharacterProfileScreen(characterId: dossierId!),
+                              ),
+                            ),
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            thread.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.sectionTitle.copyWith(
+                              fontSize: 14.5,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        if (dossierId != null) ...<Widget>[
+                          const SizedBox(width: 5),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 15,
+                            color: AppColors.textMuted.withValues(alpha: 0.8),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -679,4 +741,14 @@ class _ReadOnlyFooter extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The character a private relay belongs to, or null for the group thread.
+///
+/// Only a direct message has one person behind it, and only a person who has a
+/// dossier entry can be opened — a system thread must not create a dead link.
+String? _dossierIdFor(ChatThread thread) {
+  if (thread.isGroup) return null;
+  final String id = ChatThreads.characterForThread(thread.threadId);
+  return CastDirectory.byId(id) == null ? null : id;
 }

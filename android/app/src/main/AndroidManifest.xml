@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Haptics for @vibration / @camera shake -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Profile portrait taken with the device camera. Declared but NOT
+         required: the game, and the gallery picker, work on a device without a
+         camera, so this must not filter installs out of Play. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Store billing (Amazon / Samsung / Google) -->
     <uses-permission android:name="com.android.vending.BILLING" />
     <uses-permission android:name="com.amazon.device.iap.ADP_RECEIVE" />

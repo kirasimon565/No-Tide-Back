@@ -44,6 +44,10 @@ enum PlayerGender {
       };
 
   String get pronounSummary => '$pronounThey / $pronounThem / $pronounTheir';
+
+  /// The short form shown under a name on a dossier (`she / her`), which is
+  /// what a person would actually write about themselves.
+  String get shortPronouns => '$pronounThey / $pronounThem';
 }
 
 @immutable
@@ -54,6 +58,7 @@ class PlayerProfile {
     this.avatarIndex = 0,
     this.photoPath,
     this.bio = '',
+    this.notes = '',
   });
 
   final String playerName;
@@ -66,6 +71,10 @@ class PlayerProfile {
 
   /// A short self-written line for the profile screen.
   final String bio;
+
+  /// The player's own case notes: where they keep the thread they are pulling
+  /// on. Free text, local to the device, never shown in a chat bubble.
+  final String notes;
 
   /// Map injected into the .ntb interpreter for `{token}` interpolation.
   Map<String, String> get interpolationTokens => <String, String>{
@@ -84,6 +93,7 @@ class PlayerProfile {
     String? photoPath,
     bool clearPhoto = false,
     String? bio,
+    String? notes,
   }) =>
       PlayerProfile(
         playerName: playerName ?? this.playerName,
@@ -91,6 +101,7 @@ class PlayerProfile {
         avatarIndex: avatarIndex ?? this.avatarIndex,
         photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
         bio: bio ?? this.bio,
+        notes: notes ?? this.notes,
       );
 
   /// Firestore shape: players/{uid}/profile (also mirrored on the parent doc).
@@ -105,6 +116,7 @@ class PlayerProfile {
         // Local only: a file path is meaningless on another device, so it is
         // kept out of the Firestore document and re-picked per device.
         if (bio.isNotEmpty) 'bio': bio,
+        if (notes.isNotEmpty) 'notes': notes,
       };
 
   /// Fields that are only meaningful on this device (see [toJson]).
@@ -121,6 +133,7 @@ class PlayerProfile {
       avatarIndex: (json['avatarIndex'] as num?)?.toInt() ?? 0,
       photoPath: json['photoPath'] as String?,
       bio: (json['bio'] as String?) ?? '',
+      notes: (json['notes'] as String?) ?? '',
     );
   }
 
@@ -131,8 +144,10 @@ class PlayerProfile {
       other.gender == gender &&
       other.avatarIndex == avatarIndex &&
       other.photoPath == photoPath &&
-      other.bio == bio;
+      other.bio == bio &&
+      other.notes == notes;
 
   @override
-  int get hashCode => Object.hash(playerName, gender, avatarIndex, photoPath, bio);
+  int get hashCode =>
+      Object.hash(playerName, gender, avatarIndex, photoPath, bio, notes);
 }
