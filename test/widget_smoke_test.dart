@@ -107,7 +107,14 @@ void main() {
       expect(find.text('START GAME'), findsOneWidget);
       expect(find.text('CONTINUE WITH GOOGLE'), findsOneWidget);
       expect(find.text(AppConfig.studioName.toUpperCase()), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      // Report the exception by name: an aggregate "Multiple exceptions" notice
+      // in CI hides which widget actually broke.
+      final Object? error = tester.takeException();
+      if (error != null) {
+        // ignore: avoid_print
+        print('TITLE SCREEN Error: $error');
+      }
+      expect(error, isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
     });
