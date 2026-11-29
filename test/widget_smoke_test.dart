@@ -593,8 +593,16 @@ void main() {
       expect(find.byType(PlayerProfileScreen), findsOneWidget);
       expect(find.text('CALL SIGN'), findsOneWidget);
       // The cast list is the entry point to the dossiers; if it is empty the
-      // screen is decorative. Rows print the name in the console voice, so it
-      // is upper-case there; the dossier masthead prints it as written.
+      // screen is decorative. It sits below the masthead, so scroll to it the
+      // way a player would — the list is lazy and has not built it yet. Rows
+      // print the name in the console voice (upper-case); the dossier masthead
+      // prints it as written.
+      await tester.scrollUntilVisible(
+        find.text('JESSICA'),
+        260,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
       expect(find.text('JESSICA'), findsWidgets);
       expect(tester.takeException(), isNull);
 
