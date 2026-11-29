@@ -415,21 +415,12 @@
 @message id="m170" chat="dm_mom" sender="mom" text="Sweetheart, you okay? It's late. I heard you walking around up there."
 @comment NEW
 @typing character="mom" duration="2"
-@message id="m170a" chat="dm_mom" sender="mom" text="I heard you pacing. Are you okay? You sound stressed."
-@comment NEW
-@typing character="mom" duration="2"
 @message id="m170b" chat="dm_mom" sender="mom" text="Did you eat? You always forget to eat when you are stressed."
 @comment NEW
 @typing character="mom" duration="2"
 @message id="m170c" chat="dm_mom" sender="mom" text="Come downstairs if you need tea. I am still up."
 @typing character="mom" duration="3"
 @message id="m171" chat="dm_mom" sender="mom" text="Did Beatrice text you back yet? Is everything okay on the island?"
-@comment NEW
-@typing character="mom" duration="2"
-@message id="m171a" chat="dm_mom" sender="mom" text="Did Beatrice text? She usually texts me too."
-@comment NEW
-@typing character="mom" duration="2"
-@message id="m171b" chat="dm_mom" sender="mom" text="Is everything okay on the island? Be honest."
 @comment NEW
 @typing character="mom" duration="2"
 @message id="m171c" chat="dm_mom" sender="mom" text="You know how nervous I get when she is near water. And now it is night."
@@ -454,7 +445,7 @@
 @goto ep1_ending_screen
 :: ep1_ending_screen
 @typing character="mom" duration="2"
-@message id="m172" chat="dm_mom" sender="mom" text="Okay honey. Get some rest. Love you."
+@message id="m172" chat="dm_mom" sender="mom" text="I am here if you need me, sweetheart."
 @comment NEW
 @typing character="mom" duration="2"
 @message id="m172b" chat="dm_mom" sender="mom" text="And lock your door. It is late. Love you."

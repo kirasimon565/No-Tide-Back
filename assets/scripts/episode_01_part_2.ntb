@@ -265,13 +265,11 @@
 @typing character="sister" duration="2"
 @message id="m095c" chat="dm_sister" sender="sister" text="You look tired. You have been on your phone all night."
 @typing character="sister" duration="2"
-@message id="m096" chat="dm_sister" sender="sister" text="Mom already went to sleep. Did you get her meds earlier?"
+@message id="m096" chat="dm_sister" sender="sister" text="Did you get her meds earlier?"
 @comment NEW
 @typing character="sister" duration="2"
 @message id="m096a" chat="dm_sister" sender="sister" text="She asked me if you got them. I said yes but I did not actually know."
 @comment NEW
-@typing character="sister" duration="2"
-@message id="m096b" chat="dm_sister" sender="sister" text="Did you? Please say yes. She gets mad when we forget."
 
 @choice id="c016"
   @reply text="Yeah left them on the kitchen counter before dinner. Go to sleep Chloe."
@@ -295,9 +293,6 @@
   @message id="m097" chat="dm_sister" sender="sister" text="Funny you mention that, because I couldn't sleep either, so I looked up B.H. on some offshore company registry."
   @comment NEW
   @typing character="sister" duration="2"
-  @message id="m097a" chat="dm_sister" sender="sister" text="I could not sleep so I did the thing you told me not to do."
-  @comment NEW
-  @typing character="sister" duration="2"
   @message id="m097b" chat="dm_sister" sender="sister" text="I was just going to check one page. Then it was 3 pages. Then it was like 20."
   @typing character="sister" duration="3"
   @message id="m098" chat="dm_sister" sender="sister" text="They're not a normal biotech startup {bro_sis}. Three of their board members used to run defense shell companies."
@@ -309,9 +304,6 @@
   @message id="m098b" chat="dm_sister" sender="sister" text="One of them had a company that does not even have a website. Just a PO box."
   @typing character="sister" duration="3"
   @message id="m099" chat="dm_sister" sender="sister" text="And get this, they got sued four years ago over an unlicensed trial in eastern europe, then settled and wiped the news articles."
-  @comment NEW
-  @typing character="sister" duration="2"
-  @message id="m099a" chat="dm_sister" sender="sister" text="Sued. Settled. Then all the articles are gone. Like poof."
   @comment NEW
   @typing character="sister" duration="2"
   @message id="m099b" chat="dm_sister" sender="sister" text="I found one cached Understood. It was about a trial with no license. People got sick."
@@ -362,8 +354,6 @@
     @typing character="sister" duration="2"
     @message id="m100a" chat="dm_sister" sender="sister" text="I wiped it. History, cookies, all of it."
     @comment NEW
-    @typing character="sister" duration="2"
-    @message id="m100b" chat="dm_sister" sender="sister" text="I am kind of scared now. But I am going to sleep."
   @else
     @typing character="sister" duration="2"
     @message id="m100" chat="dm_sister" sender="sister" text="Sent it to your inbox. Be careful whatever is going on."

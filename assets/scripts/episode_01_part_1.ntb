@@ -269,8 +269,6 @@
 @typing character="sister" duration="2"
 @message id="m024" chat="dm_sister" sender="sister" text="She's been calling your name for like five minutes."
 @comment NEW
-@typing character="sister" duration="2"
-@message id="m024a" chat="dm_sister" sender="sister" text="5 Mins. I timed it. She is in mom mode."
 
 @choice id="c003"
   @reply text="Tell her I'm coming! I was just seeing Beatrice and the girls off."
@@ -281,7 +279,7 @@
 
 :: c003_r1
 @typing character="sister" duration="2"
-@message id="c003r1" chat="dm_sister" sender="sister" text="Good. Mom is already making pancakes, and she will eat your share if you are slow."
+@message id="c003r1" chat="dm_sister" sender="sister" text="Good. Come down before she finishes the batch."
 @goto ep1_sister_chat
 
 :: c003_r2
@@ -293,15 +291,9 @@
 @message id="m025" chat="dm_sister" sender="sister" text="She needs you to pick up her prescription from the pharmacy before noon."
 @comment NEW
 @typing character="sister" duration="2"
-@message id="m025a" chat="dm_sister" sender="sister" text="Pharmacy before noon or she will be mad all day."
-@comment NEW
-@typing character="sister" duration="2"
 @message id="m025b" chat="dm_sister" sender="sister" text="Also pick up milk if you go. We are out."
 @typing character="sister" duration="3"
 @message id="m026" chat="dm_sister" sender="sister" text="And honestly? I'm still mad Beatrice and Maya got invited to some weird private island gig and we didn't."
-@comment NEW
-@typing character="sister" duration="2"
-@message id="m026a" chat="dm_sister" sender="sister" text="I mean Beatrice got invited and we got... Pancakes."
 @comment NEW
 @typing character="sister" duration="2"
 @message id="m026b" chat="dm_sister" sender="sister" text="Not jealous. Just saying. A private island sounds cooler than my classes."
@@ -309,7 +301,7 @@
 @message id="m027" chat="dm_sister" sender="sister" text="Like what even IS B.H.? I tried looking up their island last night and nothing came up on maps."
 @comment NEW
 @typing character="sister" duration="2"
-@message id="m027a" chat="dm_sister" sender="sister" text="I searched B.H. Organization island and got nothing. Not even a bad website."
+@message id="m027a" chat="dm_sister" sender="sister" text="No address. No phone number. Nothing."
 @comment NEW
 @typing character="sister" duration="2"
 @message id="m027b" chat="dm_sister" sender="sister" text="That is weird right? Every company has a bad website."
@@ -341,9 +333,6 @@
   @typing character="sister" duration="2"
   @message id="m028" chat="dm_sister" sender="sister" text="Fine fine, mom's orders first. Don't forget the pharmacy."
 @endif
-@comment NEW
-@typing character="sister" duration="2"
-@message id="m028a" chat="dm_sister" sender="sister" text="Okay. Pharmacy first, detective stuff later."
 @comment NEW
 @typing character="sister" duration="2"
 @message id="m028b" chat="dm_sister" sender="sister" text="Also don't tell mom I was snooping. She will worry."
@@ -391,7 +380,7 @@
 @goto ep1_mom_end
 :: ep1_mom_end
 @typing character="mom" duration="3"
-@message id="m031" chat="dm_mom" sender="mom" text="Thank you honey. Tell Beatrice to text me when they land. Have a good morning!"
+@message id="m031" chat="dm_mom" sender="mom" text="Have a good morning, sweetheart. I will be in the kitchen if you need me."
 @comment NEW
 @typing character="mom" duration="2"
 @message id="m031b" chat="dm_mom" sender="mom" text="And eat something. You always forget."
