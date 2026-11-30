@@ -609,21 +609,12 @@ void main() {
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      // Collect layout failures verbatim rather than through the framework's
-      // "multiple exceptions" summary: CI only surfaces annotations, so the
-      // message has to name the offending widget.
-      final List<String> layoutFailures = <String>[];
-      final void Function(FlutterErrorDetails)? previous = FlutterError.onError;
-      FlutterError.onError = (FlutterErrorDetails details) {
-        layoutFailures.add(details.exceptionAsString());
-      };
-      addTearDown(() => FlutterError.onError = previous);
-
       await tester.pumpWidget(_host(const EpisodeWaitingScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
-      if (layoutFailures.isNotEmpty) {
-        fail('Error: LAYOUT ${layoutFailures.first}');
-      }
+      // Drain straight away: the first exception still carries the offending
+      // widget's own message, while a later takeException() only reports that
+      // several were collected.
+      _drainLayout(tester, 'at 400dp');
 
       expect(find.byType(EpisodeWaitingScreen), findsOneWidget);
       // The relay notice and the action index are the point of the screen; both
@@ -638,19 +629,14 @@ void main() {
       // first screenful: the status strip and the index are the risky parts.
       await tester.binding.setSurfaceSize(const Size(320, 640));
       await tester.pump();
-      if (layoutFailures.isNotEmpty) {
-        fail('Error: LAYOUT at 320dp ${layoutFailures.first}');
-      }
+      _drainLayout(tester, 'at 320dp');
       await tester.scrollUntilVisible(
         find.text('back to the title screen'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('back to the title screen'), findsOneWidget);
-      if (layoutFailures.isNotEmpty) {
-        fail('Error: LAYOUT while scrolling ${layoutFailures.first}');
-      }
-      expect(tester.takeException(), isNull);
+      _drainLayout(tester, 'while scrolling the index');
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 6));
@@ -869,4 +855,16 @@ class _OfflineGameStore extends GameStore {
 
   @override
   Future<User?> signInWithGoogle() async => null;
+}
+
+/// Fails with the text of the first queued exception.
+///
+/// `tester.takeException()` only returns the first of a batch, and the batch
+/// itself is summarised as "Multiple exceptions (N) were detected" — which
+/// hides which widget actually broke. Draining immediately after a pump keeps
+/// the message useful, and CI only surfaces annotations, so the message is the
+/// only channel this diagnostic has.
+void _drainLayout(WidgetTester tester, String where) {
+  final Object? failure = tester.takeException();
+  if (failure != null) fail('Error: LAYOUT $where — $failure');
 }
