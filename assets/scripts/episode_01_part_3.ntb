@@ -408,27 +408,20 @@
 @typing character="kai" duration="2"
 @message id="m131b" chat="dm_kai" sender="kai" text="I have not moved. Engine on. Anchor down. I am here."
 @comment NEW
-@typing character="kai" duration="2"
-@message id="m131c" chat="dm_kai" sender="kai" text="Tell me straight. Are your friends okay?"
 @typing character="kai" duration="3"
 @message id="m132" chat="dm_kai" sender="kai" text="I'm looking at the island through my binoculars. All the lights just switched to red. Looks like an emergency."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m132a" chat="dm_kai" sender="kai" text="All the lights. Not just one room. All of them."
+@message id="m132a" chat="dm_kai" sender="kai" text="Not just one room."
 @comment NEW
 @typing character="kai" duration="2"
 @message id="m132b" chat="dm_kai" sender="kai" text="I have been doing this route for 12 years. I have never seen that."
 @comment NEW
-@typing character="kai" duration="2"
-@message id="m132c" chat="dm_kai" sender="kai" text="Red lights on a building means emergency. On a boat too. Same thing."
 @typing character="kai" duration="3"
 @message id="m133" chat="dm_kai" sender="kai" text="And I just heard something howling from the cliffs. I've been on the water my whole life, and I've never heard an animal make a sound like that."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m133a" chat="dm_kai" sender="kai" text="Howling. From the cliffs. Not a dog. Not a wolf."
-@comment NEW
-@typing character="kai" duration="2"
-@message id="m133b" chat="dm_kai" sender="kai" text="I have heard every animal out here. This was different."
+@message id="m133a" chat="dm_kai" sender="kai" text="Not a dog. Not a wolf."
 @comment NEW
 @typing character="kai" duration="2"
 @message id="m133c" chat="dm_kai" sender="kai" text="It sounded like it was in pain. Or angry. I don't know which."
@@ -452,32 +445,21 @@
 @goto ep1_kai_response
 :: ep1_kai_response
 @typing character="kai" duration="3"
-@message id="m134" chat="dm_kai" sender="kai" text="I'm not going anywhere tonight {player_name}. My contract says wait until the jobs done, and I don't leave people stranded."
-@comment NEW
-@typing character="kai" duration="2"
-@message id="m134a" chat="dm_kai" sender="kai" text="I don't leave people stranded. That is my rule. Contract or not."
+@message id="m134" chat="dm_kai" sender="kai" text="You have my word, {player_name}. I am staying right here."
 @comment NEW
 @typing character="kai" duration="2"
 @message id="m134b1" chat="dm_kai" sender="kai" text="My wife would kill me if I left. She said stay. So I am staying."
 @comment NEW
-@typing character="kai" duration="2"
-@message id="m134c" chat="dm_kai" sender="kai" text="Engine is on. I am not going anywhere."
 @typing character="kai" duration="3"
 @message id="m134b" chat="dm_kai" sender="kai" text="Plus my youngest Leo would never forgive me if I bailed on a boat trip. He's been talking about this boat for weeks."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m134b2" chat="dm_kai" sender="kai" text="Leo keeps asking about this boat. He draws it every day."
-@comment NEW
-@typing character="kai" duration="2"
-@message id="m134b3" chat="dm_kai" sender="kai" text="I promised him a ride when I get back. I keep my promises."
+@message id="m134b2" chat="dm_kai" sender="kai" text="He draws it every day."
 @comment NEW
 @typing character="kai" duration="2"
 @message id="m134b4" chat="dm_kai" sender="kai" text="He is 6. He thinks I am a superhero. I can't let him down."
 @typing character="kai" duration="3"
 @message id="m135" chat="dm_kai" sender="kai" text="One problem though, two armed guards just walked down to the main pier and chained the harbor gate shut from the inside."
-@comment NEW
-@typing character="kai" duration="2"
-@message id="m135a" chat="dm_kai" sender="kai" text="Two guards. Armed. They chained the gate. From inside."
 @comment NEW
 @typing character="kai" duration="2"
 @message id="m135b" chat="dm_kai" sender="kai" text="I watched them do it. They did not even look at me."
@@ -488,13 +470,10 @@
 @message id="m136" chat="dm_kai" sender="kai" text="If your friends have to leave in a hurry they won't be able to use the main dock. Tell them there's an old rocky inlet on the southwest shore I can pull a dinghy into."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m136a" chat="dm_kai" sender="kai" text="Southwest shore. Rocky inlet. Not the main dock."
+@message id="m136b" chat="dm_kai" sender="kai" text="It is tight, but I can do it."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m136b" chat="dm_kai" sender="kai" text="I can pull a dinghy in there. It is tight but I can do it."
-@comment NEW
-@typing character="kai" duration="2"
-@message id="m136c" chat="dm_kai" sender="kai" text="Tell them. When they need it. Southwest. Remember that."
+@message id="m136c" chat="dm_kai" sender="kai" text="Remember that for when they need it."
 @add_evidence id="ev_southwest_inlet" title="Kai's Extraction Tip" description="Main harbor gate is chained shut. Kai can get the group out via the rocky southwest inlet."
 @offline character="kai"
 

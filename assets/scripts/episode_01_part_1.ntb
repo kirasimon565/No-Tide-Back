@@ -717,7 +717,7 @@
 @message id="m059" chat="dm_kai" sender="kai" text="Abigail gave me your number before she got off the boat. Told me to text you if the weather turns."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m059b" chat="dm_kai" sender="kai" text="So I am texting. Weather is fine. For now."
+@message id="m059b" chat="dm_kai" sender="kai" text="Weather is fine. For now."
 
 @choice id="c009"
   @reply text="Yeah that's me. Everything go okay getting them to the island Kai?"
@@ -737,22 +737,16 @@
 @message id="c009r2" chat="dm_kai" sender="kai" text="I am staying anchored off the south cove. B.H. is paying me to wait here until the contract ends."
 @goto ep1_kai_talk
 :: ep1_kai_talk
-@typing character="kai" duration="3"
-@message id="m060" chat="dm_kai" sender="kai" text="Drop-off went smooth. Water's calm for now."
-@comment NEW
 @typing character="kai" duration="2"
-@message id="m060a" chat="dm_kai" sender="kai" text="Drop-off was easy. They were excited. A little loud. But easy."
+@message id="m060a" chat="dm_kai" sender="kai" text="They were excited getting off. A little loud."
 @comment NEW
 @typing character="kai" duration="2"
 @message id="m060b" chat="dm_kai" sender="kai" text="Abigail took pics of everything. Even my boat. Even me. I told her to stop."
 @typing character="kai" duration="4"
-@message id="m061" chat="dm_kai" sender="kai" text="And no, I'm anchored half a mile off the south cove. B.H. paid triple my normal rate to keep my engine running and stay on standby until their contract ends."
+@message id="m061" chat="dm_kai" sender="kai" text="Half a mile off the south cove. B.H. paid triple my normal rate to keep my engine running and stay on standby."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m061a" chat="dm_kai" sender="kai" text="B.H. is paying me to stay. Not to leave. Engine on. Anchor down."
-@comment NEW
-@typing character="kai" duration="2"
-@message id="m061b" chat="dm_kai" sender="kai" text="I have done this for other companies. Never for triple pay. That part is weird."
+@message id="m061b" chat="dm_kai" sender="kai" text="I have done this for other companies. Never like this. That part is weird."
 @typing character="kai" duration="3"
 @message id="m062" chat="dm_kai" sender="kai" text="I love being out on the open water, and this payout covers my kids school for two years. Can't complain."
 @comment NEW
@@ -765,7 +759,7 @@
 @message id="m062c" chat="dm_kai" sender="kai" text="Leo keeps asking when I will be home. I told him 5 days. Maybe 6."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m062d" chat="dm_kai" sender="kai" text="I promised him a boat ride. I do not break promises to my kids."
+@message id="m062d" chat="dm_kai" sender="kai" text="I do not break promises to my kids."
 @typing character="kai" duration="3"
 @message id="m063" chat="dm_kai" sender="kai" text="But I'll say this... The armed guards at the dock didn't look like normal security. Keep an eye on your friends."
 @comment NEW
@@ -773,7 +767,7 @@
 @message id="m063a" chat="dm_kai" sender="kai" text="The guards at the dock had rifles. Not pistols. Rifles."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m063b" chat="dm_kai" sender="kai" text="I have been to private islands before. Never seen that. Keep your friends close."
+@message id="m063b" chat="dm_kai" sender="kai" text="I have been to private islands before. Never seen that."
 @offline character="kai"
 
 @delay seconds="3"
