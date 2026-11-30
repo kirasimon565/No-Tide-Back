@@ -258,7 +258,7 @@ void main() {
       tester.takeException();
     });
 
-    test('consecutive bubbles get different times, and typing is named', () async {
+    test('consecutive bubbles get different times, and typing is named', () {
       // The reported bug, twice: a dozen bubbles all read 07:42 AM because the
       // stamp came from the interpreter (which only moves at @environment).
       final ProviderContainer container = ProviderContainer(
@@ -267,15 +267,10 @@ void main() {
       addTearDown(container.dispose);
       final GameStateNotifier notifier =
           container.read(gameStateProvider.notifier);
-      // The local mirror is shared by this file, so start from a real run and
-      // count only the bubbles this test writes.
-      await notifier.startNewGame(
-        program: NtbParser(assetLoader: (String _) async => '').parseSource(
-          ':: ep1_start\n'
-          '@message chat="group_island" sender="abigail" text="wake up"\n',
-        ),
-      );
 
+      // The local mirror is shared by this file, so count only the bubbles this
+      // test writes. (A run is deliberately not started here: its timers would
+      // outlive the test and report against a disposed container.)
       ChatMessage bubble(String id, String sender) => ChatMessage(
             scriptMessageId: id,
             threadId: 'group_island',
