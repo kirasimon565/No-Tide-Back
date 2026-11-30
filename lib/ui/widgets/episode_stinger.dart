@@ -333,37 +333,25 @@ class _AchievementToast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A note slid in over the closing cards, not a rounded notification card:
+    // rounded corners, a 14px radius and a drop shadow belonged to the console
+    // design the rest of the game has left behind.
     return Container(
-      margin: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      margin: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: AppColors.accentPremium.withValues(alpha: 0.45),
+          width: 0.8,
         ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Row(
         children: <Widget>[
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.accentPremium.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.emoji_events_rounded,
-              size: 19,
-              color: AppColors.accentPremium,
-            ),
+          const Icon(
+            Icons.emoji_events_outlined,
+            size: 18,
+            color: AppColors.accentPremium,
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -371,29 +359,26 @@ class _AchievementToast extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'ACHIEVEMENT UNLOCKED',
-                  style: AppTypography.monoCaption.copyWith(
-                    fontSize: 8.5,
-                    letterSpacing: 1.6,
+                  'earned',
+                  style: AppTypography.scriptCaption.copyWith(
+                    fontSize: 14,
                     color: AppColors.accentPremium,
                   ),
                 ),
-                const SizedBox(height: 3),
                 Text(
                   title,
-                  style: AppTypography.label.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                  style: AppTypography.scriptHeading.copyWith(
+                    fontSize: 21,
                     color: AppColors.textPrimary,
                   ),
                 ),
                 if (description.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     description,
-                    style: AppTypography.monoCaption.copyWith(
-                      fontSize: 9,
-                      height: 1.45,
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 14,
+                      height: 1.35,
                       color: AppColors.textSecondary,
                     ),
                   ),

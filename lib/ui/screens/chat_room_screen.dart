@@ -392,9 +392,9 @@ class _JumpToLatest extends StatelessWidget {
             const Icon(Icons.arrow_downward_rounded, size: 12, color: AppColors.accentTide),
             const SizedBox(width: 7),
             Text(
-              'NEW MESSAGES',
-              style: AppTypography.labelDim.copyWith(
-                fontSize: 7.5,
+              'new messages',
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 13,
                 color: AppColors.accentTide,
               ),
             ),

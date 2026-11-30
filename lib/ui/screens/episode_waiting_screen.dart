@@ -180,8 +180,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                 _EpisodeProgressCard(wait: wait),
                 const SizedBox(height: 20),
                 _SectionLabel(
-                  kicker: 'LAST KNOWN STATUS • ${wait.lastKnownTime}',
-                  title: 'WHERE EVERYONE IS',
+                  kicker: 'last known status · ${wait.lastKnownTime}',
+                  title: 'Where everyone is',
                 ),
                 const SizedBox(height: 10),
                 _StatusCarousel(
@@ -190,8 +190,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                 ),
                 const SizedBox(height: 22),
                 _SectionLabel(
-                  kicker: 'SIGNAL DEAD • NO NEW MESSAGES',
-                  title: 'WHILE YOU WAIT',
+                  kicker: 'signal dead · nothing new is coming in',
+                  title: 'While you wait',
                 ),
                 const SizedBox(height: 4),
                 Padding(

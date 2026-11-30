@@ -381,8 +381,8 @@ class _ImageAttachment extends StatelessWidget {
                       alignment: Alignment.center,
                       color: AppColors.surfaceElevated,
                       child: Text(
-                        'MEDIA OFFLINE',
-                        style: AppTypography.monoCaption.copyWith(fontSize: 9),
+                        'not on the phone',
+                        style: AppTypography.scriptCaption.copyWith(fontSize: 13),
                       ),
                     ),
                   ),
@@ -396,9 +396,10 @@ class _ImageAttachment extends StatelessWidget {
                         const Icon(Icons.lock_rounded, color: AppColors.accentTide, size: 20),
                         const SizedBox(height: 8),
                         Text(
-                          'SIGNAL CORRUPTED',
-                          style: AppTypography.monoCaption.copyWith(
-                            letterSpacing: 2,
+                          'signal corrupted',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 13,
                             color: AppColors.accentTide,
                           ),
                         ),

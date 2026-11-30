@@ -94,10 +94,10 @@ class _MediaViewerPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      title.toUpperCase(),
-                      style: AppTypography.monoBase.copyWith(
-                        fontSize: 13,
-                        letterSpacing: 1.6,
+                      title,
+                      style: AppTypography.scriptHeading.copyWith(
+                        fontSize: 22,
+                        letterSpacing: 0,
                         color: AppColors.textPrimary,
                       ),
                     ),
@@ -135,9 +135,9 @@ class _MissingAsset extends StatelessWidget {
             const Icon(Icons.broken_image_outlined, color: AppColors.accentCrimson),
             const SizedBox(height: 10),
             Text(
-              'MEDIA OFFLINE\n$path',
+              'This file is not on the phone.\n$path',
               textAlign: TextAlign.center,
-              style: AppTypography.monoCaption,
+              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
             ),
           ],
         ),
@@ -202,7 +202,10 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
           color: AppColors.surfaceElevated,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Text('VIDEO UNAVAILABLE', style: AppTypography.monoCaption),
+        child: Text(
+          'this video will not play',
+          style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+        ),
       );
     }
     final VideoPlayerController? controller = _controller;
@@ -338,7 +341,10 @@ class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
               ),
             ),
             const SizedBox(width: 8),
-            Text(widget.duration, style: AppTypography.monoCaption),
+            Text(
+              widget.duration,
+              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+            ),
           ],
         ),
         if (widget.caption != null && widget.caption!.isNotEmpty) ...<Widget>[

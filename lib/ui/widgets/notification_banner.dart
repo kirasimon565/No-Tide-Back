@@ -113,10 +113,11 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: <Widget>[
                                         Text(
-                                          '${notification.senderName.toUpperCase()} • NEW MESSAGE',
-                                          style: AppTypography.monoCaption.copyWith(
-                                            fontSize: 8.5,
-                                            letterSpacing: 1.2,
+                                          '${notification.senderName} · new message',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.scriptCaption.copyWith(
+                                            fontSize: 14,
                                             color: AppColors.accentTide,
                                           ),
                                         ),

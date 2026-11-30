@@ -477,7 +477,10 @@ class _BalanceStrip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text('COINS', style: AppTypography.labelDim.copyWith(fontSize: 7)),
+          Text(
+            'coins',
+            style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+          ),
           const Spacer(),
           if (syncing) ...<Widget>[
             const SizedBox(

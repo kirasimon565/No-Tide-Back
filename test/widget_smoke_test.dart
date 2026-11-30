@@ -626,7 +626,7 @@ void main() {
       // must survive layout at phone width, in the same written voice the
       // dossiers use.
       expect(find.text(EpisodeWaitConfig.relayBanner), findsOneWidget);
-      expect(find.text('WHILE YOU WAIT'), findsOneWidget);
+      expect(find.text('While you wait'), findsOneWidget);
       expect(find.text('Review chat logs'), findsOneWidget);
       expect(find.text('Replay episode 1'), findsOneWidget);
 
