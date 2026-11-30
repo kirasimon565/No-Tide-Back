@@ -9,6 +9,7 @@ abstract final class AssetCatalog {
   static const String characterDir = 'assets/images/characters';
   static const String evidenceDir = 'assets/images/evidence';
   static const String documentDir = 'assets/images/documents';
+  static const String casefileDir = 'assets/images/casefile';
   static const String videoDir = 'assets/video';
   static const String bgmDir = 'assets/audio/bgm';
   static const String sfxDir = 'assets/audio/sfx';
@@ -42,6 +43,9 @@ abstract final class AssetCatalog {
 
     if (lower.startsWith('avatar_')) return '$characterDir/$name';
     if (lower.startsWith('doc_')) return '$documentDir/$name';
+    // Exhibits filed from `@add_evidence` carry their own photographs, and they
+    // are named `casefile_*` so they cannot be mistaken for a chat attachment.
+    if (lower.startsWith('casefile_')) return '$casefileDir/$name';
     if (lower.startsWith('img_')) return '$evidenceDir/$name';
     if (lower.startsWith('bgm_')) return '$bgmDir/$name';
 

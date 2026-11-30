@@ -61,6 +61,7 @@ flutter:
     - assets/images/characters/
     - assets/images/evidence/
     - assets/images/documents/
+    - assets/images/casefile/
 
   fonts:
     # Console voice (labels, headers, buttons). Bundled, not downloaded.

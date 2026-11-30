@@ -511,8 +511,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                           onReveal: _succeeded
                               ? () => showMediaViewer(
                                     context,
-                                    imagePath:
-                                        'assets/images/evidence/img_hack1_decrypted_frame.jpg',
+                                    fileName: 'img_hack1_decrypted_frame.jpg',
+                                    imagePath: AssetCatalog.resolve(
+                                      'img_hack1_decrypted_frame.jpg',
+                                    ),
                                     title: 'decrypted frame 03',
                                     description:
                                         'Night vision frame: biohazard crate, someone strapped '

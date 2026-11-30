@@ -128,6 +128,7 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                           onTap: () => showMediaViewer(
                             context,
                             imagePath: item.imagePath,
+                            fileName: item.imageAsset,
                             title: item.title,
                             description: item.description,
                             tag: item.tagLabel,
@@ -332,6 +333,12 @@ class _ExhibitFile extends StatelessWidget {
     if (lower.endsWith('.ogg') || lower.endsWith('.mp3') || lower.endsWith('.m4a')) {
       return _AudioExhibit(path: item.imagePath);
     }
+    // No photograph came with the find. The vault used to fill that hole with
+    // the VHS static overlay, so a written lead wore a picture of interference
+    // — a still from the story that does not exist. A filed note is honest.
+    if (asset.isEmpty) {
+      return const _FiledNote();
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(2),
       child: AspectRatio(
@@ -342,6 +349,42 @@ class _ExhibitFile extends StatelessWidget {
           errorBuilder: (BuildContext c, Object error, StackTrace? stack) =>
               const _MissingFile(),
         ),
+      ),
+    );
+  }
+}
+
+/// A lead with no photograph behind it: ruled paper, nothing pretending to be
+/// an image.
+class _FiledNote extends StatelessWidget {
+  const _FiledNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        border: Border.all(color: AppColors.divider, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          for (int i = 0; i < 4; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Container(
+                height: 1,
+                color: AppColors.divider.withValues(alpha: 0.45),
+              ),
+            ),
+          const SizedBox(height: 2),
+          Text(
+            'written note · no photograph',
+            style: AppTypography.scriptCaption.copyWith(fontSize: 13),
+          ),
+        ],
       ),
     );
   }

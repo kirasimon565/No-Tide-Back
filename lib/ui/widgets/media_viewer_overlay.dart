@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/constants/asset_catalog.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 
@@ -11,6 +12,10 @@ Future<void> showMediaViewer(
   required String title,
   String? description,
   String? tag,
+  /// The bare file name, when the caller has one. It decides whether the
+  /// artefact is a photograph, a clip or a voice note — `.jpg` extensions lie,
+  /// and `Image.asset` shows nothing but a broken-image glyph for a video.
+  String? fileName,
 }) {
   return Navigator.of(context).push(
     PageRouteBuilder<void>(
@@ -20,6 +25,7 @@ Future<void> showMediaViewer(
       pageBuilder: (BuildContext context, Animation<double> animation, Animation<double> secondary) =>
           _MediaViewerPage(
         imagePath: imagePath,
+        fileName: fileName,
         title: title,
         description: description,
         tag: tag,
@@ -36,9 +42,11 @@ class _MediaViewerPage extends StatelessWidget {
     required this.title,
     this.description,
     this.tag,
+    this.fileName,
   });
 
   final String imagePath;
+  final String? fileName;
   final String title;
   final String? description;
   final String? tag;
@@ -74,17 +82,10 @@ class _MediaViewerPage extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: InteractiveViewer(
-                minScale: 0.8,
-                maxScale: 5,
-                child: Center(
-                  child: Image.asset(
-                    imagePath,
-                    fit: BoxFit.contain,
-                    errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
-                        _MissingAsset(path: imagePath),
-                  ),
-                ),
+              child: _ViewerArtifact(
+                path: imagePath,
+                fileName: fileName,
+                title: title,
               ),
             ),
             if (description != null || title.isNotEmpty)
@@ -117,6 +118,86 @@ class _MediaViewerPage extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The artefact behind the viewer.
+///
+/// A clip used to be handed to `Image.asset`, so opening a video from the case
+/// file or from a chat bubble showed "this file is not on the phone" for a file
+/// that was right there. The extension of the real file decides now.
+class _ViewerArtifact extends StatelessWidget {
+  const _ViewerArtifact({required this.path, this.title, this.fileName});
+
+  final String path;
+  final String title;
+  final String? fileName;
+
+  static bool _isVideo(String value) {
+    final String lower = value.toLowerCase();
+    return lower.endsWith('.mp4') ||
+        lower.endsWith('.webm') ||
+        lower.endsWith('.mov') ||
+        lower.endsWith('.mkv');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String subject = (fileName == null || fileName!.isEmpty) ? path : fileName!;
+    // A written lead has no photograph. The viewer used to open onto the VHS
+    // static overlay, which reads as a corrupted image rather than as "there is
+    // nothing to look at here".
+    if (!_isVideo(subject) && subject == AssetCatalog.vhsOverlay) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTypography.scriptHeading.copyWith(
+                  fontSize: 26,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'this find came as a written note. there was no photograph '
+                'with it.',
+                textAlign: TextAlign.center,
+                style: AppTypography.scriptBody.copyWith(
+                  fontSize: 17,
+                  height: 1.4,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_isVideo(subject)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Center(
+          child: InlineVideoPlayer(assetPath: path, autoplay: true),
+        ),
+      );
+    }
+    return InteractiveViewer(
+      minScale: 0.8,
+      maxScale: 5,
+      child: Center(
+        child: Image.asset(
+          path,
+          fit: BoxFit.contain,
+          errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+              _MissingAsset(path: path),
         ),
       ),
     );

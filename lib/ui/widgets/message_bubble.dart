@@ -355,6 +355,7 @@ class _ImageAttachment extends StatelessWidget {
               : () => showMediaViewer(
                     context,
                     imagePath: message.mediaPath ?? '',
+                    fileName: message.mediaFile,
                     title: message.mediaCaption ?? 'Attachment',
                     description: message.mediaCaption,
                     tag: 'FILE',
