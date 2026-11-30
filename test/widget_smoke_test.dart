@@ -609,33 +609,23 @@ void main() {
       // Material Slider whose track and thumb were both surfaceElevated on a
       // surfaceElevated page — nothing to see, a 2px thing to grab — the
       // tolerance was ±6 out of 100, and the target moved after every success.
-      // This test drives the control with real drags and asserts a win.
+      // This test drives the control with real taps and asserts a win.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      // Installed *before* the first pump: the overflow this test found happens
-      // while the screen mounts, and a handler installed afterwards only sees
-      // the framework's second attempt. The whole diagnostic is kept with its
-      // newlines folded, because the first line of an overflow does not say
-      // which Row did it and CI only shows annotations.
-      final List<String> layout = <String>[];
-      FlutterError.onError = (FlutterErrorDetails d) => layout.add(
-            d.toString().replaceAll(RegExp(r'\s+'), ' '),
-          );
-      addTearDown(() => FlutterError.onError = FlutterError.dumpErrorToConsole);
-
-      await tester.pumpWidget(_host(
-        const HackingToolScreen(
-          puzzleId: 'ep1_vid_frame_01',
-          difficulty: 'easy',
-          targetFile: 'vid_abigail_corrupted_01.mp4',
+      await _pumpWatchingLayout(
+        tester,
+        _host(
+          const HackingToolScreen(
+            puzzleId: 'ep1_vid_frame_01',
+            difficulty: 'easy',
+            targetFile: 'vid_abigail_corrupted_01.mp4',
+          ),
+          store: offlineStore,
         ),
-        store: offlineStore,
-      ));
-      await tester.pump(const Duration(milliseconds: 300));
-      if (layout.isNotEmpty) {
-        fail('Error: LAYOUT mounting ${layout.first.substring(0, 1400)}');
-      }
+        where: 'mounting',
+      );
+
       expect(find.text('lock'), findsOneWidget,
           reason: 'the lock control has to exist to be pressable');
       expect(
@@ -644,11 +634,14 @@ void main() {
         reason: 'the run has to say how many tries are left',
       );
 
-      // Sweep the carrier across the whole band, locking after each move. Four
-      // frames at easy, twelve attempts between locks: covering the range wins.
+      // Sweep the carrier across the band, locking after each move. Four frames
+      // at easy with twelve attempts between locks: covering the range wins.
+      final FlutterExceptionHandlerCapture capture =
+          FlutterExceptionHandlerCapture();
       bool won = false;
+      capture.start();
       for (int pass = 0; pass < 14 && !won; pass++) {
-        final double fraction = (pass % 14) / 13;
+        final double fraction = pass / 13;
         final Finder band = find
             .ancestor(
               of: find.byType(CustomPaint).last,
@@ -663,13 +656,14 @@ void main() {
         await tester.pump();
         await tester.tap(find.text('lock'));
         await tester.pump(const Duration(milliseconds: 60));
-        if (layout.isNotEmpty) {
-          fail('Error: LAYOUT ${layout.first.substring(0, 900)}');
-        }
         won = find.text('frame 03 of 04 recovered').evaluate().isNotEmpty;
       }
-
       await tester.pump(const Duration(milliseconds: 800));
+      capture.stop();
+      if (capture.failure != null) {
+        fail('Error: LAYOUT mid-play — ${capture.failure!.substring(0, 1400)}');
+      }
+
       expect(
         won,
         isTrue,
@@ -951,4 +945,49 @@ class _OfflineGameStore extends GameStore {
 void _drainLayout(WidgetTester tester, String where) {
   final Object? failure = tester.takeException();
   if (failure != null) fail('Error: LAYOUT $where — $failure');
+}
+
+/// Pumps a widget while collecting full layout diagnostics.
+///
+/// `tester.takeException()` returns the framework's short form — "a RenderFlex
+/// overflowed by 46 pixels on the right" — which does not say which Row did it,
+/// and CI only surfaces annotations, not stack traces. The handler is restored
+/// before anything is asserted: leaving it installed trips flutter_test's own
+/// `_pendingExceptionDetails` check.
+Future<void> _pumpWatchingLayout(
+  WidgetTester tester,
+  Widget widget, {
+  required String where,
+}) async {
+  final void Function(FlutterErrorDetails)? previous = FlutterError.onError;
+  final List<String> found = <String>[];
+  FlutterError.onError = (FlutterErrorDetails d) =>
+      found.add(d.toString().replaceAll(RegExp(r'\s+'), ' '));
+  await tester.pumpWidget(widget);
+  await tester.pump(const Duration(milliseconds: 300));
+  FlutterError.onError = previous;
+  if (found.isNotEmpty) {
+    fail('Error: LAYOUT $where — ${found.first.substring(0, 1400)}');
+  }
+}
+
+/// Collects layout diagnostics for a stretch of a test, then hands the handler
+/// back. Any error is reported through [failure] on [stop].
+class FlutterExceptionHandlerCapture {
+  FlutterExceptionHandlerCapture();
+
+  static String? _first;
+  static void Function(FlutterErrorDetails)? _previous;
+
+  void start() {
+    _first = null;
+    _previous = FlutterError.onError;
+    FlutterError.onError = (FlutterErrorDetails d) {
+      _first ??= d.toString().replaceAll(RegExp(r'\s+'), ' ');
+    };
+  }
+
+  void stop() => FlutterError.onError = _previous;
+
+  String? get failure => _first;
 }
