@@ -647,6 +647,7 @@ class CharacterAvatar extends StatelessWidget {
     this.showStatus = false,
     this.isOnline = false,
     this.isGroup = false,
+    this.icon,
     super.key,
   });
 
@@ -657,6 +658,10 @@ class CharacterAvatar extends StatelessWidget {
   final bool showStatus;
   final bool isOnline;
   final bool isGroup;
+
+  /// Overrides the disc glyph for a thread with no person behind it (the B.H.
+  /// records line), so it does not look like a contact with no portrait.
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -671,7 +676,10 @@ class CharacterAvatar extends StatelessWidget {
               border: Border.all(color: accent.withValues(alpha: 0.45), width: 0.8),
             ),
             child: Icon(
-              isGroup ? Icons.groups_2_outlined : Icons.person_outline_rounded,
+              icon ??
+                  (isGroup
+                      ? Icons.groups_2_outlined
+                      : Icons.person_outline_rounded),
               size: size * 0.44,
               color: accent,
             ),

@@ -158,13 +158,26 @@ class _RecordingRuntime implements NtbRuntime {
     return premiumUnlocked;
   }
 
+  /// How many options the drawer offered, in order.
+  final List<int> optionCounts = <int>[];
+
   @override
   Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async {
     choiceCount++;
+    optionCounts.add(options.length);
     // Every choice must name the conversation it belongs to, otherwise the
     // drawer can show up in a different chat than the one that asked.
     expect(threadId, isNotEmpty);
     choiceThreads.add(threadId);
+    // Two options that answer the same message in opposite directions means a
+    // conditional option was let through when its condition was false — which
+    // is what `@choice_if flag == true` did while the parser ate the operator.
+    final Set<String> texts = <String>{};
+    for (final NtbNode option in options) {
+      final String text = option.param('text');
+      expect(texts.add(text), isTrue,
+          reason: 'the same reply was offered twice: $text');
+    }
     // Dismissing (null) parks the interpreter, which ends the walk cleanly.
     if (_stuck || choiceCount > 200) {
       _stuck = true;
@@ -364,6 +377,10 @@ void main() {
       // characters kept talking".
       expect(run.choicesSkipped, isEmpty,
           reason: 'choices with no options: ${run.choicesSkipped}');
+      // A choice must offer something: an empty drawer is the story talking to
+      // itself.
+      expect(run.optionCounts.every((int n) => n > 0), isTrue,
+          reason: 'choice option counts: ${run.optionCounts}');
       expect(run.evidence, isNotEmpty, reason: '@add_evidence never fired');
       expect(run.notifications, isNotEmpty, reason: '@notification never fired');
       expect(run.sounds, isNotEmpty, reason: '@sound/@music never fired');

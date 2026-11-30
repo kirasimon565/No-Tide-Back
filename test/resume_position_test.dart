@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/game_save_state.dart';

@@ -43,8 +43,12 @@ class IsarService {
   List<ChatThread> loadThreads() {
     final List<Map<String, dynamic>> rows = _store.readThreads();
     if (rows.isEmpty) return ChatThreads.seed;
+    // Optional threads are merged too, so a persisted row can never keep a
+    // stale name for the B.H. records line.
     final Map<String, ChatThread> byId = <String, ChatThread>{
       for (final ChatThread thread in ChatThreads.seed) thread.threadId: thread,
+      for (final ChatThread thread in ChatThreads.optional)
+        thread.threadId: thread,
     };
     for (final Map<String, dynamic> row in rows) {
       final ChatThread parsed = ChatThread.fromJson(row);

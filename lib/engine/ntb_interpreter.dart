@@ -472,14 +472,14 @@ class NtbInterpreter {
     final int endifIndex = _matchingEndif(_index);
     final List<int> branches = _chainBranches(_index, endifIndex);
 
-    if (_evaluate(node.freeArgs)) {
+    if (_evaluate(node)) {
       return null; // run the @if body
     }
 
     for (final int branch in branches) {
       final NtbNode candidate = program.instructions[branch];
       if (candidate.name == 'elseif') {
-        if (_evaluate(candidate.freeArgs)) {
+        if (_evaluate(candidate)) {
           return branch + 1; // run the @elseif body
         }
       } else {
@@ -521,8 +521,8 @@ class NtbInterpreter {
     return target;
   }
 
-  bool _evaluate(String expression) =>
-      NtbExpression(expression).evaluate(_variables);
+  bool _evaluate(NtbNode node) =>
+      NtbExpression(node.freeArgs).evaluate(_variables);
 
   void _executeSet(NtbNode node) {
     final String body = node.freeArgs.trim();
@@ -779,7 +779,7 @@ class NtbInterpreter {
             break;
           }
         }
-        if (!_evaluate(candidate.freeArgs)) continue;
+        if (!_evaluate(candidate)) continue;
         final NtbNode target = option ?? candidate;
         if (!_isDuplicateChoice(target, visible)) visible.add(target);
       } else {

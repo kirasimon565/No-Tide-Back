@@ -219,7 +219,108 @@ void main() {
     });
   });
 
+  group('conditional directives', () {
+    test('a condition keeps its operator instead of becoming an attribute', () {
+      // `_splitAttributes` read `flag == true` as the attribute `flag='='` with
+      // the free text `true`, so every conditional choice evaluated the bare
+      // word `true`. Both halves of a `== true` / `== false` pair in the real
+      // episode were therefore offered at once, which showed two contradictory
+      // replies to the same message.
+      final NtbParser parser = NtbParser();
+      final NtbProgram program = parser.parseSource('''
+:: ep1_start
+@choice id="c_pair"
+  @choice_if hack_1_success == true
+    @reply text="I fixed the frame"
+      @goto ep1_after
+  @choice_if hack_1_success == false
+    @reply text="the signal messed it up"
+      @goto ep1_after
+:: ep1_after
+@if sister_suspicious == true
+  @message chat="dm_sister" sender="sister" text="wipe it"
+@else
+  @message chat="dm_sister" sender="sister" text="goodnight"
+''');
+      NtbNode? conditional;
+      for (final NtbNode node in program.instructions) {
+        if (node.name == 'choice_if') {
+          conditional ??= node;
+        }
+      }
+      expect(conditional, isNotNull);
+      expect(conditional!.freeArgs, 'hack_1_success == true');
+      expect(conditional.params, isEmpty);
+      expect(
+        NtbExpression(conditional.freeArgs)
+            .evaluate(<String, dynamic>{'hack_1_success': true}),
+        isTrue,
+      );
+      expect(
+        NtbExpression(conditional.freeArgs)
+            .evaluate(<String, dynamic>{'hack_1_success': false}),
+        isFalse,
+      );
+      for (final NtbNode node in program.instructions) {
+        if (node.name == 'if') {
+          expect(node.freeArgs, 'sister_suspicious == true');
+        }
+      }
+    });
+
+    test('only one reply of a complementary pair reaches the player', () async {
+      // The player-visible symptom: two opposite answers to the same message,
+      // both offered, whichever way the flag was set.
+      for (final bool success in <bool>[true, false]) {
+        final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@choice id="c_pair"
+  @choice_if hack_1_success == true
+    @reply text="I fixed the frame"
+      @goto ep1_after
+  @choice_if hack_1_success == false
+    @reply text="the signal messed it up"
+      @goto ep1_after
+:: ep1_after
+@message chat="group_island" sender="abigail" text="tail"
+''');
+        final _ChoiceRuntime runtime = _ChoiceRuntime();
+        final NtbInterpreter interpreter = NtbInterpreter(
+          program: program,
+          runtime: runtime,
+          initialVariables: <String, dynamic>{'hack_1_success': success},
+        );
+        await interpreter.run();
+        expect(runtime.choices, 1);
+        expect(runtime.lastOptionCount, 1,
+            reason: 'hack_1_success=$success offered both replies');
+      }
+    });
+  });
+
   group('chat thread seed', () {
+    test('the B.H. records line is reachable, not a dead bucket', () {
+      // Ten lines in episode 1 are addressed to chat="system" — the escrow
+      // record, and every "MULTIMEDIA PACKAGE unlocked" notice. They used to
+      // land in a bucket with no thread behind it, so the player read the crew
+      // reacting to a document they had never seen. The id must resolve to a
+      // real, openable thread without polluting the seeded inbox.
+      final ChatThread? records = ChatThreads.byId('system');
+      expect(records, isNotNull);
+      expect(records!.threadId, 'system');
+      expect(records.displayName, isNotEmpty);
+      expect(records.isGroup, isFalse);
+      expect(
+        ChatThreads.seed.every((ChatThread t) => t.threadId != 'system'),
+        isTrue,
+        reason: 'the inbox only reveals a thread once it carries a line',
+      );
+      expect(
+        ChatThreads.optional.map((ChatThread t) => t.threadId),
+        contains('system'),
+      );
+    });
+
     test('has the nine documented threads', () {
       expect(ChatThreads.seed.length, 9);
       expect(
@@ -246,10 +347,12 @@ class _ChoiceRuntime implements NtbRuntime {
   final List<ChatMessage> messages = <ChatMessage>[];
   final List<String> faults = <String>[];
   int choices = 0;
+  int lastOptionCount = 0;
 
   @override
   Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async {
     choices++;
+    lastOptionCount = options.length;
     return options.isEmpty ? null : options.first;
   }
 

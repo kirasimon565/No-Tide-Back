@@ -330,10 +330,9 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                 // while the story is actually parked — say where it is instead.
                 _ChoiceElsewhere(
                   onOpen: () {
-                    final String? owner = game.pendingChoiceThread;
-                    final ChatThread? target =
-                        owner == null ? null : (game.thread(owner) ?? ChatThreads.byId(owner));
-                    if (target == null) return;
+                    // The inbox owns the choice-following: popping back is
+                    // enough, it reads `pendingChoiceThread` and opens the right
+                    // conversation. Opening here as well would stack two routes.
                     Navigator.of(context).pop();
                   },
                 )
@@ -452,13 +451,17 @@ class _ChatHeader extends ConsumerWidget {
       ChatThreads.characterForThread(thread.threadId),
     );
     final bool typing = thread.onlineStatus == ThreadStatus.typing;
-    final String status = switch (thread.onlineStatus) {
-      ThreadStatus.online => 'ONLINE',
-      ThreadStatus.offline => 'OFFLINE',
-      // A group thread is never just "TYPING": name the sender.
-      ThreadStatus.typing =>
-        typingName == null ? 'TYPING' : '${typingName!.toUpperCase()} TYPING',
-    };
+    final bool records = thread.threadId == 'system';
+    final String status = records
+        ? 'ARCHIVE'
+        : switch (thread.onlineStatus) {
+            ThreadStatus.online => 'ONLINE',
+            ThreadStatus.offline => 'OFFLINE',
+            // A group thread is never just "TYPING": name the sender.
+            ThreadStatus.typing => typingName == null
+                ? 'TYPING'
+                : '${typingName!.toUpperCase()} TYPING',
+          };
 
     return GlassChrome(
       child: Padding(
@@ -491,6 +494,9 @@ class _ChatHeader extends ConsumerWidget {
                 assetPath: thread.avatarPath,
                 label: thread.displayName,
                 isGroup: thread.isGroup,
+                icon: thread.threadId == 'system'
+                    ? Icons.article_outlined
+                    : null,
                 size: 34,
                 accent: accent,
               ),
@@ -544,9 +550,12 @@ class _ChatHeader extends ConsumerWidget {
                         height: 4,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: thread.onlineStatus == ThreadStatus.offline
+                          color: records ||
+                                  thread.onlineStatus == ThreadStatus.offline
                               ? AppColors.textMuted
-                              : (typing ? AppColors.accentTide : AppColors.accentSuccess),
+                              : (typing
+                                  ? AppColors.accentTide
+                                  : AppColors.accentSuccess),
                         ),
                       ),
                       const SizedBox(width: 5),
@@ -559,7 +568,9 @@ class _ChatHeader extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        thread.isGroup ? 'GROUP RELAY' : 'PRIVATE RELAY',
+                        records
+                            ? 'B.H. PUBLIC RECORDS'
+                            : (thread.isGroup ? 'GROUP RELAY' : 'PRIVATE RELAY'),
                         style: AppTypography.labelDim.copyWith(fontSize: 7),
                       ),
                     ],

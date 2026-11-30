@@ -199,17 +199,34 @@ abstract final class ChatThreads {
     ),
   ];
 
-  /// Fallback used by `@system_message chat="system"` (public records lookups).
-  static const ChatThread system = ChatThread(
+  /// The line the script's `chat="system"` output lands on.
+  ///
+  /// It is deliberately *not* part of [seed]: the inbox rule is that a thread
+  /// only exists once it has something in it, and this one is empty until a
+  /// public-records lookup or a package notice lands. Ten lines in episode 1
+  /// are addressed here, including the escrow record the story then thinks
+  /// about, so a bucket no screen could reach left the player reading a
+  /// reaction to something they never saw.
+  ///
+  /// It lives under [ChatCategory.island] because the lookups are B.H. public
+  /// records rather than family messages.
+  static const ChatThread systemThread = ChatThread(
     threadId: 'system',
-    displayName: 'SYSTEM',
+    displayName: 'B.H. Records',
     avatarAsset: null,
     category: ChatCategory.island,
-    sortOrder: 99,
+    badge: 'PUBLIC RECORDS',
+    sortOrder: 22,
   );
+
+  /// Threads that exist on demand: only listed once they carry a line.
+  static const List<ChatThread> optional = <ChatThread>[systemThread];
 
   static ChatThread? byId(String threadId) {
     for (final ChatThread t in seed) {
+      if (t.threadId == threadId) return t;
+    }
+    for (final ChatThread t in optional) {
       if (t.threadId == threadId) return t;
     }
     return null;

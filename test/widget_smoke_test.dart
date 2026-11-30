@@ -139,7 +139,9 @@ void main() {
     });
 
     testWidgets('player setup renders the identity form', (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 900));
+      // Tall enough for the whole form: the signature line is the last thing on
+      // the page, and an off-screen widget is not in the tree to assert on.
+      await tester.binding.setSurfaceSize(const Size(400, 1500));
       await tester.pumpWidget(_host(const PlayerSetupScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -150,6 +152,35 @@ void main() {
       expect(find.text('Release Form'), findsOneWidget);
       expect(find.text('I sign as'), findsOneWidget);
       expect(find.text('SIGN & BEGIN'), findsOneWidget);
+      expect(find.text('X'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the release form signs the name into the sample thread',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1500));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(const PlayerSetupScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // An offline store can already carry a name from a previous run; the form
+      // seeds itself from it, so start from a known empty field.
+      await tester.enterText(find.byType(TextField).first, 'Noor');
+      await tester.pump();
+
+      // The sample thread is the page's promise: typing your name has to show
+      // you being spoken to, in the player's own pronouns.
+      expect(
+        find.text('hey Noor! did they get home ok? night sib'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('she / her'));
+      await tester.pump();
+      expect(
+        find.text('hey Noor! did she get home ok? night sis'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -267,6 +298,62 @@ void main() {
 
       notifier.onThreadUpdate('group_island', status: ThreadStatus.online);
       expect(notifier.typingNameFor('group_island'), isNull);
+    });
+
+    test('a system line lands in a thread the player can open', () {
+      // Regression: every `@system_message chat="system"` line — the escrow
+      // record, each MULTIMEDIA PACKAGE notice — used to be written to a bucket
+      // with no thread behind it. The screen could not open 'system', so the
+      // story reacted to a document the player never saw while the unread badge
+      // counted a row that did not exist.
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      // Drive it through the real interpreter: the script owns the thread id,
+      // so this fails if `_threadFor` and the inbox ever disagree again.
+      await notifier.startNewGame(
+        program: NtbParser(assetLoader: (String _) async => '').parseSource(
+          ':: ep1_start\n'
+          '@system_message chat="system" text="PUBLIC ESCROW: 1 record found."\n',
+        ),
+      );
+
+      final List<ChatThread> visible =
+          container.read(visibleThreadsProvider(ChatCategory.island));
+      final ChatThread records = visible.firstWhere(
+        (ChatThread t) => t.threadId == 'system',
+        orElse: () => fail(
+          'chat="system" produced a thread the inbox cannot show',
+        ),
+      );
+      expect(records.displayName, isNotEmpty);
+      expect(records.lastMessagePreview, contains('PUBLIC ESCROW'));
+      // The badge is tallied on the map (what the tab strip and the tile read).
+      expect(
+        container.read(gameStateProvider).unreadByThread['system'],
+        greaterThan(0),
+      );
+      expect(
+        container.read(threadMessagesProvider('system')).single.bodyText,
+        contains('PUBLIC ESCROW'),
+      );
+
+      // Opening it clears the badge like any other conversation.
+      await notifier.openThread('system');
+      expect(
+        container.read(gameStateProvider).unreadByThread.containsKey('system'),
+        isFalse,
+      );
+      expect(
+        container
+            .read(visibleThreadsProvider(ChatCategory.island))
+            .any((ChatThread t) => t.threadId == 'system'),
+        isTrue,
+        reason: 'reading the line must not hide it again',
+      );
     });
 
     test('the billing rail follows the install source, not just the build flag', () {

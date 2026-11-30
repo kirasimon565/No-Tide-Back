@@ -76,6 +76,9 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
   /// pending choice once instead of on every rebuild.
   String? _followedChoiceThread;
 
+  /// Guards the pop-then-follow path against re-entering while it unwinds.
+  bool _following = false;
+
   /// Opens the conversation a script choice belongs to.
   ///
   /// A choice is asked inside a specific thread, and the chat screen gates its
@@ -86,10 +89,26 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
   /// means the drawer is always reachable.
   Future<void> _followChoiceThread(String threadId) async {
     if (!mounted) return;
-    // Already sitting in that conversation: nothing to do.
-    if (ModalRoute.of(context)?.isCurrent != true) return;
+    // Only the visible inbox may navigate. If the player is one route deep —
+    // typically sitting in another conversation when the script moves — pop
+    // back to here first: `_pushThread`'s `await` resolves on that pop too, so
+    // this cannot run twice.
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) {
+      if (_following) return;
+      _following = true;
+      try {
+        Navigator.of(context).popUntil((Route<dynamic> r) => r == route);
+      } finally {
+        _following = false;
+      }
+      return;
+    }
     final GameScreenState game = ref.read(gameStateProvider);
-    if (game.openThreadId == threadId) return;
+    if (game.openThreadId == threadId) {
+      // The player is already standing in the right conversation.
+      return;
+    }
     final ChatThread? thread = game.thread(threadId) ??
         ChatThreads.byId(threadId);
     if (thread == null) return;
@@ -592,9 +611,14 @@ class _ThreadTile extends StatelessWidget {
                 assetPath: thread.avatarPath,
                 label: thread.displayName,
                 isGroup: thread.isGroup,
+                // The records line has no owner: a document glyph, and no
+                // presence dot (nobody is online).
+                icon: thread.threadId == 'system'
+                    ? Icons.article_outlined
+                    : null,
                 size: 48,
                 accent: accent,
-                showStatus: !thread.isGroup,
+                showStatus: !thread.isGroup && thread.threadId != 'system',
                 isOnline: thread.onlineStatus != ThreadStatus.offline,
               ),
             ),

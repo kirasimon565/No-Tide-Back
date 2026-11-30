@@ -148,7 +148,9 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final String name = _nameController.text.trim();
-    final String previewName = name.isEmpty ? 'YOU' : name.toUpperCase();
+    // Preview in the player's own casing: the sample thread is showing them
+    // what the characters will call them, so it should read like a name.
+    final String previewName = name.isEmpty ? 'you' : name;
 
     return Scaffold(
       backgroundColor: AppColors.bgVoid,
@@ -166,7 +168,10 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                 child: DossierHeader(
                   name: 'Release Form',
                   pronouns: 'B.H. · Island Contract',
-                  initials: 'ND',
+                  // The disc is the player's, so it fills in as they sign: the
+                  // page stops looking like a form and starts looking like
+                  // theirs.
+                  initials: name.isEmpty ? '?' : name[0].toUpperCase(),
                   avatarSize: 96,
                   bandHeight: 140,
                   trailing: IconButton(
@@ -262,12 +267,22 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                     ],
 
                     _SignPlate(
-                      label: _booting
-                          ? (_stage.isEmpty ? 'SIGNING' : _stage)
-                          : 'SIGN & BEGIN',
                       busy: _booting,
                       onPressed: _booting ? null : _boot,
                     ),
+                    // The internal stage names (parsing, relay) are diagnostics,
+                    // not fiction — they stay a quiet line under the signature.
+                    if (_booting && _stage.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Text(
+                        _stage,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 13,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Text(
                       'Your name is fixed once you sign.',
@@ -284,6 +299,77 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A sample of the thread the name will appear in — the page's proof that the
+/// form is about a real character, not a settings screen.
+class ConsolePreview extends StatelessWidget {
+  const ConsolePreview({
+    required this.gender,
+    required this.playerName,
+    super.key,
+  });
+
+  final PlayerGender gender;
+  final String playerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final Map<String, String> tokens = PlayerProfile(
+      playerName: playerName,
+      gender: gender,
+    ).interpolationTokens;
+
+    String resolve(String raw) {
+      String out = raw;
+      tokens.forEach((String k, String v) => out = out.replaceAll('{$k}', v));
+      return out;
+    }
+
+    // The line that carries the name is the one in the accent colour — that is
+    // the whole point of the sample: seeing the name arrive in someone's mouth.
+    const String named = 'hey {player_name}! did {they} get home ok? night {bro_sis}';
+    const String about = 'give {them} 5 min abi, not everyone wakes up at 6am';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Chloe · 06:03',
+          style: AppTypography.scriptCaption.copyWith(
+            fontSize: 14,
+            color: AppColors.textMuted,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          resolve(named),
+          style: AppTypography.scriptBody.copyWith(
+            fontSize: 17,
+            height: 1.35,
+            color: AppColors.accentTide,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Maya · 07:42',
+          style: AppTypography.scriptCaption.copyWith(
+            fontSize: 14,
+            color: AppColors.textMuted,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          resolve(about),
+          style: AppTypography.scriptBody.copyWith(
+            fontSize: 17,
+            height: 1.35,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -331,52 +417,77 @@ class _Clause extends StatelessWidget {
 /// The signature line, drawn as a pen stroke rather than a console button.
 class _SignPlate extends StatelessWidget {
   const _SignPlate({
-    required this.label,
     required this.busy,
     required this.onPressed,
   });
 
-  final String label;
+  /// The word on the signature line never changes: this is a form being signed,
+  /// and a form that relabels itself mid-signature reads like a broken app.
+  static const String label = 'SIGN & BEGIN';
+
   final bool busy;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final bool enabled = onPressed != null && !busy;
+    final Color ink = enabled ? AppColors.accentTide : AppColors.textMuted;
     return Semantics(
       button: true,
       label: label,
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          height: 58,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: AppColors.accentTide.withValues(alpha: enabled ? 0.6 : 0.2),
-              width: 1,
-            ),
-            borderRadius: BorderRadius.circular(2),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  // A signature field, not a button: the pen mark, the word in
+                  // the player's own hand, the rule to write on.
+                  Text(
+                    'X',
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 20,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: AppTypography.scriptHeading.copyWith(
+                        fontSize: 26,
+                        letterSpacing: 0.8,
+                        color: ink,
+                      ),
+                    ),
+                  ),
+                  if (busy)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: SizedBox(
+                        height: 14,
+                        width: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.3,
+                          valueColor: AlwaysStoppedAnimation<Color>(ink),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Container(
+                height: 1,
+                color: AppColors.accentTide.withValues(alpha: enabled ? 0.45 : 0.18),
+              ),
+            ],
           ),
-          child: busy
-              ? SizedBox(
-                  height: 16,
-                  width: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.4,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppColors.accentTide),
-                  ),
-                )
-              : Text(
-                  label,
-                  style: AppTypography.label.copyWith(
-                    fontSize: 12,
-                    letterSpacing: 3.4,
-                    color: enabled ? AppColors.accentTide : AppColors.textMuted,
-                  ),
-                ),
         ),
       ),
     );

@@ -138,7 +138,15 @@ class NtbParser {
 
       if (name == 'version') continue;
 
-      final _AttrSplit split = _splitAttributes(rest);
+      // A condition is an expression, not an attribute list — and
+      // `_splitAttributes` reads `flag == true` as the attribute `flag='='`
+      // plus the free text `true`, which left every `@choice_if` condition
+      // evaluating the bare word `true`. That made both halves of a
+      // `== true` / `== false` pair visible at once and could show two
+      // contradictory replies to the same message.
+      final _AttrSplit split = isConditionDirective(name)
+          ? _AttrSplit(const <String, String>{}, rest)
+          : _splitAttributes(rest);
 
       if (name == 'metadata') {
         metadata.addAll(split.params);
@@ -209,6 +217,11 @@ class NtbParser {
     }
     return count;
   }
+
+  /// Directives whose free text is a whole expression rather than an
+  /// attribute list.
+  static bool isConditionDirective(String name) =>
+      name == 'if' || name == 'elseif' || name == 'choice_if';
 
   static _AttrSplit _splitAttributes(String rest) {
     if (rest.isEmpty) return const _AttrSplit(<String, String>{}, '');

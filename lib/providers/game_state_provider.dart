@@ -131,17 +131,49 @@ class GameScreenState {
     ChatCategory? category, {
     Set<String> startedThreads = const <String>{},
   }) {
-    final List<ChatThread> source = threads.where((ChatThread t) {
+    final List<ChatThread> source = <ChatThread>[
+      // Optional threads (the B.H. records line) are not part of the seeded
+      // list, so they are merged in here — and, like a DM, only once they
+      // actually carry a line.
+      ...threads,
+      for (final ChatThread t in ChatThreads.optional)
+        if (thread(t.threadId) == null) t,
+    ].where((ChatThread t) {
       if (category != null && t.category != category) return false;
       if (t.isGroup) return true; // the island group chat is always online
+      // A thread that already carries a preview has content by definition, even
+      // if the started-set was lost in a restore.
+      if (t.lastMessagePreview.isNotEmpty) return true;
       return startedThreads.contains(t.threadId);
-    }).toList();
+    }).toList()
+      ..sort((ChatThread a, ChatThread b) => a.sortOrder.compareTo(b.sortOrder));
     return List<ChatThread>.unmodifiable(source);
+  }
+
+  /// The conversation a pending choice belongs to, resolved to a thread the UI
+  /// can actually open. Null when nothing is pending.
+  String? get pendingChoiceThread {
+    final String? owner = choiceThreadId;
+    if (owner == null || owner.isEmpty) return null;
+    // A script can name a conversation that has not been seeded (a DM the cast
+    // list does not key on). The drawer is gated on the owner matching the open
+    // thread, so an unresolvable id left the choice unanswerable and the story
+    // walked past it. Normalise the known shapes.
+    if (thread(owner) != null) return owner;
+    if (owner == 'group' || owner == 'group_chat') return 'group_island';
+    if (!owner.startsWith('dm_')) {
+      final String candidate = 'dm_$owner';
+      if (thread(candidate) != null) return candidate;
+    }
+    return owner;
   }
 
   ChatThread? thread(String? id) {
     if (id == null) return null;
     for (final ChatThread t in threads) {
+      if (t.threadId == id) return t;
+    }
+    for (final ChatThread t in ChatThreads.optional) {
       if (t.threadId == id) return t;
     }
     return null;
@@ -694,23 +726,9 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     _interpreter?.activeThread = null;
   }
 
-  /// The conversation a pending choice belongs to, resolved to a thread the UI
-  /// can actually open. Null when nothing is pending.
-  String? get pendingChoiceThread {
-    final String? owner = state.choiceThreadId;
-    if (owner == null || owner.isEmpty) return null;
-    // A script can name a conversation that has not been seeded (a DM the cast
-    // list does not key on). The drawer is gated on the owner id matching the
-    // open thread, so an unresolvable id left the choice unanswerable and the
-    // story walked past it. Normalise the known shapes.
-    if (state.thread(owner) != null) return owner;
-    if (owner == 'group' || owner == 'group_chat') return 'group_island';
-    if (!owner.startsWith('dm_')) {
-      final String candidate = 'dm_$owner';
-      if (state.thread(candidate) != null) return candidate;
-    }
-    return owner;
-  }
+  /// The conversation a pending choice belongs to, as a thread id the UI can
+  /// open. Null when nothing is pending.
+  String? get pendingChoiceThread => state.pendingChoiceThread;
 
   List<ChatMessage> messagesFor(String threadId) =>
       List<ChatMessage>.unmodifiable(
@@ -1023,8 +1041,10 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     } else if (status != null) {
       _typingCharacter.remove(threadId);
     }
+    bool matched = false;
     final List<ChatThread> next = state.threads.map((ChatThread thread) {
       if (thread.threadId != threadId) return thread;
+      matched = true;
       final bool isOpen = state.openThreadId == threadId;
       return thread.copyWith(
         onlineStatus: status ?? thread.onlineStatus,
@@ -1040,6 +1060,23 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
             : (isOpen ? 0 : thread.unreadCount + 1),
       );
     }).toList();
+
+    // An optional thread (the B.H. records line) is not in the seeded list, so
+    // the first line written to it has to create the row — otherwise the badge
+    // counts a conversation the inbox cannot show.
+    final ChatThread? optional =
+        matched ? null : ChatThreads.byId(threadId);
+    if (optional != null && message != null) {
+      next.add(
+        optional.copyWith(
+          lastMessagePreview: message.bodyText.isEmpty
+              ? (message.mediaCaption ?? '[media]')
+              : message.bodyText,
+          lastUpdatedInGameTime: state.environmentTime,
+          unreadCount: state.openThreadId == threadId ? 0 : 1,
+        ),
+      );
+    }
 
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread);
     if (message != null && state.openThreadId != threadId) {
