@@ -53,7 +53,19 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   bool _succeeded = false;
   double _progress = 0;
 
-  // The alignment target and the player's current offset (0..100).
+  /// How far the carrier can be from the hidden frequency and still lock.
+  ///
+  /// This used to be ±6 on a 0–100 scale — a 3-pixel window on a phone — and
+  /// the target was redrawn *after every success*, so a run was eight
+  /// consecutive 3-pixel hits. Nobody could do that, so the only outcomes were
+  /// the timeout and ABORT, which is why the puzzle always ended the same way.
+  /// ±12 is still a real alignment, and the target no longer moves mid-run.
+  static const double _tolerance = 12;
+  static const int _attemptAllowance = 12;
+
+  int _attemptsLeft = _attemptAllowance;
+
+  // The hidden frequency (fixed for the run) and the player's carrier (0..100).
   double _target = 50;
   double _offset = 0;
 
@@ -68,28 +80,36 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   void _configureForDifficulty() {
     switch (widget.difficulty.toLowerCase()) {
       case 'hard':
-        _nodes = 10;
-        _secondsLeft = 35;
+        _nodes = 6;
+        _secondsLeft = 50;
         break;
       case 'medium':
-        _nodes = 8;
-        _secondsLeft = 40;
+        _nodes = 5;
+        _secondsLeft = 55;
         break;
       default:
-        _nodes = 6;
-        _secondsLeft = 45;
+        _nodes = 4;
+        _secondsLeft = 60;
     }
-    _target = 20 + _random.nextDouble() * 60;
+    // Four to six locks, each with up to twelve attempts between them: the run
+    // is about reading the wave, not about luck.
+    _attemptsLeft = _attemptAllowance;
+    // The hidden frequency stays where it is for the whole run, so the second
+    // pass is an adjustment rather than a fresh guess.
+    _target = 22 + _random.nextDouble() * 56;
     _offset = _random.nextDouble() * 100;
+    // Never start on top of the answer.
+    if ((_offset - _target).abs() <= _tolerance) {
+      _offset = (_target + 30) % 100;
+    }
   }
 
   void _seedLog() {
     _log.addAll(<String>[
-      '> target aquired: ${widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile}',
+      '> target acquired: ${widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile}',
       '> jammer interference: ${70 + _random.nextInt(20)}%',
-      '> loading frame 01 of 04...',
       '> frame 02 is toast. frame 03 looks fixable.',
-      '> align the relay to the carrier frequency to rebuild pixels.',
+      '> drag the carrier until the wave is widest, then lock it.',
     ]);
   }
 
@@ -162,26 +182,48 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     }
   }
 
+  /// One lock attempt.
+  ///
+  /// A miss measures the error out loud and costs time, but it never takes back
+  /// a frame that is already reconstructed: losing progress for aiming at the
+  /// wrong place made the run feel rigged. Running out of attempts or time is
+  /// what a failed run means here.
   void _tryMatch() {
     if (_finished) return;
     final double delta = (_offset - _target).abs();
-    if (delta <= 6) {
+    if (delta <= _tolerance) {
       setState(() {
         _matched++;
         _progress = _matched / _nodes;
-        _target = 10 + _random.nextDouble() * 80;
+        _attemptsLeft = _attemptAllowance;
+        _log.add('> frame ${_frameFor(_matched)} locked · '
+            '${(_progress * 100).round()}% reconstructed');
         if (_matched >= _nodes) {
           _finish(success: true);
         }
       });
-    } else {
-      setState(() {
-        _matched = math.max(0, _matched - 1);
-        _progress = _matched / _nodes;
-        _secondsLeft = math.max(1, _secondsLeft - 2);
-        _log.add('> misalignment. signal drift -2s.');
-      });
+      return;
     }
+
+    setState(() {
+      _attemptsLeft = math.max(0, _attemptsLeft - 1);
+      _secondsLeft = math.max(1, _secondsLeft - 2);
+      final int off = (delta.round()).clamp(1, 100);
+      _log.add(off > 30
+          ? '> no carrier here. the wave is flat on this side.'
+          : '> close — off by $off. drift -2s.');
+      if (_attemptsLeft == 0) {
+        _finish(success: false);
+      }
+    });
+    if (_finished) _timer?.cancel();
+  }
+
+  /// Frame 03 is the one being rebuilt; number the locks the way the outcome
+  /// text does ("frame 03/04").
+  String _frameFor(int index) {
+    final int frame = 3;
+    return '${frame.toString().padLeft(2, '0')}/${_nodes.toString().padLeft(2, '0')}';
   }
 
   Future<void> _autoBypass() async {
@@ -335,8 +377,8 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'drag the carrier until the wave peaks line up, '
-                          'then lock it.',
+                          'the band is where the carrier wants to be. drag the '
+                          'line into it, then lock.',
                           style: AppTypography.scriptCaption.copyWith(
                             fontSize: 15,
                           ),
@@ -347,15 +389,20 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                           matched: _matched,
                           offset: _offset,
                           target: _target,
+                          tolerance: _tolerance,
                           onChanged: (double value) =>
                               setState(() => _offset = value),
+                          onLock: _tryMatch,
                         ),
-                        const SizedBox(height: 14),
-                        _InkAction(
-                          label: 'Lock frequency',
-                          icon: Icons.bolt_rounded,
-                          accent: AppColors.accentTide,
-                          onTap: _tryMatch,
+                        const SizedBox(height: 6),
+                        Text(
+                          '$_attemptsLeft attempts left · $_secondsLeft s',
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 14,
+                            color: _attemptsLeft <= 3
+                                ? AppColors.accentCrimson
+                                : AppColors.textMuted,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         _InkAction(
@@ -511,91 +558,145 @@ class _TerminalLog extends StatelessWidget {
   }
 }
 
-class _AlignmentGrid extends StatelessWidget {
+/// The alignment control: one wide, visible target you drag.
+///
+/// This replaced a Material `Slider`, which on a dark canvas drew a 4px
+/// hairline of `surfaceElevated` against a `surfaceElevated` page — a thumb you
+/// could not see, on a track you could not see, with a 2px hit target. The
+/// puzzle had no discoverable way to be played, so the run always ended on the
+/// timer or on ABORT. The band below is a real 56px target, drawn in the
+/// game's own ink, and it reacts to the player's finger the way paper would.
+class _AlignmentGrid extends StatefulWidget {
   const _AlignmentGrid({
     required this.nodes,
     required this.matched,
     required this.offset,
     required this.target,
+    required this.tolerance,
     required this.onChanged,
+    required this.onLock,
   });
 
   final int nodes;
   final int matched;
   final double offset;
   final double target;
+  final double tolerance;
   final ValueChanged<double> onChanged;
+  final VoidCallback onLock;
+
+  @override
+  State<_AlignmentGrid> createState() => _AlignmentGridState();
+}
+
+class _AlignmentGridState extends State<_AlignmentGrid> {
+  bool _dragging = false;
+
+  void _seek(Offset local, double width) {
+    final double usable = math.max(width - 32, 1);
+    widget.onChanged(
+      ((local.dx - 16) / usable * 100).clamp(0.0, 100.0).toDouble(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final double delta = (offset - target).abs();
-    final bool aligned = delta <= 6;
+    final double delta = (widget.offset - widget.target).abs();
+    final bool aligned = delta <= widget.tolerance;
+    final Color ink =
+        aligned ? AppColors.accentSuccess : AppColors.accentTide;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(2, 10, 2, 2),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: aligned
-                ? AppColors.accentSuccess.withValues(alpha: 0.6)
-                : AppColors.divider.withValues(alpha: 0.5),
-            width: 0.8,
-          ),
-          bottom: BorderSide(
-            color: aligned
-                ? AppColors.accentSuccess.withValues(alpha: 0.6)
-                : AppColors.divider.withValues(alpha: 0.5),
-            width: 0.8,
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // Tallies, like the trust marks on the report: one tick per frame.
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List<Widget>.generate(widget.nodes, (int index) {
+            final bool done = index < widget.matched;
+            return Container(
+              width: 3,
+              height: 15,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              color: done
+                  ? AppColors.accentSuccess
+                  : AppColors.divider.withValues(alpha: 0.8),
+            );
+          }),
         ),
-      ),
-      child: Column(
-        children: <Widget>[
-          // Tallies, like the trust marks on the report: one tick per node.
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List<Widget>.generate(nodes, (int index) {
-              final bool done = index < matched;
-              return Container(
-                width: 3,
-                height: 15,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                color: done
-                    ? AppColors.accentSuccess
-                    : AppColors.divider.withValues(alpha: 0.8),
-              );
-            }),
-          ),
-          const SizedBox(height: 16),
-          // The carrier wave with the hidden frequency marker.
-          SizedBox(
-            height: 54,
-            child: CustomPaint(
-              painter: _WaveformPainter(
-                target: target,
-                offset: offset,
-                aligned: aligned,
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double width = constraints.maxWidth;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (TapDownDetails d) {
+                setState(() => _dragging = true);
+                _seek(d.localPosition, width);
+              },
+              onTapUp: (_) => setState(() => _dragging = false),
+              onHorizontalDragStart: (DragStartDetails d) {
+                setState(() => _dragging = true);
+                _seek(d.localPosition, width);
+              },
+              onHorizontalDragUpdate: (DragUpdateDetails d) =>
+                  _seek(d.localPosition, width),
+              onHorizontalDragEnd: (_) => setState(() => _dragging = false),
+              child: SizedBox(
+                height: 64,
+                child: CustomPaint(
+                  painter: _WaveformPainter(
+                    target: widget.target,
+                    offset: widget.offset,
+                    aligned: aligned,
+                    dragging: _dragging,
+                    tolerance: widget.tolerance,
+                  ),
+                ),
               ),
-              size: const Size(double.infinity, 54),
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                aligned
+                    ? 'carrier found — lock it before it drifts'
+                    : 'drag the carrier across the wave',
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 15,
+                  color: aligned ? AppColors.accentSuccess : AppColors.textMuted,
+                ),
+              ),
             ),
-          ),
-          Slider(
-            value: offset.clamp(0.0, 100.0).toDouble(),
-            onChanged: onChanged,
-            activeColor: aligned ? AppColors.accentSuccess : AppColors.accentTide,
-            inactiveColor: AppColors.surfaceElevated,
-          ),
-          Text(
-            aligned
-                ? 'carrier locked — lock it now'
-                : 'searching for the carrier…',
-            style: AppTypography.scriptCaption.copyWith(
-              fontSize: 15,
-              color: aligned ? AppColors.accentSuccess : AppColors.textMuted,
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: widget.onLock,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  border: Border.all(color: ink, width: 0.9),
+                  color: aligned
+                      ? AppColors.accentSuccess.withValues(alpha: 0.12)
+                      : Colors.transparent,
+                ),
+                child: Text(
+                  'lock',
+                  style: AppTypography.scriptBody.copyWith(
+                    fontSize: 17,
+                    color: ink,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -605,49 +706,119 @@ class _WaveformPainter extends CustomPainter {
     required this.target,
     required this.offset,
     required this.aligned,
+    required this.dragging,
+    required this.tolerance,
   });
 
   final double target;
   final double offset;
   final bool aligned;
+  final bool dragging;
+  final double tolerance;
+
+  /// Where the player's carrier sits, in pixels, inset so the handle is never
+  /// clipped at either end.
+  double _xFor(double pct, Size size) =>
+      16 + (size.width - 32) * (pct.clamp(0.0, 100.0) / 100);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = aligned
-          ? AppColors.accentSuccess.withValues(alpha: 0.9)
-          : AppColors.accentTide.withValues(alpha: 0.75);
+    final double mid = size.height / 2;
+    final double carrierX = _xFor(offset, size);
+    final double windowWidth =
+        (size.width - 32) * (tolerance * 2 / 100);
 
+    // The target window: the band the carrier has to be inside. Dead when the
+    // player is outside it, lit when they are in.
+    final Rect window = Rect.fromLTRB(
+      _xFor(target - tolerance, size),
+      mid - 22,
+      _xFor(target + tolerance, size),
+      mid + 22,
+    );
+    canvas.drawRect(
+      window,
+      Paint()
+        ..color = (aligned ? AppColors.accentSuccess : AppColors.accentCrimson)
+            .withValues(alpha: aligned ? 0.10 : 0.06),
+    );
+    canvas.drawLine(
+      Offset(window.left, mid - 22),
+      Offset(window.left, mid + 22),
+      Paint()
+        ..color = (aligned ? AppColors.accentSuccess : AppColors.accentCrimson)
+            .withValues(alpha: 0.45)
+        ..strokeWidth = 1,
+    );
+    canvas.drawLine(
+      Offset(window.right, mid - 22),
+      Offset(window.right, mid + 22),
+      Paint()
+        ..color = (aligned ? AppColors.accentSuccess : AppColors.accentCrimson)
+            .withValues(alpha: 0.45)
+        ..strokeWidth = 1,
+    );
+
+    // The signal. Flat and dead when the carrier is far from the window, full
+    // and vertical when it is inside it — the thing the player is reading.
+    final double error = (offset - target).abs();
+    final double nearness =
+        (1 - (error / (tolerance * 3)).clamp(0.0, 1.0)).toDouble();
     final Path path = Path();
-    for (double x = 0; x <= size.width; x += 3) {
-      final double phase = (x / size.width) * math.pi * 6;
-      final double amplitude = 12 *
-          (1 - (x / size.width - offset / 100).abs()).clamp(0.2, 1.0).toDouble();
-      final double y = size.height / 2 + math.sin(phase) * amplitude;
-      if (x == 0) {
+    for (double x = 16; x <= size.width - 16; x += 2) {
+      final double phase = ((x - 16) / math.max(size.width - 32, 1)) *
+          math.pi *
+          10;
+      final double spread =
+          (1 - ((x - carrierX).abs() / (windowWidth * 0.9 + 24)).clamp(0.0, 1.0))
+              .toDouble();
+      final double amplitude = 3 + 22 * nearness * spread;
+      final double y = mid + math.sin(phase) * amplitude;
+      if (x == 16) {
         path.moveTo(x, y);
       } else {
         path.lineTo(x, y);
       }
     }
-    canvas.drawPath(path, paint);
-
-    // target marker
-    final double targetX = size.width * (target / 100);
-    canvas.drawLine(
-      Offset(targetX, 0),
-      Offset(targetX, size.height),
+    canvas.drawPath(
+      path,
       Paint()
-        ..color = AppColors.accentCrimson.withValues(alpha: 0.55)
-        ..strokeWidth = 1,
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = (aligned ? AppColors.accentSuccess : AppColors.accentTide)
+            .withValues(alpha: 0.9),
     );
+
+    // The carrier: a thumb with a real grip, so it reads as something to hold.
+    final Paint grip = Paint()
+      ..color = aligned ? AppColors.accentSuccess : AppColors.accentTide;
+    canvas.drawLine(
+      Offset(carrierX, mid - 26),
+      Offset(carrierX, mid + 26),
+      grip
+        ..strokeWidth = dragging ? 3.2 : 2.4
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(Offset(carrierX, mid), dragging ? 7 : 5.5, grip);
+    if (!dragging) {
+      // A small tick beside the grip is the only affordance a canvas can carry:
+      // it says "this moves".
+      canvas.drawLine(
+        Offset(carrierX - 9, mid),
+        Offset(carrierX + 9, mid),
+        Paint()
+          ..color = grip.color.withValues(alpha: 0.5)
+          ..strokeWidth = 1,
+      );
+    }
   }
 
   @override
   bool shouldRepaint(_WaveformPainter oldDelegate) =>
-      oldDelegate.offset != offset || oldDelegate.aligned != aligned;
+      oldDelegate.offset != offset ||
+      oldDelegate.target != target ||
+      oldDelegate.aligned != aligned ||
+      oldDelegate.dragging != dragging;
 }
 
 class _ResultPanel extends StatelessWidget {

@@ -602,6 +602,68 @@ void main() {
       tester.takeException();
     });
 
+    testWidgets('the decryption puzzle can actually be played to a win',
+        (WidgetTester tester) async {
+      // The reported bug was that every run ended in "partial fix · packet
+      // loss". The cause was not the script. The alignment control was a
+      // Material Slider whose track and thumb were both surfaceElevated on a
+      // surfaceElevated page — nothing to see, a 2px thing to grab — the
+      // tolerance was ±6 out of 100, and the target moved after every success.
+      // This test drives the control with real drags and asserts a win.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const HackingToolScreen(
+          puzzleId: 'ep1_vid_frame_01',
+          difficulty: 'easy',
+          targetFile: 'vid_abigail_corrupted_01.mp4',
+        ),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+      expect(find.text('lock'), findsOneWidget,
+          reason: 'the lock control has to exist to be pressable');
+      expect(
+        find.textContaining('attempts left'),
+        findsOneWidget,
+        reason: 'the run has to say how many tries are left',
+      );
+
+      // Sweep the carrier across the whole band, locking after each move. Four
+      // frames at easy, twelve attempts between locks: covering the range wins.
+      bool won = false;
+      for (int pass = 0; pass < 14 && !won; pass++) {
+        final double fraction = (pass % 14) / 13;
+        final Finder band = find
+            .ancestor(
+              of: find.byType(CustomPaint).last,
+              matching: find.byType(GestureDetector),
+            )
+            .first;
+        final Rect box = tester.getRect(band);
+        await tester.tapAt(Offset(
+          box.left + 16 + (box.width - 32) * fraction,
+          box.center.dy,
+        ));
+        await tester.pump();
+        await tester.tap(find.text('lock'));
+        await tester.pump(const Duration(milliseconds: 60));
+        won = find.text('frame 03 of 04 recovered').evaluate().isNotEmpty;
+      }
+
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(
+        won,
+        isTrue,
+        reason: 'sweeping the whole band and locking must win the puzzle',
+      );
+      expect(find.text('Back to the conversation'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      tester.takeException();
+    });
+
     testWidgets('evidence vault renders the case board', (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       await tester.pumpWidget(_host(const EvidenceVaultScreen(), store: offlineStore));
