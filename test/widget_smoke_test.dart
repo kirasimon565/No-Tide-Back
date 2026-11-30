@@ -613,7 +613,7 @@ void main() {
       // "multiple exceptions" summary: CI only surfaces annotations, so the
       // message has to name the offending widget.
       final List<String> layoutFailures = <String>[];
-      final FlutterExceptionHandler? previous = FlutterError.onError;
+      final void Function(FlutterErrorDetails)? previous = FlutterError.onError;
       FlutterError.onError = (FlutterErrorDetails details) {
         layoutFailures.add(details.exceptionAsString());
       };
