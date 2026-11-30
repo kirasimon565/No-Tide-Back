@@ -133,11 +133,23 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surfacePhone,
+      // Square, like the choice sheet: nothing in the game is a rounded card.
+      shape: const RoundedRectangleBorder(),
       builder: (BuildContext sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'your face',
+                  style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+                ),
+              ),
+            ),
             _SheetRow(
               icon: Icons.photo_camera_outlined,
               label: 'Take a photo',
@@ -187,8 +199,12 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialog) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        title: Text('Sign out?', style: AppTypography.scriptHeading),
+        backgroundColor: AppColors.surfacePhone,
+        shape: const RoundedRectangleBorder(),
+        title: Text(
+          'Sign out?',
+          style: AppTypography.scriptHeading.copyWith(fontSize: 24),
+        ),
         content: Text(
           'Coins, the Multimedia Package and your saves stay on your Google '
           'account. Sign in again to pick them back up.',
@@ -197,11 +213,23 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(false),
-            child: const Text('STAY'),
+            child: Text(
+              'stay',
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 19,
+                color: AppColors.textSecondary,
+              ),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(true),
-            child: const Text('SIGN OUT'),
+            child: Text(
+              'sign out',
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 19,
+                color: AppColors.accentCrimson,
+              ),
+            ),
           ),
         ],
       ),
