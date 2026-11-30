@@ -694,6 +694,24 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     _interpreter?.activeThread = null;
   }
 
+  /// The conversation a pending choice belongs to, resolved to a thread the UI
+  /// can actually open. Null when nothing is pending.
+  String? get pendingChoiceThread {
+    final String? owner = state.choiceThreadId;
+    if (owner == null || owner.isEmpty) return null;
+    // A script can name a conversation that has not been seeded (a DM the cast
+    // list does not key on). The drawer is gated on the owner id matching the
+    // open thread, so an unresolvable id left the choice unanswerable and the
+    // story walked past it. Normalise the known shapes.
+    if (state.thread(owner) != null) return owner;
+    if (owner == 'group' || owner == 'group_chat') return 'group_island';
+    if (!owner.startsWith('dm_')) {
+      final String candidate = 'dm_$owner';
+      if (state.thread(candidate) != null) return candidate;
+    }
+    return owner;
+  }
+
   List<ChatMessage> messagesFor(String threadId) =>
       List<ChatMessage>.unmodifiable(
         _messages[threadId] ?? const <ChatMessage>[],

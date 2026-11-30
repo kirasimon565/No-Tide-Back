@@ -323,6 +323,20 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                   economy: economy,
                   onSelected: _onChoiceSelected,
                 )
+              else if (game.interpreterStatus ==
+                  InterpreterStatus.awaitingChoice)
+                // A choice is waiting, but it belongs to another conversation.
+                // Showing the composer here would look like nothing is happening
+                // while the story is actually parked — say where it is instead.
+                _ChoiceElsewhere(
+                  onOpen: () {
+                    final String? owner = game.pendingChoiceThread;
+                    final ChatThread? target =
+                        owner == null ? null : (game.thread(owner) ?? ChatThreads.byId(owner));
+                    if (target == null) return;
+                    Navigator.of(context).pop();
+                  },
+                )
               else if (game.interpreterStatus == InterpreterStatus.awaitingInput)
                 _TapToContinue(
                   onTap: () => ref.read(gameStateProvider.notifier).tapToContinue(),
@@ -724,6 +738,55 @@ class _Composer extends StatelessWidget {
 }
 
 /// Footer shown in read-only archive mode instead of the composer.
+/// Shown in a conversation that is not the one a pending choice belongs to.
+class _ChoiceElsewhere extends StatelessWidget {
+  const _ChoiceElsewhere({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onOpen,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard.withValues(alpha: 0.92),
+          border: Border(
+            top: BorderSide(color: AppColors.divider.withValues(alpha: 0.8)),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            const Icon(Icons.alt_route_rounded,
+                size: 16, color: AppColors.accentTide),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'A choice is waiting in another conversation',
+                style: AppTypography.bodySmall.copyWith(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            Text(
+              'BACK TO INBOX',
+              style: AppTypography.labelDim.copyWith(
+                fontSize: 8,
+                letterSpacing: 1.8,
+                color: AppColors.accentTide,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ReadOnlyFooter extends StatelessWidget {
   const _ReadOnlyFooter({required this.thread});
 

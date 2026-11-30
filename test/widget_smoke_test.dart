@@ -145,8 +145,11 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       expect(find.byType(PlayerSetupScreen), findsOneWidget);
       expect(find.byType(TextField), findsWidgets);
-      // The redesign's console labels must render, not clip away.
-      expect(find.text('WHO ARE YOU'), findsOneWidget);
+      // The form is written like the player profile: hand-written masthead,
+      // clauses, and a signature line instead of a console button.
+      expect(find.text('Release Form'), findsOneWidget);
+      expect(find.text('I sign as'), findsOneWidget);
+      expect(find.text('SIGN & BEGIN'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -192,12 +195,12 @@ void main() {
       await tester.pump();
       // The form scrolls; bring the action into view like a player would.
       await tester.scrollUntilVisible(
-        find.text('BEGIN DEVICE'),
+        find.text('SIGN & BEGIN'),
         220,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pump();
-      await tester.tap(find.text('BEGIN DEVICE'));
+      await tester.tap(find.text('SIGN & BEGIN'));
       await tester.pump();
 
       // Registration + parse + first scene. Anything longer than this means the

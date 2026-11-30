@@ -72,11 +72,45 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     ref.read(gameStateProvider.notifier).closeThread();
   }
 
+  /// The choice thread this inbox has already navigated to, so it follows each
+  /// pending choice once instead of on every rebuild.
+  String? _followedChoiceThread;
+
+  /// Opens the conversation a script choice belongs to.
+  ///
+  /// A choice is asked inside a specific thread, and the chat screen gates its
+  /// drawer on that thread being the open one. When the script moves to a DM the
+  /// player has not got on screen — which happens on every `@ui open` the player
+  /// did not perform themselves — the choice used to have nowhere to appear, so
+  /// the story carried on without them. Following the scripted conversation
+  /// means the drawer is always reachable.
+  Future<void> _followChoiceThread(String threadId) async {
+    if (!mounted) return;
+    // Already sitting in that conversation: nothing to do.
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final GameScreenState game = ref.read(gameStateProvider);
+    if (game.openThreadId == threadId) return;
+    final ChatThread? thread = game.thread(threadId) ??
+        ChatThreads.byId(threadId);
+    if (thread == null) return;
+    await ref.read(gameStateProvider.notifier).openThread(thread.threadId);
+    if (!mounted) return;
+    await _pushThread(thread);
+  }
+
   @override
   Widget build(BuildContext context) {
     final GameScreenState game = ref.watch(gameStateProvider);
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final List<ChatThread> threads = ref.watch(visibleThreadsProvider(_category));
+
+    final String? choiceThread = game.pendingChoiceThread;
+    if (choiceThread != null && choiceThread != _followedChoiceThread) {
+      _followedChoiceThread = choiceThread;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _followChoiceThread(choiceThread);
+      });
+    }
 
     return Scaffold(
       backgroundColor: AppColors.bgVoid,

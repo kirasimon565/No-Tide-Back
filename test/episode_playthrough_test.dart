@@ -36,6 +36,8 @@ class _RecordingRuntime implements NtbRuntime {
   int premiumChoices = 0;
   /// Script defects the interpreter surfaced during the walk.
   final List<String> faults = <String>[];
+  /// Choices the interpreter had to stop on because no option was available.
+  final List<String> choicesSkipped = <String>[];
   int puzzles = 0;
   int inputs = 0;
   bool ended = false;
@@ -174,7 +176,10 @@ class _RecordingRuntime implements NtbRuntime {
   }
 
   @override
-  void onFault(String message) => faults.add(message);
+  void onFault(String message) {
+    faults.add(message);
+    if (message.contains('NO AVAILABLE OPTIONS')) choicesSkipped.add(message);
+  }
 
   @override
   Future<void> waitForPlayerInput(String prompt) async => inputs++;
@@ -353,6 +358,12 @@ void main() {
       // end: a dangling jump is exactly what a player sees as the story
       // skipping past them.
       expect(run.faults, isEmpty, reason: 'script faults: ${run.faults}');
+      // Every @choice node in the scripts must actually reach the player. A
+      // choice whose options are all gated out used to return null and let the
+      // story walk on, which is exactly "it skipped my choice and the
+      // characters kept talking".
+      expect(run.choicesSkipped, isEmpty,
+          reason: 'choices with no options: ${run.choicesSkipped}');
       expect(run.evidence, isNotEmpty, reason: '@add_evidence never fired');
       expect(run.notifications, isNotEmpty, reason: '@notification never fired');
       expect(run.sounds, isNotEmpty, reason: '@sound/@music never fired');

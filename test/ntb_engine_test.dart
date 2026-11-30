@@ -142,6 +142,60 @@ void main() {
       expect(runtime.faults.first, contains('NO @goto'));
     });
 
+    test('a choice with no available options stops instead of walking on', () async {
+      // The reported bug: a choice whose every option is gated out returned
+      // null while still `running`, so the index advanced by one and the story
+      // continued by itself — the player's choice was skipped and the
+      // characters kept talking.
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@message chat="group_island" sender="abigail" text="before"
+@choice id="c_gated"
+  @choice_if flag_that_is_false == true
+    @reply text="never offered"
+      @goto ep1_after
+@message chat="group_island" sender="abigail" text="AFTER THE CHOICE"
+:: ep1_after
+@message chat="group_island" sender="abigail" text="tail"
+''');
+
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      final NtbInterpreter interpreter =
+          NtbInterpreter(program: program, runtime: runtime);
+      await interpreter.run();
+
+      // Nothing past the unanswered choice may be delivered.
+      final List<String> bodies = runtime.messages
+          .map((ChatMessage m) => m.bodyText)
+          .toList();
+      expect(bodies, isNot(contains('AFTER THE CHOICE')));
+      expect(bodies, isNot(contains('tail')));
+      // And it must be parked, not finished: the run is waiting on the player.
+      expect(interpreter.status, InterpreterStatus.paused);
+      expect(runtime.faults.any((String f) => f.contains('NO AVAILABLE OPTIONS')),
+          isTrue);
+    });
+
+    test('a choice reached twice without advancing stops instead of looping',
+        () async {
+      // A branch that jumps onto its own question would otherwise re-ask it
+      // forever, which reads as a drawer that never answers.
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@choice id="c_loop"
+  @reply text="back to the top"
+    @goto ep1_start
+''');
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      final NtbInterpreter interpreter =
+          NtbInterpreter(program: program, runtime: runtime);
+      await interpreter.run();
+
+      expect(interpreter.status, InterpreterStatus.paused);
+      expect(runtime.choices, lessThan(4),
+          reason: 'the walk must not keep re-asking the same choice');
+    });
+
     test('an unresolvable @goto is reported as a fault', () async {
       final NtbProgram program = NtbParser().parseSource('''
 :: ep1_start
@@ -191,10 +245,13 @@ void main() {
 class _ChoiceRuntime implements NtbRuntime {
   final List<ChatMessage> messages = <ChatMessage>[];
   final List<String> faults = <String>[];
+  int choices = 0;
 
   @override
-  Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async =>
-      options.isEmpty ? null : options.first;
+  Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async {
+    choices++;
+    return options.isEmpty ? null : options.first;
+  }
 
   @override
   Future<void> waitForPlayerInput(String prompt) async {}

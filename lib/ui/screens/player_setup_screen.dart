@@ -10,6 +10,7 @@ import '../../models/player_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/dossier_header.dart';
 import 'phone_inbox_screen.dart';
 
 /// Screen 3 — Device registration.
@@ -151,85 +152,174 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgVoid,
-      body: Column(
-        children: <Widget>[
-          const ConsoleHeader(title: 'Device Registration', subtitle: 'Step 01 / 02'),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
-              children: <Widget>[
-                Text('WHO ARE YOU', style: AppTypography.kicker),
-                const SizedBox(height: 8),
-                Text(
-                  'ON THE RELAY?',
-                  style: AppTypography.displayTitle.copyWith(fontSize: 27),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Your friends will use this name in every thread. Pronouns are '
-                  'applied to every line of dialogue automatically.',
-                  style: AppTypography.bodySmall.copyWith(height: 1.6),
-                ),
-                const SizedBox(height: 26),
-
-                _FieldLabel('FIRST NAME'),
-                const SizedBox(height: 8),
-                _ConsoleField(
-                  controller: _nameController,
-                  focusNode: _nameFocus,
-                  hint: 'Enter your first name',
-                  maxLength: 16,
-                  onChanged: (_) => setState(() => _error = null),
-                ),
-                const SizedBox(height: 24),
-
-                _FieldLabel('PRONOUNS'),
-                const SizedBox(height: 10),
-                ...PlayerGender.values.map(
-                  (PlayerGender gender) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _PronounRow(
-                      gender: gender,
-                      selected: _gender == gender,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _gender = gender);
-                      },
+      body: OceanBackdrop(
+        intensity: 0.4,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: <Widget>[
+              // Deliberately the same masthead as the player profile: this page
+              // is the same kind of object — a written sheet about you — and the
+              // hand-written voice has to carry from one to the other.
+              SizedBox(
+                width: double.infinity,
+                child: DossierHeader(
+                  name: 'Release Form',
+                  pronouns: 'B.H. · Island Contract',
+                  initials: 'ND',
+                  avatarSize: 96,
+                  bandHeight: 140,
+                  trailing: IconButton(
+                    onPressed: _booting ? null : () => Navigator.of(context).maybePop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),
-                const SizedBox(height: 22),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(26, 6, 26, 44),
+                  children: <Widget>[
+                    Text(
+                      'B.H. HOLDINGS · CONFIDENTIAL',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Before we put a phone in your hand',
+                      style: AppTypography.scriptHeading.copyWith(fontSize: 30),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Everyone on this island signed one of these. Beatrice signed '
+                      'hers without reading it. Sign yours with your eyes open.',
+                      style: AppTypography.scriptBody.copyWith(
+                        fontSize: 17,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 26),
 
-                _FieldLabel('RELAY PREVIEW'),
-                const SizedBox(height: 8),
-                ConsolePreview(
-                  gender: _gender,
-                  playerName: previewName,
-                ),
-                const SizedBox(height: 22),
+                    _ScriptLabel('I sign as'),
+                    _UnderlinedField(
+                      controller: _nameController,
+                      focusNode: _nameFocus,
+                      hint: 'Your name',
+                      maxLength: 16,
+                      onChanged: (_) => setState(() => _error = null),
+                    ),
+                    const SizedBox(height: 24),
 
-                if (_error != null) ...<Widget>[
-                  _ErrorPlate(message: _error!),
-                  const SizedBox(height: 16),
-                ],
+                    _ScriptLabel('Call me'),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 18,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        for (final PlayerGender gender in PlayerGender.values)
+                          _PronounLink(
+                            label: gender.shortPronouns,
+                            selected: _gender == gender,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _gender = gender);
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
 
-                ConsoleButton(
-                  label: _booting ? (_stage.isEmpty ? 'WORKING...' : _stage) : 'BEGIN DEVICE',
-                  icon: _booting ? null : Icons.power_settings_new_rounded,
-                  busy: _booting,
-                  onPressed: _booting ? null : _boot,
+                    // The fiction of the form: a short clause list, written by
+                    // hand, that says what the terms actually are.
+                    const _Clause(
+                      number: '1.',
+                      text: 'You are here by invitation. The invitation can be '
+                          'withdrawn. You will not be told when.',
+                    ),
+                    const _Clause(
+                      number: '2.',
+                      text: 'You will not discuss what you see, hear, or are sent '
+                          'while on the island.',
+                    ),
+                    const _Clause(
+                      number: '3.',
+                      text: 'B.H. is not responsible for anything that happens '
+                          'after the tide turns.',
+                    ),
+                    const SizedBox(height: 14),
+
+                    _ScriptLabel('Where your name shows up'),
+                    const SizedBox(height: 8),
+                    ConsolePreview(gender: _gender, playerName: previewName),
+                    const SizedBox(height: 24),
+
+                    if (_error != null) ...<Widget>[
+                      _ErrorPlate(message: _error!),
+                      const SizedBox(height: 16),
+                    ],
+
+                    _SignPlate(
+                      label: _booting
+                          ? (_stage.isEmpty ? 'SIGNING' : _stage)
+                          : 'SIGN & BEGIN',
+                      busy: _booting,
+                      onPressed: _booting ? null : _boot,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Your name is fixed once you sign.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 15,
+                        color: AppColors.accentCrimson.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'THIS CANNOT BE CHANGED LATER.',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.labelDim.copyWith(
-                    fontSize: 8,
-                    color: AppColors.accentCrimson.withValues(alpha: 0.75),
-                    letterSpacing: 2.2,
-                  ),
-                ),
-              ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One hand-written clause of the release form.
+class _Clause extends StatelessWidget {
+  const _Clause({required this.number, required this.text});
+
+  final String number;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 24,
+            child: Text(
+              number,
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 16,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 16,
+                height: 1.4,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
         ],
@@ -238,23 +328,64 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
   }
 }
 
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
-  final String text;
+/// The signature line, drawn as a pen stroke rather than a console button.
+class _SignPlate extends StatelessWidget {
+  const _SignPlate({
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool busy;
+  final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: AppTypography.label.copyWith(
-          fontSize: 10,
-          color: AppColors.textMuted,
+  Widget build(BuildContext context) {
+    final bool enabled = onPressed != null && !busy;
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 58,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: AppColors.accentTide.withValues(alpha: enabled ? 0.6 : 0.2),
+              width: 1,
+            ),
+            borderRadius: BorderRadius.circular(2),
+          ),
+          child: busy
+              ? SizedBox(
+                  height: 16,
+                  width: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.4,
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(AppColors.accentTide),
+                  ),
+                )
+              : Text(
+                  label,
+                  style: AppTypography.label.copyWith(
+                    fontSize: 12,
+                    letterSpacing: 3.4,
+                    color: enabled ? AppColors.accentTide : AppColors.textMuted,
+                  ),
+                ),
         ),
-      );
+      ),
+    );
+  }
 }
 
-/// Glass input: inset well, cyan focus rule, no Material fill animation.
-class _ConsoleField extends StatelessWidget {
-  const _ConsoleField({
+/// A ruled line with hand-written text over it, matching the profile.
+class _UnderlinedField extends StatelessWidget {
+  const _UnderlinedField({
     required this.controller,
     required this.focusNode,
     required this.hint,
@@ -280,161 +411,79 @@ class _ConsoleField extends StatelessWidget {
       inputFormatters: <TextInputFormatter>[
         FilteringTextInputFormatter.deny(RegExp('[<>]')),
       ],
-      style: AppTypography.body.copyWith(fontSize: 17),
       cursorColor: AppColors.accentTide,
       cursorWidth: 1.4,
+      style: AppTypography.scriptInput,
       decoration: InputDecoration(
+        isDense: true,
+        counterStyle: AppTypography.scriptCaption.copyWith(fontSize: 13),
+        contentPadding: const EdgeInsets.symmetric(vertical: 8),
         hintText: hint,
-        counterStyle: AppTypography.labelDim.copyWith(fontSize: 8),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(3),
+        hintStyle: AppTypography.scriptInput.copyWith(
+          color: AppColors.textMuted.withValues(alpha: 0.55),
+        ),
+        enabledBorder: UnderlineInputBorder(
           borderSide: BorderSide(
-            color: AppColors.divider.withValues(alpha: 0.9),
+            color: AppColors.divider.withValues(alpha: 0.7),
             width: 0.8,
           ),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(3),
-          borderSide: const BorderSide(color: AppColors.accentTide, width: 1),
+        focusedBorder: const UnderlineInputBorder(
+          borderSide: BorderSide(color: AppColors.accentTide, width: 1),
         ),
+        border: const UnderlineInputBorder(),
       ),
     );
   }
 }
 
-/// One pronoun row: console title, the pronoun set, and the selection tick.
-class _PronounRow extends StatelessWidget {
-  const _PronounRow({
-    required this.gender,
+/// Hand-written label, matching the profile screen's headings.
+class _ScriptLabel extends StatelessWidget {
+  const _ScriptLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: AppTypography.scriptCaption.copyWith(fontSize: 16),
+      );
+}
+
+/// A selectable pronoun, written rather than boxed.
+class _PronounLink extends StatelessWidget {
+  const _PronounLink({
+    required this.label,
     required this.selected,
     required this.onTap,
   });
 
-  final PlayerGender gender;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = selected ? AppColors.accentTide : AppColors.textMuted;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 3),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.accentTide.withValues(alpha: 0.07)
-              : AppColors.surfaceCard.withValues(alpha: 0.55),
-          border: Border.all(
-            color: selected ? AppColors.accentTide.withValues(alpha: 0.7) : AppColors.divider,
-            width: selected ? 0.9 : 0.7,
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppColors.accentTide : Colors.transparent,
+              width: 1.6,
+            ),
           ),
-          borderRadius: BorderRadius.circular(3),
         ),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 13,
-              height: 13,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: accent, width: 1),
-              ),
-              child: selected
-                  ? Center(
-                      child: Container(
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.accentTide,
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-            const SizedBox(width: 13),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  gender.label.toUpperCase(),
-                  style: AppTypography.label.copyWith(
-                    fontSize: 10,
-                    color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${gender.pronounSummary}   •   ${gender.broSis}'.toUpperCase(),
-                  style: AppTypography.labelDim.copyWith(fontSize: 7.5),
-                ),
-              ],
-            ),
-          ],
+        child: Text(
+          label,
+          style: AppTypography.scriptCaption.copyWith(
+            fontSize: 19,
+            color: selected ? AppColors.accentTide : AppColors.textMuted,
+          ),
         ),
-      ),
-    );
-  }
-}
-
-/// Live interpolation preview — the same tokens the script will resolve.
-class ConsolePreview extends StatelessWidget {
-  const ConsolePreview({required this.gender, required this.playerName, super.key});
-
-  final PlayerGender gender;
-  final String playerName;
-
-  @override
-  Widget build(BuildContext context) {
-    final Map<String, String> tokens = PlayerProfile(
-      playerName: playerName,
-      gender: gender,
-    ).interpolationTokens;
-
-    String resolve(String raw) {
-      String out = raw;
-      tokens.forEach((String k, String v) => out = out.replaceAll('{$k}', v));
-      return out;
-    }
-
-    const String line1 = 'give {them} 5 min abi, not everyone wakes up at 6am';
-    const String line2 = 'hey {player_name}! did {they} get home ok? night {bro_sis}';
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.slateHeader.withValues(alpha: 0.6),
-        border: Border.all(color: AppColors.divider, width: 0.7),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            line1,
-            style: AppTypography.labelDim.copyWith(fontSize: 8, height: 1.9),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            line2,
-            style: AppTypography.labelDim.copyWith(fontSize: 8, height: 1.9),
-          ),
-          const SizedBox(height: 10),
-          Container(height: 1, color: AppColors.divider.withValues(alpha: 0.6)),
-          const SizedBox(height: 10),
-          Text(
-            resolve('${resolve(line1)}... ${resolve(line2)}'),
-            style: AppTypography.body.copyWith(
-              fontSize: 14,
-              color: AppColors.accentTide,
-              height: 1.5,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -151,6 +151,11 @@ class NtbInterpreter {
   bool _stopRequested = false;
   InterpreterStatus _status = InterpreterStatus.idle;
   String? _pendingChoiceId;
+
+  /// How many times each choice node has been asked during the current walk,
+  /// keyed by source line. Used to break a branch that loops onto its own
+  /// question instead of spinning forever.
+  final Map<int, int> _askedChoices = <int, int>{};
   String _sceneLabel = 'ep1_start';
 
 
@@ -182,6 +187,7 @@ class NtbInterpreter {
     _running = true;
     _stopRequested = false;
     _status = InterpreterStatus.running;
+    _askedChoices.clear();
 
     try {
       while (_index < program.instructions.length && !_stopRequested) {
@@ -747,7 +753,10 @@ class NtbInterpreter {
   // Choices
   // ---------------------------------------------------------------------------
 
-  Future<int?> _executeChoice(NtbNode node) async {
+  /// [retry] is set when the premium gate re-enters to re-ask the same choice
+  /// after a failed purchase. A retry is not the branch looping back onto its
+  /// own question, so it must not count towards [_askedChoices].
+  Future<int?> _executeChoice(NtbNode node, {bool retry = false}) async {
     final String choiceId = node.param('id', 'choice_${node.lineNumber}');
 
     // Options are (in order): @reply, @choice_locked, @choice_if-gated blocks.
@@ -779,9 +788,33 @@ class NtbInterpreter {
     }
 
     if (visible.isEmpty) {
+      // **Never walk past a choice.** Returning null here used to advance the
+      // index by one and carry on in `running`, so the story continued by itself
+      // and the player's branch was silently skipped — the reported "it skipped
+      // my choice and the characters kept talking". A choice needs a signal even
+      // when every one of its options is gated out, so pause and say so.
       debugPrint('[ntb] choice $choiceId has no visible options');
+      runtime.onFault(
+        'CHOICE "$choiceId" HAS NO AVAILABLE OPTIONS '
+        '(line ${node.lineNumber}) - stopped instead of skipping it',
+      );
+      _status = InterpreterStatus.paused;
       return null;
     }
+
+    // A choice must be asked once per pass. Reaching the same node twice means
+    // the branch looped back onto its own question, and asking again would spin
+    // without ever advancing — the player sees a drawer that will not answer.
+    final int seen = retry ? 0 : (_askedChoices[node.lineNumber] ?? 0);
+    if (seen >= 2) {
+      runtime.onFault(
+        'CHOICE "$choiceId" WAS REACHED TWICE WITHOUT ADVANCING '
+        '(line ${node.lineNumber}) - stopped instead of looping',
+      );
+      _status = InterpreterStatus.paused;
+      return null;
+    }
+    if (!retry) _askedChoices[node.lineNumber] = seen + 1;
 
     _pendingChoiceId = choiceId;
     _status = InterpreterStatus.awaitingChoice;
@@ -814,7 +847,7 @@ class NtbInterpreter {
         // Store sheet was dismissed without a purchase: keep the drawer open
         // by impressing the same choice again.
         _status = InterpreterStatus.awaitingChoice;
-        return await _executeChoice(node);
+        return await _executeChoice(node, retry: true);
       }
       _variables['last_premium_choice'] = chosen.param('id');
       _variables['coins_spent_${chosen.param('id')}'] = cost;
