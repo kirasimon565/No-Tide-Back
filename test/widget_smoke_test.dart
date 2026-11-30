@@ -151,6 +151,13 @@ void main() {
       // clauses, and a signature line instead of a console button.
       expect(find.text('Release Form'), findsOneWidget);
       expect(find.text('I sign as'), findsOneWidget);
+      // The signature is the last thing on the page; scroll it into view rather
+      // than depending on the viewport being taller than the whole form.
+      await tester.scrollUntilVisible(
+        find.text('SIGN & BEGIN'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('SIGN & BEGIN'), findsOneWidget);
       expect(find.text('X'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -260,6 +267,14 @@ void main() {
       addTearDown(container.dispose);
       final GameStateNotifier notifier =
           container.read(gameStateProvider.notifier);
+      // The local mirror is shared by this file, so start from a real run and
+      // count only the bubbles this test writes.
+      await notifier.startNewGame(
+        program: NtbParser(assetLoader: (String _) async => '').parseSource(
+          ':: ep1_start\n'
+          '@message chat="group_island" sender="abigail" text="wake up"\n',
+        ),
+      );
 
       ChatMessage bubble(String id, String sender) => ChatMessage(
             scriptMessageId: id,
@@ -279,6 +294,8 @@ void main() {
 
       final List<String> stamps = container
           .read(threadMessagesProvider('group_island'))
+          .where((ChatMessage m) => <String>{'m1', 'm2', 'm3'}
+              .contains(m.scriptMessageId))
           .map((ChatMessage m) => m.inGameTimestamp)
           .toList();
       expect(stamps.length, 3);
