@@ -11,10 +11,10 @@ import '../widgets/common_widgets.dart';
 
 /// Screen 0 — EyesWatching Games boot sequence.
 ///
-/// Pure black, logo fade-in with a 1.0 → 1.03 slow zoom, held for ~1.5s while
-/// Firebase, the local mirror and the episode scripts finish loading, then a
-/// 0.8s fade directly into the auth screen. Tap anywhere after one second to
-/// fast-forward.
+/// The same dark water the story opens on, the logo fading in over it with a
+/// 1.0 → 1.03 slow zoom, held for ~1.5s while Firebase, the local mirror and the
+/// episode scripts finish loading, then a 0.8s fade straight into the title
+/// screen. Tap anywhere after one second to fast-forward.
 class StudioIntroScreen extends ConsumerStatefulWidget {
   const StudioIntroScreen({
     required this.onFinished,
@@ -100,8 +100,10 @@ class _StudioIntroScreenState extends ConsumerState<StudioIntroScreen>
       onTap: () {
         if (_allowSkip) _finish();
       },
-      child: ColoredBox(
-        color: AppColors.bootBlack,
+      // The water, barely there. The boot shares the game's page rather than
+      // opening on a different black and then cutting to it.
+      child: OceanBackdrop(
+        intensity: 0.18,
         child: Stack(
           children: <Widget>[
             Center(
@@ -155,21 +157,34 @@ class _StudioIntroScreenState extends ConsumerState<StudioIntroScreen>
                     child: Transform.translate(
                       offset: Offset(0, (1 - t) * 10),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 30),
-                        child: Row(
+                        padding: const EdgeInsets.fromLTRB(28, 0, 24, 28),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            const TypingDots(
-                              color: AppColors.accentTide,
-                              size: 4.5,
-                              gap: 5,
-                            ),
-                            const Spacer(),
                             Text(
-                              'v${AppConfig.version}',
-                              style: AppTypography.labelDim.copyWith(
-                                fontSize: 8,
-                                letterSpacing: 1.8,
+                              AppConfig.studioName,
+                              style: AppTypography.scriptCaption.copyWith(
+                                fontSize: 15,
+                                color: Colors.white.withValues(alpha: 0.62),
                               ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: <Widget>[
+                                const TypingDots(
+                                  color: AppColors.accentTide,
+                                  size: 4.5,
+                                  gap: 5,
+                                ),
+                                const Spacer(),
+                                Text(
+                                  'v${AppConfig.version}',
+                                  style: AppTypography.scriptCaption.copyWith(
+                                    fontSize: 13,
+                                    color: Colors.white.withValues(alpha: 0.45),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
