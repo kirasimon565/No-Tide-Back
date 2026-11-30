@@ -373,9 +373,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                           );
                         },
                       ),
-                      const SizedBox(height: 16),
-                      _TerminalLog(lines: _log),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 14),
                       if (!_finished) ...<Widget>[
                         Text(
                           'relay alignment',
@@ -412,7 +410,14 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                                 : AppColors.textMuted,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 10),
+                        // The readout sits under the control: the thing the
+                        // player has to touch is the first thing on the page,
+                        // not the last thing under a wall of text. It used to
+                        // be above a 150px log, which pushed the band below the
+                        // fold on a 400dp phone.
+                        _TerminalLog(lines: _log),
+                        const SizedBox(height: 10),
                         _InkAction(
                           label: economy.multimediaUnlocked
                               ? 'Auto-decrypt · free with the pack'
@@ -440,7 +445,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                             ),
                           ),
                         ),
-                      ] else
+                      ] else ...<Widget>[
                         _ResultPanel(
                           success: _succeeded,
                           onReveal: _succeeded
@@ -457,6 +462,9 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                               : null,
                           onReturn: () => Navigator.of(context).pop(),
                         ),
+                        const SizedBox(height: 14),
+                        _TerminalLog(lines: _log),
+                      ],
                     ],
                   ),
                 ),
@@ -536,7 +544,7 @@ class _TerminalLog extends StatelessWidget {
           top: BorderSide(color: AppColors.divider.withValues(alpha: 0.5)),
         ),
       ),
-      constraints: const BoxConstraints(maxHeight: 150),
+      constraints: const BoxConstraints(maxHeight: 112),
       child: ListView.builder(
         reverse: true,
         padding: const EdgeInsets.only(top: 6),
