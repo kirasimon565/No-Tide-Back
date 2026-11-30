@@ -432,15 +432,16 @@ class _ChatHeader extends ConsumerWidget {
     );
     final bool typing = thread.onlineStatus == ThreadStatus.typing;
     final bool records = thread.threadId == 'system';
+    // The sub-line under a name is written, not telegraphed: "online", "typing
+    // back", "maya is typing" — the caps section it replaced was a status bar.
     final String status = records
-        ? 'ARCHIVE'
+        ? 'archive'
         : switch (thread.onlineStatus) {
-            ThreadStatus.online => 'ONLINE',
-            ThreadStatus.offline => 'OFFLINE',
-            // A group thread is never just "TYPING": name the sender.
-            ThreadStatus.typing => typingName == null
-                ? 'TYPING'
-                : '${typingName!.toUpperCase()} TYPING',
+            ThreadStatus.online => 'online',
+            ThreadStatus.offline => 'offline',
+            // A group thread is never just "typing": name the sender.
+            ThreadStatus.typing =>
+              typingName == null ? 'typing back' : '${typingName!} is typing',
           };
 
     return GlassChrome(
@@ -538,20 +539,28 @@ class _ChatHeader extends ConsumerWidget {
                                   : AppColors.accentSuccess),
                         ),
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        status,
-                        style: AppTypography.labelDim.copyWith(
-                          fontSize: 7,
-                          color: typing ? AppColors.accentTide : AppColors.textMuted,
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 13,
+                            color: typing
+                                ? AppColors.accentTide
+                                : AppColors.textMuted,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         records
-                            ? 'B.H. PUBLIC RECORDS'
-                            : (thread.isGroup ? 'GROUP RELAY' : 'PRIVATE RELAY'),
-                        style: AppTypography.labelDim.copyWith(fontSize: 7),
+                            ? 'public records'
+                            : (thread.isGroup ? 'group relay' : 'private relay'),
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 13,
+                        ),
                       ),
                     ],
                   ),
@@ -799,13 +808,10 @@ class _ReadOnlyFooter extends StatelessWidget {
           const SizedBox(width: 7),
           Flexible(
             child: Text(
-              'READ-ONLY ARCHIVE • NO SIGNAL TO ${thread.displayName.toUpperCase()}',
+              'read-only archive · no signal to ${thread.displayName}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.monoCaption.copyWith(
-                fontSize: 8.5,
-                letterSpacing: 1.2,
-              ),
+              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
             ),
           ),
         ],
