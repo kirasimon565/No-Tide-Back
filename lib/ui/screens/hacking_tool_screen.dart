@@ -327,12 +327,18 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: <Widget>[
-                          Text(
-                            'frame reconstruction',
-                            style:
-                                AppTypography.scriptBody.copyWith(fontSize: 18),
+                          // Expanded, because the two halves together are wider
+                          // than a 400dp page: the script face is wide and the
+                          // row was 46px over.
+                          Expanded(
+                            child: Text(
+                              'frame reconstruction',
+                              style: AppTypography.scriptBody.copyWith(
+                                fontSize: 18,
+                              ),
+                            ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           Text(
                             '${(_progress * 100).round()}%',
                             style: AppTypography.scriptCaption.copyWith(
