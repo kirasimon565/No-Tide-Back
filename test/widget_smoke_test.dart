@@ -300,7 +300,7 @@ void main() {
       expect(notifier.typingNameFor('group_island'), isNull);
     });
 
-    test('a system line lands in a thread the player can open', () {
+    test('a system line lands in a thread the player can open', () async {
       // Regression: every `@system_message chat="system"` line — the escrow
       // record, each MULTIMEDIA PACKAGE notice — used to be written to a bucket
       // with no thread behind it. The screen could not open 'system', so the
