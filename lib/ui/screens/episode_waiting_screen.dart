@@ -693,14 +693,18 @@ class _StatusCard extends StatelessWidget {
               color: AppColors.divider.withValues(alpha: 0.45),
             ),
             const SizedBox(height: 7),
-            Text(
-              status.location,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.scriptBody.copyWith(
-                fontSize: 16,
-                height: 1.3,
-                color: AppColors.textSecondary,
+            // Flexible by design: a long place name must shrink, not push the
+            // column past the strip's height.
+            Expanded(
+              child: Text(
+                status.location,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.scriptBody.copyWith(
+                  fontSize: 16,
+                  height: 1.3,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
             const SizedBox(height: 6),

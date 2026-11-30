@@ -631,7 +631,12 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('back to the title screen'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      // Name any layout failure instead of reporting "multiple exceptions":
+      // the annotation is the only channel CI shows.
+      Object? failure;
+      while ((failure = tester.takeException()) != null) {
+        fail('Error: LAYOUT ERROR $failure');
+      }
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 6));
