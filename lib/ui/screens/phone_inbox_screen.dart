@@ -193,8 +193,8 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                           const SizedBox(height: 120),
                           Center(
                             child: Text(
-                              '> NO ACTIVE RELAYS',
-                              style: AppTypography.monoCaption.copyWith(letterSpacing: 2),
+                              'no active relays',
+                              style: AppTypography.scriptCaption.copyWith(fontSize: 16),
                             ),
                           ),
                         ],
@@ -322,7 +322,10 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
             Expanded(
               child: Text(
                 value,
-                style: AppTypography.monoBase.copyWith(fontSize: 11.5, color: AppColors.textPrimary),
+                style: AppTypography.scriptBody.copyWith(
+                  fontSize: 16,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
           ],
@@ -372,10 +375,9 @@ class _StatusBar extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       game.environmentTime,
-                      style: AppTypography.label.copyWith(
-                        fontSize: 10,
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 14,
                         color: AppColors.textPrimary,
-                        letterSpacing: 1.4,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -383,10 +385,10 @@ class _StatusBar extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        game.environmentLocation.toUpperCase(),
+                        game.environmentLocation,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelDim.copyWith(fontSize: 7.5),
+                        style: AppTypography.scriptCaption.copyWith(fontSize: 13),
                       ),
                     ),
                   ],
@@ -405,12 +407,14 @@ class _StatusBar extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        interfering ? 'RELAY INTERFERENCE' : game.networkStatus,
+                        interfering ? 'relay interference' : game.networkStatus,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.labelDim.copyWith(
-                          fontSize: 7,
-                          color: interfering ? AppColors.accentCrimson : AppColors.textMuted,
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 13,
+                          color: interfering
+                              ? AppColors.accentCrimson
+                              : AppColors.textMuted,
                         ),
                       ),
                     ),
@@ -471,8 +475,8 @@ class _CoinsPill extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               '$coins',
-              style: AppTypography.label.copyWith(
-                fontSize: 9,
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 14,
                 color: AppColors.accentPremium,
               ),
             ),
@@ -575,13 +579,15 @@ class _TabStrip extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       switch (tab) {
-                        _InboxTab.all => 'ALL',
-                        _InboxTab.island => 'ISLAND',
-                        _InboxTab.home => 'HOME',
+                        _InboxTab.all => 'all',
+                        _InboxTab.island => 'island',
+                        _InboxTab.home => 'home',
                       },
-                      style: AppTypography.label.copyWith(
-                        fontSize: 9,
-                        color: current == tab ? AppColors.accentTide : AppColors.textMuted,
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 16,
+                        color: current == tab
+                            ? AppColors.accentTide
+                            : AppColors.textMuted,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -598,16 +604,19 @@ class _TabStrip extends StatelessWidget {
           if (unreadTotal > 0)
             StatusPill('$unreadTotal NEW', filled: true)
           else
-            Text('$_label', style: AppTypography.labelDim.copyWith(fontSize: 7.5)),
+            Text(
+              _label,
+              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+            ),
         ],
       ),
     );
   }
 
   String get _label => switch (current) {
-        _InboxTab.all => 'ALL RELAYS',
-        _InboxTab.island => 'ISLAND',
-        _InboxTab.home => 'HOME',
+        _InboxTab.all => 'all relays',
+        _InboxTab.island => 'island',
+        _InboxTab.home => 'home',
       };
 }
 
@@ -723,7 +732,7 @@ class _ThreadTile extends StatelessWidget {
               children: <Widget>[
                 Text(
                   thread.lastUpdatedInGameTime,
-                  style: AppTypography.monoCaption.copyWith(fontSize: 8.5),
+                  style: AppTypography.scriptCaption.copyWith(fontSize: 14),
                 ),
                 const SizedBox(height: 6),
                 if (unread > 0)
@@ -735,8 +744,8 @@ class _ThreadTile extends StatelessWidget {
                     ),
                     child: Text(
                       '$unread',
-                      style: AppTypography.monoCaption.copyWith(
-                        fontSize: 9,
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 13,
                         color: AppColors.bgVoid,
                         fontWeight: FontWeight.w700,
                       ),
@@ -796,32 +805,32 @@ class _BottomDock extends StatelessWidget {
             children: <Widget>[
               _DockItem(
                 icon: Icons.chat_bubble_outline_rounded,
-                label: 'MESSAGES',
+                label: 'messages',
                 active: true,
                 badge: unreadTotal,
                 onTap: onInbox,
               ),
               _DockItem(
                 icon: Icons.folder_copy_outlined,
-                label: 'EVIDENCE',
+                label: 'evidence',
                 badge: evidenceCount,
                 onTap: onVault,
               ),
               _DockItem(
                 icon: Icons.terminal_rounded,
-                label: 'HACKING',
+                label: 'hacking',
                 onTap: onHacking,
               ),
               _DockItem(
                 icon: Icons.cloud_queue_rounded,
-                label: 'CLOUD',
+                label: 'cloud',
                 onTap: onCloud,
               ),
               // The profile only lives here and on the splash; the hub that used
               // to own the avatar is gone.
               _DockItem(
                 icon: Icons.person_outline_rounded,
-                label: 'PROFILE',
+                label: 'profile',
                 onTap: onProfile,
               ),
             ],
@@ -878,8 +887,8 @@ class _DockItem extends StatelessWidget {
                       ),
                       child: Text(
                         badge > 99 ? '99+' : '$badge',
-                        style: AppTypography.monoCaption.copyWith(
-                          fontSize: 7.5,
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 12,
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                         ),
@@ -891,9 +900,8 @@ class _DockItem extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               label,
-              style: AppTypography.labelDim.copyWith(
-                fontSize: 6.5,
-                letterSpacing: 1.4,
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 12,
                 color: color,
               ),
             ),

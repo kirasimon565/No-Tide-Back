@@ -55,7 +55,16 @@ class _MediaViewerPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
               child: Row(
                 children: <Widget>[
-                  if (tag != null) NtbTag(tag!, color: AppColors.accentTide, filled: true),
+                  if (tag != null)
+                    // The tag arrives from the caller as an uppercase console
+                    // chip; it is written here like every other label.
+                    Text(
+                      tag!.toLowerCase(),
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 14,
+                        color: AppColors.accentTide,
+                      ),
+                    ),
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
