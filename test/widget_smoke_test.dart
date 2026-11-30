@@ -283,14 +283,19 @@ void main() {
             inGameTimestamp: '07:42 AM',
           );
 
-      notifier.onMessage(bubble('m1', 'abigail'));
-      notifier.onMessage(bubble('m2', 'maya'));
-      notifier.onMessage(bubble('m3', 'maya'));
+      // Ids unique to this test: other tests in this file write to the same
+      // in-memory mirror, and the boot test's fixture uses `m1` too.
+      const String a = 'stamp_a';
+      const String b = 'stamp_b';
+      const String c = 'stamp_c';
+      notifier.onMessage(bubble(a, 'abigail'));
+      notifier.onMessage(bubble(b, 'maya'));
+      notifier.onMessage(bubble(c, 'maya'));
 
       final List<String> stamps = container
           .read(threadMessagesProvider('group_island'))
-          .where((ChatMessage m) => <String>{'m1', 'm2', 'm3'}
-              .contains(m.scriptMessageId))
+          .where((ChatMessage m) =>
+              <String>{a, b, c}.contains(m.scriptMessageId))
           .map((ChatMessage m) => m.inGameTimestamp)
           .toList();
       expect(stamps.length, 3);
