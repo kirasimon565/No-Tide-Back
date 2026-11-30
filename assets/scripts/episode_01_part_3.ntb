@@ -10,7 +10,7 @@
 @message id="m111" chat="group_island" sender="abigail" text="Mine is flashing red too. Why are the wristbands buzzing?"
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m111a" chat="group_island" sender="abigail" text="Mine just started buzzing and it won't stop."
+@message id="m111a" chat="group_island" sender="abigail" text="It won't stop."
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m111b" chat="group_island" sender="abigail" text="It is vibrating on my wrist like a phone call."
@@ -21,10 +21,10 @@
 @message id="m112" chat="group_island" sender="maya" text="The doors are locking themselves! I just tried my handle and it won't open!"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m112a" chat="group_island" sender="maya" text="I tried my handle twice. It is locked from outside."
+@message id="m112a" chat="group_island" sender="maya" text="It is locked from outside."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m112b" chat="group_island" sender="maya" text="I am not joking. I am locked in my room."
+@message id="m112b" chat="group_island" sender="maya" text="I can't get out."
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m112c" chat="group_island" sender="maya" text="I can hear the lock click. Like someone else controls it."
@@ -44,7 +44,7 @@
 @message id="m114" chat="group_island" sender="kathy" text="Standard lockdown when a sensor trips. Stay calm and stay away from the windows."
 @comment NEW
 @typing character="kathy" duration="2"
-@message id="m114a" chat="group_island" sender="kathy" text="This is standard. A sensor tripped in Wing B. That is all."
+@message id="m114a" chat="group_island" sender="kathy" text="A sensor tripped in Wing B. That is all."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m114b" chat="group_island" sender="kathy" text="Stay away from windows. Stay away from vents."
@@ -84,10 +84,10 @@
 @goto ep1_kathy_sweeps
 :: ep1_kathy_sweeps
 @typing character="kathy" duration="2"
-@message id="m116" chat="group_island" sender="kathy" text="Moving to her area now. Keep quiet unless you hear movement outside your doors."
+@message id="m116" chat="group_island" sender="kathy" text="Keep quiet unless you hear movement outside your doors."
 @comment NEW
 @typing character="kathy" duration="2"
-@message id="m116a" chat="group_island" sender="kathy" text="I am moving now. Keep your phones on silent."
+@message id="m116a" chat="group_island" sender="kathy" text="Keep your phones on silent."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m116b" chat="group_island" sender="kathy" text="If you hear boots, do not call out. Text only."
@@ -107,7 +107,7 @@
 @message id="m117" chat="dm_beatrice" sender="beatrice" text="{player_name}, talk to me. Something doesn't add up."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m117a" chat="dm_beatrice" sender="beatrice" text="I need to talk to you alone. Not in the group."
+@message id="m117a" chat="dm_beatrice" sender="beatrice" text="Alone. Not in the group."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m117b" chat="dm_beatrice" sender="beatrice" text="My door is locked and I am sitting on the floor. I need to think out loud."
@@ -141,7 +141,7 @@
 @message id="m120" chat="dm_beatrice" sender="beatrice" text="They were aerosol chemicals and cell mutagens {player_name}. The kind of stuff that gets you thrown in prison."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m120a" chat="dm_beatrice" sender="beatrice" text="Aerosol chemicals. Cell mutagens. That is not launch party stuff."
+@message id="m120a" chat="dm_beatrice" sender="beatrice" text="That is not launch party stuff."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m120a2" chat="dm_beatrice" sender="beatrice" text="That is the kind of stuff you only use in a locked lab with suits."
@@ -191,7 +191,7 @@
   @message id="m122" chat="dm_beatrice" sender="beatrice" text="85 thousand?! That's the exact amount she needed for her mom's treatment..."
   @comment NEW
   @typing character="beatrice" duration="2"
-  @message id="m122a" chat="dm_beatrice" sender="beatrice" text="85K. That is the number she told me. For her mom."
+  @message id="m122a" chat="dm_beatrice" sender="beatrice" text="That is the number she told me."
   @comment NEW
   @typing character="beatrice" duration="2"
   @message id="m122b" chat="dm_beatrice" sender="beatrice" text="She said 40k first. Then she said it went up. Then she said 85k."
@@ -238,7 +238,7 @@
 @message id="m124" chat="dm_beatrice" sender="beatrice" text="Hold on, I hear heavy boots outside my door. Going quiet."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m124a" chat="dm_beatrice" sender="beatrice" text="Boots. Outside. Heavy. Not Kathy. Kathy wears soft shoes."
+@message id="m124a" chat="dm_beatrice" sender="beatrice" text="Not Kathy. Kathy wears soft shoes."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m124b" chat="dm_beatrice" sender="beatrice" text="I am going quiet. Lights off. Phone on silent."
@@ -258,7 +258,7 @@
 @message id="m125" chat="dm_maya" sender="maya" text="Hey... Are you okay? You've been super quiet in the main chat 💙"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m125a" chat="dm_maya" sender="maya" text="You have been quiet. I noticed. I always notice."
+@message id="m125a" chat="dm_maya" sender="maya" text="I noticed. I always notice."
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m125b" chat="dm_maya" sender="maya" text="Are you still up? Are you still watching us from home?"
@@ -280,7 +280,7 @@
 @message id="m127a" chat="dm_maya" sender="maya" text="You are at home. You can google stuff. We can't."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m127b" chat="dm_maya" sender="maya" text="Did Abi send you anything? She said she had a clip."
+@message id="m127b" chat="dm_maya" sender="maya" text="She said she had a clip."
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m127c" chat="dm_maya" sender="maya" text="I am just asking because I am scared. Not because I am nosy."
@@ -319,7 +319,7 @@
   @message id="m128" chat="dm_maya" sender="maya" text="Wait, she recorded it?! Did you save a copy yet? What if they wipe her camera remotely?"
   @comment NEW
   @typing character="maya" duration="2"
-  @message id="m128a" chat="dm_maya" sender="maya" text="Did you save it? Like on your phone? Not just in the chat?"
+  @message id="m128a" chat="dm_maya" sender="maya" text="Like on your phone? Not just in the chat?"
   @comment NEW
   @typing character="maya" duration="2"
   @message id="m128b" chat="dm_maya" sender="maya" text="They can wipe her camera. They have jammers. They can wipe anything."
@@ -330,7 +330,7 @@
   @message id="m129" chat="dm_maya" sender="maya" text="And whose name was on the payout?! Please tell me it wasn't Kathy..."
   @comment NEW
   @typing character="maya" duration="2"
-  @message id="m129a" chat="dm_maya" sender="maya" text="Whose name? Please. I need to know who to trust."
+  @message id="m129a" chat="dm_maya" sender="maya" text="I need to know who to trust."
   @comment NEW
   @typing character="maya" duration="2"
   @message id="m129b1" chat="dm_maya" sender="maya" text="If it was Kathy, we are screwed. She is the only one with keys."
@@ -342,10 +342,10 @@
   @message id="m129b" chat="dm_maya" sender="maya" text="You can trust me {player_name}. I'm on your side. Just tell me who it was."
   @comment NEW
   @typing character="maya" duration="2"
-  @message id="m129b3" chat="dm_maya" sender="maya" text="You can trust me. Since we were kids. You know that."
+  @message id="m129b3" chat="dm_maya" sender="maya" text="Since we were kids. You know that."
   @comment NEW
   @typing character="maya" duration="2"
-  @message id="m129b4" chat="dm_maya" sender="maya" text="I am on your side. Always. Just tell me."
+  @message id="m129b4" chat="dm_maya" sender="maya" text="Always. Just tell me."
   @thought text="She's really pushing for this. Why does she need to know so bad?"
   @comment NEW
   @thought text="She is pushing too hard. She wants a name. Now."
@@ -448,7 +448,7 @@
 @message id="m134" chat="dm_kai" sender="kai" text="You have my word, {player_name}. I am staying right here."
 @comment NEW
 @typing character="kai" duration="2"
-@message id="m134b1" chat="dm_kai" sender="kai" text="My wife would kill me if I left. She said stay. So I am staying."
+@message id="m134b1" chat="dm_kai" sender="kai" text="My wife would kill me if I left. She said stay."
 @comment NEW
 @typing character="kai" duration="3"
 @message id="m134b" chat="dm_kai" sender="kai" text="Plus my youngest Leo would never forgive me if I bailed on a boat trip. He's been talking about this boat for weeks."
@@ -492,7 +492,7 @@
 @message id="m137" chat="group_island" sender="kathy" text="Lockdown lifted. Hallway is clear."
 @comment NEW
 @typing character="kathy" duration="2"
-@message id="m137a" chat="group_island" sender="kathy" text="Lockdown lifted. You can open your doors now."
+@message id="m137a" chat="group_island" sender="kathy" text="You can open your doors now."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m137b" chat="group_island" sender="kathy" text="Hallway is clear. I checked it myself."
@@ -503,7 +503,7 @@
 @message id="m138" chat="group_island" sender="beatrice" text="What about Jessica?! Was she in her room?"
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m138a" chat="group_island" sender="beatrice" text="Was she in there? Did you check?"
+@message id="m138a" chat="group_island" sender="beatrice" text="Did you check?"
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m138b" chat="group_island" sender="beatrice" text="Please tell me she was just sleeping and missed all this."
@@ -515,7 +515,7 @@
 @message id="m139" chat="group_island" sender="kathy" text="Her room was empty. Bed untouched."
 @comment NEW
 @typing character="kathy" duration="2"
-@message id="m139a" chat="group_island" sender="kathy" text="Bed untouched. No phone. No tablet. Nothing."
+@message id="m139a" chat="group_island" sender="kathy" text="No phone. No tablet. Nothing."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m139b" chat="group_island" sender="kathy" text="Her bag is still there. Her jacket is gone."
@@ -526,10 +526,10 @@
 @message id="m140" chat="group_island" sender="abigail" text="What?! Where the hell is she?!"
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m140a" chat="group_island" sender="abigail" text="Where is she? She can't just vanish."
+@message id="m140a" chat="group_island" sender="abigail" text="She can't just vanish."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m140b" chat="group_island" sender="abigail" text="She was supposed to be sleeping. She said she was going to sleep."
+@message id="m140b" chat="group_island" sender="abigail" text="She said she was going to sleep."
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m140c" chat="group_island" sender="abigail" text="I am going to cry. I am actually going to cry."
@@ -566,7 +566,7 @@
 @message id="m144" chat="group_island" sender="kathy" text="I'm going down to Sub-Level B myself to find her. Nobody leaves this floor."
 @comment NEW
 @typing character="kathy" duration="2"
-@message id="m144a" chat="group_island" sender="kathy" text="I am going down myself. No one else. Just me."
+@message id="m144a" chat="group_island" sender="kathy" text="No one else. Just me."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m144b" chat="group_island" sender="kathy" text="Nobody leaves this floor. Stay in your rooms. Lock your doors."
@@ -601,7 +601,7 @@
 @message id="m146" chat="dm_kathy" sender="kathy" text="What do you mean 'human experiments'? I've worked for B.H. for ten years, they make medical supplies."
 @comment NEW
 @typing character="kathy" duration="2"
-@message id="m146a" chat="dm_kathy" sender="kathy" text="Ten years. Medical supplies. That is what they told me."
+@message id="m146a" chat="dm_kathy" sender="kathy" text="That is what they told me."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m146b" chat="dm_kathy" sender="kathy" text="Human experiments? That is a big claim. You better have proof."
@@ -615,7 +615,7 @@
 
 :: ep1_kathy_prem_reply
 @typing character="kathy" duration="3"
-@message id="m147" chat="dm_kathy" sender="kathy" text="...If your lying to me {player_name}, I'll have your access cut before morning."
+@message id="m147" chat="dm_kathy" sender="kathy" text="...If you're lying to me {player_name}, I'll have your access cut before morning."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m147b" chat="dm_kathy" sender="kathy" text="I do not like being played. Especially not tonight."
@@ -623,7 +623,7 @@
 @typing character="kathy" duration="2"
 @message id="m147c" chat="dm_kathy" sender="kathy" text="But if you are telling the truth, I need to know what I am walking into."
 @typing character="kathy" duration="3"
-@message id="m148" chat="dm_kathy" sender="kathy" text="If your telling the truth... God help whoever signed off on this. Keep your phone close."
+@message id="m148" chat="dm_kathy" sender="kathy" text="God help whoever signed off on this. Keep your phone close."
 @comment NEW
 @typing character="kathy" duration="2"
 @message id="m148b" chat="dm_kathy" sender="kathy" text="If I go quiet, tell the girls to stay in their rooms. Do not let them follow me."

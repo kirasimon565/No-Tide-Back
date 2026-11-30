@@ -15,7 +15,7 @@
 @message id="m149" chat="group_island" sender="abigail" text="I could not stay alone any longer. I just ran across the hall to Beatrice's room."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m149b" chat="group_island" sender="abigail" text="I ran across the hall in my socks. I did not even put shoes on."
+@message id="m149b" chat="group_island" sender="abigail" text="In my socks. I did not even put shoes on."
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m149c" chat="group_island" sender="abigail" text="The hallway was dark. I kept thinking someone was behind me."
@@ -38,12 +38,12 @@
 @message id="m151b" chat="group_island" sender="beatrice" text="Abi is on my bed. Maya is on the floor. I am by the door."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m151c" chat="group_island" sender="beatrice" text="{player_name} are you there? Please talk to us. We need you."
+@message id="m151c" chat="group_island" sender="beatrice" text="{player_name}, are you there? We need you."
 @typing character="maya" duration="2"
 @message id="m152" chat="group_island" sender="maya" text="Why would Jessica's keycard be logged at sub-level b?! I thought she went to sleep hours ago!"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m152a" chat="group_island" sender="maya" text="She said she was going to sleep. She said don't wake me."
+@message id="m152a" chat="group_island" sender="maya" text="She said don't wake me."
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m152b" chat="group_island" sender="maya" text="Then her keycard is in sub level b? How? Why?"
@@ -66,10 +66,10 @@
 @message id="m153" chat="group_island" sender="abigail" text="85 thousand dollars?! Are you serious right now?!"
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m153a" chat="group_island" sender="abigail" text="Eighty-five thousand? That is real money. That is a huge amount."
+@message id="m153a" chat="group_island" sender="abigail" text="That is real money. That is a huge amount."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m153b" chat="group_island" sender="abigail" text="That is so much money. That is like a house."
+@message id="m153b" chat="group_island" sender="abigail" text="That is like a house."
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m153c" chat="group_island" sender="abigail" text="Why would B.H. pay her that much? She is just a scientist."
@@ -118,13 +118,13 @@
 @message id="m153" chat="group_island" sender="maya" text="I don't know guys... Between her disappearing after dinner, snapping at Bea, and always stressing about her mom's hospital bills..."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m153a" chat="group_island" sender="maya" text="Eighty-five thousand? That is real money. That is a huge amount."
+@message id="m153a" chat="group_island" sender="maya" text="That is real money. That is a huge amount."
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m153b" chat="group_island" sender="maya" text="I am not saying she did something. I am just listing what happened."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m153c" chat="group_island" sender="maya" text="It looks bad. I know it looks bad. I hate that it looks bad."
+@message id="m153c" chat="group_island" sender="maya" text="It looks bad. I hate that."
 @typing character="abigail" duration="2"
 @message id="m154" chat="group_island" sender="abigail" text="Wait. That is almost the exact amount she said her mother's specialist quoted her last week."
 @comment NEW
@@ -132,18 +132,18 @@
 @message id="m154a" chat="group_island" sender="abigail" text="Stop. I am already picturing horror movies. Do not add to it."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m154b" chat="group_island" sender="abigail" text="I watch too many horror movies. My brain goes straight to the worst."
+@message id="m154b" chat="group_island" sender="abigail" text="My brain goes straight to the worst."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m154c" chat="group_island" sender="abigail" text="Jessica is my friend. She is not a horror movie villain."
+@message id="m154c" chat="group_island" sender="abigail" text="Jessica is my friend. She is not a villain."
 @typing character="beatrice" duration="2"
 @message id="m155" chat="group_island" sender="beatrice" text="Wait, look at the member list. Jessica's status just flickered."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m155a" chat="group_island" sender="beatrice" text="Wait. Look. Jessica just came online."
+@message id="m155a" chat="group_island" sender="beatrice" text="Jessica just came online."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m155b1" chat="group_island" sender="beatrice" text="Her status flickered. Offline. Online. Offline. Online."
+@message id="m155b1" chat="group_island" sender="beatrice" text="Offline. Online. Offline. Online."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m155c1" chat="group_island" sender="beatrice" text="Is she typing? Is anyone else seeing this?"
@@ -163,7 +163,7 @@
 @message id="m157" chat="group_island" sender="beatrice" text="Jessica?! Where are you?! Are you hurt?!"
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m157b" chat="group_island" sender="beatrice" text="We thought you were gone. We thought you were missing."
+@message id="m157b" chat="group_island" sender="beatrice" text="We thought you were missing."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m157c" chat="group_island" sender="beatrice" text="Please tell me you are okay. Please."
@@ -200,13 +200,13 @@
 @message id="m161" chat="group_island" sender="jessica" text="I didn't... Somebody cloned my... Wait. Kathy's radio just went off in the hallway, someone's coming..."
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m161a" chat="group_island" sender="jessica" text="I did not use my card. Somebody cloned it."
+@message id="m161a" chat="group_island" sender="jessica" text="I did not use my card."
 @comment NEW
 @typing character="jessica" duration="2"
 @message id="m161b" chat="group_island" sender="jessica" text="I was in my room. Then I heard the alarm. Then I came down to check."
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m161c" chat="group_island" sender="jessica" text="Wait. Kathy's radio. In the hallway. Someone is coming. I have to go."
+@message id="m161c" chat="group_island" sender="jessica" text="Someone is coming. I have to go."
 
 @offline character="jessica"
 @vibration pattern="short"
@@ -214,7 +214,7 @@
 @message id="m162" chat="group_island" sender="maya" text="Jess?! Jessica?!"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m162b" chat="group_island" sender="maya" text="She went offline again. She went offline."
+@message id="m162b" chat="group_island" sender="maya" text="She went offline again."
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m162c" chat="group_island" sender="maya" text="She said someone is coming. Who is coming?"
@@ -231,7 +231,7 @@
 
 :: c027_r1
 @typing character="abigail" duration="2"
-@message id="c027r1" chat="group_island" sender="abigail" text="I am pushing the dresser now. It is heavy, but it will hold."
+@message id="c027r1" chat="group_island" sender="abigail" text="On it. Pushing now."
 @goto ep1_hallway_breach
 
 :: c027_r2
@@ -244,13 +244,13 @@
   @message id="m163" chat="group_island" sender="beatrice" text="Done! Maya and I pushed the heavy dresser in front of the door and Abi jammed wet towels under the crack!"
   @comment NEW
   @typing character="beatrice" duration="2"
-  @message id="m163a" chat="group_island" sender="beatrice" text="Dresser is in front of the door. It is heavy. It will hold."
+  @message id="m163a" chat="group_island" sender="beatrice" text="It is heavy. It will hold."
   @comment NEW
   @typing character="beatrice" duration="2"
   @message id="m163a2" chat="group_island" sender="beatrice" text="Abi jammed towels under the vent. Wet towels. Like Jess said."
   @comment NEW
   @typing character="beatrice" duration="2"
-  @message id="m163a3" chat="group_island" sender="beatrice" text="We are on the floor. Away from the door. Like Jess said."
+  @message id="m163a3" chat="group_island" sender="beatrice" text="We are on the floor. Away from the door."
 @else
   @typing character="beatrice" duration="2"
   @message id="m163" chat="group_island" sender="beatrice" text="We can't! There's something banging on the fire exit at the end of the hall, we're holding the door right now!"
@@ -267,7 +267,7 @@
 @message id="m163b" chat="group_island" sender="maya" text="I can hear footsteps. Heavy ones. They're getting closer."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m163b1" chat="group_island" sender="maya" text="Footsteps. Heavy. Like boots. Getting closer."
+@message id="m163b1" chat="group_island" sender="maya" text="Like boots."
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m163b2" chat="group_island" sender="maya" text="I can hear them through the door. Through the dresser."
@@ -290,7 +290,7 @@
 @message id="m164" chat="group_island" sender="abigail" text="OH GOD He's IN THE HALLWAY."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m164a" chat="group_island" sender="abigail" text="He is in the hallway. I can hear him."
+@message id="m164a" chat="group_island" sender="abigail" text="I can hear him."
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m164b" chat="group_island" sender="abigail" text="He is breathing hard. Like he ran here."
@@ -301,7 +301,7 @@
 @message id="m165" chat="group_island" sender="maya" text="He's in a bloody lab coat, he's banging his head on the door, he's crying and laughing at the same time!"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m165b" chat="group_island" sender="maya" text="He is crying and laughing. At the same time. How?"
+@message id="m165b" chat="group_island" sender="maya" text="How?"
 @comment NEW
 @typing character="maya" duration="2"
 @message id="m165c" chat="group_island" sender="maya" text="He keeps saying get out of my head. Get out. Get out."
@@ -357,10 +357,10 @@
 @message id="m168" chat="group_island" sender="beatrice" text="He's at our door, he's trying the handle... {player_name} if anything happens to us tell mom and Chloe."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m168a" chat="group_island" sender="beatrice" text="He is trying the handle. The dresser is holding but it is moving."
+@message id="m168a" chat="group_island" sender="beatrice" text="The dresser is holding but it is moving."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m168b" chat="group_island" sender="beatrice" text="{player_name} if anything happens, tell mom I love her."
+@message id="m168b" chat="group_island" sender="beatrice" text="{player_name}, tell mom I love her."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m168c" chat="group_island" sender="beatrice" text="Tell Chloe too. Tell her I said hi. Tell her I am sorry."
@@ -451,7 +451,7 @@
 @message id="m172b" chat="dm_mom" sender="mom" text="And lock your door. It is late. Love you."
 @comment NEW
 @typing character="mom" duration="2"
-@message id="m172c" chat="dm_mom" sender="mom" text="I am going to bed now. Goodnight sweetheart."
+@message id="m172c" chat="dm_mom" sender="mom" text="I am going to bed now."
 @offline character="mom"
 
 @delay seconds="2"
@@ -485,7 +485,7 @@
   @ui open="dm_kathy"
   @typing character="kathy" duration="2"
   @message id="mm_p4_f1_msg" chat="dm_kathy" sender="kathy" text="Package only. This is the keycard log for the Sub-Level B elevator. Jessica's card, but look at the time."
-  @image id="mm_p4_f1_img" chat="dm_kathy" sender="kathy" file="doc_jessica_keycard_log.jpg" caption="Keycard log - J. Vance card, Sub-Level B elevator, 23:54, duplicate swipe two minutes later."
+  @image id="mm_p4_f1_img" chat="dm_kathy" sender="kathy" file="doc_jessica_keycard_log.jpg" caption="Keycard log - Jessica's card, Sub-Level B elevator, 23:54, duplicate swipe two minutes later."
   @typing character="kathy" duration="2"
   @message id="mm_p4_f1_msg2" chat="dm_kathy" sender="kathy" text="Two swipes. two minutes apart. Same card. One person cannot be in two places."
   @comment NEW FILE NOTE 2 - ABIGAIL HALLWAY AUDIO TRANSCRIPT
