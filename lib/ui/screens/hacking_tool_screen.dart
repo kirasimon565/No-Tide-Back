@@ -111,24 +111,46 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     super.dispose();
   }
 
-  void _finish({required bool success, bool bypass = false}) {
-    if (_finished) return;
+  void _finish({
+    required bool success,
+    bool bypass = false,
+    bool abandoned = false,
+  }) {
+    if (_finished) {
+      // Already resolved (or abandoned): let a second pop through.
+      if (abandoned) setState(() => _finished = true);
+      return;
+    }
     setState(() {
       _finished = true;
       _succeeded = success;
     });
     _timer?.cancel();
 
-    if (success) {
-      ref.read(audioServiceProvider).playSfx('hack_success.mp3');
-      ref.read(hapticsServiceProvider).vibrate('double');
-    } else {
-      ref.read(audioServiceProvider).playSfx('hack_fail.mp3');
-      ref.read(hapticsServiceProvider).vibrate('error');
+    if (!abandoned) {
+      if (success) {
+        ref.read(audioServiceProvider).playSfx('hack_success.mp3');
+        ref.read(hapticsServiceProvider).vibrate('double');
+      } else {
+        ref.read(audioServiceProvider).playSfx('hack_fail.mp3');
+        ref.read(hapticsServiceProvider).vibrate('error');
+      }
     }
 
     if (!widget.manual) {
-      ref.read(gameStateProvider.notifier).resolvePuzzle(success ? 'success' : 'fail');
+      final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
+      // An abandon after the puzzle already resolved has nothing to report.
+      if (abandoned) {
+        notifier.abandonPuzzle();
+      } else {
+        notifier.resolvePuzzle(success ? 'success' : 'fail');
+      }
+    }
+
+    if (abandoned) {
+      // Nothing to read: the player already asked to leave.
+      if (mounted) Navigator.of(context).pop();
+      return;
     }
 
     if (mounted) {
@@ -188,7 +210,16 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   Widget build(BuildContext context) {
     final PlayerEconomyState economy = ref.watch(economyProvider);
 
-    return Scaffold(
+    return PopScope(
+      // The script is parked waiting for an answer. Leaving by any route —
+      // system back, a nav reset, the swipe gesture — has to report one, or the
+      // story stays paused forever.
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) return;
+        _finish(success: false, abandoned: true);
+      },
+      child: Scaffold(
       backgroundColor: AppColors.bgVoid,
       body: Stack(
         children: <Widget>[
@@ -316,6 +347,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

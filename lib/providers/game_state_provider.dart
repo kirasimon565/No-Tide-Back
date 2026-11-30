@@ -1344,6 +1344,18 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     return result;
   }
 
+  /// Called when the player leaves the tool without an outcome (the system back
+  /// gesture, a frozen frame, a nav reset).
+  ///
+  /// The interpreter is parked inside `onLaunchHackingTool` waiting on a
+  /// completer that only the tool can fill. Leaving without filling it stranded
+  /// the story on a paused interpreter until the app restarted, so the exit is
+  /// reported as the failure branch the tool's own ABORT uses.
+  void abandonPuzzle() {
+    if (state.puzzleRequest == null) return;
+    resolvePuzzle('fail');
+  }
+
   /// Called by the hacking screen when the puzzle resolves.
   void resolvePuzzle(String result) {
     final HackingRequest? request = state.puzzleRequest;
@@ -1355,6 +1367,9 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   Future<void> _runAfterPuzzle() async {
     await Future<void>.delayed(const Duration(milliseconds: 50));
+    // The pointer is already past the end of the program; re-driving it would
+    // restart the stinger (and the `@end_scene` it carries) a second time.
+    if (_interpreter?.status == InterpreterStatus.ended) return;
     await _drive();
   }
 

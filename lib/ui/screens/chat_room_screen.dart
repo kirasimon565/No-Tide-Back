@@ -48,8 +48,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   /// request opens it once rather than on every rebuild. `-1` means "nothing
   /// handled yet", so the very first request (token 0) still fires.
   int _handledPurchaseRequest = -1;
-  String? _pushedPuzzleId;
-  bool _pushingPuzzle = false;
 
   /// Set while the newest bubbles are below the fold, i.e. the player scrolled
   /// up to read. Drives the "jump to latest" pill.
@@ -178,28 +176,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         (game.pendingChoiceCost ?? 0) > 0 &&
         game.pendingPurchaseRequest != _handledPurchaseRequest) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _handlePremiumBudget(game));
-    }
-
-    // Puzzle hand-off (script-driven, not manual). Guarded by puzzle id so a
-    // rebuild cannot push the tool twice.
-    final HackingRequest? puzzle = game.puzzleRequest;
-    if (puzzle != null && _pushedPuzzleId != puzzle.puzzleId && !_pushingPuzzle) {
-      _pushedPuzzleId = puzzle.puzzleId;
-      _pushingPuzzle = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final NavigatorState navigator = Navigator.of(context);
-        await navigator.push(
-          MaterialPageRoute<void>(
-            builder: (BuildContext _) => HackingToolScreen(
-              puzzleId: puzzle.puzzleId,
-              difficulty: puzzle.difficulty,
-              targetFile: puzzle.targetFile,
-            ),
-          ),
-        );
-        _pushingPuzzle = false;
-        _pushedPuzzleId = null;
-      });
     }
 
     final bool typing = thread.onlineStatus == ThreadStatus.typing;

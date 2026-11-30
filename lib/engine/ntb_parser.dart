@@ -138,13 +138,14 @@ class NtbParser {
 
       if (name == 'version') continue;
 
-      // A condition is an expression, not an attribute list — and
-      // `_splitAttributes` reads `flag == true` as the attribute `flag='='`
-      // plus the free text `true`, which left every `@choice_if` condition
-      // evaluating the bare word `true`. That made both halves of a
-      // `== true` / `== false` pair visible at once and could show two
-      // contradictory replies to the same message.
-      final _AttrSplit split = isConditionDirective(name)
+      // Both conditions and assignments are *source text*, not attribute
+      // lists — and `_splitAttributes` reads `flag == true` / `flag = true` as
+      // the attribute `flag='='` plus the leftover `true`. That made every
+      // `@choice_if` condition evaluate the bare word `true` (so both halves of
+      // a `== true` / `== false` pair were offered at once) and silently threw
+      // away every `@set x = y` in the episode, including the puzzle's own
+      // `@set hack_1_success = true`.
+      final _AttrSplit split = isSourceTextDirective(name)
           ? _AttrSplit(const <String, String>{}, rest)
           : _splitAttributes(rest);
 
@@ -218,10 +219,17 @@ class NtbParser {
     return count;
   }
 
-  /// Directives whose free text is a whole expression rather than an
-  /// attribute list.
-  static bool isConditionDirective(String name) =>
-      name == 'if' || name == 'elseif' || name == 'choice_if';
+  /// Directives whose whole argument is source text to be interpreted, rather
+  /// than a list of `key="value"` attributes.
+  ///
+  /// `@if`, `@elseif` and `@choice_if` carry an expression; `@set` carries an
+  /// assignment (`@set flag = true`, `@set trust +1`, `@set flag`). Splitting
+  /// any of them into attributes destroys the operator.
+  static bool isSourceTextDirective(String name) =>
+      name == 'if' ||
+      name == 'elseif' ||
+      name == 'choice_if' ||
+      name == 'set';
 
   static _AttrSplit _splitAttributes(String rest) {
     if (rest.isEmpty) return const _AttrSplit(<String, String>{}, '');

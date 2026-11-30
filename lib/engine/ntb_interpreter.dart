@@ -237,7 +237,7 @@ class NtbInterpreter {
     switch (node.name) {
       // ---------------------------------------------------------------- state
       case 'set':
-        _executeSet(node);
+        _setNode(node);
         return null;
 
       case 'if':
@@ -521,8 +521,7 @@ class NtbInterpreter {
     return target;
   }
 
-  bool _evaluate(NtbNode node) =>
-      NtbExpression(node.freeArgs).evaluate(_variables);
+  bool _evaluate(NtbNode node) => _condition(node);
 
   void _executeSet(NtbNode node) {
     final String body = node.freeArgs.trim();
@@ -564,6 +563,85 @@ class NtbInterpreter {
 
     // `@set achievement_x (bare flag)`
     _set(body, true);
+  }
+
+  /// Is this node's condition true?
+  ///
+  /// Reads the condition as text. Older saves and any directive that still
+  /// arrives split into attributes (`{'flag': '='}` plus the leftover `true`)
+  /// are reconstructed, so a resumed run cannot evaluate a bare `true`.
+  bool _condition(NtbNode node) {
+    final String free = node.freeArgs.trim();
+    final Map<String, String> params = node.params;
+    if (params.isEmpty) return NtbExpression(free).evaluate(_variables);
+    const List<String> operators = <String>[
+      '==',
+      '!=',
+      '>=',
+      '<=',
+      '>',
+      '<',
+      '=',
+    ];
+    final StringBuffer buffer = StringBuffer();
+    if (free.isNotEmpty) buffer.write('$free ');
+    bool first = true;
+    for (final MapEntry<String, String> e in params.entries) {
+      if (!operators.contains(e.value)) continue;
+      if (!first) buffer.write(' && ');
+      buffer..write(e.key)..write(e.value == '=' ? ' ==' : ' ${e.value}');
+      first = false;
+    }
+    if (first) return NtbExpression(free).evaluate(_variables);
+    return NtbExpression(buffer.toString()).evaluate(_variables);
+  }
+
+  /// Applies a `@set` node.
+  ///
+  /// Assignments are source text (`@set flag = true`), which a parser that
+  /// treated them as `key=value` attributes would deliver as
+  /// `{'flag': '='}` with the free text `true`. A resumed run may still hold
+  /// such a node, so rebuild the assignment rather than silently dropping it.
+  void _setNode(NtbNode node) {
+    final String body = node.freeArgs.trim();
+    final Map<String, String> params = node.params;
+    if (body.isEmpty) {
+      if (params.isEmpty) return;
+      // Shapes a splitter would produce: `{flag: '='}` with the value left as
+      // free text (handled above, since `body` is non-empty), or a plain
+      // `{flag: 'value'}` pair.
+      for (final MapEntry<String, String> e in params.entries) {
+        _applySet('${e.key} = ${e.value}', node);
+      }
+      return;
+    }
+    if (params.length == 1) {
+      final MapEntry<String, String> only = params.entries.single;
+      const List<String> operators = <String>['=', '==', '+=', '-='];
+      if (operators.contains(only.value)) {
+        // The operator was taken as the value and the value was left behind as
+        // free text: rebuild `flag = <leftover>`.
+        _applySet('${only.key} = $body', node);
+        return;
+      }
+    }
+    _executeSet(node);
+  }
+
+  /// Runs an assignment built from text (only used for legacy node shapes).
+  void _applySet(String assignment, NtbNode node) {
+    if (assignment.trim().isEmpty) return;
+    _executeSet(
+      NtbNode(
+        name: 'set',
+        params: const <String, String>{},
+        freeArgs: assignment,
+        children: const <NtbNode>[],
+        lineNumber: node.lineNumber,
+        partNumber: node.partNumber,
+        indent: node.indent,
+      ),
+    );
   }
 
   void _syncEvidenceCountMirror() {

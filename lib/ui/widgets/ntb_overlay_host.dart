@@ -4,18 +4,59 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/game_state_provider.dart';
+import '../screens/hacking_tool_screen.dart';
 
-/// App-level overlay host for directives that paint above every screen:
-/// `@fade_out` / `@fade_in`, `@show_text` and `@camera effect="glitch"`.
-class NtbOverlayHost extends ConsumerWidget {
+/// App-level host for directives that reach past the current screen:
+/// `@fade_out` / `@fade_in`, `@show_text`, `@camera effect="glitch"`, and the
+/// decryption tool the script launches.
+///
+/// The puzzle used to be pushed by the chat screen, which meant the story hung
+/// whenever the request arrived while that screen was not the one on display —
+/// the inbox, an evidence sheet, a phone-in-hand moment. A script pause is not
+/// a property of one screen, so it is handled here, above all of them.
+class NtbOverlayHost extends ConsumerStatefulWidget {
   const NtbOverlayHost({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final GameScreenState state = ref.watch(gameStateProvider);
+  ConsumerState<NtbOverlayHost> createState() => _NtbOverlayHostState();
+}
 
+class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
+  String? _pushedPuzzleId;
+  bool _pushing = false;
+
+  void _handlePuzzle(HackingRequest puzzle) {
+    if (_pushing || _pushedPuzzleId == puzzle.puzzleId) return;
+    _pushedPuzzleId = puzzle.puzzleId;
+    _pushing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        _pushing = false;
+        return;
+      }
+      await Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext _) => HackingToolScreen(
+            puzzleId: puzzle.puzzleId,
+            difficulty: puzzle.difficulty,
+            targetFile: puzzle.targetFile,
+          ),
+        ),
+      );
+      _pushing = false;
+      _pushedPuzzleId = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final GameScreenState state = ref.watch(gameStateProvider);
+    final HackingRequest? puzzle = state.puzzleRequest;
+    if (puzzle != null) _handlePuzzle(puzzle);
+
+    final Widget child = widget.child;
     return Stack(
       children: <Widget>[
         Positioned.fill(child: child),

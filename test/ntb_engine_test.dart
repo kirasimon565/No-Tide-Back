@@ -298,6 +298,97 @@ void main() {
     });
   });
 
+  group('@set assignments', () {
+    test('an assignment keeps its value instead of becoming an attribute', () {
+      // `@set flag = true` is a `name=value` shape to an attribute splitter,
+      // which took the `=` as the value and left the assignment empty. Every
+      // one of the 37 `@set x = y` lines in the episode was dropped — including
+      // the puzzle's own outcome, so the story never knew whether the frame was
+      // recovered.
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@set hack_1_success = true
+@set trust_kai = 4
+@set home_safe = false
+@set stress +2
+@if hack_1_success == true
+  @message chat="group_island" sender="abigail" text="fixed"
+@else
+  @message chat="group_island" sender="abigail" text="not fixed"
+@endif
+@if trust_kai == 4 && home_safe == false
+  @message chat="group_island" sender="abigail" text="numbers landed"
+@endif
+''');
+      for (final NtbNode node in program.instructions) {
+        if (node.name != 'set') continue;
+        expect(node.params, isEmpty,
+            reason: 'a @set must not be split into attributes: ${node.freeArgs}');
+        expect(node.freeArgs, isNot(isEmpty));
+      }
+
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+      final List<String> bodies =
+          runtime.messages.map((ChatMessage m) => m.bodyText).toList();
+      expect(bodies, contains('fixed'),
+          reason: 'the assignment never reached the variable');
+      expect(bodies, isNot(contains('not fixed')));
+      expect(bodies, contains('numbers landed'));
+    });
+
+    test('the puzzle outcome drives the branch the script meant', () async {
+      // The whole point of the decryption tool: the result becomes
+      // `puzzle_result`, the script tests it, and the honest branch must be the
+      // one that plays. Both outcomes are exercised, because the failure mode
+      // was symmetric (nothing was assigned at all).
+      for (final bool success in <bool>[true, false]) {
+        final NtbProgram program = NtbParser().parseSource('''
+:: ep1_hack
+@custom action="launch_hacking_tool" puzzle_id="ep1_vid_frame_01" difficulty="easy" target_file="vid_abigail_corrupted_01.mp4"
+@system_message chat="dm_abigail" text="frame 01 of 04"
+@wait_input
+@if puzzle_result == "success"
+  @set hack_1_success = true
+  @set evidence_count +1
+@else
+  @set hack_1_success = false
+@endif
+@goto ep1_result
+:: ep1_result
+@if hack_1_success == true
+  @message chat="dm_abigail" sender="abigail" text="FRAME RECOVERED"
+@else
+  @message chat="dm_abigail" sender="abigail" text="PACKET LOSS"
+@endif
+''');
+        final _PuzzleRuntime runtime = _PuzzleRuntime(answer: success ? 'success' : 'fail');
+        final NtbInterpreter interpreter =
+            NtbInterpreter(program: program, runtime: runtime);
+        // The tool is a UI interaction: run() parks on it, then the caller
+        // resumes with the result in hand — exactly what the game screen does.
+        for (int i = 0; i < 8; i++) {
+          await interpreter.run();
+          if (interpreter.status == InterpreterStatus.awaitingPuzzle) {
+            interpreter.resume();
+            continue;
+          }
+          break;
+        }
+
+        final List<String> bodies =
+            runtime.messages.map((ChatMessage m) => m.bodyText).toList();
+        expect(runtime.puzzleLaunches, 1);
+        expect(bodies, contains(success ? 'FRAME RECOVERED' : 'PACKET LOSS'),
+            reason: 'puzzle_result=$success did not reach the branch');
+        expect(
+          bodies,
+          isNot(contains(success ? 'PACKET LOSS' : 'FRAME RECOVERED')),
+        );
+      }
+    });
+  });
+
   group('chat thread seed', () {
     test('the B.H. records line is reachable, not a dead bucket', () {
       // Ten lines in episode 1 are addressed to chat="system" — the escrow
@@ -470,4 +561,23 @@ class _ChoiceRuntime implements NtbRuntime {
 
   @override
   String interpolate(String text) => text;
+}
+
+/// Answers the decryption tool with a scripted outcome, so the script's
+/// `@if puzzle_result == ...` branch can be asserted.
+class _PuzzleRuntime extends _ChoiceRuntime {
+  _PuzzleRuntime({required this.answer});
+
+  final String answer;
+  int puzzleLaunches = 0;
+
+  @override
+  Future<String> onLaunchHackingTool({
+    required String puzzleId,
+    required String difficulty,
+    required String targetFile,
+  }) async {
+    puzzleLaunches++;
+    return answer;
+  }
 }
