@@ -208,10 +208,9 @@ class _Exhibit extends StatelessWidget {
             Row(
               children: <Widget>[
                 Text(
-                  'EXHIBIT ${item.caseNumber.toString().padLeft(2, '0')}',
-                  style: AppTypography.labelDim.copyWith(
-                    fontSize: 8,
-                    letterSpacing: 1.8,
+                  'exhibit ${item.caseNumber.toString().padLeft(2, '0')}',
+                  style: AppTypography.scriptCaption.copyWith(
+                    fontSize: 14,
                     color: accent,
                   ),
                 ),
@@ -224,11 +223,8 @@ class _Exhibit extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  item.tagLabel,
-                  style: AppTypography.labelDim.copyWith(
-                    fontSize: 8,
-                    letterSpacing: 1.2,
-                  ),
+                  item.tagLabel.toLowerCase(),
+                  style: AppTypography.scriptCaption.copyWith(fontSize: 13),
                 ),
               ],
             ),
