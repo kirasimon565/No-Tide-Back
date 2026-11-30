@@ -138,9 +138,9 @@ class _Incoming extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Text(
-                    name.toUpperCase(),
-                    style: AppTypography.labelDim.copyWith(
-                      fontSize: 7.5,
+                    name,
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 14,
                       color: accent,
                       decoration: onOpenSender == null
                           ? null
@@ -173,7 +173,7 @@ class _Incoming extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       message.inGameTimestamp,
-                      style: AppTypography.monoCaption.copyWith(fontSize: 8.5),
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 12),
                     ),
                   ],
                 ),
@@ -235,9 +235,9 @@ class _Outgoing extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     timestamp,
-                    style: AppTypography.monoCaption.copyWith(
-                      fontSize: 8.5,
-                      color: AppColors.accentTide.withValues(alpha: 0.6),
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 12,
+                      color: AppColors.accentTide.withValues(alpha: 0.7),
                     ),
                   ),
                   const SizedBox(width: 5),
@@ -419,21 +419,31 @@ class _ImageAttachment extends StatelessWidget {
         ],
         if (encrypted && onDecrypt != null) ...<Widget>[
           const SizedBox(height: 9),
-          SizedBox(
-            height: 34,
-            child: FilledButton.icon(
-              onPressed: onDecrypt,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 34),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                textStyle: AppTypography.monoBase.copyWith(
-                  fontSize: 10,
-                  letterSpacing: 1.6,
-                  fontWeight: FontWeight.w700,
-                ),
+          // A written offer, not a Material button: the bubble is a note from
+          // whoever sent it, and this is the line you can press.
+          GestureDetector(
+            onTap: onDecrypt,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    'try to decrypt it',
+                    style: AppTypography.scriptBody.copyWith(
+                      fontSize: 18,
+                      color: AppColors.accentTide,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  const Icon(
+                    Icons.terminal_rounded,
+                    size: 15,
+                    color: AppColors.accentTide,
+                  ),
+                ],
               ),
-              icon: const Icon(Icons.terminal_rounded, size: 14),
-              label: const Text('DECRYPT FILE'),
             ),
           ),
         ],
@@ -480,9 +490,9 @@ class _VideoAttachment extends StatelessWidget {
                           border: Border.all(color: AppColors.accentTide),
                         ),
                         child: Text(
-                          'DECRYPT FILE',
-                          style: AppTypography.monoCaption.copyWith(
-                            letterSpacing: 2,
+                          'encrypted',
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 15,
                             color: AppColors.accentTide,
                           ),
                         ),
@@ -496,7 +506,10 @@ class _VideoAttachment extends StatelessWidget {
           const SizedBox(height: 7),
           Text(
             message.mediaCaption!,
-            style: AppTypography.monoCaption.copyWith(fontSize: 10, height: 1.5),
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 15,
+              height: 1.4,
+            ),
           ),
         ],
       ],
