@@ -314,9 +314,13 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(26, 0, 26, 24),
                     children: <Widget>[
+                      // Marks the build: two different screens have been
+                      // reported as "the same bug" because the APK they were
+                      // playing predated the fix, and the only way to tell from
+                      // a screenshot is a token that changes with the screen.
                       Text(
                         'B.H. RELAY TOOL · ${widget.difficulty.toUpperCase()} '
-                        '· FRAME 03 OF 04',
+                        '· FRAME 03 OF 04 · R2',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.scriptCaption.copyWith(
