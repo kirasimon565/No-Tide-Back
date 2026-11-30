@@ -269,11 +269,15 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                           color: AppColors.textSecondary,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          'back to the title screen',
-                          style: AppTypography.scriptBody.copyWith(
-                            fontSize: 18,
-                            color: AppColors.textSecondary,
+                        Expanded(
+                          child: Text(
+                            'back to the title screen',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.scriptBody.copyWith(
+                              fontSize: 18,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ),
                       ],
@@ -420,17 +424,29 @@ class _RelayBannerState extends State<_RelayBanner>
                       color: AppColors.textMuted,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      'last known coordinates',
-                      style:
-                          AppTypography.scriptCaption.copyWith(fontSize: 14),
+                    // Both halves are unbounded text in the player's hand.
+                    // Flexible on each side keeps the coordinates on the row
+                    // instead of pushing it off a phone screen.
+                    Expanded(
+                      child: Text(
+                        'last known coordinates',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            AppTypography.scriptCaption.copyWith(fontSize: 14),
+                      ),
                     ),
-                    const Spacer(),
-                    Text(
-                      EpisodeWaitConfig.lastKnownCoordinates,
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        EpisodeWaitConfig.lastKnownCoordinates.toLowerCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
                   ],
