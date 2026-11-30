@@ -634,33 +634,35 @@ void main() {
         reason: 'the run has to say how many tries are left',
       );
 
-      // Sweep the carrier across the band, locking after each move. Four frames
-      // at easy with twelve attempts between locks: covering the range wins.
+      // A player who looks at the wave can see where the band is, so the test
+      // reads it the same way: put the carrier on the lit window and lock.
+      // Sweeping blindly also wins, but it makes the outcome depend on where
+      // the random band landed — and a test that passes two runs in three is
+      // not a test.
       final FlutterExceptionHandlerCapture capture =
           FlutterExceptionHandlerCapture();
       bool won = false;
       capture.start();
-      for (int pass = 0; pass < 14 && !won; pass++) {
-        final double fraction = pass / 13;
-        final Finder band = find
-            .ancestor(
-              of: find.byType(CustomPaint).last,
-              matching: find.byType(GestureDetector),
-            )
-            .first;
-        final Rect box = tester.getRect(band);
-        final String before = _puzzleReadout(tester);
+      for (int attempt = 0; attempt < 8 && !won; attempt++) {
+        final double? target = _carrierTarget(tester);
+        if (target == null) break;
+        final Rect box = tester.getRect(
+          find
+              .ancestor(
+                of: find.byType(CustomPaint).last,
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        );
         await tester.tapAt(Offset(
-          box.left + 16 + (box.width - 32) * fraction,
+          box.left + 16 + (box.width - 32) * (target / 100),
           box.center.dy,
         ));
         await tester.pump();
-        final String afterMove = _puzzleReadout(tester);
+        debugPrint('PUZZLE attempt $attempt target=$target '
+            'readout=${_puzzleReadout(tester)}');
         await tester.tap(find.text('lock'));
         await tester.pump(const Duration(milliseconds: 60));
-        final String afterLock = _puzzleReadout(tester);
-        debugPrint('PUZZLE pass $pass band=$box '
-            'before=[$before] moved=[$afterMove] locked=[$afterLock]');
         won = find.text('frame 03 of 04 recovered').evaluate().isNotEmpty;
       }
       await tester.pump(const Duration(milliseconds: 800));
@@ -1004,28 +1006,41 @@ class FlutterExceptionHandlerCapture {
   String? get failure => _first;
 }
 
-/// The puzzle's own readout, for diagnosing a test run: how many frames are
-/// reconstructed, how many attempts are left, and where the carrier is.
+/// Reads a field off the waveform painter the puzzle is drawing.
+///
+/// The painter is private to the screen, so this goes through `dynamic` rather
+/// than widening the widget's API for a test.
+double? _waveValue(WidgetTester tester, String field) {
+  for (final CustomPaint paint in tester.widgetList<CustomPaint>(
+    find.byType(CustomPaint),
+  )) {
+    final Object? painter = paint.painter;
+    if (painter == null) continue;
+    if (!painter.runtimeType.toString().contains('Waveform')) continue;
+    final dynamic wave = painter;
+    return (field == 'target' ? wave.target : wave.offset) as double;
+  }
+  return null;
+}
+
+/// Where the hidden band is.
+double? _carrierTarget(WidgetTester tester) => _waveValue(tester, 'target');
+
+/// Where the player's carrier is.
+double? _carrierOffset(WidgetTester tester) => _waveValue(tester, 'offset');
+
+/// The puzzle's own readout, for diagnosing a test run.
 String _puzzleReadout(WidgetTester tester) {
   final StringBuffer out = StringBuffer();
   final Finder counter = find.textContaining('attempts left');
   if (counter.evaluate().isNotEmpty) {
     out.write(tester.widget<Text>(counter.first).data);
   }
-  final Finder percent = find.textContaining('%');
-  if (percent.evaluate().isNotEmpty) {
-    out.write(' / ${tester.widget<Text>(percent.first).data}');
-  }
-  final Iterable<CustomPaint> paints = tester.widgetList<CustomPaint>(
-    find.byType(CustomPaint),
-  );
-  for (final CustomPaint paint in paints) {
-    final Object? painter = paint.painter;
-    if (painter == null) continue;
-    if (!painter.runtimeType.toString().contains('Waveform')) continue;
-    final dynamic wave = painter;
-    out.write(' / carrier=${(wave.offset as double).toStringAsFixed(1)}'
-        ' target=${(wave.target as double).toStringAsFixed(1)}');
+  final double? offset = _carrierOffset(tester);
+  final double? target = _carrierTarget(tester);
+  if (offset != null && target != null) {
+    out.write(' carrier=${offset.toStringAsFixed(1)}'
+        ' target=${target.toStringAsFixed(1)}');
   }
   return out.toString();
 }
