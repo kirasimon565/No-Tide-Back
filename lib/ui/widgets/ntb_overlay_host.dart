@@ -82,16 +82,19 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
+                  // The episode cards are the game's own voice, in the same
+                  // hand as every other page — mono, 5px tracking and all-caps
+                  // was the one title card that did not belong to it.
                   child: Text(
                     state.showTextBanner!,
                     textAlign: TextAlign.center,
-                    style: AppTypography.monoBase
-                        .copyWith(fontSize: 22, letterSpacing: 5, height: 1.4)
-                        .copyWith(
-                          color: state.showTextBanner!.toUpperCase().contains('EPISODE 2')
-                              ? AppColors.accentCrimson
-                              : AppColors.textPrimary,
-                        ),
+                    style: AppTypography.scriptHeading.copyWith(
+                      fontSize: 30,
+                      height: 1.3,
+                      color: state.showTextBanner!.toUpperCase().contains('EPISODE 2')
+                          ? AppColors.accentCrimson
+                          : AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),
