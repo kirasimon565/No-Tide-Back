@@ -17,9 +17,13 @@ import 'package:no_tide_back/models/player_profile.dart';
 /// catches unbalanced `@if` chains, dangling `@goto` targets, missing choice
 /// bodies, directive argument regressions and interpolation crashes.
 class _RecordingRuntime implements NtbRuntime {
-  _RecordingRuntime({this.premiumUnlocked = false});
+  _RecordingRuntime({this.premiumUnlocked = false, this.puzzleResult = 'success'});
 
   final bool premiumUnlocked;
+
+  /// What the decryption tool answers. Both branches matter: the story reads
+  /// `puzzle_result` and its own `hack_1_success` to decide what the player saw.
+  final String puzzleResult;
 
   final List<ChatMessage> messages = <ChatMessage>[];
   final List<String> notifications = <String>[];
@@ -142,8 +146,12 @@ class _RecordingRuntime implements NtbRuntime {
     required String targetFile,
   }) async {
     puzzles++;
-    return 'success';
+    puzzleFiles.add(targetFile);
+    return puzzleResult;
   }
+
+  /// Target files the script asked to decrypt, in order.
+  final List<String> puzzleFiles = <String>[];
 
   @override
   void onDatabaseLookup(String query) {}
@@ -234,9 +242,13 @@ Future<NtbProgram> _parseRealEpisode() {
 /// the test instead of hanging CI.
 Future<_RecordingRuntime> _play({
   bool premiumUnlocked = false,
+  String puzzleResult = 'success',
 }) async {
   final NtbProgram program = await _parseRealEpisode();
-  final _RecordingRuntime runtime = _RecordingRuntime(premiumUnlocked: premiumUnlocked);
+  final _RecordingRuntime runtime = _RecordingRuntime(
+    premiumUnlocked: premiumUnlocked,
+    puzzleResult: puzzleResult,
+  );
   final NtbInterpreter interpreter = NtbInterpreter(
     program: program,
     runtime: runtime,
@@ -334,6 +346,60 @@ void main() {
         run.messages.any((ChatMessage m) => m.bodyText.contains('Rae')),
         isTrue,
         reason: 'player name was never interpolated',
+      );
+    });
+
+    test('the decryption tool answers the branch the player earned',
+        timeout: const Timeout(Duration(minutes: 4)), () async {
+      // `@custom launch_hacking_tool` → `@set puzzle_result` → `@if
+      // puzzle_result == ...` → `@set hack_1_success` → the whole next scene.
+      // Every one of those assignments was being dropped, so the story never
+      // learned what the tool did and always played the branch for a missing
+      // variable.
+      final _RecordingRuntime fixed = await _play();
+      expect(fixed.puzzles, greaterThan(0), reason: 'the tool never launched');
+      expect(
+        fixed.puzzleFiles,
+        contains('vid_abigail_corrupted_01.mp4'),
+        reason: 'the script target file did not reach the tool',
+      );
+      final List<String> fixedBodies =
+          fixed.messages.map((ChatMessage m) => m.bodyText).toList();
+      expect(
+        fixedBodies.any((String b) => b.contains('FRAME 03/04') ||
+            b.contains('Frame 03/04 fixed')),
+        isTrue,
+        reason: 'the recovered-frame branch never played on a success',
+      );
+      expect(
+        fixedBodies.any((String b) => b.contains('PARTIAL FIX')),
+        isFalse,
+        reason: 'a success played the packet-loss branch as well',
+      );
+      // And Abigail's reply must be the one that matches what happened: you
+      // cannot say you fixed the frame when you did not.
+      expect(
+        fixedBodies.any((String b) => b.contains('I fixed the frame')),
+        isTrue,
+      );
+
+      final _RecordingRuntime failed = await _play(puzzleResult: 'fail');
+      final List<String> failedBodies =
+          failed.messages.map((ChatMessage m) => m.bodyText).toList();
+      expect(
+        failedBodies.any((String b) => b.contains('PARTIAL FIX')),
+        isTrue,
+        reason: 'a failed decrypt still played the success branch',
+      );
+      expect(
+        failedBodies.any((String b) => b.contains('I fixed the frame')),
+        isFalse,
+        reason: 'the player could claim a fix that never happened',
+      );
+      expect(
+        failedBodies.any((String b) => b.contains('signal messed it up')),
+        isTrue,
+        reason: 'the honest reply was never offered after a failed decrypt',
       );
     });
 
