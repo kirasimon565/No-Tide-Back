@@ -175,11 +175,17 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text('RELAY STORE', style: AppTypography.kicker),
-                        const SizedBox(height: 8),
                         Text(
-                          'SPEND ONCE.\nKEEP IT FOREVER.',
-                          style: AppTypography.displayTitle.copyWith(fontSize: 20, height: 1.35),
+                          'the relay store',
+                          style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Spend once.\nKeep it forever.',
+                          style: AppTypography.scriptHeading.copyWith(
+                            fontSize: 26,
+                            height: 1.18,
+                          ),
                         ),
                       ],
                     ),
@@ -286,7 +292,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                             .devGrant(StoreSkus.multimediaPack),
                         child: Text(
                           'DEV: GRANT PACK',
-                          style: AppTypography.labelDim.copyWith(fontSize: 8),
+                          style: AppTypography.labelDim.copyWith(fontSize: 9),
                         ),
                       ),
                     ),
@@ -389,20 +395,26 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               const SizedBox(height: 14),
               Text(
                 economy.isSignedIn
-                    ? 'BALANCES LIVE ON YOUR GOOGLE UID IN CLOUD FIRESTORE\n'
-                        'PLAYERS/{UID} • RESTORES AUTOMATICALLY ON ANY DEVICE'
-                    : 'NOT SIGNED IN • COINS STAY ON THIS DEVICE ONLY',
-                style: AppTypography.labelDim.copyWith(fontSize: 7, height: 2.1),
+                    ? 'Your coins live on your Google account, so they follow you '
+                        'to any device.'
+                    : 'Not signed in — coins stay on this phone only.',
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 14,
+                  height: 1.45,
+                ),
               ),
               const SizedBox(height: 8),
               // The rail comes from the install source, so this line tells the
               // player (and support) which project a payment would bill through.
+              // Deliberately still technical: this line is for support, and it
+              // is the only place the billing rail and the store mode appear.
               Text(
                 'RAIL: ${store.storeType.label.toUpperCase()}'
                 ' · KEY: ${store.railDescription}'
                 ' · MODE: ${kReleaseMode ? 'RELEASE' : 'DEBUG'}',
                 style: AppTypography.labelDim.copyWith(
-                  fontSize: 7,
+                  fontSize: 8,
+                  height: 1.6,
                   color: store.hasConfiguredRail
                       ? AppColors.textMuted
                       : AppColors.accentPremium,

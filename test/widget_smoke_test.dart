@@ -528,7 +528,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('RELAY STORE'), findsOneWidget);
+      expect(find.text('the relay store'), findsOneWidget);
       // Signed out in the offline store: say why before offering a payment
       // window that can only fail.
       expect(find.textContaining('Not signed in'), findsWidgets);
@@ -553,7 +553,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 120));
       // The offline stub is signed out, so the footer states the local-only
       // truth rather than the cloud copy.
-      expect(find.textContaining('NOT SIGNED IN'), findsOneWidget);
+      expect(
+        find.textContaining('coins stay on this phone only'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
 
