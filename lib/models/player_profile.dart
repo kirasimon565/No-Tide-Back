@@ -62,6 +62,16 @@ class PlayerProfile {
   });
 
   final String playerName;
+
+  /// The name is chosen once, on device registration, and is then fixed.
+  ///
+  /// Every line of dialogue interpolates `{player_name}`, so a rename rewrites
+  /// history: the player's own replies would contradict the name the characters
+  /// have been using. `'Player'` is the unset sentinel, which is why the name
+  /// field is only open while the profile still carries it.
+  bool get hasChosenName =>
+      playerName.trim().isNotEmpty && playerName.trim() != 'Player';
+
   final PlayerGender gender;
   final int avatarIndex;
 

@@ -73,7 +73,9 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
 
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
     try {
-      final PlayerProfile profile = PlayerProfile(
+      // Keep everything else on the profile: registration writes the name and
+      // pronouns, and must not wipe a restored bio, notes or portrait.
+      final PlayerProfile profile = notifier.profile.copyWith(
         playerName: name,
         gender: _gender,
       );

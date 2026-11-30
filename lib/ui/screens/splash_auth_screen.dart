@@ -85,6 +85,21 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     await ref.read(audioServiceProvider).stopMusic(fadeOut: 1.2);
   }
 
+  /// True when this account has never registered a character on any device.
+  ///
+  /// Decided from the *restored* state, not from the Google profile: the cloud
+  /// profile is pulled during sign-in, so a returning player already has their
+  /// chosen name here and a brand-new account only has the `'Player'` sentinel.
+  /// Coins or a purchase also mean the account is known, even if the name was
+  /// somehow lost.
+  bool _needsRegistration() {
+    if (ref.read(gameStateProvider).profile.hasChosenName) return false;
+    final PlayerEconomyState economy = ref.read(economyProvider);
+    if (economy.multimediaUnlocked) return false;
+    if (economy.coins > 0) return false;
+    return true;
+  }
+
   Future<void> _signIn() async {
     if (_busy) return;
     setState(() {
@@ -94,12 +109,40 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     await ref.read(economyProvider.notifier).signIn();
     if (!mounted) return;
     final PlayerEconomyState economy = ref.read(economyProvider);
+    if (!economy.isSignedIn) {
+      setState(() {
+        _busy = false;
+        _noteIsError = true;
+        _note = economy.lastError ?? 'Sign-in did not complete. Try again.';
+      });
+      return;
+    }
+
+    // The account is authenticated and its cloud state has been pulled.
+    // A brand-new account registers a character; a returning one goes straight
+    // into the run they left.
+    if (_needsRegistration()) {
+      await _leaveTitleScreen();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _noteIsError = false;
+        _note = null;
+      });
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext _) => const PlayerSetupScreen(),
+        ),
+      );
+      if (!mounted) return;
+      _resumeTitleScreen();
+      return;
+    }
+
     setState(() {
       _busy = false;
-      _noteIsError = !economy.isSignedIn;
-      _note = economy.isSignedIn
-          ? null
-          : (economy.lastError ?? 'Sign-in did not complete. Try again.');
+      _noteIsError = false;
+      _note = null;
     });
   }
 
@@ -119,8 +162,22 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     await _leaveTitleScreen();
     if (!mounted) return;
     setState(() => _busy = true);
-    // Registration is the splash's own next step, not a separate flow: the
-    // name and pronouns captured here are the ones the scripts interpolate.
+    // Registration is the splash's own next step, but only for an account that
+    // has no character yet. A returning player whose cloud save has not arrived
+    // must not be asked to name themselves again — their history already uses
+    // the name they chose.
+    if (!_needsRegistration() && ref.read(gameStateProvider).save != null) {
+      await ref.read(gameStateProvider.notifier).resume();
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (BuildContext _) => const PhoneInboxScreen()),
+      );
+      if (!mounted) return;
+      _resumeTitleScreen();
+      return;
+    }
+    // The name and pronouns captured here are the ones the scripts interpolate.
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (BuildContext _) => const PlayerSetupScreen()),
     );
@@ -211,11 +268,19 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                   child: Column(
                     children: <Widget>[
                       _StartPlate(
-                        label: hasRun ? 'CONTINUE' : 'START GAME',
-                        icon: hasRun
+                        // A signed-in account that already has a character is
+                        // returning, not new: the plate resumes rather than
+                        // offering registration again.
+                        label: hasRun || (signedIn && !_needsRegistration())
+                            ? 'CONTINUE'
+                            : 'START GAME',
+                        icon: hasRun || (signedIn && !_needsRegistration())
                             ? Icons.play_for_work_outlined
                             : Icons.play_arrow_rounded,
                         busy: _busy,
+                        // `_startGame` handles both remaining cases: it resumes
+                        // for a returning account and opens registration for a
+                        // new one.
                         onPressed: _busy ? null : (hasRun ? _continue : _startGame),
                       ),
                       // The login banner is only for players who have never

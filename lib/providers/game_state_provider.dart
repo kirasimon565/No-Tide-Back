@@ -313,6 +313,31 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     }
   }
 
+  /// True once the local feed came back from the cloud, so a resumed run can
+  /// skip re-delivering lines it already has.
+  bool _restoredFromCloud = false;
+
+  /// Removes messages the interpreter emits that the restored feed already
+  /// contains. Called at a checkpoint, i.e. exactly where a resume begins.
+  void _dedupeRestored() {
+    if (!_restoredFromCloud) return;
+    _restoredFromCloud = false;
+    for (final MapEntry<String, List<ChatMessage>> entry in _messages.entries) {
+      final Set<String> seen = <String>{};
+      final List<ChatMessage> unique = <ChatMessage>[];
+      for (final ChatMessage message in entry.value) {
+        if (!seen.add(message.scriptMessageId)) continue;
+        unique.add(message);
+      }
+      if (unique.length != entry.value.length) {
+        entry.value
+          ..clear()
+          ..addAll(unique);
+      }
+    }
+    state = state.copyWith(threads: state.threads);
+  }
+
   static Set<String> _decodeStarted(Object? raw) {
     if (raw is List) return raw.map((Object? e) => '$e').toSet();
     if (raw is String && raw.isNotEmpty) return raw.split(',').toSet();
@@ -380,8 +405,10 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     String? bio,
     String? notes,
   }) async {
+    // `playerName` is only honoured while no name has been chosen; after that
+    // the field is locked and the request is dropped rather than written.
     final PlayerProfile next = _profile.copyWith(
-      playerName: playerName,
+      playerName: _profile.hasChosenName ? null : playerName,
       gender: gender,
       bio: bio,
       notes: notes,
@@ -399,20 +426,26 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   Future<void> saveProfile(PlayerProfile profile) async {
     final String? previousPhoto = _profile.photoPath;
-    _profile = profile;
+    // The name is fixed once chosen — see [PlayerProfile.hasChosenName]. The UI
+    // locks the field, and this is the enforcement behind it: a stale save, a
+    // restored cloud profile or a replay must not rename a running character.
+    final PlayerProfile next = _profile.hasChosenName
+        ? profile.copyWith(playerName: _profile.playerName)
+        : profile;
+    _profile = next;
     _profileSet = true;
     state = state.copyWith(profile: _profile);
-    await db.saveProfile(profile);
+    await db.saveProfile(next);
     // Only after the new path is persisted, drop the old file. Guarded so a
     // save that carries the same path twice cannot delete the live photo.
     if (previousPhoto != null &&
-        previousPhoto != profile.photoPath &&
+        previousPhoto != next.photoPath &&
         ProfilePhoto.exists(previousPhoto)) {
       await ProfilePhoto.discard(previousPhoto);
     }
     final AuthUserInfo? auth = ref.read(authUserProvider).value;
     if (auth != null && auth.isSignedIn) {
-      await ref.read(gameStoreProvider).saveProfile(profile);
+      await ref.read(gameStoreProvider).saveProfile(next);
     }
   }
 
@@ -724,6 +757,10 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
         if (forceSync) {
           await cloud.pushEvidence(uid, state.evidence);
         }
+        // The conversation itself, so a reinstall can show it again. Threads are
+        // pushed only when they changed and only the new lines go up, so this is
+        // a small write rather than the whole episode each time.
+        await _pushChangedThreads(cloud, uid);
         state = state.copyWith(lastSyncedAt: DateTime.now());
       }
       await _persistThreadState();
@@ -742,6 +779,60 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       await db.saveMessages(entry.key, entry.value);
     }
     await db.saveEvidence(state.evidence);
+  }
+
+  /// Number of lines already mirrored per thread, so a checkpoint does not
+  /// re-upload a conversation that has not moved.
+  final Map<String, int> _mirroredCount = <String, int>{};
+
+  Future<void> _pushChangedThreads(CloudSaveService cloud, String uid) async {
+    for (final MapEntry<String, List<ChatMessage>> entry in _messages.entries) {
+      if (entry.value.isEmpty) continue;
+      if (_mirroredCount[entry.key] == entry.value.length) continue;
+      await cloud.pushThreadMessages(uid, entry.key, entry.value);
+      _mirroredCount[entry.key] = entry.value.length;
+    }
+  }
+
+  /// Re-reads the local mirror after a cloud restore.
+  ///
+  /// Sign-in can replace the profile, the save and the whole chat, and none of
+  /// that went through this notifier — without this the screens keep showing the
+  /// empty first-launch feed until the next restart.
+  Future<void> reloadFromMirror() async {
+    final IsarService? service = _db;
+    if (service == null) return;
+    _profile = service.loadProfile();
+    _profileSet = service.readProfileRaw();
+    final List<ChatThread> threads = service.loadThreads();
+    for (final ChatThread thread in threads) {
+      _messages[thread.threadId] = service.loadMessages(thread.threadId);
+      if (_messages[thread.threadId]!.isNotEmpty) {
+        _startedThreads.add(thread.threadId);
+      }
+    }
+    _mirroredCount
+      ..clear()
+      ..addAll(<String, int>{
+        for (final MapEntry<String, List<ChatMessage>> e in _messages.entries)
+          e.key: e.value.length,
+      });
+    // A restored feed already contains the lines the interpreter is about to
+    // re-emit from the checkpoint; the next checkpoint drops the duplicates.
+    _restoredFromCloud = _messages.values.any(
+      (List<ChatMessage> lines) => lines.isNotEmpty,
+    );
+    final GameSaveState? save = service.activeSave;
+    state = state.copyWith(
+      profile: _profile,
+      threads: threads.isEmpty ? state.threads : threads,
+      evidence: service.loadEvidence(),
+      save: save ?? state.save,
+      environmentTime: save?.environmentTime ?? state.environmentTime,
+      environmentLocation: save?.environmentLocation ?? state.environmentLocation,
+      environmentWeather: save?.environmentWeather ?? state.environmentWeather,
+      achievements: save?.achievements ?? state.achievements,
+    );
   }
 
   /// Commits the current position to the local mirror without touching the
@@ -1090,6 +1181,15 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     required String sceneLabel,
     bool force = false,
   }) {
+    // Dropping a restored line the interpreter emits again.
+    //
+    // The cloud mirrors the conversation (see [CloudSaveService.pullMessages]),
+    // and on a resumed run the interpreter re-emits from the checkpoint onward.
+    // Without this the restored history would appear twice. Keyed on
+    // (thread, scriptMessageId) rather than the id alone: 43 ids repeat across
+    // the four parts, but never twice within one conversation.
+    _dedupeRestored();
+
     final GameSaveState current = state.save ?? GameSaveState.fresh;
     final GameSaveState next = current.copyWith(
       currentSceneLabel: sceneLabel,

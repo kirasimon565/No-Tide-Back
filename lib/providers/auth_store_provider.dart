@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/store_skus.dart';
 import '../services/game_store.dart';
 import 'app_providers.dart';
+import 'game_state_provider.dart';
 
 /// Economy snapshot mirrored from players/{uid} in Cloud Firestore.
 class PlayerEconomyState {
@@ -129,6 +130,11 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     try {
       final cloud = await ref.read(cloudSaveServiceProvider.future);
       await cloud.restoreInto(user.uid);
+      // Sign-in can replace the profile, the save *and* the whole chat. Pull
+      // that into the running game state now, otherwise the screens keep
+      // showing the empty first-launch feed until the app is restarted — which
+      // is what made a reinstall look like the progress had not come back.
+      await ref.read(gameStateProvider.notifier).reloadFromMirror();
     } catch (error) {
       // Cloud mirror unavailable (rules not deployed / offline). The local
       // relay keeps working; the phone shows CLOUD OFFLINE.

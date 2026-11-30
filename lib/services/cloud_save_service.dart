@@ -163,6 +163,9 @@ class CloudSaveService {
 
     await pullActiveSave(uid);
     await pullSlots(uid);
+    // The save carries the pointer, not the conversation: without this the
+    // player resumes at the right line but with an empty chat above it.
+    await pullMessages(uid);
     return _local.loadProfile();
   }
 
@@ -188,13 +191,95 @@ class CloudSaveService {
     }
   }
 
-  /// Local-only thread messages are not uploaded (700+ messages per episode
-  /// would blow past the 1 MB document limit); the script pointer is the
-  /// source of truth and the feed is replayed locally.
+  /// Writes every thread to the local mirror. Cloud mirroring is separate — see
+  /// [pushThreadMessages].
   Future<void> mirrorMessagesSnapshot(String uid, Map<String, List<ChatMessage>> byThread) async {
     for (final MapEntry<String, List<ChatMessage>> entry in byThread.entries) {
       await _local.saveMessages(entry.key, entry.value);
     }
     debugPrint('CloudSaveService: mirrored ${byThread.length} threads for $uid');
+  }
+
+  // --------------------------------------------------------------- chat history
+  /// `players/{uid}/messages/{threadId}` — one document per conversation.
+  ///
+  /// The chat has to live in Firestore or a reinstall loses it: the local mirror
+  /// dies with the install. It is stored as a subcollection document rather than
+  /// a field because of the 1 MiB limit — the island group alone is ~160 KiB and
+  /// every thread together would not fit beside the save.
+  DocumentReference<Map<String, dynamic>> _threadDoc(String uid, String threadId) =>
+      _playerDoc(uid).collection(FirestoreFields.messages).doc(threadId);
+
+  static const String _messageLines = 'lines';
+
+  /// Uploads a thread, keeping the document in sync with the local feed.
+  ///
+  /// Only the lines that are *not already in the document* are appended, so a
+  /// checkpoint costs one small write instead of rewriting the whole
+  /// conversation. Firestore's own `arrayUnion` would be simpler but it cannot
+  /// cap the array, and a thread document must stay well under 1 MiB.
+  Future<void> pushThreadMessages(
+    String uid,
+    String threadId,
+    List<ChatMessage> messages,
+  ) async {
+    if (messages.isEmpty) return;
+    try {
+      final DocumentReference<Map<String, dynamic>> doc = _threadDoc(uid, threadId);
+      final DocumentSnapshot<Map<String, dynamic>> snapshot = await doc.get();
+      final List<dynamic> existing =
+          (snapshot.data()?[_messageLines] as List<dynamic>?) ?? const <dynamic>[];
+      final Set<String> known = <String>{
+        for (final dynamic line in existing)
+          if (line is Map) '${line['scriptMessageId']}',
+      };
+      final List<Map<String, dynamic>> fresh = <Map<String, dynamic>>[
+        for (final ChatMessage message in messages)
+          if (!known.contains(message.scriptMessageId)) message.toJson(),
+      ];
+      if (fresh.isEmpty) return;
+      await doc.set(<String, dynamic>{
+        _messageLines: FieldValue.arrayUnion(fresh),
+        'threadId': threadId,
+        'messageCount': existing.length + fresh.length,
+        FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (error) {
+      // History mirroring is best-effort: a rules or network problem must never
+      // interrupt play. The local mirror still has the conversation.
+      debugPrint('CloudSaveService.pushThreadMessages($threadId) failed: $error');
+    }
+  }
+
+  /// Pulls every mirrored conversation into the local mirror.
+  ///
+  /// Called on sign-in, which is what a reinstall looks like: the save arrives
+  /// from the cloud, and this brings the chat back with it so the player sees
+  /// the story they left instead of a fresh feed from the checkpoint.
+  Future<int> pullMessages(String uid) async {
+    int restored = 0;
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snapshot =
+          await _playerDoc(uid).collection(FirestoreFields.messages).get();
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snapshot.docs) {
+        final List<dynamic> raw =
+            (doc.data()[_messageLines] as List<dynamic>?) ?? const <dynamic>[];
+        if (raw.isEmpty) continue;
+        final List<ChatMessage> messages = <ChatMessage>[
+          for (final dynamic line in raw)
+            if (line is Map)
+              ChatMessage.fromJson(
+                line.map((Object? k, Object? v) => MapEntry<String, dynamic>('$k', v)),
+              ),
+        ]..sort((ChatMessage a, ChatMessage b) =>
+            a.sequenceOrder.compareTo(b.sequenceOrder));
+        if (messages.isEmpty) continue;
+        await _local.saveMessages(doc.id, messages);
+        restored += messages.length;
+      }
+    } catch (error) {
+      debugPrint('CloudSaveService.pullMessages failed: $error');
+    }
+    return restored;
   }
 }

@@ -110,6 +110,14 @@ abstract final class FirestoreFields {
   static const String profile = 'profile';
   static const String activeSave = 'activeSave';
   static const String saves = 'saves';
+  /// players/{uid}/messages/{threadId} — the chat the player has already seen.
+  ///
+  /// The save carries the script pointer, but not the conversation: without
+  /// this, a reinstall restored the position and replayed the episode from
+  /// there instead of showing the history. Deliberately a subcollection, not a
+  /// field on the player document (1 MiB limit, and the island group alone is
+  /// ~160 KiB).
+  static const String messages = 'messages';
   static const String achievements = 'achievements';
   static const String updatedAt = 'updatedAt';
   static const String createdAt = 'createdAt';

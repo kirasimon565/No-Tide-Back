@@ -82,9 +82,12 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
 
   Future<void> _flush() async {
     if (!mounted) return;
+    // The name is locked once chosen, so a locked profile only flushes the
+    // fields that are still editable.
+    final bool nameOpen = !_profile.hasChosenName;
     final String name = _nameController.text.trim();
     await ref.read(gameStateProvider.notifier).updateProfileText(
-          playerName: name.isEmpty ? null : name,
+          playerName: nameOpen && name.isNotEmpty ? name : null,
           gender: _gender,
           bio: _bioController.text.trim(),
           notes: _notesController.text,
@@ -270,11 +273,17 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                     const SizedBox(height: 26),
 
                     _ScriptLabel('Name the crew calls you'),
-                    _UnderlinedField(
-                      controller: _nameController,
-                      hint: 'Your name',
-                      onChanged: (_) => _persist(),
-                    ),
+                    if (profile.hasChosenName)
+                      // Fixed once chosen: every line of dialogue interpolates
+                      // this name, so allowing a rename would rewrite history the
+                      // characters have already spoken.
+                      _LockedName(name: profile.playerName)
+                    else
+                      _UnderlinedField(
+                        controller: _nameController,
+                        hint: 'Your name',
+                        onChanged: (_) => _persist(),
+                      ),
                     const SizedBox(height: 22),
 
                     _ScriptLabel('Pronouns'),
@@ -478,6 +487,51 @@ class _UnderlinedField extends StatelessWidget {
           borderSide: BorderSide(color: AppColors.accentTide, width: 1),
         ),
         border: const UnderlineInputBorder(),
+      ),
+    );
+  }
+}
+
+/// The chosen name, written but no longer editable.
+///
+/// A padlock and the name, on the same ruled line as the input it replaces, so
+/// the page reads the same — the writing simply stops being a field.
+class _LockedName extends StatelessWidget {
+  const _LockedName({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.divider.withValues(alpha: 0.7),
+            width: 0.8,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.scriptInput.copyWith(
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Icon(
+            Icons.lock_outline_rounded,
+            size: 15,
+            color: AppColors.textMuted.withValues(alpha: 0.8),
+          ),
+        ],
       ),
     );
   }
