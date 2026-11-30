@@ -622,6 +622,11 @@ void main() {
       ));
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
+      // CI reports only annotations, and an unfixed RenderFlex exception at the
+      // end of the test says "Multiple exceptions" without naming the widget.
+      final List<String> layout = <String>[];
+      FlutterError.onError = (FlutterErrorDetails d) => layout.add(d.exceptionAsString());
+      addTearDown(() => FlutterError.onError = FlutterError.dumpErrorToConsole);
       expect(find.text('lock'), findsOneWidget,
           reason: 'the lock control has to exist to be pressable');
       expect(
@@ -649,6 +654,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.text('lock'));
         await tester.pump(const Duration(milliseconds: 60));
+        if (layout.isNotEmpty) fail('Error: LAYOUT ${layout.first}');
         won = find.text('frame 03 of 04 recovered').evaluate().isNotEmpty;
       }
 

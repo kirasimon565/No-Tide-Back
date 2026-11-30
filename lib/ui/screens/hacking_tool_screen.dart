@@ -317,6 +317,8 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                       Text(
                         'B.H. RELAY TOOL · ${widget.difficulty.toUpperCase()} '
                         '· FRAME 03 OF 04',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTypography.scriptCaption.copyWith(
                           fontSize: 13,
                         ),
@@ -537,8 +539,10 @@ class _TerminalLog extends StatelessWidget {
           final String line = lines[lines.length - 1 - index];
           final String text =
               line.replaceFirst(RegExp(r'^>\s*'), '').trim();
-          final bool warning =
-              line.contains('⚠') || line.contains('misalignment');
+          final bool warning = line.contains('⚠') ||
+              line.contains('no carrier') ||
+              line.contains('drift ') ||
+              line.contains('off by');
           return Padding(
             padding: const EdgeInsets.only(bottom: 3),
             child: Text(
