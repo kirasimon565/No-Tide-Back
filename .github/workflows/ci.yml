@@ -74,9 +74,14 @@ jobs:
             echo "::notice title=episode walkthrough::${line}"
           done
           if [ "$status" -ne 0 ]; then
+            # A failing test's assertion sits a few lines *below* its `[E]`
+            # marker, and `flutter test` prints the reason there, not in the
+            # marker itself — print the context or the annotation says only
+            # "tests failed".
             while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=test::${line}"
-            done < <(grep -aE 'Error:|error:|Expected:|Actual:|failed|\[E\]|Test failed' /tmp/test.log | head -60)
+            done < <(grep -a -A 8 -E '\[E\]|Expected:|Actual:' /tmp/test.log \
+                       | grep -avE '^[[:space:]]*-?[[:space:]]*$' | head -80)
             exit "$status"
           fi
 

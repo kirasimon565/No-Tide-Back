@@ -170,6 +170,7 @@ class InlineVideoPlayer extends StatefulWidget {
 class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
   VideoPlayerController? _controller;
   bool _failed = false;
+  bool _playing = false;
 
   @override
   void initState() {
@@ -188,10 +189,31 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
         return;
       }
       setState(() => _controller = controller);
-      if (widget.autoplay) await controller.play();
+      if (widget.autoplay) {
+        await controller.play();
+        if (mounted) setState(() => _playing = true);
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  Future<void> _toggle(BuildContext context) async {
+    final VideoPlayerController? controller = _controller;
+    if (controller == null) return;
+    if (_playing) {
+      // A decrypted clip is evidence: stopping it leaves the frame you needed
+      // on screen, and play starts it again from the top.
+      await controller.pause();
+      await controller.seekTo(Duration.zero);
+      if (mounted) setState(() => _playing = false);
+      return;
+    }
+    // The first tap is also when the sound comes up: a clip that starts
+    // talking while the phone is in a pocket is worse than one that does not.
+    await controller.setVolume(1);
+    await controller.play();
+    if (mounted) setState(() => _playing = true);
   }
 
   @override
@@ -243,13 +265,10 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
           children: <Widget>[
             VideoPlayer(controller),
             GestureDetector(
-              onTap: () {
-                setState(() {
-                  controller.value.isPlaying ? controller.pause() : controller.play();
-                });
-              },
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _toggle(context),
               child: AnimatedOpacity(
-                opacity: controller.value.isPlaying ? 0 : 1,
+                opacity: _playing ? 0 : 1,
                 duration: const Duration(milliseconds: 180),
                 child: Container(
                   width: 46,

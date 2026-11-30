@@ -51,13 +51,13 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   Timer? _timer;
   bool _finished = false;
   bool _succeeded = false;
+  bool _bypassed = false;
   double _progress = 0;
 
   /// How far the carrier can be from the hidden frequency and still lock —
-  /// the band's half-width, per level. The target no longer moves mid-run, so
-  /// the difficulty is what the window costs you: 9 units at easy, 6 at
-  /// medium, 4 at hard. At hard the band is about 22px on a phone, the carrier
-  /// drifts by up to 1.6 units a second, and there are seven of them to lock.
+  /// the band's half-width, per level: 9 units at easy, 6 at medium, 4 at
+  /// hard. At hard the band is about 22px on a phone, the carrier drifts by up
+  /// to 1.6 units a second, and re-frequencies after every lock — seven of them.
   double _tolerance = 9;
   static const int _attemptAllowance = 10;
 
@@ -65,6 +65,11 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   String _level = 'easy';
 
   int _attemptsLeft = _attemptAllowance;
+
+  /// The auto-decrypt is one transaction. It used to charge when tapped, open
+  /// the store when broke, then charge again once the balance was topped up,
+  /// so a single bypass could cost 10 and then 10 more for nothing.
+  bool _charging = false;
 
   // The hidden frequency (fixed for the run) and the player's carrier (0..100).
   double _target = 50;
@@ -99,8 +104,8 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     // Five to seven locks, ten attempts between them: the run is about reading
     // the wave, not about luck.
     _attemptsLeft = _attemptAllowance;
-    // The hidden frequency stays where it is for the whole run, so the second
-    // pass is an adjustment rather than a fresh guess.
+    // The first frequency only has to be far enough away that the run opens
+    // with a sweep; every lock after this one re-rolls it in `_tryMatch`.
     _target = 22 + _random.nextDouble() * 56;
     _offset = _random.nextDouble() * 100;
     // Never start on top of the answer.
@@ -151,6 +156,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     setState(() {
       _finished = true;
       _succeeded = success;
+      _bypassed = bypass;
     });
     _timer?.cancel();
 
@@ -267,25 +273,31 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
       '03 of ${_nodes.toString().padLeft(2, '0')}';
 
   Future<void> _autoBypass() async {
-    final PlayerEconomyState economy = ref.read(economyProvider);
-    if (economy.multimediaUnlocked) {
-      _finish(success: true, bypass: true);
-      return;
-    }
-    final bool spent =
-        await ref.read(economyProvider.notifier).unlockPremiumAction(10);
-    if (!mounted) return;
-    if (spent) {
-      _finish(success: true, bypass: true);
-      return;
-    }
-    await showStoreModalSheet(context, missingCoins: 10);
-    if (!mounted) return;
-    final PlayerEconomyState after = ref.read(economyProvider);
-    if (after.multimediaUnlocked || after.coins >= 10) {
-      final bool retry =
+    if (_charging || _finished) return;
+    _charging = true;
+    try {
+      // The unlock is checked by unlockPremiumAction itself; asking again here
+      // is what let an already-entitled player be charged for a second grant.
+      final bool spent =
           await ref.read(economyProvider.notifier).unlockPremiumAction(10);
-      if (retry && mounted) _finish(success: true, bypass: true);
+      if (!mounted) return;
+      if (spent) {
+        _finish(success: true, bypass: true);
+        return;
+      }
+      await showStoreModalSheet(context, missingCoins: 10);
+      if (!mounted) return;
+      // Opening the store does not grant the bypass. If coins were bought the
+      // player taps again and this runs from the top, charging exactly once.
+      if (ref.read(economyProvider).coins >= 10) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('balance topped up · tap auto-decrypt again'),
+          ),
+        );
+      }
+    } finally {
+      _charging = false;
     }
   }
 
@@ -495,12 +507,13 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                         _ResultPanel(
                           success: _succeeded,
                           frames: _nodes,
+                          bypassed: _bypassed,
                           onReveal: _succeeded
                               ? () => showMediaViewer(
                                     context,
                                     imagePath:
                                         'assets/images/evidence/img_hack1_decrypted_frame.jpg',
-                                    title: 'Decrypted frame 03/04',
+                                    title: 'decrypted frame 03',
                                     description:
                                         'Night vision frame: biohazard crate, someone strapped '
                                         'to a gurney, and a woman in a black jacket at the keypad.',
@@ -898,9 +911,14 @@ class _ResultPanel extends StatelessWidget {
     required this.frames,
     required this.onReturn,
     this.onReveal,
+    this.bypassed = false,
   });
 
   final bool success;
+
+  /// Bought rather than played: the panel says so instead of claiming the
+  /// frames were reconstructed.
+  final bool bypassed;
 
   /// How many frames this level asked for, so the headline cannot claim a
   /// count the run did not use.
@@ -925,9 +943,11 @@ class _ResultPanel extends StatelessWidget {
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                success
-                    ? 'frame 03 of ${frames.toString().padLeft(2, '0')} recovered'
-                    : 'partial fix · packet loss',
+                bypassed
+                    ? 'packet forced open · no frames won'
+                    : success
+                        ? 'frame 03 of ${frames.toString().padLeft(2, '0')} recovered'
+                        : 'partial fix · packet loss',
                 style: AppTypography.scriptHeading.copyWith(
                   fontSize: 22,
                   color: accent,
@@ -938,11 +958,14 @@ class _ResultPanel extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          success
-              ? 'One frame survived the jammer. It is in your case file, and '
-                  'Chloe can stop thinking she imagined it.'
-              : 'The signal was too degraded. You caught a shape and a doorway '
-                  '— nothing you could show anyone.',
+          bypassed
+              ? 'The tool brute-forced the block for you. The file is clean, '
+                  'and Chloe will never know how close that was.'
+              : success
+                  ? 'One frame survived the jammer. It is in your case file, and '
+                      'Chloe can stop thinking she imagined it.'
+                  : 'The signal was too degraded. You caught a shape and a '
+                      'doorway — nothing you could show anyone.',
           style: AppTypography.scriptBody.copyWith(
             fontSize: 17,
             height: 1.4,
