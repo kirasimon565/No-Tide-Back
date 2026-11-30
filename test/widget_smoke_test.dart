@@ -258,7 +258,7 @@ void main() {
       tester.takeException();
     });
 
-    test('consecutive bubbles get different times, and typing is named', () {
+    test('consecutive bubbles get different times, and typing is named', () async {
       // The reported bug, twice: a dozen bubbles all read 07:42 AM because the
       // stamp came from the interpreter (which only moves at @environment).
       final ProviderContainer container = ProviderContainer(
