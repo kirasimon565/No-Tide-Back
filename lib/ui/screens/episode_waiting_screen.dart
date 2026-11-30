@@ -67,29 +67,38 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
+        backgroundColor: AppColors.surfacePhone,
         title: Text(
-          'REPLAY EPISODE ${AppConfig.currentEpisode}?',
-          style: AppTypography.monoLabel.copyWith(fontSize: 12),
+          'Replay episode ${AppConfig.currentEpisode}?',
+          style: AppTypography.scriptHeading.copyWith(fontSize: 26),
         ),
         content: Text(
           'A new broadcast starts from the first scene. Your messages and case '
           'files are rebuilt as you play, and different choices surface '
           'different evidence.\n\n'
-          'Your coins and Multimedia Package stay exactly as they are — they '
+          'Your coins and the multimedia pack stay exactly as they are — they '
           'live on your account, not in this run.',
-          style: AppTypography.bodySmall.copyWith(height: 1.6),
+          style: AppTypography.scriptBody.copyWith(
+            fontSize: 18,
+            height: 1.4,
+          ),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('STAY HERE'),
+            child: Text(
+              'stay here',
+              style: AppTypography.scriptCaption.copyWith(fontSize: 17),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(
-              'REPLAY',
-              style: AppTypography.label.copyWith(color: AppColors.accentTide),
+              'replay',
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 18,
+                color: AppColors.accentTide,
+              ),
             ),
           ),
         ],
@@ -123,10 +132,10 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: AppColors.surfaceCard,
+        backgroundColor: AppColors.surfacePhone,
         content: Text(
-          'STUDIO LINK COPIED • ${EpisodeWaitConfig.studioFollowUrl}',
-          style: AppTypography.monoCaption.copyWith(fontSize: 9, height: 1.5),
+          'studio link copied · ${EpisodeWaitConfig.studioFollowUrl}',
+          style: AppTypography.scriptCaption.copyWith(fontSize: 15),
         ),
       ),
     );
@@ -184,9 +193,9 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                   kicker: 'SIGNAL DEAD • NO NEW MESSAGES',
                   title: 'WHILE YOU WAIT',
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 26),
                   child: Column(
                     children: <Widget>[
                       _ActionTile(
@@ -245,23 +254,37 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: GhostButton(
-                    label: 'Return to main menu',
-                    icon: Icons.grid_view_rounded,
-                    height: 46,
-                    onPressed: _backToHub,
+                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  child: GestureDetector(
+                    onTap: _backToHub,
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(
+                          Icons.arrow_back_rounded,
+                          size: 15,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'back to the title screen',
+                          style: AppTypography.scriptBody.copyWith(
+                            fontSize: 18,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 22),
                 Center(
                   child: Text(
-                    'NO TIDE BACK • ${AppConfig.studioName.toUpperCase()}',
-                    style: AppTypography.monoCaption.copyWith(
-                      fontSize: 8.5,
-                      letterSpacing: 2.2,
+                    'NO TIDE BACK · ${AppConfig.studioName}',
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 14,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -283,30 +306,21 @@ class _JustFinishedStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppColors.accentSuccess.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: AppColors.accentSuccess.withValues(alpha: 0.35),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(26, 4, 26, 12),
       child: Row(
         children: <Widget>[
           const Icon(
-            Icons.check_circle_rounded,
-            size: 15,
+            Icons.check_rounded,
+            size: 14,
             color: AppColors.accentSuccess,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
           Expanded(
             child: Text(
-              'PROGRESS SAVED TO CLOUD • EPISODE ${AppConfig.currentEpisode} LOCKED IN',
-              style: AppTypography.monoCaption.copyWith(
-                fontSize: 8.5,
-                letterSpacing: 1.1,
+              'progress saved · episode ${AppConfig.currentEpisode} locked in',
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 15,
                 color: AppColors.accentSuccess,
               ),
             ),
@@ -342,102 +356,88 @@ class _RelayBannerState extends State<_RelayBanner>
 
   @override
   Widget build(BuildContext context) {
+    // A stamped notice taped to the page: the relay is dead, said in the same
+    // hand as the rest of the file. The sonar sweep stays — it is the one piece
+    // of living machinery on a page of writing.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(2),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.slateHeader.withValues(alpha: 0.82),
-            border: Border.all(
-              color: AppColors.accentCrimson.withValues(alpha: 0.35),
-              width: 0.8,
+      padding: const EdgeInsets.symmetric(horizontal: 26),
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _sweep,
+              builder: (BuildContext context, Widget? child) {
+                return CustomPaint(
+                  painter: _SonarPainter(progress: _sweep.value),
+                  size: Size.infinite,
+                );
+              },
             ),
-            borderRadius: BorderRadius.circular(2),
           ),
-          child: Stack(
-          children: <Widget>[
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _sweep,
-                builder: (BuildContext context, Widget? child) {
-                  return CustomPaint(
-                    painter: _SonarPainter(progress: _sweep.value),
-                    size: Size.infinite,
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.accentCrimson,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        EpisodeWaitConfig.relayBanner,
+                        style: AppTypography.scriptHeading.copyWith(
+                          fontSize: 22,
                           color: AppColors.accentCrimson,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          EpisodeWaitConfig.relayBanner,
-                          style: AppTypography.label.copyWith(
-                            fontSize: 9.5,
-                            letterSpacing: 1.4,
-                            color: AppColors.accentCrimson,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    EpisodeWaitConfig.relayBannerDetail,
-                    style: AppTypography.labelDim.copyWith(
-                      fontSize: 7.5,
-                      letterSpacing: 1.8,
-                      color: AppColors.textSecondary,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: <Widget>[
-                      const Icon(
-                        Icons.radar_rounded,
-                        size: 13,
-                        color: AppColors.textMuted,
+                  ],
+                ),
+                Text(
+                  EpisodeWaitConfig.relayBannerDetail.toLowerCase(),
+                  style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 1,
+                  color: AppColors.accentCrimson.withValues(alpha: 0.25),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: <Widget>[
+                    const Icon(
+                      Icons.radar_rounded,
+                      size: 12,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'last known coordinates',
+                      style:
+                          AppTypography.scriptCaption.copyWith(fontSize: 14),
+                    ),
+                    const Spacer(),
+                    Text(
+                      EpisodeWaitConfig.lastKnownCoordinates,
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'LAST KNOWN COORDINATES',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.labelDim.copyWith(fontSize: 7),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        EpisodeWaitConfig.lastKnownCoordinates,
-                        style: AppTypography.labelDim.copyWith(
-                          fontSize: 7,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -497,74 +497,70 @@ class _EpisodeProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Written as the closing note of a file, not a dashboard tile: the episode
+    // is done, so the page says so and says what is next.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: NtbCard(
-        color: AppColors.surfacePhone.withValues(alpha: 0.86),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                NtbTag(
-                  'EPISODE ${AppConfig.currentEpisode} COMPLETED',
+      padding: const EdgeInsets.fromLTRB(26, 0, 26, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              const Icon(Icons.check_rounded,
+                  size: 15, color: AppColors.accentSuccess),
+              const SizedBox(width: 7),
+              Text(
+                'episode ${AppConfig.currentEpisode} completed',
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 17,
                   color: AppColors.accentSuccess,
-                  filled: true,
-                  icon: Icons.check_rounded,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${wait.completionPercent}%',
-                  style: AppTypography.monoLabel.copyWith(
-                    fontSize: 11,
-                    color: AppColors.accentSuccess,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: wait.completionPercent / 100,
-                minHeight: 5,
-                backgroundColor: AppColors.surfaceElevated,
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  AppColors.accentSuccess,
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    AppConfig.nextEpisodeTitle.toUpperCase(),
-                    style: AppTypography.monoBase.copyWith(
-                      fontSize: 12.5,
-                      letterSpacing: 1.6,
-                      color: AppColors.textPrimary,
-                    ),
+              const Spacer(),
+              Text(
+                '${wait.completionPercent}%',
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 15,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Container(
+            height: 1,
+            color: AppColors.accentSuccess.withValues(alpha: 0.35),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            AppConfig.nextEpisodeTitle,
+            style: AppTypography.scriptHeading.copyWith(fontSize: 28),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'hang in there until the next episode.',
+                  style: AppTypography.scriptBody.copyWith(
+                    fontSize: 17,
+                    height: 1.35,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-                NtbTag(
-                  'IN DEVELOPMENT',
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'in development',
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 15,
                   color: AppColors.accentPremium,
-                  filled: false,
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'hang in there until the next episode.',
-              style: AppTypography.bodySmall.copyWith(
-                fontStyle: FontStyle.italic,
-                color: AppColors.textSecondary,
-                height: 1.5,
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -579,26 +575,20 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             kicker,
-            style: AppTypography.monoCaption.copyWith(
-              fontSize: 8.5,
-              letterSpacing: 1.6,
-              color: AppColors.textMuted,
-            ),
+            style: AppTypography.scriptCaption.copyWith(fontSize: 14),
           ),
-          const SizedBox(height: 4),
           Text(
             title,
-            style: AppTypography.monoLabel.copyWith(
-              fontSize: 11.5,
-              letterSpacing: 1.6,
-            ),
+            style: AppTypography.scriptHeading.copyWith(fontSize: 26),
           ),
+          const SizedBox(height: 6),
+          Container(height: 1, color: AppColors.divider.withValues(alpha: 0.5)),
         ],
       ),
     );
@@ -655,13 +645,14 @@ class _StatusCard extends StatelessWidget {
         _signals[status.signal] ?? (Icons.help_rounded, AppColors.textMuted);
     final Color accent = AppColors.forCharacter(status.characterId);
 
+    // A page torn out of the file: portrait, name in the hand, where they were
+    // last seen, and their condition — ruled line under it instead of a card
+    // border.
     return SizedBox(
-      width: 208,
-      child: NtbCard(
-        color: AppColors.surfaceCard.withValues(alpha: 0.82),
-        borderColor: color.withValues(alpha: 0.32),
-        padding: const EdgeInsets.fromLTRB(13, 13, 13, 11),
+      width: 196,
+      child: GestureDetector(
         onTap: onTap,
+        behavior: HitTestBehavior.opaque,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -673,30 +664,31 @@ class _StatusCard extends StatelessWidget {
                   label: status.names,
                   accent: accent,
                 ),
-                const Spacer(),
-                Icon(icon, size: 15, color: color),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    status.names,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.scriptHeading.copyWith(fontSize: 21),
+                  ),
+                ),
+                Icon(icon, size: 14, color: color),
               ],
             ),
-            const SizedBox(height: 11),
-            Text(
-              status.names.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.monoLabel.copyWith(
-                fontSize: 9.5,
-                letterSpacing: 1.1,
-                color: AppColors.textPrimary,
-              ),
+            const SizedBox(height: 6),
+            Container(
+              height: 1,
+              color: AppColors.divider.withValues(alpha: 0.45),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 7),
             Text(
               status.location,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.monoCaption.copyWith(
-                fontSize: 8.5,
-                height: 1.5,
-                letterSpacing: 0.8,
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 16,
+                height: 1.3,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -705,33 +697,19 @@ class _StatusCard extends StatelessWidget {
               status.condition,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.monoCaption.copyWith(
-                fontSize: 8.5,
-                letterSpacing: 1.2,
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 15,
                 color: color,
               ),
             ),
-            if (onTap != null) ...<Widget>[
-              const SizedBox(height: 6),
-              Row(
-                children: <Widget>[
-                  Text(
-                    'OPEN LOG',
-                    style: AppTypography.monoCaption.copyWith(
-                      fontSize: 7.5,
-                      letterSpacing: 1.1,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                  const SizedBox(width: 3),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 12,
-                    color: AppColors.textMuted,
-                  ),
-                ],
+            if (onTap != null)
+              Text(
+                'open the log →',
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 14,
+                  color: AppColors.textMuted,
+                ),
               ),
-            ],
           ],
         ),
       ),
@@ -759,18 +737,26 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool enabled = onTap != null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: SlatePanel(
-        color: AppColors.surfaceCard.withValues(alpha: 0.6),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-        onTap: onTap,
-        accentEdge: enabled,
+    // An entry in a notebook's index: the act in the player's hand, what it
+    // costs or holds underneath, a rule between entries.
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: AppColors.divider.withValues(alpha: 0.4),
+              width: 0.7,
+            ),
+          ),
+        ),
         child: Row(
           children: <Widget>[
             Icon(
               icon,
-              size: 17,
+              size: 16,
               color: enabled ? accent : AppColors.textMuted,
             ),
             const SizedBox(width: 12),
@@ -779,21 +765,21 @@ class _ActionTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    label.toUpperCase(),
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.label.copyWith(
-                      fontSize: 9.5,
-                      letterSpacing: 1.3,
-                      color: enabled ? AppColors.textPrimary : AppColors.textMuted,
+                    style: AppTypography.scriptBody.copyWith(
+                      fontSize: 19,
+                      color: enabled
+                          ? AppColors.textPrimary
+                          : AppColors.textMuted,
                     ),
                   ),
-                  const SizedBox(height: 5),
                   Text(
-                    detail,
+                    detail.toLowerCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelDim.copyWith(fontSize: 7),
+                    style: AppTypography.scriptCaption.copyWith(fontSize: 14),
                   ),
                 ],
               ),

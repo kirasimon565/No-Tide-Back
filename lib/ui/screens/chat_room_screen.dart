@@ -297,6 +297,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                 ChoiceDrawer(
                   options: game.activeChoice!,
                   economy: economy,
+                  // The drawer is where the player speaks as themselves, so it
+                  // carries their face and their name.
+                  profile: game.profile,
+                  avatarCacheKey: game.profile.photoPath,
                   onSelected: _onChoiceSelected,
                 )
               else if (game.interpreterStatus ==

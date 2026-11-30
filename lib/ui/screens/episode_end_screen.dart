@@ -9,6 +9,8 @@ import '../../core/theme/app_typography.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/episode_wait_provider.dart';
 import '../../providers/game_state_provider.dart';
+import '../widgets/common_widgets.dart';
+import '../widgets/dossier_header.dart';
 import '../widgets/episode_stinger.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
@@ -138,130 +140,199 @@ class EpisodeEndSummary extends ConsumerWidget {
     final EpisodeWaitState wait = ref.watch(episodeWaitProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.bootBlack,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Text(
-          'EPISODE ${AppConfig.currentEpisode} SUMMARY',
-          style: AppTypography.monoLabel.copyWith(fontSize: 11.5),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        children: <Widget>[
-          Text(
-            game.ending?.title ?? 'END OF ${AppConfig.episodeTitle.toUpperCase()}',
-            style: AppTypography.monoBase.copyWith(
-              fontSize: 17,
-              height: 1.4,
-              letterSpacing: 1.6,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
+      backgroundColor: AppColors.bgVoid,
+      body: OceanBackdrop(
+        intensity: 0.35,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
             children: <Widget>[
-              NtbSummaryTag(
-                'ACH: THE CONTRACT',
-                color: AppColors.accentPremium,
+              SizedBox(
+                width: double.infinity,
+                child: DossierHeader(
+                  name: 'Signed Off',
+                  pronouns: 'episode ${AppConfig.currentEpisode} · '
+                      '${AppConfig.episodeTitle}',
+                  initials: '✓',
+                  avatarSize: 76,
+                  bandHeight: 120,
+                  accent: AppColors.accentSuccess,
+                  trailing: IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(width: 8),
-              NtbSummaryTag(
-                wait.evidenceLabel,
-                color: AppColors.accentTide,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(26, 4, 26, 40),
+                  children: <Widget>[
+                    Text(
+                      'B.H. HOLDINGS · END OF EPISODE REPORT',
+                      style:
+                          AppTypography.scriptCaption.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      game.ending?.title ??
+                          'End of ${AppConfig.episodeTitle}',
+                      style: AppTypography.scriptHeading.copyWith(fontSize: 30),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 6,
+                      children: <Widget>[
+                        Text(
+                          'achievement · the contract',
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 15,
+                            color: AppColors.accentPremium,
+                          ),
+                        ),
+                        Text(
+                          wait.evidenceLabel.toLowerCase(),
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 15,
+                            color: AppColors.accentTide,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    Text(
+                      'What they think of you',
+                      style: AppTypography.scriptHeading.copyWith(fontSize: 26),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      height: 1,
+                      color: AppColors.divider.withValues(alpha: 0.5),
+                    ),
+                    const SizedBox(height: 14),
+                    for (final String key in AppConfig.trustCharacters)
+                      _TrustLine(
+                        name: AppConfig.characterNames[key] ?? key,
+                        value: wait.trust[key] ?? 0,
+                        max: AppConfig.maxTrust,
+                        accent: AppColors.forCharacter(key),
+                      ),
+                    const SizedBox(height: 20),
+                    if (!ref.watch(economyProvider).multimediaUnlocked)
+                      GestureDetector(
+                        onTap: () =>
+                            showStoreModalSheet(context, focusMultimedia: true),
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Row(
+                            children: <Widget>[
+                              const Icon(
+                                Icons.workspace_premium_rounded,
+                                size: 15,
+                                color: AppColors.accentPremium,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'unlock the bonus files & private DMs',
+                                  style:
+                                      AppTypography.scriptCaption.copyWith(
+                                    fontSize: 17,
+                                    color: AppColors.accentPremium,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: AppColors.accentPremium,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Signed, B.H. Holdings. Sector Four.',
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 15,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          Text('TRUST SUMMARY', style: AppTypography.monoLabel),
-          const SizedBox(height: 12),
-          for (final String key in AppConfig.trustCharacters)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: <Widget>[
-                  SizedBox(
-                    width: 92,
-                    child: Text(
-                      AppConfig.characterNames[key] ?? key,
-                      style: AppTypography.label.copyWith(
-                        fontSize: 11.5,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: ((wait.trust[key] ?? 0) / AppConfig.maxTrust)
-                            .clamp(0.0, 1.0),
-                        minHeight: 5,
-                        backgroundColor: AppColors.surfaceElevated,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.forCharacter(key),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 24,
-                    child: Text(
-                      '${wait.trust[key] ?? 0}',
-                      textAlign: TextAlign.right,
-                      style: AppTypography.monoCaption.copyWith(
-                        fontSize: 10,
-                        color: AppColors.forCharacter(key),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 18),
-          if (!ref.watch(economyProvider).multimediaUnlocked)
-            OutlinedButton.icon(
-              onPressed: () =>
-                  showStoreModalSheet(context, focusMultimedia: true),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.accentPremium,
-                side: BorderSide(
-                  color: AppColors.accentPremium.withValues(alpha: 0.5),
-                ),
-                minimumSize: const Size.fromHeight(46),
-              ),
-              icon: const Icon(Icons.workspace_premium_rounded, size: 17),
-              label: const Text('UNLOCK BONUS FILES & PRIVATE DMS'),
-            ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Minimal tag used by [EpisodeEndSummary] without importing the full widget set.
-class NtbSummaryTag extends StatelessWidget {
-  const NtbSummaryTag(this.label, {required this.color, super.key});
+/// One character's standing, written as a tally rather than a progress bar.
+class _TrustLine extends StatelessWidget {
+  const _TrustLine({
+    required this.name,
+    required this.value,
+    required this.max,
+    required this.accent,
+  });
 
-  final String label;
-  final Color color;
+  final String name;
+  final int value;
+  final int max;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        label,
-        style: AppTypography.monoCaption.copyWith(
-          fontSize: 8.5,
-          letterSpacing: 0.9,
-          color: color,
-        ),
+    // A row of tally marks: ten ticks, filled to the trust level. Reads like
+    // something a person wrote down, not a download bar.
+    final int filled = max <= 0
+        ? 0
+        : ((value / max) * 10).round().clamp(0, 10);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 96,
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 17,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Row(
+              children: <Widget>[
+                for (int i = 0; i < 10; i++)
+                  Container(
+                    width: 3,
+                    height: 13,
+                    margin: const EdgeInsets.only(right: 4),
+                    color: i < filled
+                        ? accent.withValues(alpha: 0.9)
+                        : AppColors.divider.withValues(alpha: 0.7),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '$value',
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 16,
+              color: accent,
+            ),
+          ),
+        ],
       ),
     );
   }

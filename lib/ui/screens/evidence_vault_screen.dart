@@ -8,10 +8,16 @@ import '../../models/evidence_item.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/dossier_header.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/store_modal_sheet.dart';
 
 /// Screen 7 — Evidence Vault & Case Board.
+///
+/// Built as the same object as the dossiers: a written case file. The masthead
+/// counts the pages, the filters are underlined words rather than chips, and
+/// each exhibit is a pasted photograph with a hand-written caption — nothing on
+/// this screen is a card.
 class EvidenceVaultScreen extends ConsumerStatefulWidget {
   const EvidenceVaultScreen({super.key});
 
@@ -27,119 +33,119 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
     final List<EvidenceItem> items = ref.watch(evidenceProvider(_bonusOnly));
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final List<EvidenceItem> all = ref.watch(evidenceProvider(false));
+    final int goal = AppConfig.evidenceGoal;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('EVIDENCE VAULT', style: AppTypography.monoLabel.copyWith(fontSize: 12)),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(
-              child: NtbTag(
-                '${all.length} / ${AppConfig.evidenceGoal}',
-                color: all.length >= AppConfig.evidenceGoal
-                    ? AppColors.accentSuccess
-                    : AppColors.accentTide,
-                filled: true,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-              child: Row(
-                children: <Widget>[
-                  _FilterChip(
-                    label: 'CASE BOARD',
-                    selected: !_bonusOnly,
-                    onTap: () => setState(() => _bonusOnly = false),
-                  ),
-                  const SizedBox(width: 8),
-                  _FilterChip(
-                    label: 'MULTIMEDIA FILES',
-                    selected: _bonusOnly,
-                    accent: AppColors.accentPremium,
-                    onTap: () => setState(() => _bonusOnly = true),
-                  ),
-                  const Spacer(),
-                  if (!economy.multimediaUnlocked && _bonusOnly)
-                    TextButton(
-                      onPressed: () => showStoreModalSheet(context, focusMultimedia: true),
-                      child: Text(
-                        'UNLOCK',
-                        style: AppTypography.monoCaption.copyWith(
-                          fontSize: 9,
-                          color: AppColors.accentPremium,
-                          letterSpacing: 1.4,
-                        ),
-                      ),
+      backgroundColor: AppColors.bgVoid,
+      body: OceanBackdrop(
+        intensity: 0.4,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: <Widget>[
+              SizedBox(
+                width: double.infinity,
+                child: DossierHeader(
+                  name: 'Case File',
+                  pronouns: all.isEmpty
+                      ? 'nothing filed yet'
+                      : '${all.length} of $goal exhibits',
+                  initials: '${all.length}',
+                  avatarSize: 76,
+                  bandHeight: 120,
+                  accent: all.length >= goal
+                      ? AppColors.accentSuccess
+                      : AppColors.accentTide,
+                  trailing: IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary,
                     ),
-                ],
+                  ),
+                ),
               ),
-            ),
-            Expanded(
-              child: items.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const Icon(
-                              Icons.folder_open_rounded,
-                              size: 34,
-                              color: AppColors.textMuted,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(26, 4, 26, 40),
+                  children: <Widget>[
+                    Text(
+                      'B.H. HOLDINGS · CASE FILE · SECTOR FOUR',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 16),
+                    // Filters as underlined words, the way the profiles offer
+                    // pronouns — a page does not have chips.
+                    Wrap(
+                      spacing: 20,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        _VaultFilter(
+                          label: 'the board',
+                          selected: !_bonusOnly,
+                          onTap: () => setState(() => _bonusOnly = false),
+                        ),
+                        _VaultFilter(
+                          label: 'multimedia files',
+                          selected: _bonusOnly,
+                          accent: AppColors.accentPremium,
+                          onTap: () => setState(() => _bonusOnly = true),
+                        ),
+                        if (!economy.multimediaUnlocked && _bonusOnly)
+                          GestureDetector(
+                            onTap: () => showStoreModalSheet(
+                              context,
+                              focusMultimedia: true,
                             ),
-                            const SizedBox(height: 14),
-                            Text(
-                              _bonusOnly
-                                  ? '> NO MULTIMEDIA FILES YET\nUnlock the package in the store, then play through each part.'
-                                  : '> VAULT EMPTY\nClues appear here the moment you @add_evidence in a thread.',
-                              textAlign: TextAlign.center,
-                              style: AppTypography.monoCaption.copyWith(
-                                height: 1.8,
-                                letterSpacing: 0.8,
+                            behavior: HitTestBehavior.opaque,
+                            child: Text(
+                              'unlock the pack',
+                              style: AppTypography.scriptCaption.copyWith(
+                                fontSize: 15,
+                                color: AppColors.accentPremium,
+                                decoration: TextDecoration.underline,
+                                decorationColor: AppColors.accentPremium,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: 0.78,
-                      ),
-                      itemCount: items.length,
-                      itemBuilder: (BuildContext context, int index) => _EvidenceCard(
-                        item: items[index],
-                        onTap: () => showMediaViewer(
-                          context,
-                          imagePath: items[index].imagePath,
-                          title: items[index].title,
-                          description: items[index].description,
-                          tag: items[index].tagLabel,
-                        ),
-                      ),
+                          ),
+                      ],
                     ),
-            ),
-          ],
+                    const SizedBox(height: 10),
+                    Container(
+                      height: 1,
+                      color: AppColors.divider.withValues(alpha: 0.5),
+                    ),
+                    const SizedBox(height: 18),
+                    if (items.isEmpty)
+                      _EmptyVault(bonusOnly: _bonusOnly)
+                    else
+                      for (final EvidenceItem item in items)
+                        _Exhibit(
+                          item: item,
+                          onTap: () => showMediaViewer(
+                            context,
+                            imagePath: item.imagePath,
+                            title: item.title,
+                            description: item.description,
+                            tag: item.tagLabel,
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
+/// An underlined word that selects a view of the file.
+class _VaultFilter extends StatelessWidget {
+  const _VaultFilter({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -153,23 +159,24 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
+    return GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        padding: const EdgeInsets.only(bottom: 2),
         decoration: BoxDecoration(
-          color: selected ? accent.withValues(alpha: 0.13) : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? accent : AppColors.divider),
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? accent : Colors.transparent,
+              width: 1.6,
+            ),
+          ),
         ),
         child: Text(
           label,
-          style: AppTypography.monoCaption.copyWith(
-            fontSize: 9,
-            letterSpacing: 1.4,
-            fontWeight: FontWeight.w700,
-            color: selected ? accent : AppColors.textSecondary,
+          style: AppTypography.scriptCaption.copyWith(
+            fontSize: 19,
+            color: selected ? accent : AppColors.textMuted,
           ),
         ),
       ),
@@ -177,90 +184,118 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-class _EvidenceCard extends StatelessWidget {
-  const _EvidenceCard({required this.item, required this.onTap});
+/// One pasted exhibit: photograph, exhibit number, hand-written caption.
+class _Exhibit extends StatelessWidget {
+  const _Exhibit({required this.item, required this.onTap});
 
   final EvidenceItem item;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: item.isMultimediaBonus
-                  ? AppColors.accentPremium.withValues(alpha: 0.4)
-                  : AppColors.divider,
-              width: 0.8,
+    final Color accent = item.isMultimediaBonus
+        ? AppColors.accentPremium
+        : AppColors.accentTide;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Text(
+                  'EXHIBIT ${item.caseNumber.toString().padLeft(2, '0')}',
+                  style: AppTypography.labelDim.copyWith(
+                    fontSize: 8,
+                    letterSpacing: 1.8,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    height: 1,
+                    color: AppColors.divider.withValues(alpha: 0.5),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  item.tagLabel,
+                  style: AppTypography.labelDim.copyWith(
+                    fontSize: 8,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: AspectRatio(
+                aspectRatio: 16 / 10,
+                child: Image.asset(
+                  item.imagePath,
+                  fit: BoxFit.cover,
+                  errorBuilder:
+                      (BuildContext c, Object error, StackTrace? stack) =>
+                          const ColoredBox(color: AppColors.surfaceElevated),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              item.title,
+              style: AppTypography.scriptHeading.copyWith(fontSize: 24),
+            ),
+            Text(
+              item.description,
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 17,
+                height: 1.35,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyVault extends StatelessWidget {
+  const _EmptyVault({required this.bonusOnly});
+
+  final bool bonusOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 48),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            bonusOnly ? 'Nothing in the package yet' : 'The file is empty',
+            style: AppTypography.scriptHeading.copyWith(fontSize: 26),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            bonusOnly
+                ? 'Unlock the multimedia package, then play a part through — '
+                    'each one adds five file notes here.'
+                : 'Everything you find lands on this page. Nothing has been '
+                    'filed yet.',
+            style: AppTypography.scriptBody.copyWith(
+              fontSize: 17,
+              height: 1.4,
+              color: AppColors.textSecondary,
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    Image.asset(
-                      item.imagePath,
-                      fit: BoxFit.cover,
-                      errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
-                          const ColoredBox(color: AppColors.surfaceElevated),
-                    ),
-                    Positioned(
-                      left: 8,
-                      top: 8,
-                      child: NtbTag(
-                        item.tagLabel,
-                        color: item.isMultimediaBonus
-                            ? AppColors.accentPremium
-                            : AppColors.accentTide,
-                        filled: true,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(11, 10, 11, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      item.title.toUpperCase(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.monoBase.copyWith(
-                        fontSize: 10.5,
-                        height: 1.35,
-                        letterSpacing: 0.5,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      item.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall.copyWith(
-                        fontSize: 10.5,
-                        height: 1.35,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

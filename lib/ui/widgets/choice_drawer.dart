@@ -1,12 +1,21 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/ntb_ast_node.dart';
+import '../../models/player_profile.dart';
 import '../../providers/auth_store_provider.dart';
 
 /// Bottom drawer that renders `@choice`, `@reply`, `@choice_if` and
 /// `@choice_locked` options.
+///
+/// The drawer is the one place in the game where the player speaks as
+/// themselves, so it is built around *their* face: the page has a concave notch
+/// cut into its top edge and the player's portrait floats in it, half on the
+/// conversation and half on the sheet. The options are then written in the same
+/// hand as the dossiers, in the player's own voice.
 ///
 /// Premium options show either
 ///   ★ MULTIMEDIA PACK — FREE   (multimediaUnlocked == true)
@@ -17,6 +26,8 @@ class ChoiceDrawer extends StatelessWidget {
     required this.economy,
     required this.onSelected,
     this.busyChoiceId,
+    this.profile = const PlayerProfile(),
+    this.avatarCacheKey,
     super.key,
   });
 
@@ -25,75 +36,270 @@ class ChoiceDrawer extends StatelessWidget {
   final ValueChanged<NtbNode> onSelected;
   final String? busyChoiceId;
 
+  /// The player's identity: their portrait fills the notch, their name sits
+  /// under it.
+  final PlayerProfile profile;
+
+  /// Changes when the photo file changes, so the portrait is not served from a
+  /// stale image-cache entry.
+  final Object? avatarCacheKey;
+
+  static const double notchRadius = 34;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfacePhone,
-        border: Border(
-          top: BorderSide(color: AppColors.divider.withValues(alpha: 0.9), width: 0.7),
+    return ClipPath(
+      clipper: _NotchedSheetClipper(notchRadius: notchRadius),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surfacePhone,
+          border: Border(
+            top: BorderSide(
+              color: AppColors.accentTide.withValues(alpha: 0.35),
+              width: 0.8,
+            ),
+          ),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Container(width: 12, height: 1, color: AppColors.accentTide),
-                  const SizedBox(width: 8),
-                  Text('CHOOSE YOUR REPLY', style: AppTypography.kicker.copyWith(fontSize: 9)),
-                  const Spacer(),
-                  if (economy.multimediaUnlocked)
-                    Text(
-                      'PACK ACTIVE',
-                      style: AppTypography.labelDim.copyWith(
-                        fontSize: 7,
-                        color: AppColors.accentPremium,
-                      ),
-                    )
-                  else
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.monetization_on_outlined,
-                          size: 11,
-                          color: AppColors.accentPremium,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${economy.coins}',
-                          style: AppTypography.label.copyWith(
-                            fontSize: 8.5,
-                            color: AppColors.accentPremium,
-                          ),
-                        ),
-                      ],
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _DrawerHead(economy: economy),
+                const SizedBox(height: 10),
+                ...options.map(
+                  (NtbNode option) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _ChoiceButton(
+                      option: option,
+                      economy: economy,
+                      busy: busyChoiceId == option.param('id'),
+                      onTap: () => onSelected(option),
                     ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ...options.map(
-                (NtbNode option) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _ChoiceButton(
-                    option: option,
-                    economy: economy,
-                    busy: busyChoiceId == option.param('id'),
-                    onTap: () => onSelected(option),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                _Signature(
+                  profile: profile,
+                  cacheKey: avatarCacheKey,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// `YOU · CHOOSE YOUR REPLY` with the pack/coin readout on the right.
+class _DrawerHead extends StatelessWidget {
+  const _DrawerHead({required this.economy});
+
+  final PlayerEconomyState economy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Container(width: 12, height: 1, color: AppColors.accentTide),
+        const SizedBox(width: 8),
+        Text(
+          'CHOOSE YOUR REPLY',
+          style: AppTypography.kicker.copyWith(fontSize: 9),
+        ),
+        const Spacer(),
+        if (economy.multimediaUnlocked)
+          Text(
+            'PACK ACTIVE',
+            style: AppTypography.labelDim.copyWith(
+              fontSize: 7,
+              color: AppColors.accentPremium,
+            ),
+          )
+        else
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.monetization_on_outlined,
+                size: 11,
+                color: AppColors.accentPremium,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '${economy.coins}',
+                style: AppTypography.label.copyWith(
+                  fontSize: 8.5,
+                  color: AppColors.accentPremium,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// The floating portrait and the hand-written "who is answering" line.
+///
+/// Deliberately not a panel: a ring of tide light, the player's own face (or
+/// their initial), and the name they were given — the same pact the dossiers
+/// make, one page further on.
+class _Signature extends StatelessWidget {
+  const _Signature({required this.profile, this.cacheKey});
+
+  final PlayerProfile profile;
+  final Object? cacheKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final String name =
+        profile.playerName.trim().isEmpty ? 'You' : profile.playerName;
+    final String? photo = profile.photoPath;
+    final bool hasPhoto = photo != null &&
+        photo.isNotEmpty &&
+        File(photo).existsSync();
+
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const SizedBox(height: 2),
+          // The notch is empty in the sheet itself; the portrait sits in it.
+          Transform.translate(
+            offset: const Offset(0, -6),
+            child: _NotchPortrait(
+              size: ChoiceDrawer.notchRadius * 1.55,
+              photoFile: hasPhoto ? photo : null,
+              initial: name.characters.first.toUpperCase(),
+              pronouns: profile.gender.shortPronouns,
+              cacheKey: cacheKey,
+            ),
+          ),
+          Text(
+            'answer as $name',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 15,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotchPortrait extends StatelessWidget {
+  const _NotchPortrait({
+    required this.size,
+    required this.photoFile,
+    required this.initial,
+    required this.pronouns,
+    this.cacheKey,
+  });
+
+  final double size;
+  final String? photoFile;
+  final String initial;
+  final String pronouns;
+  final Object? cacheKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget core = photoFile != null
+        ? Image.file(
+            File(photoFile!),
+            key: ValueKey<Object?>(cacheKey ?? photoFile),
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
+                _initialDisc(),
+          )
+        : _initialDisc();
+
+    return Semantics(
+      image: true,
+      label: 'Your portrait, $pronouns',
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.surfaceInset,
+          border: Border.all(
+            color: AppColors.accentTide.withValues(alpha: 0.85),
+            width: 1.6,
+          ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: AppColors.accentTide.withValues(alpha: 0.28),
+              blurRadius: 14,
+              spreadRadius: 1,
+            ),
+            const BoxShadow(
+              color: Color(0x99000000),
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: ClipOval(child: Center(child: core)),
+      ),
+    );
+  }
+
+  Widget _initialDisc() => Text(
+        initial,
+        style: AppTypography.scriptName.copyWith(
+          fontSize: size * 0.52,
+          color: AppColors.accentTide,
+          height: 1.0,
+        ),
+      );
+}
+
+/// A sheet whose top edge dips into a half-circle under the portrait.
+///
+/// The notch is cut *out* of the page (a concave arc), so the portrait reads as
+/// floating in front of the conversation rather than sitting in a hole.
+class _NotchedSheetClipper extends CustomClipper<Path> {
+  const _NotchedSheetClipper({required this.notchRadius});
+
+  final double notchRadius;
+
+  @override
+  Path getClip(Size size) {
+    final double r = notchRadius;
+    final double cx = size.width / 2;
+    // The notch's mouth is on the top edge; the arc bulges *down* into the page.
+    final double left = cx - r;
+    final double right = cx + r;
+
+    final Path path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(left, 0)
+      // Clockwise sweep around the notch centre: this carves the page away.
+      ..arcToPoint(
+        Offset(right, 0),
+        radius: Radius.circular(r),
+        clockwise: true,
+      )
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_NotchedSheetClipper oldClipper) =>
+      oldClipper.notchRadius != notchRadius;
 }
 
 class _ChoiceButton extends StatelessWidget {
@@ -114,79 +320,73 @@ class _ChoiceButton extends StatelessWidget {
     final bool locked = option.name == 'choice_locked';
     final int cost = option.intParam('cost', 10);
     final bool freeWithPack = locked && economy.multimediaUnlocked;
-    final bool affordable = locked && !economy.multimediaUnlocked && economy.coins >= cost;
+    final bool affordable =
+        locked && !economy.multimediaUnlocked && economy.coins >= cost;
     final String rawText = option.param('text');
     final String text = rawText.replaceFirst(
       RegExp(r'^\s*\[[^\]]*\]\s*'),
       '',
     );
 
-    final Color accent = !locked
-        ? AppColors.accentTide
-        : freeWithPack
-            ? AppColors.accentPremium
-            : AppColors.accentPremium;
+    final Color accent = locked ? AppColors.accentPremium : AppColors.accentTide;
 
+    // The reply is written in the player's hand: this is their line, not the
+    // game's chrome. A ruled line, not a card.
     return Material(
-      color: locked
-          ? AppColors.accentPremium.withValues(alpha: 0.06)
-          : AppColors.surfaceCard.withValues(alpha: 0.7),
-      borderRadius: BorderRadius.circular(3),
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(3),
         onTap: busy ? null : onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(
-              color: locked
-                  ? AppColors.accentPremium.withValues(alpha: 0.4)
-                  : AppColors.divider.withValues(alpha: 0.9),
-              width: 0.8,
+            border: Border(
+              left: BorderSide(
+                color: accent.withValues(alpha: locked ? 0.55 : 0.35),
+                width: 1.4,
+              ),
+              bottom: BorderSide(
+                color: AppColors.divider.withValues(alpha: 0.45),
+                width: 0.7,
+              ),
             ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
-                locked
-                    ? (freeWithPack ? Icons.workspace_premium_rounded : Icons.lock_outline_rounded)
-                    : Icons.chevron_right_rounded,
-                size: 15,
-                color: accent,
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Icon(
+                  locked
+                      ? (freeWithPack
+                          ? Icons.workspace_premium_rounded
+                          : Icons.lock_outline_rounded)
+                      : Icons.chevron_right_rounded,
+                  size: 15,
+                  color: accent,
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     if (locked)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 5),
+                        padding: const EdgeInsets.only(bottom: 3),
                         child: Row(
                           children: <Widget>[
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: AppColors.accentPremium.withValues(alpha: 0.5),
-                                  width: 0.7,
-                                ),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                              child: Text(
-                                freeWithPack
-                                    ? 'MULTIMEDIA PACK — FREE'
-                                    : '$cost COINS',
-                                style: AppTypography.labelDim.copyWith(
-                                  fontSize: 7,
-                                  color: AppColors.accentPremium,
-                                ),
+                            Text(
+                              freeWithPack
+                                  ? 'MULTIMEDIA PACK — FREE'
+                                  : '$cost COINS',
+                              style: AppTypography.labelDim.copyWith(
+                                fontSize: 7.5,
+                                letterSpacing: 1.2,
+                                color: AppColors.accentPremium,
                               ),
                             ),
                             if (!freeWithPack && !affordable) ...<Widget>[
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 8),
                               Text(
                                 'SHORT ON COINS',
                                 style: AppTypography.labelDim.copyWith(
@@ -200,10 +400,11 @@ class _ChoiceButton extends StatelessWidget {
                       ),
                     Text(
                       text,
-                      style: AppTypography.body.copyWith(
-                        fontSize: 14,
+                      style: AppTypography.scriptBody.copyWith(
+                        fontSize: 19,
+                        height: 1.25,
                         color: locked && !freeWithPack
-                            ? AppColors.textSecondary
+                            ? AppColors.textMuted
                             : AppColors.textPrimary,
                       ),
                     ),
@@ -211,10 +412,13 @@ class _ChoiceButton extends StatelessWidget {
                 ),
               ),
               if (busy)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                const Padding(
+                  padding: EdgeInsets.only(top: 4, left: 6),
+                  child: SizedBox(
+                    width: 13,
+                    height: 13,
+                    child: CircularProgressIndicator(strokeWidth: 1.6),
+                  ),
                 ),
             ],
           ),
