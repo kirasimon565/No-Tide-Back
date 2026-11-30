@@ -649,13 +649,18 @@ void main() {
             )
             .first;
         final Rect box = tester.getRect(band);
+        final String before = _puzzleReadout(tester);
         await tester.tapAt(Offset(
           box.left + 16 + (box.width - 32) * fraction,
           box.center.dy,
         ));
         await tester.pump();
+        final String afterMove = _puzzleReadout(tester);
         await tester.tap(find.text('lock'));
         await tester.pump(const Duration(milliseconds: 60));
+        final String afterLock = _puzzleReadout(tester);
+        debugPrint('PUZZLE pass $pass band=$box '
+            'before=[$before] moved=[$afterMove] locked=[$afterLock]');
         won = find.text('frame 03 of 04 recovered').evaluate().isNotEmpty;
       }
       await tester.pump(const Duration(milliseconds: 800));
@@ -997,4 +1002,30 @@ class FlutterExceptionHandlerCapture {
   void stop() => FlutterError.onError = _previous;
 
   String? get failure => _first;
+}
+
+/// The puzzle's own readout, for diagnosing a test run: how many frames are
+/// reconstructed, how many attempts are left, and where the carrier is.
+String _puzzleReadout(WidgetTester tester) {
+  final StringBuffer out = StringBuffer();
+  final Finder counter = find.textContaining('attempts left');
+  if (counter.evaluate().isNotEmpty) {
+    out.write(tester.widget<Text>(counter.first).data);
+  }
+  final Finder percent = find.textContaining('%');
+  if (percent.evaluate().isNotEmpty) {
+    out.write(' / ${tester.widget<Text>(percent.first).data}');
+  }
+  final Iterable<CustomPaint> paints = tester.widgetList<CustomPaint>(
+    find.byType(CustomPaint),
+  );
+  for (final CustomPaint paint in paints) {
+    final Object? painter = paint.painter;
+    if (painter == null) continue;
+    if (!painter.runtimeType.toString().contains('Waveform')) continue;
+    final dynamic wave = painter;
+    out.write(' / carrier=${(wave.offset as double).toStringAsFixed(1)}'
+        ' target=${(wave.target as double).toStringAsFixed(1)}');
+  }
+  return out.toString();
 }
