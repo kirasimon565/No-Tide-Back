@@ -661,7 +661,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       capture.stop();
       if (capture.failure != null) {
-        fail('Error: LAYOUT mid-play — ${capture.failure!.substring(0, 1400)}');
+        debugPrint('LAYOUT ERROR mid-play :: ${capture.failure}');
+        fail('Error: LAYOUT mid-play (see the LAYOUT ERROR annotation)');
       }
 
       expect(
@@ -967,7 +968,13 @@ Future<void> _pumpWatchingLayout(
   await tester.pump(const Duration(milliseconds: 300));
   FlutterError.onError = previous;
   if (found.isNotEmpty) {
-    fail('Error: LAYOUT $where — ${found.first.substring(0, 1400)}');
+    // The workflow turns every `LAYOUT ERROR` line in the test log into a check
+    // annotation, which prints it in full; the exception summary in the test
+    // result is truncated to its first line.
+    for (final String error in found) {
+      debugPrint('LAYOUT ERROR $where :: $error');
+    }
+    fail('Error: LAYOUT $where (see the LAYOUT ERROR annotation)');
   }
 }
 
