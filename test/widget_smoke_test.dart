@@ -612,6 +612,18 @@ void main() {
       // This test drives the control with real drags and asserts a win.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // Installed *before* the first pump: the overflow this test found happens
+      // while the screen mounts, and a handler installed afterwards only sees
+      // the framework's second attempt. The whole diagnostic is kept with its
+      // newlines folded, because the first line of an overflow does not say
+      // which Row did it and CI only shows annotations.
+      final List<String> layout = <String>[];
+      FlutterError.onError = (FlutterErrorDetails d) => layout.add(
+            d.toString().replaceAll(RegExp(r'\s+'), ' '),
+          );
+      addTearDown(() => FlutterError.onError = FlutterError.dumpErrorToConsole);
+
       await tester.pumpWidget(_host(
         const HackingToolScreen(
           puzzleId: 'ep1_vid_frame_01',
@@ -621,17 +633,9 @@ void main() {
         store: offlineStore,
       ));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(tester.takeException(), isNull);
-      // CI reports only annotations, and an unfixed RenderFlex exception at the
-      // end of the test says "Multiple exceptions" without naming the widget.
-      // Keep the whole diagnostic, newlines folded: CI only shows annotations,
-      // and the first line of an overflow ("a RenderFlex overflowed by 46
-      // pixels") does not say which Row did it.
-      final List<String> layout = <String>[];
-      FlutterError.onError = (FlutterErrorDetails d) => layout.add(
-            d.toString().replaceAll(RegExp(r'\s+'), ' '),
-          );
-      addTearDown(() => FlutterError.onError = FlutterError.dumpErrorToConsole);
+      if (layout.isNotEmpty) {
+        fail('Error: LAYOUT mounting ${layout.first.substring(0, 1400)}');
+      }
       expect(find.text('lock'), findsOneWidget,
           reason: 'the lock control has to exist to be pressable');
       expect(
