@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/ntb_interpreter.dart';
 import '../engine/ntb_markup.dart';
+import '../core/constants/app_config.dart';
+import '../core/constants/asset_catalog.dart';
 import '../core/util/story_clock.dart';
 import '../models/chat_message.dart';
 import '../models/chat_thread.dart';
@@ -972,6 +974,40 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     unawaited(db.saveEvidence(next));
   }
 
+  /// Files the recovered frame as the next exhibit.
+  ///
+  /// The script never adds the decrypted image on the win path — it sends it as
+  /// a bubble in the DM — so the player could win the puzzle, read "frame
+  /// recovered", and find nothing new in the vault. The tool knows what it
+  /// recovered, so it files it.
+  void _fileDecryptedFrame(String targetFile) {
+    const String frame = 'img_hack1_decrypted_frame.jpg';
+    final String id = 'ev_decrypted_${targetFile.split('/').last.replaceAll(RegExp('[^A-Za-z0-9]'), '_')}';
+    if (state.evidence.any((EvidenceItem e) => e.evidenceId == id)) {
+      // Re-filing an exhibit that is already there would duplicate the case
+      // number, so only add it once.
+      return;
+    }
+    final int caseNumber = state.evidence
+            .where((EvidenceItem e) => !e.isMultimediaBonus)
+            .length +
+        1;
+    _addEvidence(
+      EvidenceItem(
+        evidenceId: id,
+        episodeNumber: AppConfig.currentEpisode,
+        title: 'Recovered frame',
+        description: 'Night vision frame pulled out of $targetFile: a biohazard '
+            'crate, someone strapped to a gurney, and a woman in a black jacket '
+            'at the keypad.',
+        unlockedAt: DateTime.now(),
+        imageAsset: frame,
+        sourceCharacter: 'system',
+        caseNumber: caseNumber,
+      ),
+    );
+  }
+
   // ------------------------------------------------------- NtbRuntime plumbing
   @override
   bool get isMuted => state.isMuted;
@@ -1356,10 +1392,70 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     resolvePuzzle('fail');
   }
 
+  /// Marks the file the tool recovered as decrypted wherever it appears.
+  ///
+  /// Winning the puzzle used to only answer the script; the attachment the
+  /// player had been staring at stayed encrypted, so the win had no visible
+  /// effect anywhere in the story. The same file can be referenced by the
+  /// sender's handle or the full asset path, so both forms are matched.
+  void _decryptAttachment(String puzzleId, String targetFile) {
+    final String name = targetFile.split('/').last;
+    if (name.isEmpty) return;
+    final Set<String> targets = <String>{
+      name,
+      targetFile,
+      AssetCatalog.resolve(name),
+    };
+    bool changed = false;
+    final Map<String, List<ChatMessage>> next =
+        <String, List<ChatMessage>>{};
+    for (final MapEntry<String, List<ChatMessage>> entry in _messages.entries) {
+      final List<ChatMessage> list = entry.value;
+      bool touched = false;
+      final List<ChatMessage> copy = <ChatMessage>[];
+      for (final ChatMessage message in list) {
+        final bool match = message.mediaFile != null &&
+            targets.contains(message.mediaFile) &&
+            !message.isDecrypted;
+        if (match) {
+          touched = true;
+          copy.add(message.copyWith(isDecrypted: true));
+        } else {
+          copy.add(message);
+        }
+      }
+      next[entry.key] = touched ? copy : list;
+      changed = changed || touched;
+    }
+    if (changed) {
+      _messages
+        ..clear()
+        ..addAll(next);
+      // threadMessagesProvider watches gameStateProvider, so republishing the
+      // state is what redraws the bubble — invalidating a family from here
+      // would drop every thread's cache for nothing.
+      state = state.copyWith();
+    }
+  }
+
+  /// Registers the pending tool request without waiting on it.
+  ///
+  /// The screen normally gets its [HackingRequest] from `onLaunchHackingTool`,
+  /// which is suspended until the tool answers; a test needs to place one and
+  /// answer it without an interpreter behind it.
+  @visibleForTesting
+  void setPuzzleRequestForTest(HackingRequest request) {
+    state = state.copyWith(puzzleRequest: request);
+  }
+
   /// Called by the hacking screen when the puzzle resolves.
   void resolvePuzzle(String result) {
     final HackingRequest? request = state.puzzleRequest;
     if (request == null) return;
+    if (result == 'success') {
+      _decryptAttachment(request.puzzleId, request.targetFile);
+      _fileDecryptedFrame(request.targetFile);
+    }
     state = state.copyWith(clearPuzzle: true);
     request.completer.complete(result);
     unawaited(_runAfterPuzzle());

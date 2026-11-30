@@ -53,15 +53,16 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   bool _succeeded = false;
   double _progress = 0;
 
-  /// How far the carrier can be from the hidden frequency and still lock.
-  ///
-  /// This used to be ±6 on a 0–100 scale — a 3-pixel window on a phone — and
-  /// the target was redrawn *after every success*, so a run was eight
-  /// consecutive 3-pixel hits. Nobody could do that, so the only outcomes were
-  /// the timeout and ABORT, which is why the puzzle always ended the same way.
-  /// ±12 is still a real alignment, and the target no longer moves mid-run.
-  static const double _tolerance = 12;
-  static const int _attemptAllowance = 12;
+  /// How far the carrier can be from the hidden frequency and still lock —
+  /// the band's half-width, per level. The target no longer moves mid-run, so
+  /// the difficulty is what the window costs you: 10 units at easy, 7 at
+  /// medium, 5 at hard — the hard band is about 28px on a phone and the wave
+  /// near it is high, so it is a precision job rather than a guess.
+  double _tolerance = 10;
+  static const int _attemptAllowance = 10;
+
+  /// Which level is running. `@custom` sends easy for the episode.
+  String _level = 'easy';
 
   int _attemptsLeft = _attemptAllowance;
 
@@ -78,21 +79,25 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   }
 
   void _configureForDifficulty() {
-    switch (widget.difficulty.toLowerCase()) {
+    _level = widget.difficulty.toLowerCase();
+    switch (_level) {
       case 'hard':
         _nodes = 6;
-        _secondsLeft = 50;
+        _secondsLeft = 40;
+        _tolerance = 5;
         break;
       case 'medium':
         _nodes = 5;
-        _secondsLeft = 55;
+        _secondsLeft = 50;
+        _tolerance = 7;
         break;
       default:
         _nodes = 4;
         _secondsLeft = 60;
+        _tolerance = 10;
     }
-    // Four to six locks, each with up to twelve attempts between them: the run
-    // is about reading the wave, not about luck.
+    // Four to six locks, ten attempts between them: the run is about reading
+    // the wave, not about luck.
     _attemptsLeft = _attemptAllowance;
     // The hidden frequency stays where it is for the whole run, so the second
     // pass is an adjustment rather than a fresh guess.
@@ -107,9 +112,9 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   void _seedLog() {
     _log.addAll(<String>[
       '> target acquired: ${widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile}',
-      '> jammer interference: ${70 + _random.nextInt(20)}%',
+      '> channel noise: ${70 + _random.nextInt(20)}% · band is narrow',
       '> frame 02 is toast. frame 03 looks fixable.',
-      '> drag the carrier until the wave is widest, then lock it.',
+      '> carrier reads clearest inside the lit band. lock it there.',
     ]);
   }
 
@@ -219,12 +224,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     if (_finished) _timer?.cancel();
   }
 
-  /// Frame 03 is the one being rebuilt; number the locks the way the outcome
-  /// text does ("frame 03/04").
-  String _frameFor(int index) {
-    final int frame = 3;
-    return '${frame.toString().padLeft(2, '0')}/${_nodes.toString().padLeft(2, '0')}';
-  }
+  /// Frame 03 is the one being rebuilt, against however many the level asks
+  /// for: "frame 03 of 05" at medium, "frame 03 of 04" at easy.
+  String _frameFor(int index) =>
+      '03 of ${_nodes.toString().padLeft(2, '0')}';
 
   Future<void> _autoBypass() async {
     final PlayerEconomyState economy = ref.read(economyProvider);
@@ -319,8 +322,9 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                       // playing predated the fix, and the only way to tell from
                       // a screenshot is a token that changes with the screen.
                       Text(
-                        'B.H. RELAY TOOL · ${widget.difficulty.toUpperCase()} '
-                        '· FRAME 03 OF 04 · R2',
+                        'B.H. RELAY TOOL · ${_level.toUpperCase()} '
+                        '· BAND ±${_tolerance.toInt()} '
+                        '· FRAME 03 OF 04 · R3',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.scriptCaption.copyWith(
@@ -387,8 +391,9 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'the band is where the carrier wants to be. drag the '
-                          'line into it, then lock.',
+                          'drag the carrier into the lit band and lock. a miss '
+                          'takes two seconds and an attempt; the band narrows '
+                          'with every frame.',
                           style: AppTypography.scriptCaption.copyWith(
                             fontSize: 15,
                           ),
@@ -452,6 +457,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                       ] else ...<Widget>[
                         _ResultPanel(
                           success: _succeeded,
+                          frames: _nodes,
                           onReveal: _succeeded
                               ? () => showMediaViewer(
                                     context,
@@ -783,9 +789,14 @@ class _WaveformPainter extends CustomPainter {
 
     // The signal. Flat and dead when the carrier is far from the window, full
     // and vertical when it is inside it — the thing the player is reading.
+    // Nearness is what the player reads. It rises steeply only in the last
+    // third of the approach: far away everything looks the same (so the band
+    // cannot be triangulated from a distance), and close in it commits.
     final double error = (offset - target).abs();
+    final double reach = tolerance * 1.15;
     final double nearness =
-        (1 - (error / (tolerance * 3)).clamp(0.0, 1.0)).toDouble();
+        (1 - (error / (reach * 3)).clamp(0.0, 1.0)).toDouble();
+    final double shaped = math.pow(nearness, 0.55).toDouble();
     final Path path = Path();
     for (double x = 16; x <= size.width - 16; x += 2) {
       final double phase = ((x - 16) / math.max(size.width - 32, 1)) *
@@ -794,7 +805,7 @@ class _WaveformPainter extends CustomPainter {
       final double spread =
           (1 - ((x - carrierX).abs() / (windowWidth * 0.9 + 24)).clamp(0.0, 1.0))
               .toDouble();
-      final double amplitude = 3 + 22 * nearness * spread;
+      final double amplitude = 2.5 + 23 * shaped * spread;
       final double y = mid + math.sin(phase) * amplitude;
       if (x == 16) {
         path.moveTo(x, y);
@@ -840,17 +851,23 @@ class _WaveformPainter extends CustomPainter {
       oldDelegate.offset != offset ||
       oldDelegate.target != target ||
       oldDelegate.aligned != aligned ||
-      oldDelegate.dragging != dragging;
+      oldDelegate.dragging != dragging ||
+      oldDelegate.tolerance != tolerance;
 }
 
 class _ResultPanel extends StatelessWidget {
   const _ResultPanel({
     required this.success,
+    required this.frames,
     required this.onReturn,
     this.onReveal,
   });
 
   final bool success;
+
+  /// How many frames this level asked for, so the headline cannot claim a
+  /// count the run did not use.
+  final int frames;
   final VoidCallback onReturn;
   final VoidCallback? onReveal;
 
@@ -871,7 +888,9 @@ class _ResultPanel extends StatelessWidget {
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                success ? 'frame 03 of 04 recovered' : 'partial fix · packet loss',
+                success
+                    ? 'frame 03 of ${frames.toString().padLeft(2, '0')} recovered'
+                    : 'partial fix · packet loss',
                 style: AppTypography.scriptHeading.copyWith(
                   fontSize: 22,
                   color: accent,

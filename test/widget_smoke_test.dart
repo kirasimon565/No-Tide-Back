@@ -19,6 +19,7 @@ import 'package:no_tide_back/providers/chat_threads_provider.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/evidence_item.dart';
 import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/services/isar_service.dart';
@@ -663,7 +664,10 @@ void main() {
             'readout=${_puzzleReadout(tester)}');
         await tester.tap(find.text('lock'));
         await tester.pump(const Duration(milliseconds: 60));
-        won = find.text('frame 03 of 04 recovered').evaluate().isNotEmpty;
+        won = find
+            .text('frame 03 of 04 recovered')
+            .evaluate()
+            .isNotEmpty;
       }
       await tester.pump(const Duration(milliseconds: 800));
       capture.stop();
@@ -681,6 +685,72 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
       tester.takeException();
+    });
+
+    testWidgets('winning the puzzle decrypts the attachment and files the frame',
+        (WidgetTester tester) async {
+      // The reported bug: the win was invisible. The attachment the player had
+      // been staring at stayed encrypted, and the vault gained nothing, so the
+      // only evidence of winning was a toast that vanished on pop.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier game = container.read(gameStateProvider.notifier);
+
+      // An encrypted video in a DM, the way the script delivers it.
+      game.onMessage(
+        const ChatMessage(
+          scriptMessageId: 'm084',
+          threadId: 'dm_abigail',
+          senderId: 'abigail',
+          messageType: MessageType.video,
+          bodyText: '',
+          sequenceOrder: 1,
+          mediaFile: 'vid_abigail_corrupted_01.mp4',
+          mediaCaption: '[ENCRYPTED / SIGNAL INTERFERENCE - 00:04]',
+          isEncrypted: true,
+          inGameTimestamp: '07:42 AM',
+        ),
+      );
+      expect(
+        container
+            .read(gameStateProvider)
+            .messagesFor('dm_abigail')
+            .first
+            .needsDecryption,
+        isTrue,
+      );
+
+      // The tool resolves it the way the screen does.
+      final Completer<String> completer = Completer<String>();
+      game.setPuzzleRequestForTest(
+        HackingRequest(
+          puzzleId: 'ep1_vid_frame_01',
+          difficulty: 'easy',
+          targetFile: 'vid_abigail_corrupted_01.mp4',
+          completer: completer,
+        ),
+      );
+      game.resolvePuzzle('success');
+      expect(completer.isCompleted, isTrue);
+
+      final GameScreenState after = container.read(gameStateProvider);
+      final ChatMessage decrypted = after.messagesFor('dm_abigail').first;
+      expect(
+        decrypted.needsDecryption,
+        isFalse,
+        reason: 'the file has to stop rendering as encrypted after a win',
+      );
+      expect(
+        after.evidence.any((EvidenceItem e) => e.imageAsset == 'img_hack1_decrypted_frame.jpg'),
+        isTrue,
+        reason: 'the recovered frame has to be filed in the case file',
+      );
+      expect(after.evidence.last.caseNumber, greaterThan(0));
     });
 
     testWidgets('evidence vault renders the case board', (WidgetTester tester) async {

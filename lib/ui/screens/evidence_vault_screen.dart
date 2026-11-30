@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -229,24 +230,19 @@ class _Exhibit extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: AspectRatio(
-                aspectRatio: 16 / 10,
-                child: Image.asset(
-                  item.imagePath,
-                  fit: BoxFit.cover,
-                  errorBuilder:
-                      (BuildContext c, Object error, StackTrace? stack) =>
-                          const ColoredBox(color: AppColors.surfaceElevated),
-                ),
+            _ExhibitFile(item: item),
+
+            // The title used to repeat the caption, because the interpreter
+            // derives an exhibit's title from the file's caption: the case file
+            // printed "[ENCRYPTED / SIGNAL INTERFERENCE" twice, in two type
+            // faces. Say it once.
+            if (!_titleRepeatsDescription(item)) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                item.title,
+                style: AppTypography.scriptHeading.copyWith(fontSize: 24),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              item.title,
-              style: AppTypography.scriptHeading.copyWith(fontSize: 24),
-            ),
+            ],
             Text(
               item.description,
               style: AppTypography.scriptBody.copyWith(
@@ -295,4 +291,153 @@ class _EmptyVault extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whether an exhibit's title is just its description again.
+///
+/// `@image` / `@video` entries are filed with `title = caption.split(' - ').first`
+/// and `description = caption`, so a caption with a leading bracket arrives as
+/// "[ENCRYPTED / SIGNAL INTERFERENCE" over "[ENCRYPTED / SIGNAL INTERFERENCE -
+/// 00:04]". Printing the heading is then noise, not a title.
+bool _titleRepeatsDescription(EvidenceItem item) {
+  String squash(String value) =>
+      value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  final String title = squash(item.title);
+  final String description = squash(item.description);
+  if (title.isEmpty || description.isEmpty) return false;
+  return description.startsWith(title);
+}
+
+/// The exhibit's artefact: a video plays, an audio file plays, a document or an
+/// image is shown, and anything missing says so in prose.
+///
+/// Every kind used to go through `Image.asset`, so the encrypted video in the
+/// case file rendered as a grey plate reading "this file is not on the phone"
+/// with a broken-image glyph — the file was right there, it was just not an
+/// image.
+class _ExhibitFile extends StatelessWidget {
+  const _ExhibitFile({required this.item});
+
+  final EvidenceItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final String asset = item.imageAsset ?? '';
+    final String lower = asset.toLowerCase();
+    if (lower.endsWith('.mp4') || lower.endsWith('.webm') || lower.endsWith('.mov')) {
+      return ClipRect(
+        child: InlineVideoPlayer(assetPath: item.imagePath),
+      );
+    }
+    if (lower.endsWith('.ogg') || lower.endsWith('.mp3') || lower.endsWith('.m4a')) {
+      return _AudioExhibit(path: item.imagePath);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(2),
+      child: AspectRatio(
+        aspectRatio: 16 / 10,
+        child: Image.asset(
+          item.imagePath,
+          fit: BoxFit.cover,
+          errorBuilder: (BuildContext c, Object error, StackTrace? stack) =>
+              const _MissingFile(),
+        ),
+      ),
+    );
+  }
+}
+
+class _MissingFile extends StatelessWidget {
+  const _MissingFile();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.surfaceElevated,
+      alignment: Alignment.center,
+      child: Text(
+        'this file was not bundled with the episode',
+        textAlign: TextAlign.center,
+        style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+      ),
+    );
+  }
+}
+
+/// A playable audio note, so a voice memo is not a grey rectangle either.
+class _AudioExhibit extends StatefulWidget {
+  const _AudioExhibit({required this.path});
+
+  final String path;
+
+  @override
+  State<_AudioExhibit> createState() => _AudioExhibitState();
+}
+
+class _AudioExhibitState extends State<_AudioExhibit> {
+  final AudioPlayer _player = AudioPlayer();
+  bool _playing = false;
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_playing) {
+      await _player.stop();
+      if (mounted) setState(() => _playing = false);
+      return;
+    }
+    try {
+      await _player.setAsset(widget.path);
+      await _player.play();
+      if (mounted) setState(() => _playing = true);
+    } catch (_) {
+      if (mounted) setState(() => _playing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _toggle,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.divider, width: 0.8),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              size: 20,
+              color: AppColors.accentTide,
+            ),
+            const SizedBox(width: 10),
+            _FileName(widget.path.split('/').last),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The file name, in the game's hand.
+class _FileName extends StatelessWidget {
+  const _FileName(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+        ),
+      );
 }
