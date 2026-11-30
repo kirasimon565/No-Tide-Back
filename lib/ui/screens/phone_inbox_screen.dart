@@ -68,13 +68,22 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
 
   Future<void> _pushThread(ChatThread thread) async {
     await Navigator.of(context).push(chatRoomRoute(thread.threadId));
-    // Returning to the inbox clears the open thread so unread badges resume.
-    ref.read(gameStateProvider.notifier).closeThread();
+    // Returning to the inbox clears the open thread so unread badges resume —
+    // but only if nothing has opened a different one in the meantime (a pending
+    // choice can move the story to another conversation while this route is
+    // unwinding).
+    if (ref.read(gameStateProvider).openThreadId == thread.threadId) {
+      ref.read(gameStateProvider.notifier).closeThread();
+    }
   }
 
   /// The choice thread this inbox has already navigated to, so it follows each
   /// pending choice once instead of on every rebuild.
   String? _followedChoiceThread;
+
+  /// The choice thread a follow has already been queued for, so a rebuild
+  /// cannot queue the same one twice before the post-frame callback runs.
+  String? _scheduledChoiceThread;
 
   /// Guards the pop-then-follow path against re-entering while it unwinds.
   bool _following = false;
@@ -88,13 +97,29 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
   /// the story carried on without them. Following the scripted conversation
   /// means the drawer is always reachable.
   Future<void> _followChoiceThread(String threadId) async {
+    _scheduledChoiceThread = null;
     if (!mounted) return;
-    // Only the visible inbox may navigate. If the player is one route deep —
-    // typically sitting in another conversation when the script moves — pop
-    // back to here first: `_pushThread`'s `await` resolves on that pop too, so
-    // this cannot run twice.
+    final GameScreenState game = ref.read(gameStateProvider);
+    // Answered (or replaced) while this was queued.
+    if (game.pendingChoiceThread != threadId) return;
+
     final ModalRoute<dynamic>? route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) {
+    if (route == null) return;
+
+    // The choice belongs to the conversation that is already open: the player
+    // is in it and something (the premium gate's store sheet) is covering it.
+    // Leave the stack alone — the drawer is underneath and appears when the
+    // sheet closes.
+    if (game.openThreadId == threadId) {
+      _followedChoiceThread = threadId;
+      return;
+    }
+
+    if (!route.isCurrent) {
+      // The player is standing in a different conversation. Popping back to
+      // this inbox is the only way to reach the right one; the follow is queued
+      // again by the next build once the inbox is on top. `_pushThread`'s
+      // `await` resolves on that same pop, so this cannot run twice.
       if (_following) return;
       _following = true;
       try {
@@ -104,16 +129,13 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
       }
       return;
     }
-    final GameScreenState game = ref.read(gameStateProvider);
-    if (game.openThreadId == threadId) {
-      // The player is already standing in the right conversation.
-      return;
-    }
-    final ChatThread? thread = game.thread(threadId) ??
-        ChatThreads.byId(threadId);
+
+    final ChatThread? thread =
+        game.thread(threadId) ?? ChatThreads.byId(threadId);
     if (thread == null) return;
     await ref.read(gameStateProvider.notifier).openThread(thread.threadId);
     if (!mounted) return;
+    _followedChoiceThread = threadId;
     await _pushThread(thread);
   }
 
@@ -124,8 +146,13 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     final List<ChatThread> threads = ref.watch(visibleThreadsProvider(_category));
 
     final String? choiceThread = game.pendingChoiceThread;
-    if (choiceThread != null && choiceThread != _followedChoiceThread) {
-      _followedChoiceThread = choiceThread;
+    // Answered: forget the thread, so the next choice in the same conversation
+    // is followed again.
+    if (choiceThread == null) _followedChoiceThread = null;
+    if (choiceThread != null &&
+        choiceThread != _followedChoiceThread &&
+        choiceThread != _scheduledChoiceThread) {
+      _scheduledChoiceThread = choiceThread;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _followChoiceThread(choiceThread);
       });
