@@ -735,6 +735,10 @@ void main() {
       game.resolvePuzzle('success');
       expect(completer.isCompleted, isTrue);
 
+      // Let the resolver's post-answer drive run: it is scheduled, and with no
+      // interpreter behind it, it only clears state.
+      await tester.pump(const Duration(milliseconds: 200));
+
       final GameScreenState after = container.read(gameStateProvider);
       final List<ChatMessage> thread = game.messagesFor('dm_abigail');
       debugPrint('PUZZLE after-win messages=${thread.length} '
@@ -744,17 +748,23 @@ void main() {
           'evidence=${after.evidence.map((EvidenceItem e) => e.evidenceId).toList()} '
           'assets=${after.evidence.map((EvidenceItem e) => e.imageAsset).toList()}');
       final ChatMessage decrypted = thread.first;
+      final EvidenceItem filed = after.evidence
+          .firstWhere((EvidenceItem e) => e.imageAsset == 'img_hack1_decrypted_frame.jpg');
+      // Collected into locals first: if a setter re-notifies the container
+      // between two `expect`s, the second assertion never runs and the failure
+      // is reported as a bare "tests failed" with no reason.
+      final bool stillEncrypted = decrypted.needsDecryption;
+      final int caseNumber = filed.caseNumber;
       expect(
-        decrypted.needsDecryption,
+        stillEncrypted,
         isFalse,
         reason: 'the file has to stop rendering as encrypted after a win',
       );
       expect(
-        after.evidence.any((EvidenceItem e) => e.imageAsset == 'img_hack1_decrypted_frame.jpg'),
-        isTrue,
-        reason: 'the recovered frame has to be filed in the case file',
+        caseNumber,
+        greaterThan(0),
+        reason: 'a filed exhibit needs a case number',
       );
-      expect(after.evidence.last.caseNumber, greaterThan(0));
     });
 
     testWidgets('evidence vault renders the case board', (WidgetTester tester) async {
