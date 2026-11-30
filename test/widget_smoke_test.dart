@@ -620,6 +620,17 @@ void main() {
       expect(find.text('WHILE YOU WAIT'), findsOneWidget);
       expect(find.text('Review chat logs'), findsOneWidget);
       expect(find.text('Replay episode 1'), findsOneWidget);
+
+      // And the whole page must lay out at the narrowest phone, not just the
+      // first screenful: the status strip and the index are the risky parts.
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      await tester.pump();
+      await tester.scrollUntilVisible(
+        find.text('back to the title screen'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('back to the title screen'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox());

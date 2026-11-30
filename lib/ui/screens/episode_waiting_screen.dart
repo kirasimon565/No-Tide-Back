@@ -511,14 +511,18 @@ class _EpisodeProgressCard extends StatelessWidget {
               const Icon(Icons.check_rounded,
                   size: 15, color: AppColors.accentSuccess),
               const SizedBox(width: 7),
-              Text(
-                'episode ${AppConfig.currentEpisode} completed',
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 17,
-                  color: AppColors.accentSuccess,
+              Expanded(
+                child: Text(
+                  'episode ${AppConfig.currentEpisode} completed',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.scriptCaption.copyWith(
+                    fontSize: 17,
+                    color: AppColors.accentSuccess,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
                 '${wait.completionPercent}%',
                 style: AppTypography.scriptCaption.copyWith(
@@ -540,6 +544,7 @@ class _EpisodeProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Expanded(
                 child: Text(
@@ -552,11 +557,14 @@ class _EpisodeProgressCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                'in development',
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 15,
-                  color: AppColors.accentPremium,
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  'in development',
+                  style: AppTypography.scriptCaption.copyWith(
+                    fontSize: 15,
+                    color: AppColors.accentPremium,
+                  ),
                 ),
               ),
             ],
@@ -606,7 +614,9 @@ class _StatusCarousel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 168,
+      // Sized for the written card: portrait line, rule, a three-line place
+      // name, the condition and the log link. It used to be a shorter card.
+      height: 186,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -693,7 +703,7 @@ class _StatusCard extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
-            const Spacer(),
+            const SizedBox(height: 6),
             Text(
               status.condition,
               maxLines: 1,
