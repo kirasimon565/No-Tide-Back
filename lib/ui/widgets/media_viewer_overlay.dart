@@ -3,7 +3,6 @@ import 'package:video_player/video_player.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
-import '../widgets/common_widgets.dart';
 
 /// Full-screen pinch-to-zoom viewer for evidence art and file notes.
 Future<void> showMediaViewer(

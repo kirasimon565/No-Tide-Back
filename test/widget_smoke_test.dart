@@ -718,11 +718,7 @@ void main() {
         ),
       );
       expect(
-        container
-            .read(gameStateProvider)
-            .messagesFor('dm_abigail')
-            .first
-            .needsDecryption,
+        game.messagesFor('dm_abigail').first.needsDecryption,
         isTrue,
       );
 
@@ -740,7 +736,7 @@ void main() {
       expect(completer.isCompleted, isTrue);
 
       final GameScreenState after = container.read(gameStateProvider);
-      final ChatMessage decrypted = after.messagesFor('dm_abigail').first;
+      final ChatMessage decrypted = game.messagesFor('dm_abigail').first;
       expect(
         decrypted.needsDecryption,
         isFalse,

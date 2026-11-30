@@ -193,11 +193,6 @@ class CharacterProfileScreen extends StatelessWidget {
   String _lowerFirst(String value) =>
       value.isEmpty ? value : value[0].toLowerCase() + value.substring(1);
 
-  String _titleCase(String value) {
-    final String lower = value.toLowerCase();
-    return lower.isEmpty ? lower : lower[0].toUpperCase() + lower.substring(1);
-  }
-
   String _endSentence(String value) {
     final String trimmed = value.trim();
     if (trimmed.isEmpty) return trimmed;

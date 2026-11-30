@@ -391,8 +391,11 @@ class _AudioExhibitState extends State<_AudioExhibit> {
       return;
     }
     try {
-      await _player.setAsset(widget.path);
-      await _player.play();
+      // `AssetSource` strips the `assets/` prefix itself, so handing it the
+      // resolved path would look for `assets/assets/...`.
+      await _player.play(
+        AssetSource(widget.path.replaceFirst('assets/', '')),
+      );
       if (mounted) setState(() => _playing = true);
     } catch (_) {
       if (mounted) setState(() => _playing = false);
