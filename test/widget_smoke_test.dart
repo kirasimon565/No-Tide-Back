@@ -736,7 +736,14 @@ void main() {
       expect(completer.isCompleted, isTrue);
 
       final GameScreenState after = container.read(gameStateProvider);
-      final ChatMessage decrypted = game.messagesFor('dm_abigail').first;
+      final List<ChatMessage> thread = game.messagesFor('dm_abigail');
+      debugPrint('PUZZLE after-win messages=${thread.length} '
+          'files=${thread.map((ChatMessage m) => m.mediaFile).toList()} '
+          'encrypted=${thread.map((ChatMessage m) => m.isEncrypted).toList()} '
+          'decrypted=${thread.map((ChatMessage m) => m.isDecrypted).toList()} '
+          'evidence=${after.evidence.map((EvidenceItem e) => e.evidenceId).toList()} '
+          'assets=${after.evidence.map((EvidenceItem e) => e.imageAsset).toList()}');
+      final ChatMessage decrypted = thread.first;
       expect(
         decrypted.needsDecryption,
         isFalse,
