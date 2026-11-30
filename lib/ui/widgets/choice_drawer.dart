@@ -17,9 +17,9 @@ import '../../providers/auth_store_provider.dart';
 /// conversation and half on the sheet. The options are then written in the same
 /// hand as the dossiers, in the player's own voice.
 ///
-/// Premium options show either
-///   ★ MULTIMEDIA PACK — FREE   (multimediaUnlocked == true)
-///   🪙 {cost} COINS            (needs coins / store)
+/// Premium options are marked the same way, in prose:
+///   free with the pack   (multimediaUnlocked == true)
+///   10 coins             (needs coins / store)
 class ChoiceDrawer extends StatelessWidget {
   const ChoiceDrawer({
     required this.options,
@@ -126,7 +126,7 @@ class ChoiceDrawer extends StatelessWidget {
   }
 }
 
-/// `YOU · CHOOSE YOUR REPLY` with the pack/coin readout on the right.
+/// `what do you say` with the pack and the purse on the right.
 class _DrawerHead extends StatelessWidget {
   const _DrawerHead({required this.economy});
 
@@ -138,32 +138,41 @@ class _DrawerHead extends StatelessWidget {
       children: <Widget>[
         Container(width: 12, height: 1, color: AppColors.accentTide),
         const SizedBox(width: 8),
-        Text(
-          'CHOOSE YOUR REPLY',
-          style: AppTypography.kicker.copyWith(fontSize: 9),
+        Expanded(
+          child: Text(
+            'what do you say',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 15,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ),
-        const Spacer(),
+        // The pack and the purse, in the same hand as the rest of the page —
+        // the console readout this replaced was the last all-caps row on it.
         if (economy.multimediaUnlocked)
           Text(
-            'PACK ACTIVE',
-            style: AppTypography.labelDim.copyWith(
-              fontSize: 7,
+            'pack active',
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 14,
               color: AppColors.accentPremium,
             ),
           )
         else
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const Icon(
                 Icons.monetization_on_outlined,
-                size: 11,
+                size: 12,
                 color: AppColors.accentPremium,
               ),
               const SizedBox(width: 4),
               Text(
                 '${economy.coins}',
-                style: AppTypography.label.copyWith(
-                  fontSize: 8.5,
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 14,
                   color: AppColors.accentPremium,
                 ),
               ),
@@ -381,21 +390,24 @@ class _ChoiceButton extends StatelessWidget {
                           children: <Widget>[
                             Text(
                               freeWithPack
-                                  ? 'MULTIMEDIA PACK — FREE'
-                                  : '$cost COINS',
-                              style: AppTypography.labelDim.copyWith(
-                                fontSize: 7.5,
-                                letterSpacing: 1.2,
+                                  ? 'free with the pack'
+                                  : '$cost coins',
+                              style: AppTypography.scriptCaption.copyWith(
+                                fontSize: 14,
                                 color: AppColors.accentPremium,
                               ),
                             ),
                             if (!freeWithPack && !affordable) ...<Widget>[
                               const SizedBox(width: 8),
-                              Text(
-                                'SHORT ON COINS',
-                                style: AppTypography.labelDim.copyWith(
-                                  fontSize: 7,
-                                  color: AppColors.accentCrimson,
+                              Flexible(
+                                child: Text(
+                                  'not enough for this',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.scriptCaption.copyWith(
+                                    fontSize: 14,
+                                    color: AppColors.accentCrimson,
+                                  ),
                                 ),
                               ),
                             ],
