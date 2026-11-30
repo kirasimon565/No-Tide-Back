@@ -48,50 +48,81 @@ class ChoiceDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipPath(
-      clipper: _NotchedSheetClipper(notchRadius: notchRadius),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surfacePhone,
-          border: Border(
-            top: BorderSide(
-              color: AppColors.accentTide.withValues(alpha: 0.35),
-              width: 0.8,
+    const double portrait = notchRadius * 1.55;
+
+    // Two layers: the sheet (with its notch cut out) and the portrait that
+    // floats *in* the notch, straddling the sheet's top edge so it sits half on
+    // the conversation and half on the page.
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: <Widget>[
+        ClipPath(
+          clipper: const _NotchedSheetClipper(notchRadius: notchRadius),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfacePhone,
+              border: Border(
+                top: BorderSide(
+                  color: AppColors.accentTide.withValues(alpha: 0.35),
+                  width: 0.8,
+                ),
+              ),
             ),
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                _DrawerHead(economy: economy),
-                const SizedBox(height: 10),
-                ...options.map(
-                  (NtbNode option) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _ChoiceButton(
-                      option: option,
-                      economy: economy,
-                      busy: busyChoiceId == option.param('id'),
-                      onTap: () => onSelected(option),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    _DrawerHead(economy: economy),
+                    const SizedBox(height: 10),
+                    ...options.map(
+                      (NtbNode option) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _ChoiceButton(
+                          option: option,
+                          economy: economy,
+                          busy: busyChoiceId == option.param('id'),
+                          onTap: () => onSelected(option),
+                        ),
+                      ),
                     ),
-                  ),
+                    // Room for the lower half of the portrait, and the line
+                    // that says whose answers these are.
+                    SizedBox(height: portrait / 2, child: const SizedBox.expand()),
+                    _SignatureCaption(profile: profile),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                _Signature(
-                  profile: profile,
-                  cacheKey: avatarCacheKey,
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+        Positioned(
+          top: -portrait / 2,
+          child: _NotchPortrait(
+            size: portrait,
+            photoFile: _photoFile(profile),
+            initial: _initial(profile),
+            pronouns: profile.gender.shortPronouns,
+            cacheKey: avatarCacheKey,
+          ),
+        ),
+      ],
     );
+  }
+
+  String _initial(PlayerProfile profile) {
+    final String name = profile.playerName.trim();
+    return name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
+  }
+
+  String? _photoFile(PlayerProfile profile) {
+    final String? path = profile.photoPath;
+    if (path == null || path.isEmpty) return null;
+    return File(path).existsSync() ? path : null;
   }
 }
 
@@ -143,52 +174,25 @@ class _DrawerHead extends StatelessWidget {
   }
 }
 
-/// The floating portrait and the hand-written "who is answering" line.
-///
-/// Deliberately not a panel: a ring of tide light, the player's own face (or
-/// their initial), and the name they were given — the same pact the dossiers
-/// make, one page further on.
-class _Signature extends StatelessWidget {
-  const _Signature({required this.profile, this.cacheKey});
+/// The line under the portrait that says whose answers these are.
+class _SignatureCaption extends StatelessWidget {
+  const _SignatureCaption({required this.profile});
 
   final PlayerProfile profile;
-  final Object? cacheKey;
 
   @override
   Widget build(BuildContext context) {
     final String name =
-        profile.playerName.trim().isEmpty ? 'You' : profile.playerName;
-    final String? photo = profile.photoPath;
-    final bool hasPhoto = photo != null &&
-        photo.isNotEmpty &&
-        File(photo).existsSync();
-
+        profile.playerName.trim().isEmpty ? 'you' : profile.playerName;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const SizedBox(height: 2),
-          // The notch is empty in the sheet itself; the portrait sits in it.
-          Transform.translate(
-            offset: const Offset(0, -6),
-            child: _NotchPortrait(
-              size: ChoiceDrawer.notchRadius * 1.55,
-              photoFile: hasPhoto ? photo : null,
-              initial: name.characters.first.toUpperCase(),
-              pronouns: profile.gender.shortPronouns,
-              cacheKey: cacheKey,
-            ),
-          ),
-          Text(
-            'answer as $name',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.scriptCaption.copyWith(
-              fontSize: 15,
-              color: AppColors.textMuted,
-            ),
-          ),
-        ],
+      child: Text(
+        'answer as $name',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.scriptCaption.copyWith(
+          fontSize: 15,
+          color: AppColors.textMuted,
+        ),
       ),
     );
   }
