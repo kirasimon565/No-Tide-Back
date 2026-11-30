@@ -299,7 +299,7 @@ void main() {
   });
 
   group('@set assignments', () {
-    test('an assignment keeps its value instead of becoming an attribute', () {
+    test('an assignment keeps its value instead of becoming an attribute', () async {
       // `@set flag = true` is a `name=value` shape to an attribute splitter,
       // which took the `=` as the value and left the assignment empty. Every
       // one of the 37 `@set x = y` lines in the episode was dropped — including
