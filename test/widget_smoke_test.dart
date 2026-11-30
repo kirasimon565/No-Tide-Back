@@ -609,8 +609,21 @@ void main() {
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      // Collect layout failures verbatim rather than through the framework's
+      // "multiple exceptions" summary: CI only surfaces annotations, so the
+      // message has to name the offending widget.
+      final List<String> layoutFailures = <String>[];
+      final FlutterExceptionHandler? previous = FlutterError.onError;
+      FlutterError.onError = (FlutterErrorDetails details) {
+        layoutFailures.add(details.exceptionAsString());
+      };
+      addTearDown(() => FlutterError.onError = previous);
+
       await tester.pumpWidget(_host(const EpisodeWaitingScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
+      if (layoutFailures.isNotEmpty) {
+        fail('Error: LAYOUT ${layoutFailures.first}');
+      }
 
       expect(find.byType(EpisodeWaitingScreen), findsOneWidget);
       // The relay notice and the action index are the point of the screen; both
@@ -625,18 +638,19 @@ void main() {
       // first screenful: the status strip and the index are the risky parts.
       await tester.binding.setSurfaceSize(const Size(320, 640));
       await tester.pump();
+      if (layoutFailures.isNotEmpty) {
+        fail('Error: LAYOUT at 320dp ${layoutFailures.first}');
+      }
       await tester.scrollUntilVisible(
         find.text('back to the title screen'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('back to the title screen'), findsOneWidget);
-      // Name any layout failure instead of reporting "multiple exceptions":
-      // the annotation is the only channel CI shows.
-      Object? failure;
-      while ((failure = tester.takeException()) != null) {
-        fail('Error: LAYOUT ERROR $failure');
+      if (layoutFailures.isNotEmpty) {
+        fail('Error: LAYOUT while scrolling ${layoutFailures.first}');
       }
+      expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 6));
