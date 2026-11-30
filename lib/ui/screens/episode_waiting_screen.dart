@@ -200,9 +200,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                     children: <Widget>[
                       _ActionTile(
                         icon: Icons.forum_rounded,
-                        label: 'REVIEW CHAT LOGS',
-                        detail: 'READ-ONLY PHONE MODE • '
-                            '$threadCount THREADS',
+                        label: 'Review chat logs',
+                        detail: 'read-only phone · $threadCount threads',
                         onTap: () async {
                           await Navigator.of(context).push(
                             MaterialPageRoute<void>(
@@ -213,8 +212,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                       ),
                       _ActionTile(
                         icon: Icons.inventory_2_rounded,
-                        label: 'OPEN EVIDENCE VAULT',
-                        detail: '${wait.evidenceLabel} • CASE BOARD',
+                        label: 'Open evidence vault',
+                        detail: '${wait.evidenceLabel.toLowerCase()} · the case board',
                         accent: AppColors.accentTide,
                         onTap: () async {
                           await Navigator.of(context).push(
@@ -226,16 +225,18 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                       ),
                       _ActionTile(
                         icon: Icons.restart_alt_rounded,
-                        label: _replaying ? 'STARTING BROADCAST...' : 'REPLAY EPISODE ${AppConfig.currentEpisode}',
-                        detail: 'KEEPS ${economy.coins} COINS'
-                            '${economy.multimediaUnlocked ? ' + MULTIMEDIA PACK' : ''}',
+                        label: _replaying
+                            ? 'Starting the broadcast…'
+                            : 'Replay episode ${AppConfig.currentEpisode}',
+                        detail: 'keeps ${economy.coins} coins'
+                            '${economy.multimediaUnlocked ? ' + the pack' : ''}',
                         accent: AppColors.accentPremium,
                         onTap: _replaying ? null : _replay,
                       ),
                       _ActionTile(
                         icon: Icons.podcasts_rounded,
-                        label: 'FOLLOW EYESWATCHING GAMES',
-                        detail: 'EPISODE 2 RELEASE ALERTS',
+                        label: 'Follow EyesWatching Games',
+                        detail: 'episode 2 release alerts',
                         accent: AppColors.accentSuccess,
                         trailing: Icons.content_copy_rounded,
                         onTap: () => _copyFollowLink(context),
@@ -243,8 +244,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                       if (!economy.multimediaUnlocked)
                         _ActionTile(
                           icon: Icons.workspace_premium_rounded,
-                          label: 'BONUS FILES & PRIVATE DMS',
-                          detail: 'MULTIMEDIA PACKAGE',
+                          label: 'Bonus files & private DMs',
+                          detail: 'the multimedia package',
                           accent: AppColors.accentPremium,
                           onTap: () => showStoreModalSheet(
                             context,

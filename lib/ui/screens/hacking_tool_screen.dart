@@ -11,6 +11,7 @@ import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/dossier_header.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/store_modal_sheet.dart';
 
@@ -234,120 +235,231 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
           ),
           const Positioned.fill(child: ScanlineOverlay(opacity: 0.06)),
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Text('DECRYPTION TOOL', style: AppTypography.monoLabel),
-                      const Spacer(),
-                      NtbTag(
-                        '${widget.difficulty.toUpperCase()} • $_secondsLeft S',
-                        color: _secondsLeft <= 10
-                            ? AppColors.accentCrimson
-                            : AppColors.accentTide,
-                        filled: true,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    widget.targetFile.isEmpty ? 'UNKNOWN FILE' : widget.targetFile,
-                    style: AppTypography.monoBase.copyWith(
-                      fontSize: 13,
-                      color: AppColors.textPrimary,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TerminalProgress(
-                    value: _progress,
-                    label: 'FRAME RECONSTRUCTION  ${(_progress * 100).round()}%',
-                    color: _succeeded ? AppColors.accentSuccess : AppColors.accentTide,
-                  ),
-                  const SizedBox(height: 14),
-                  Expanded(
-                    child: _TerminalLog(lines: _log),
-                  ),
-                  const SizedBox(height: 14),
-                  if (!_finished) ...<Widget>[
-                    Text('RELAY ALIGNMENT', style: AppTypography.monoLabel),
-                    const SizedBox(height: 8),
-                    _AlignmentGrid(
-                      nodes: _nodes,
-                      matched: _matched,
-                      offset: _offset,
-                      target: _target,
-                      onChanged: (double value) => setState(() => _offset = value),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _tryMatch,
-                        icon: const Icon(Icons.bolt_rounded, size: 18),
-                        label: const Text('LOCK FREQUENCY'),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: _autoBypass,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.accentPremium,
-                          side: BorderSide(
-                            color: AppColors.accentPremium.withValues(alpha: 0.5),
+            child: Column(
+              children: <Widget>[
+                // The masthead is the same sheet the dossiers use: the tool is
+                // something B.H. left running, not a different app.
+                SizedBox(
+                  width: double.infinity,
+                  child: DossierHeader(
+                    name: 'Decryption',
+                    pronouns: widget.targetFile.isEmpty
+                        ? 'unknown file'
+                        : widget.targetFile,
+                    initials: 'BH',
+                    avatarSize: 68,
+                    bandHeight: 104,
+                    accent: _succeeded
+                        ? AppColors.accentSuccess
+                        : AppColors.accentTide,
+                    trailing: Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Center(
+                        child: Text(
+                          '$_secondsLeft s',
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 18,
+                            color: _secondsLeft <= 10
+                                ? AppColors.accentCrimson
+                                : AppColors.textSecondary,
                           ),
                         ),
-                        icon: Icon(
-                          economy.multimediaUnlocked
-                              ? Icons.star_rounded
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(26, 0, 26, 24),
+                    children: <Widget>[
+                      Text(
+                        'B.H. RELAY TOOL · ${widget.difficulty.toUpperCase()} '
+                        '· FRAME 03 OF 04',
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: <Widget>[
+                          Text(
+                            'frame reconstruction',
+                            style:
+                                AppTypography.scriptBody.copyWith(fontSize: 18),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${(_progress * 100).round()}%',
+                            style: AppTypography.scriptCaption.copyWith(
+                              fontSize: 16,
+                              color: _succeeded
+                                  ? AppColors.accentSuccess
+                                  : AppColors.accentTide,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      // A ruled fill, not a download bar.
+                      LayoutBuilder(
+                        builder: (BuildContext context, BoxConstraints c) {
+                          return Stack(
+                            children: <Widget>[
+                              Container(
+                                height: 3,
+                                color: AppColors.divider
+                                    .withValues(alpha: 0.55),
+                              ),
+                              Container(
+                                height: 3,
+                                width: c.maxWidth *
+                                    _progress.clamp(0.0, 1.0).toDouble(),
+                                color: _succeeded
+                                    ? AppColors.accentSuccess
+                                    : AppColors.accentTide,
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      _TerminalLog(lines: _log),
+                      const SizedBox(height: 18),
+                      if (!_finished) ...<Widget>[
+                        Text(
+                          'relay alignment',
+                          style: AppTypography.scriptHeading.copyWith(
+                            fontSize: 24,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'drag the carrier until the wave peaks line up, '
+                          'then lock it.',
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _AlignmentGrid(
+                          nodes: _nodes,
+                          matched: _matched,
+                          offset: _offset,
+                          target: _target,
+                          onChanged: (double value) =>
+                              setState(() => _offset = value),
+                        ),
+                        const SizedBox(height: 14),
+                        _InkAction(
+                          label: 'Lock frequency',
+                          icon: Icons.bolt_rounded,
+                          accent: AppColors.accentTide,
+                          onTap: _tryMatch,
+                        ),
+                        const SizedBox(height: 4),
+                        _InkAction(
+                          label: economy.multimediaUnlocked
+                              ? 'Auto-decrypt · free with the pack'
+                              : 'Auto-decrypt · 10 coins',
+                          icon: economy.multimediaUnlocked
+                              ? Icons.workspace_premium_rounded
                               : Icons.monetization_on_outlined,
-                          size: 17,
+                          accent: AppColors.accentPremium,
+                          onTap: _autoBypass,
                         ),
-                        label: Text(
-                          economy.multimediaUnlocked
-                              ? 'FREE WITH MULTIMEDIA PACK'
-                              : '🪙 10 COINS — AUTO-DECRYPT',
+                        const SizedBox(height: 10),
+                        Center(
+                          child: GestureDetector(
+                            onTap: () => _finish(success: false),
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Text(
+                                'abort · leave it scrambled',
+                                style: AppTypography.scriptCaption.copyWith(
+                                  fontSize: 15,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    TextButton(
-                      onPressed: () => _finish(success: false),
-                      child: Text(
-                        'ABORT / RETURN',
-                        style: AppTypography.monoCaption.copyWith(
-                          letterSpacing: 2,
-                          color: AppColors.textMuted,
+                      ] else
+                        _ResultPanel(
+                          success: _succeeded,
+                          onReveal: _succeeded
+                              ? () => showMediaViewer(
+                                    context,
+                                    imagePath:
+                                        'assets/images/evidence/img_hack1_decrypted_frame.jpg',
+                                    title: 'Decrypted frame 03/04',
+                                    description:
+                                        'Night vision frame: biohazard crate, someone strapped '
+                                        'to a gurney, and a woman in a black jacket at the keypad.',
+                                    tag: 'EVIDENCE',
+                                  )
+                              : null,
+                          onReturn: () => Navigator.of(context).pop(),
                         ),
-                      ),
-                    ),
-                  ] else
-                    _ResultPanel(
-                      success: _succeeded,
-                      onReveal: _succeeded
-                          ? () => showMediaViewer(
-                                context,
-                                imagePath: 'assets/images/evidence/img_hack1_decrypted_frame.jpg',
-                                title: 'Decrypted frame 03/04',
-                                description:
-                                    'Night vision frame: biohazard crate, someone strapped '
-                                    'to a gurney, and a woman in a black jacket at the keypad.',
-                                tag: 'EVIDENCE',
-                              )
-                          : null,
-                      onReturn: () => Navigator.of(context).pop(),
-                    ),
-                ],
-              ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
+      ),
+    );
+  }
+}
+
+/// A hand-written action line: icon, word in the player's voice, rule under it.
+class _InkAction extends StatelessWidget {
+  const _InkAction({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.accent = AppColors.accentTide,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: accent.withValues(alpha: 0.35),
+              width: 0.8,
+            ),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(icon, size: 16, color: accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: AppTypography.scriptBody.copyWith(
+                  fontSize: 19,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 15, color: accent),
+          ],
+        ),
       ),
     );
   }
@@ -360,26 +472,36 @@ class _TerminalLog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The readout is written down as it comes in, on ruled lines — the same
+    // hand that writes the captions, because it is the same phone.
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
-        color: AppColors.bootBlack.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.accentTide.withValues(alpha: 0.22)),
+        border: Border(
+          top: BorderSide(color: AppColors.divider.withValues(alpha: 0.5)),
+        ),
       ),
+      constraints: const BoxConstraints(maxHeight: 150),
       child: ListView.builder(
         reverse: true,
+        padding: const EdgeInsets.only(top: 6),
         itemCount: lines.length,
         itemBuilder: (BuildContext context, int index) {
           final String line = lines[lines.length - 1 - index];
-          final bool warning = line.contains('⚠') || line.contains('misalignment');
+          final String text =
+              line.replaceFirst(RegExp(r'^>\s*'), '').trim();
+          final bool warning =
+              line.contains('⚠') || line.contains('misalignment');
           return Padding(
-            padding: const EdgeInsets.only(bottom: 5),
+            padding: const EdgeInsets.only(bottom: 3),
             child: Text(
-              line,
-              style: AppTypography.monoBody.copyWith(
-                fontSize: 11,
-                color: warning ? AppColors.accentCrimson : AppColors.textSecondary,
+              text,
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 15,
+                height: 1.3,
+                color: warning
+                    ? AppColors.accentCrimson
+                    : AppColors.textSecondary,
               ),
             ),
           );
@@ -410,34 +532,37 @@ class _AlignmentGrid extends StatelessWidget {
     final bool aligned = delta <= 6;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      padding: const EdgeInsets.fromLTRB(2, 10, 2, 2),
       decoration: BoxDecoration(
-        color: AppColors.bootBlack.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: aligned
-              ? AppColors.accentSuccess.withValues(alpha: 0.6)
-              : AppColors.accentTide.withValues(alpha: 0.25),
+        border: Border(
+          top: BorderSide(
+            color: aligned
+                ? AppColors.accentSuccess.withValues(alpha: 0.6)
+                : AppColors.divider.withValues(alpha: 0.5),
+            width: 0.8,
+          ),
+          bottom: BorderSide(
+            color: aligned
+                ? AppColors.accentSuccess.withValues(alpha: 0.6)
+                : AppColors.divider.withValues(alpha: 0.5),
+            width: 0.8,
+          ),
         ),
       ),
       child: Column(
         children: <Widget>[
+          // Tallies, like the trust marks on the report: one tick per node.
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List<Widget>.generate(nodes, (int index) {
               final bool done = index < matched;
               return Container(
-                width: 12,
-                height: 12,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(
-                  color: done ? AppColors.accentSuccess : Colors.transparent,
-                  borderRadius: BorderRadius.circular(2),
-                  border: Border.all(
-                    color: done ? AppColors.accentSuccess : AppColors.accentTide,
-                    width: 1.1,
-                  ),
-                ),
+                width: 3,
+                height: 15,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                color: done
+                    ? AppColors.accentSuccess
+                    : AppColors.divider.withValues(alpha: 0.8),
               );
             }),
           ),
@@ -461,10 +586,11 @@ class _AlignmentGrid extends StatelessWidget {
             inactiveColor: AppColors.surfaceElevated,
           ),
           Text(
-            aligned ? 'CARRIER LOCKED — TAP TO CAPTURE' : 'SEARCHING FOR CARRIER...',
-            style: AppTypography.monoCaption.copyWith(
-              fontSize: 9,
-              letterSpacing: 1.4,
+            aligned
+                ? 'carrier locked — lock it now'
+                : 'searching for the carrier…',
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 15,
               color: aligned ? AppColors.accentSuccess : AppColors.textMuted,
             ),
           ),
@@ -537,57 +663,58 @@ class _ResultPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: success
-              ? AppColors.accentSuccess.withValues(alpha: 0.5)
-              : AppColors.accentCrimson.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            success ? '✅ FRAME 03/04 RECOVERED' : '⚠️ PARTIAL FIX — PACKET LOSS',
-            style: AppTypography.monoBase.copyWith(
-              fontSize: 13,
-              color: success ? AppColors.accentSuccess : AppColors.accentCrimson,
-              fontWeight: FontWeight.w700,
+    final Color accent =
+        success ? AppColors.accentSuccess : AppColors.accentCrimson;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Icon(
+              success ? Icons.check_rounded : Icons.error_outline_rounded,
+              size: 16,
+              color: accent,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            success
-                ? 'One frame survived the jammer. The image is in your evidence vault.'
-                : 'The signal was too degraded. You caught a shape and a doorway — nothing conclusive.',
-            style: AppTypography.bodySmall.copyWith(height: 1.6),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: <Widget>[
-              if (onReveal != null)
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: onReveal,
-                    icon: const Icon(Icons.image_outlined, size: 17),
-                    label: const Text('VIEW FRAME'),
-                  ),
-                ),
-              if (onReveal != null) const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onReturn,
-                  child: const Text('RETURN TO CHAT'),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                success ? 'frame 03 of 04 recovered' : 'partial fix · packet loss',
+                style: AppTypography.scriptHeading.copyWith(
+                  fontSize: 22,
+                  color: accent,
                 ),
               ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          success
+              ? 'One frame survived the jammer. It is in your case file, and '
+                  'Chloe can stop thinking she imagined it.'
+              : 'The signal was too degraded. You caught a shape and a doorway '
+                  '— nothing you could show anyone.',
+          style: AppTypography.scriptBody.copyWith(
+            fontSize: 17,
+            height: 1.4,
+            color: AppColors.textSecondary,
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 14),
+        if (onReveal != null)
+          _InkAction(
+            label: 'Look at the frame',
+            icon: Icons.image_outlined,
+            accent: AppColors.accentSuccess,
+            onTap: onReveal!,
+          ),
+        _InkAction(
+          label: 'Back to the conversation',
+          icon: Icons.arrow_back_rounded,
+          accent: AppColors.accentTide,
+          onTap: onReturn,
+        ),
+      ],
     );
   }
 }
