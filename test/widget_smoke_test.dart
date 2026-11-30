@@ -113,11 +113,13 @@ void main() {
       await tester.pumpWidget(_host(const SplashAuthScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(SplashAuthScreen), findsOneWidget);
-      // Signed out with no save: the plate is START GAME and the single Google
-      // banner is offered once, under it.
-      expect(find.text('START GAME'), findsOneWidget);
-      expect(find.text('CONTINUE WITH GOOGLE'), findsOneWidget);
-      expect(find.text(AppConfig.studioName.toUpperCase()), findsOneWidget);
+      // Signed out with no save: the title is a line of writing — "start the
+      // story" — with the single Google line offered once under it. Boxed
+      // plates and all-caps console lettering are gone.
+      expect(find.text('start the story'), findsOneWidget);
+      expect(find.text('connect with google'), findsOneWidget);
+      expect(find.text(AppConfig.studioName), findsOneWidget);
+      expect(find.text('START GAME'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));

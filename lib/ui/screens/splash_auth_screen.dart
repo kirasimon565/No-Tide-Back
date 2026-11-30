@@ -23,9 +23,10 @@ import 'player_setup_screen.dart';
 ///   • `bg_title_screen.png` full-bleed behind everything;
 ///   • the wordmark, centred (the art already carries `HORROR STORY`, so it is
 ///     not printed a second time underneath);
-///   • one hero plate — START GAME with a leading play arrow, or CONTINUE with
-///     the same shape once a run exists;
-///   • the Google sign-in banner, once, under the plate (medium, not a hero);
+///   • one hero line of writing — "start the story", or "continue" once a run
+///     exists — with an arrow after it and a rule under it;
+///   • the Google line, once, under it (medium, not a hero), with a lock so the
+///     reason for asking is visible;
 ///   • studio name bottom-left, animated dots bottom-right.
 class SplashAuthScreen extends ConsumerStatefulWidget {
   const SplashAuthScreen({super.key});
@@ -255,8 +256,8 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                   width: logoWidth,
                   fit: BoxFit.contain,
                   errorBuilder: (BuildContext c, Object e, StackTrace? s) => Text(
-                    AppConfig.appName.toUpperCase(),
-                    style: AppTypography.wordmark.copyWith(fontSize: 30),
+                    AppConfig.appName,
+                    style: AppTypography.wordmark.copyWith(fontSize: 34),
                   ),
                 ),
                 // No tagline row here: the wordmark asset already carries
@@ -264,42 +265,55 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                 // two different subtitles.
                 const Spacer(flex: 4),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 0, 28, 0),
+                  padding: const EdgeInsets.fromLTRB(30, 0, 30, 0),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      _StartPlate(
+                      // Where in the story this is — the one piece of context
+                      // the old plate never gave.
+                      Text(
+                        hasRun
+                            ? 'the story so far is saved'
+                            : 'a story told through your phone',
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 15,
+                          color: Colors.white.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _StartLine(
                         // A signed-in account that already has a character is
-                        // returning, not new: the plate resumes rather than
+                        // returning, not new: the line resumes rather than
                         // offering registration again.
                         label: hasRun || (signedIn && !_needsRegistration())
-                            ? 'CONTINUE'
-                            : 'START GAME',
-                        icon: hasRun || (signedIn && !_needsRegistration())
-                            ? Icons.play_for_work_outlined
-                            : Icons.play_arrow_rounded,
+                            ? 'continue'
+                            : 'start the story',
                         busy: _busy,
                         // `_startGame` handles both remaining cases: it resumes
                         // for a returning account and opens registration for a
                         // new one.
-                        onPressed: _busy ? null : (hasRun ? _continue : _startGame),
+                        onPressed:
+                            _busy ? null : (hasRun ? _continue : _startGame),
                       ),
-                      // The login banner is only for players who have never
+                      // The login line is only for players who have never
                       // signed in. Once the uid is known it never appears again.
                       if (!signedIn) ...<Widget>[
-                        const SizedBox(height: 12),
-                        _GoogleBanner(busy: _busy, onPressed: _busy ? null : _signIn),
+                        const SizedBox(height: 14),
+                        _GoogleLine(
+                          busy: _busy,
+                          onPressed: _busy ? null : _signIn,
+                        ),
                       ],
                       if (_note != null) ...<Widget>[
                         const SizedBox(height: 12),
                         Text(
                           _note!,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.bodySmall.copyWith(
-                            fontSize: 11.5,
-                            height: 1.45,
+                          style: AppTypography.scriptBody.copyWith(
+                            fontSize: 16,
+                            height: 1.4,
                             color: _noteIsError
                                 ? AppColors.accentCrimson
-                                : AppColors.textSecondary,
+                                : Colors.white.withValues(alpha: 0.82),
                           ),
                         ),
                       ],
@@ -308,16 +322,15 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                 ),
                 const Spacer(flex: 2),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  padding: const EdgeInsets.fromLTRB(30, 0, 24, 18),
                   child: Row(
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          AppConfig.studioName.toUpperCase(),
-                          style: AppTypography.labelDim.copyWith(
-                            fontSize: 7.5,
-                            letterSpacing: 2.2,
-                            color: Colors.white38,
+                          AppConfig.studioName,
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 14,
+                            color: Colors.white.withValues(alpha: 0.55),
                           ),
                         ),
                       ),
@@ -334,73 +347,89 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
   }
 }
 
-/// The one hero action: a bordered plate with a real arrow, not an emoji.
-class _StartPlate extends StatelessWidget {
-  const _StartPlate({
+/// The one hero action: a line of writing with an arrow after it and a rule
+/// under it, rather than a boxed plate.
+///
+/// A title screen is the cover of the thing; a bordered button with lettering
+/// tracked out to 3.4px was the only place in the app that read as software.
+class _StartLine extends StatelessWidget {
+  const _StartLine({
     required this.label,
-    required this.icon,
     required this.busy,
     required this.onPressed,
   });
 
   final String label;
-  final IconData icon;
   final bool busy;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final bool enabled = onPressed != null && !busy;
+    final Color ink = Colors.white.withValues(alpha: enabled ? 1 : 0.42);
     return Semantics(
       button: true,
       label: label,
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          height: 62,
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.42),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: enabled ? 0.55 : 0.2),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              if (busy)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.6,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.scriptHeading.copyWith(
+                      fontSize: 34,
+                      height: 1.05,
+                      color: ink,
+                    ),
                   ),
-                )
-              else
-                Icon(icon, size: 26, color: Colors.white.withValues(alpha: enabled ? 1 : 0.4)),
-              const SizedBox(width: 14),
-              Text(
-                label,
-                style: AppTypography.wordmark.copyWith(
-                  fontSize: 15,
-                  letterSpacing: 3.4,
-                  color: Colors.white.withValues(alpha: enabled ? 1 : 0.4),
                 ),
-              ),
-            ],
-          ),
+                if (busy)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6, left: 12),
+                    child: SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.4,
+                        valueColor: AlwaysStoppedAnimation<Color>(ink),
+                      ),
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4, left: 12),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 22,
+                      color: ink,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Container(
+              height: 1,
+              color: Colors.white.withValues(alpha: enabled ? 0.45 : 0.16),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Medium, not hero: the Google button exists to be found once, not to compete
-/// with START GAME.
-class _GoogleBanner extends StatelessWidget {
-  const _GoogleBanner({required this.busy, required this.onPressed});
+/// Medium, not hero: the Google line exists to be found once, not to compete
+/// with the story line above it.
+class _GoogleLine extends StatelessWidget {
+  const _GoogleLine({required this.busy, required this.onPressed});
 
   final bool busy;
   final VoidCallback? onPressed;
@@ -411,15 +440,9 @@ class _GoogleBanner extends StatelessWidget {
     return GestureDetector(
       onTap: onPressed,
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.94),
-          borderRadius: BorderRadius.circular(23),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             // The Google "G" drawn with four arcs: no bundled brand asset and
             // no network fetch on the first screen.
@@ -428,14 +451,24 @@ class _GoogleBanner extends StatelessWidget {
               height: 18,
               child: CustomPaint(painter: _GooglePainter()),
             ),
-            const SizedBox(width: 12),
-            Text(
-              'CONTINUE WITH GOOGLE',
-              style: AppTypography.label.copyWith(
-                fontSize: 10,
-                letterSpacing: 1.6,
-                color: const Color(0xFF1F1F1F).withValues(alpha: enabled ? 1 : 0.4),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'connect with google',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 17,
+                  color: Colors.white.withValues(alpha: enabled ? 0.9 : 0.4),
+                ),
               ),
+            ),
+            // Why it is being asked for, without a paragraph of copy.
+            const SizedBox(width: 8),
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 12,
+              color: Colors.white.withValues(alpha: 0.35),
             ),
           ],
         ),
