@@ -55,10 +55,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
 
   /// How far the carrier can be from the hidden frequency and still lock —
   /// the band's half-width, per level. The target no longer moves mid-run, so
-  /// the difficulty is what the window costs you: 10 units at easy, 7 at
-  /// medium, 5 at hard — the hard band is about 28px on a phone and the wave
-  /// near it is high, so it is a precision job rather than a guess.
-  double _tolerance = 10;
+  /// the difficulty is what the window costs you: 9 units at easy, 6 at
+  /// medium, 4 at hard. At hard the band is about 22px on a phone, the carrier
+  /// drifts by up to 1.6 units a second, and there are seven of them to lock.
+  double _tolerance = 9;
   static const int _attemptAllowance = 10;
 
   /// Which level is running. `@custom` sends easy for the episode.
@@ -82,21 +82,21 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     _level = widget.difficulty.toLowerCase();
     switch (_level) {
       case 'hard':
-        _nodes = 6;
-        _secondsLeft = 40;
-        _tolerance = 5;
+        _nodes = 7;
+        _secondsLeft = 45;
+        _tolerance = 4;
         break;
       case 'medium':
-        _nodes = 5;
+        _nodes = 6;
         _secondsLeft = 50;
-        _tolerance = 7;
+        _tolerance = 6;
         break;
       default:
-        _nodes = 4;
-        _secondsLeft = 60;
-        _tolerance = 10;
+        _nodes = 5;
+        _secondsLeft = 55;
+        _tolerance = 9;
     }
-    // Four to six locks, ten attempts between them: the run is about reading
+    // Five to seven locks, ten attempts between them: the run is about reading
     // the wave, not about luck.
     _attemptsLeft = _attemptAllowance;
     // The hidden frequency stays where it is for the whole run, so the second
@@ -122,6 +122,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!mounted || _finished) return;
+      _drift();
       setState(() {
         _secondsLeft--;
         if (_secondsLeft <= 0) {
@@ -187,6 +188,32 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     }
   }
 
+  /// Re-frequencies the carrier after a lock.
+  ///
+  /// The target used to stay put for the whole run, so the puzzle was one
+  /// search followed by free frames — the screenshot that prompted this showed
+  /// five identical "frame locked" lines from one position. It moves now, but
+  /// by a bounded amount and always far enough to need a real adjustment, and
+  /// the wave still tells you which side it went to.
+  void _moveCarrier({double atLeast = 0}) {
+    final double minStep = math.max(atLeast, _tolerance * 2.2);
+    double next = 8 + _random.nextDouble() * 84;
+    int guard = 0;
+    while ((next - _target).abs() < minStep && guard++ < 12) {
+      next = 8 + _random.nextDouble() * 84;
+    }
+    _target = next;
+  }
+
+  /// The carrier drifts while you aim on hard, so a lock is a timing job as
+  /// well as a pointing one.
+  void _drift() {
+    if (_level != 'hard' || _finished) return;
+    final double step = (_random.nextDouble() - 0.5) * 3.2;
+    final double next = (_target + step).clamp(8.0, 92.0).toDouble();
+    if (next != _target) setState(() => _target = next);
+  }
+
   /// One lock attempt.
   ///
   /// A miss measures the error out loud and costs time, but it never takes back
@@ -205,6 +232,16 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
             '${(_progress * 100).round()}% reconstructed');
         if (_matched >= _nodes) {
           _finish(success: true);
+        } else {
+          // New frame, new frequency: the run is seven locks, not one. The
+          // readout says which way it went, so the next sweep is aimed — the
+          // puzzle should be precise, not a lottery.
+          final double carrierAt = _offset;
+          _moveCarrier();
+          _log.add(
+            '> carrier jumped ${_target < carrierAt ? 'left' : 'right'}. '
+            'sweep again.',
+          );
         }
       });
       return;
@@ -789,7 +826,7 @@ class _WaveformPainter extends CustomPainter {
 
     // The signal. Flat and dead when the carrier is far from the window, full
     // and vertical when it is inside it — the thing the player is reading.
-    // Nearness is what the player reads. It rises steeply only in the last
+    // It rises steeply only in the last
     // third of the approach: far away everything looks the same (so the band
     // cannot be triangulated from a distance), and close in it commits.
     final double error = (offset - target).abs();

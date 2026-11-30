@@ -636,15 +636,15 @@ void main() {
       );
 
       // A player who looks at the wave can see where the band is, so the test
-      // reads it the same way: put the carrier on the lit window and lock.
-      // Sweeping blindly also wins, but it makes the outcome depend on where
-      // the random band landed — and a test that passes two runs in three is
-      // not a test.
+      // reads it the same way: put the carrier on the lit window and lock. The
+      // band moves after every lock now, so the target is re-read each time.
+      // Sweeping blindly would make the outcome depend on where the random band
+      // landed, and a test that passes two runs in three is not a test.
       final FlutterExceptionHandlerCapture capture =
           FlutterExceptionHandlerCapture();
       bool won = false;
       capture.start();
-      for (int attempt = 0; attempt < 8 && !won; attempt++) {
+      for (int attempt = 0; attempt < 12 && !won; attempt++) {
         final double? target = _carrierTarget(tester);
         if (target == null) break;
         final Rect box = tester.getRect(
@@ -664,8 +664,9 @@ void main() {
             'readout=${_puzzleReadout(tester)}');
         await tester.tap(find.text('lock'));
         await tester.pump(const Duration(milliseconds: 60));
+        // The headline reports the level's frame count, so match it loosely.
         won = find
-            .text('frame 03 of 04 recovered')
+            .textContaining('recovered')
             .evaluate()
             .isNotEmpty;
       }
@@ -679,7 +680,7 @@ void main() {
       expect(
         won,
         isTrue,
-        reason: 'sweeping the whole band and locking must win the puzzle',
+        reason: 'a player who reads the band and locks must win the puzzle',
       );
       expect(find.text('Back to the conversation'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());

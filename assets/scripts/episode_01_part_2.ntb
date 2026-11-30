@@ -70,7 +70,7 @@
     @goto ep1_hack_1_result
 
 :: ep1_hack_1_minigame
-@custom action="launch_hacking_tool" puzzle_id="ep1_vid_frame_01" difficulty="easy" target_file="vid_abigail_corrupted_01.mp4"
+@custom action="launch_hacking_tool" puzzle_id="ep1_vid_frame_01" difficulty="medium" target_file="vid_abigail_corrupted_01.mp4"
 @comment NEW
 @system_message chat="dm_abigail" text="HACKING TOOL: loading frame 01 of 04..."
 @comment NEW
