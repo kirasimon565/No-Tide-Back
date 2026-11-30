@@ -130,7 +130,7 @@ class _MediaViewerPage extends StatelessWidget {
 /// file or from a chat bubble showed "this file is not on the phone" for a file
 /// that was right there. The extension of the real file decides now.
 class _ViewerArtifact extends StatelessWidget {
-  const _ViewerArtifact({required this.path, this.title, this.fileName});
+  const _ViewerArtifact({required this.path, required this.title, this.fileName});
 
   final String path;
   final String title;
