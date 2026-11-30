@@ -628,11 +628,36 @@ class _TapToContinue extends StatelessWidget {
             top: BorderSide(color: AppColors.divider.withValues(alpha: 0.9), width: 0.7),
           ),
         ),
-        child: ConsoleButton(
-          label: 'TAP TO CONTINUE',
-          icon: Icons.touch_app_rounded,
-          height: 46,
-          onPressed: onTap,
+        // The reader's turn, written as an invitation rather than a bar of
+        // console type.
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Semantics(
+            button: true,
+            label: 'tap to continue',
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    'tap to continue',
+                    style: AppTypography.scriptBody.copyWith(
+                      fontSize: 18,
+                      color: AppColors.accentTide,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 17,
+                    color: AppColors.accentTide,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -696,9 +721,15 @@ class _Composer extends StatelessWidget {
                   children: <Widget>[
                     Container(width: 5, height: 5, color: AppColors.accentTide),
                     const SizedBox(width: 8),
-                    Text(
-                      'AWAITING TRANSMISSION',
-                      style: AppTypography.labelDim.copyWith(fontSize: 7),
+                    Flexible(
+                      child: Text(
+                        'awaiting transmission',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -773,10 +804,9 @@ class _ChoiceElsewhere extends StatelessWidget {
               ),
             ),
             Text(
-              'BACK TO INBOX',
-              style: AppTypography.labelDim.copyWith(
-                fontSize: 8,
-                letterSpacing: 1.8,
+              'back to the inbox',
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 15,
                 color: AppColors.accentTide,
               ),
             ),

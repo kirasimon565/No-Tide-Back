@@ -256,29 +256,50 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const SectionHeading(kicker: 'CLOUD RELAY', title: 'Save status'),
+              const SectionHeading(kicker: 'cloud relay', title: 'Save status'),
               const SizedBox(height: 16),
-              _cloudRow('LAST CHECKPOINT', game.save?.environmentTime ?? '—'),
-              _cloudRow('SCENE', game.save?.currentSceneLabel ?? 'ep1_start'),
+              _cloudRow('last checkpoint', game.save?.environmentTime ?? '—'),
+              _cloudRow('scene', game.save?.currentSceneLabel ?? 'ep1_start'),
               _cloudRow(
-                'PART',
+                'part',
                 '${game.save?.partNumber ?? 1} of 4',
               ),
               _cloudRow(
-                'LAST SYNC',
+                'last sync',
                 game.lastSyncedAt == null
                     ? 'not synced this session'
                     : '${game.lastSyncedAt!.hour.toString().padLeft(2, '0')}:'
                         '${game.lastSyncedAt!.minute.toString().padLeft(2, '0')}',
               ),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () async {
+              // A written action, not a Material filled button: this sheet was
+              // the last place the console voice survived in the inbox.
+              GestureDetector(
+                onTap: () async {
                   await ref.read(gameStateProvider.notifier).autosaveNow(force: true);
                   if (context.mounted) Navigator.of(context).pop();
                 },
-                icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-                label: const Text('FORCE CLOUD SYNC'),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        'force a cloud sync',
+                        style: AppTypography.scriptBody.copyWith(
+                          fontSize: 19,
+                          color: AppColors.accentTide,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.cloud_upload_rounded,
+                        size: 18,
+                        color: AppColors.accentTide,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -293,7 +314,10 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
           children: <Widget>[
             SizedBox(
               width: 130,
-              child: Text(key, style: AppTypography.monoCaption.copyWith(fontSize: 9.5)),
+              child: Text(
+                key,
+                style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+              ),
             ),
             Expanded(
               child: Text(

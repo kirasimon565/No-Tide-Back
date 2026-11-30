@@ -753,9 +753,15 @@ class SectionHeading extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(kicker.toUpperCase(), style: AppTypography.kicker),
-              const SizedBox(height: 6),
-              Text(title, style: AppTypography.title.copyWith(fontSize: 24)),
+              Text(
+                kicker,
+                style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                title,
+                style: AppTypography.scriptHeading.copyWith(fontSize: 24),
+              ),
             ],
           ),
         ),
