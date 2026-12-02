@@ -12,138 +12,128 @@
 @online character="maya"
 
 @typing character="abigail" duration="2"
-@message id="m149" chat="group_island" sender="abigail" text="I could not stay alone any longer. I just ran across the hall to Beatrice's room."
+@message id="m149" chat="group_island" sender="abigail" text="I couldn't stay alone any longer. I just ran across the hall to Beatrice's room."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m149b" chat="group_island" sender="abigail" text="In my socks. I did not even put shoes on."
+@message id="m149b" chat="group_island" sender="abigail" text="In my socks. I didn't even put shoes on."
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m149c" chat="group_island" sender="abigail" text="The hallway was dark. I kept thinking someone was behind me."
 @typing character="maya" duration="2"
-@message id="m150" chat="group_island" sender="maya" text="Same I'm right behind you, opening the door now!"
+@message id="m150" chat="group_island" sender="maya" text="Hang on, I'm right behind you! Don't close the door!"
+@comment NEW
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m150a" chat="group_island" sender="maya" text="Wait for me. Do not close the door."
+@message id="m150b" chat="group_island" sender="maya" text="I left my room too. I couldn't stay in there alone."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m150b" chat="group_island" sender="maya" text="I left my room too. I could not stay in there alone."
-@comment NEW
-@typing character="maya" duration="2"
-@message id="m150c" chat="group_island" sender="maya" text="My hands are shaking so bad I almost dropped my phone."
+@message id="m150c" chat="group_island" sender="maya" text="My hands are shaking so badly I almost dropped my phone."
 
 @typing character="beatrice" duration="3"
-@message id="m151" chat="group_island" sender="beatrice" text="Okay we're all three inside and the door is locked. {player_name} talk to us."
+@message id="m151" chat="group_island" sender="beatrice" text="Okay, we're all three inside and the door's locked. {player_name}, talk to us."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m151b" chat="group_island" sender="beatrice" text="Abi is on my bed. Maya is on the floor. I am by the door."
+@message id="m151b" chat="group_island" sender="beatrice" text="Abi's on my bed. Maya's on the floor. I'm by the door."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m151c" chat="group_island" sender="beatrice" text="{player_name}, are you there? We need you."
 @typing character="maya" duration="2"
-@message id="m152" chat="group_island" sender="maya" text="Why would Jessica's keycard be logged at sub-level b?! I thought she went to sleep hours ago!"
+@message id="m152" chat="group_island" sender="maya" text="Why would Jessica's keycard be logged at Sub-Level B?! I thought she went to sleep hours ago!"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m152a" chat="group_island" sender="maya" text="She said don't wake me."
+@message id="m152a" chat="group_island" sender="maya" text="She said not to wake her."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m152b" chat="group_island" sender="maya" text="Then her keycard is in sub level b? How? Why?"
+@message id="m152b" chat="group_island" sender="maya" text="How? Why?"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m152c" chat="group_island" sender="maya" text="I am so confused. I am scared and confused."
+@message id="m152c" chat="group_island" sender="maya" text="I'm so confused. I'm scared and confused."
 
 @choice id="c026"
-  @reply text="Tell them about the $85,000 B.H. payment record under Jessica's name, they need the full picture."
+  @reply text="Tell them about the $85,000 B.H. payment record under Jessica's name. They need the full picture."
     @set jessica_framed_public = true
     @set trust_jessica -1
     @goto ep1_group_wire_reveal
-  @reply text="Hold back on the money for now, tell them Kathy is checking Sub-Level B and to stay quiet."
+  @reply text="Hold back on the money for now. Tell them Kathy is checking Sub-Level B and to stay quiet."
     @set jessica_framed_public = false
     @set trust_jessica +1
     @goto ep1_group_hold_back
 
 :: ep1_group_wire_reveal
 @typing character="abigail" duration="2"
-@message id="m153" chat="group_island" sender="abigail" text="85 thousand dollars?! Are you serious right now?!"
+@message id="m153" chat="group_island" sender="abigail" text="Eighty-five thousand dollars?! Are you serious?!"
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m153a" chat="group_island" sender="abigail" text="That is real money. That is a huge amount."
+@message id="m153a" chat="group_island" sender="abigail" text="That's real money. That's like a house."
+@comment NEW
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m153b" chat="group_island" sender="abigail" text="That is like a house."
-@comment NEW
-@typing character="abigail" duration="2"
-@message id="m153c" chat="group_island" sender="abigail" text="Why would B.H. pay her that much? She is just a scientist."
+@message id="m153c" chat="group_island" sender="abigail" text="Why would B.H. pay her that much? She's just a scientist."
 @typing character="maya" duration="3"
-@message id="m154" chat="group_island" sender="maya" text="Wait. That is almost the exact amount she said her mother's specialist quoted her last week."
+@message id="m154" chat="group_island" sender="maya" text="Wait. That's almost exactly what she said her mom's specialist quoted her last week."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m154b" chat="group_island" sender="maya" text="She was crying when she told me. She said she did not know what to do."
+@message id="m154b" chat="group_island" sender="maya" text="She was crying when she told me. She didn't know what to do."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m154c" chat="group_island" sender="maya" text="I told her we would figure it out. I did not know B.H. already did."
+@message id="m154c" chat="group_island" sender="maya" text="I told her we'd figure it out. I didn't know B.H. already had."
 @typing character="beatrice" duration="3"
-@message id="m155" chat="group_island" sender="beatrice" text="I still refuse to believe Jess set us up. She's stubborn and always negative, not a monster."
+@message id="m155" chat="group_island" sender="beatrice" text="I still refuse to believe Jess set us up. She's stubborn and negative, not a monster."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m155b1" chat="group_island" sender="beatrice" text="She would not sell us out. She would not. I know her."
+@message id="m155b1" chat="group_island" sender="beatrice" text="She wouldn't sell us out. I know her."
 @comment NEW
-@typing character="beatrice" duration="2"
-@message id="m155c1" chat="group_island" sender="beatrice" text="There has to be another reason. There has to be."
 @typing character="abigail" duration="2"
 @message id="m155b" chat="group_island" sender="abigail" text="But what if the money was too good to pass up? You know how much she's been struggling."
 @comment NEW
-@typing character="abigail" duration="2"
-@message id="m155b2" chat="group_island" sender="abigail" text="She has been struggling for months. Her mom. The bills. All of it."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m155b3" chat="group_island" sender="abigail" text="I am not saying she did it. I am saying I get why someone would."
+@message id="m155b3" chat="group_island" sender="abigail" text="I'm not saying she did it. I'm saying I get why someone would."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m155b4" chat="group_island" sender="abigail" text="If someone offered me 85k to keep my mom alive, I would think about it too."
+@message id="m155b4" chat="group_island" sender="abigail" text="If someone offered me 85k to keep my mom alive, I'd think about it too."
 @typing character="beatrice" duration="3"
-@message id="m155c" chat="group_island" sender="beatrice" text="I know. But there has to be another explanation. She wouldn't sell us out."
+@message id="m155c" chat="group_island" sender="beatrice" text="I know. But there has to be another explanation."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m155c2" chat="group_island" sender="beatrice" text="Maybe B.H. tricked her. Maybe they said it was normal pay."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m155c3" chat="group_island" sender="beatrice" text="Maybe she did not know what it was for. We need to ask her."
+@message id="m155c3" chat="group_island" sender="beatrice" text="Maybe she didn't know what it was for. We need to ask her."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m155c4" chat="group_island" sender="beatrice" text="Not accuse her. Ask her. There is a difference."
+@message id="m155c4" chat="group_island" sender="beatrice" text="Not accuse her. Ask her. There's a difference."
 @goto ep1_jessica_ping
 
 :: ep1_group_hold_back
 @typing character="maya" duration="3"
-@message id="m153" chat="group_island" sender="maya" text="I don't know guys... Between her disappearing after dinner, snapping at Bea, and always stressing about her mom's hospital bills..."
+@message id="m153_alt" chat="group_island" sender="maya" text="I don't know, guys... Between her disappearing after dinner, snapping at Bea, and always stressing about her mom's hospital bills..."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m153a" chat="group_island" sender="maya" text="That is real money. That is a huge amount."
+@message id="m153a_alt" chat="group_island" sender="maya" text="Her mom's treatment costs a fortune. She's been desperate for money."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m153b" chat="group_island" sender="maya" text="I am not saying she did something. I am just listing what happened."
+@message id="m153b" chat="group_island" sender="maya" text="I'm not saying she did something. I'm just listing what happened."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m153c" chat="group_island" sender="maya" text="It looks bad. I hate that."
+@message id="m153c_alt" chat="group_island" sender="maya" text="It looks bad. I hate that."
 @typing character="abigail" duration="2"
-@message id="m154" chat="group_island" sender="abigail" text="Wait. That is almost the exact amount she said her mother's specialist quoted her last week."
+@message id="m154_alt" chat="group_island" sender="abigail" text="Stop. I'm already picturing horror movies. Don't add to it."
+@comment NEW
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m154a" chat="group_island" sender="abigail" text="Stop. I am already picturing horror movies. Do not add to it."
+@message id="m154b_alt" chat="group_island" sender="abigail" text="My brain goes straight to the worst."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m154b" chat="group_island" sender="abigail" text="My brain goes straight to the worst."
-@comment NEW
-@typing character="abigail" duration="2"
-@message id="m154c" chat="group_island" sender="abigail" text="Jessica is my friend. She is not a villain."
+@message id="m154c_alt" chat="group_island" sender="abigail" text="Jessica's my friend. She's not a villain."
 @typing character="beatrice" duration="2"
-@message id="m155" chat="group_island" sender="beatrice" text="Wait, look at the member list. Jessica's status just flickered."
+@message id="m155_alt" chat="group_island" sender="beatrice" text="Wait, look at the member list. Jessica's status just flickered."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m155a" chat="group_island" sender="beatrice" text="Jessica just came online."
+@message id="m155a" chat="group_island" sender="beatrice" text="She just came online."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m155b1" chat="group_island" sender="beatrice" text="Offline. Online. Offline. Online."
+@message id="m155b1_alt" chat="group_island" sender="beatrice" text="Offline. Online. Offline. Online."
 @comment NEW
 @typing character="beatrice" duration="2"
 @message id="m155c1" chat="group_island" sender="beatrice" text="Is she typing? Is anyone else seeing this?"
@@ -152,13 +142,13 @@
 :: ep1_jessica_ping
 @online character="jessica"
 @typing character="jessica" duration="2"
-@message id="m156" chat="group_island" sender="jessica" text="Do NOT come down to sub level b."
+@message id="m156" chat="group_island" sender="jessica" text="Do NOT come down to Sub-Level B."
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m156b" chat="group_island" sender="jessica" text="Stay in Bea's room. Lock the door. Do not move."
+@message id="m156b" chat="group_island" sender="jessica" text="Stay in Bea's room. Lock the door. Don't move."
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m156c" chat="group_island" sender="jessica" text="I am typing fast because I don't have much time."
+@message id="m156c" chat="group_island" sender="jessica" text="I'm typing fast because I don't have much time."
 @typing character="beatrice" duration="2"
 @message id="m157" chat="group_island" sender="beatrice" text="Jessica?! Where are you?! Are you hurt?!"
 @comment NEW
@@ -166,33 +156,29 @@
 @message id="m157b" chat="group_island" sender="beatrice" text="We thought you were missing."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m157c" chat="group_island" sender="beatrice" text="Please tell me you are okay. Please."
+@message id="m157c" chat="group_island" sender="beatrice" text="Please tell me you're okay. Please."
 
 @typing character="jessica" duration="3"
-@message id="m158" chat="group_island" sender="jessica" text="Block the stairwell door NOW. The vents in wing b are leaking gas, it's making the lab techs see stuff."
+@message id="m158" chat="group_island" sender="jessica" text="Block the stairwell door NOW. The vents in Wing B are leaking gas. It's making the lab techs see things."
+@comment NEW
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m158b" chat="group_island" sender="jessica" text="The techs down here are seeing things. They think faces are melting."
+@message id="m158c" chat="group_island" sender="jessica" text="Use the dresser. Use anything."
+@typing character="jessica" duration="2"
+@message id="m159" chat="group_island" sender="jessica" text="One of them just attacked a guard with a scalpel, screaming that people's faces were melting off."
 @comment NEW
-@typing character="jessica" duration="2"
-@message id="m158c" chat="group_island" sender="jessica" text="Block the stairwell door. Now. Use the dresser. Use anything."
-@typing character="jessica" duration="2"
-@message id="m159" chat="group_island" sender="jessica" text="One of them just attacked a guard with a scalpel screaming that peoples faces were melting off."
-@comment NEW
-@typing character="jessica" duration="2"
-@message id="m159a" chat="group_island" sender="jessica" text="A tech. With a scalpel. He attacked a guard."
 @comment NEW
 @typing character="jessica" duration="2"
 @message id="m159b" chat="group_island" sender="jessica" text="He was screaming. Faces melting. Get out of my head. Stuff like that."
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m159c" chat="group_island" sender="jessica" text="The guard is hurt. I don't know how bad. I had to run."
+@message id="m159c" chat="group_island" sender="jessica" text="The guard's hurt. I don't know how badly. I had to run."
 
 @typing character="abigail" duration="2"
-@message id="m160" chat="group_island" sender="abigail" text="What the hell are you doing down there Jess?! Kathy said your keycard opened the restricted elevator!"
+@message id="m160" chat="group_island" sender="abigail" text="What are you doing down there, Jess?! Kathy said your keycard opened the restricted elevator!"
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m160b" chat="group_island" sender="abigail" text="You were supposed to be asleep. Why were you down there."
+@message id="m160b" chat="group_island" sender="abigail" text="You were supposed to be asleep. Why were you down there?"
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m160c" chat="group_island" sender="abigail" text="Jess. Answer. Please. We need to know."
@@ -200,13 +186,13 @@
 @message id="m161" chat="group_island" sender="jessica" text="I didn't... Somebody cloned my... Wait. Kathy's radio just went off in the hallway, someone's coming..."
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m161a" chat="group_island" sender="jessica" text="I did not use my card."
+@message id="m161a" chat="group_island" sender="jessica" text="I didn't use my card."
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m161b" chat="group_island" sender="jessica" text="I was in my room. Then I heard the alarm. Then I came down to check."
+@message id="m161b" chat="group_island" sender="jessica" text="I was in my room. Then I heard the alarm and came down to check."
 @comment NEW
 @typing character="jessica" duration="2"
-@message id="m161c" chat="group_island" sender="jessica" text="Someone is coming. I have to go."
+@message id="m161c" chat="group_island" sender="jessica" text="Someone's coming. I have to go."
 
 @offline character="jessica"
 @vibration pattern="short"
@@ -217,14 +203,14 @@
 @message id="m162b" chat="group_island" sender="maya" text="She went offline again."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m162c" chat="group_island" sender="maya" text="She said someone is coming. Who is coming?"
+@message id="m162c" chat="group_island" sender="maya" text="She said someone is coming. Who's coming?"
 
 @choice id="c027"
   @reply text="Listen to her! Push the heavy dresser in front of the door and stuff wet towels under the vent!"
     @set room_barricaded = true
     @set trust_beatrice +1
     @goto c027_r1
-  @reply text="Get out of that building right now and head toward the southwest inlet Kai mentioned!"
+  @reply text="Get out of that building right now and head for the southwest inlet Kai mentioned!"
     @set room_barricaded = false
     @goto c027_r2
 
@@ -236,7 +222,7 @@
 
 :: c027_r2
 @typing character="beatrice" duration="2"
-@message id="c027r2" chat="group_island" sender="beatrice" text="We cannot run. Something is banging on the fire exit at the end of the hall."
+@message id="c027r2" chat="group_island" sender="beatrice" text="We can't run. Not with the hallway like this."
 @goto ep1_hallway_breach
 :: ep1_hallway_breach
 @if room_barricaded == true
@@ -244,22 +230,20 @@
   @message id="m163" chat="group_island" sender="beatrice" text="Done! Maya and I pushed the heavy dresser in front of the door and Abi jammed wet towels under the crack!"
   @comment NEW
   @typing character="beatrice" duration="2"
-  @message id="m163a" chat="group_island" sender="beatrice" text="It is heavy. It will hold."
+  @message id="m163a" chat="group_island" sender="beatrice" text="It's heavy. It'll hold."
+  @comment NEW
   @comment NEW
   @typing character="beatrice" duration="2"
-  @message id="m163a2" chat="group_island" sender="beatrice" text="Abi jammed towels under the vent. Wet towels. Like Jess said."
-  @comment NEW
-  @typing character="beatrice" duration="2"
-  @message id="m163a3" chat="group_island" sender="beatrice" text="We are on the floor. Away from the door."
+  @message id="m163a3" chat="group_island" sender="beatrice" text="We're on the floor, away from the door."
 @else
   @typing character="beatrice" duration="2"
-  @message id="m163" chat="group_island" sender="beatrice" text="We can't! There's something banging on the fire exit at the end of the hall, we're holding the door right now!"
+  @message id="m163_alt" chat="group_island" sender="beatrice" text="We can't! There's something banging on the fire exit at the end of the hall. We're holding the door right now!"
   @comment NEW
   @typing character="beatrice" duration="2"
-  @message id="m163a2" chat="group_island" sender="beatrice" text="We are holding the door. Maya and me. Abi is behind us."
+  @message id="m163a2" chat="group_island" sender="beatrice" text="Maya and I are holding the door. Abi's behind us."
   @comment NEW
   @typing character="beatrice" duration="2"
-  @message id="m163a3" chat="group_island" sender="beatrice" text="If we let go, it will come in. We can't let go."
+  @message id="m163a3_alt" chat="group_island" sender="beatrice" text="If we let go, it'll come in. We can't let go."
 @endif
 
 @delay seconds="3"
@@ -270,41 +254,39 @@
 @message id="m163b1" chat="group_island" sender="maya" text="Like boots."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m163b2" chat="group_island" sender="maya" text="I can hear them through the door. Through the dresser."
+@message id="m163b2" chat="group_island" sender="maya" text="I can hear them right through the door."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m163b3" chat="group_island" sender="maya" text="They stopped. They stopped right outside our door."
+@message id="m163b3" chat="group_island" sender="maya" text="They stopped. Right outside our door."
 @typing character="abigail" duration="2"
 @message id="m163c" chat="group_island" sender="abigail" text="Please tell me that's Kathy."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m163c2" chat="group_island" sender="abigail" text="I am holding my breath. I am not even joking."
+@message id="m163c2" chat="group_island" sender="abigail" text="I'm holding my breath. I'm not even joking."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m163c3" chat="group_island" sender="abigail" text="If it is not Kathy, do not open. Do not open."
+@message id="m163c3" chat="group_island" sender="abigail" text="If it's not Kathy, don't open. Don't open."
 
 @stop_music fade_out="1"
 @sound file="glass_shatter_distant.mp3"
 @camera effect="shake" duration="1"
 @typing character="abigail" duration="2"
-@message id="m164" chat="group_island" sender="abigail" text="OH GOD He's IN THE HALLWAY."
+@message id="m164" chat="group_island" sender="abigail" text="OH GOD. He's IN THE HALLWAY."
+@comment NEW
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m164a" chat="group_island" sender="abigail" text="I can hear him."
+@message id="m164b" chat="group_island" sender="abigail" text="He's breathing hard. Like he ran here."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m164b" chat="group_island" sender="abigail" text="He is breathing hard. Like he ran here."
-@comment NEW
-@typing character="abigail" duration="2"
-@message id="m164c" chat="group_island" sender="abigail" text="I am under the blanket. I am not looking."
+@message id="m164c" chat="group_island" sender="abigail" text="I'm under the blanket. I'm not looking."
 @typing character="maya" duration="2"
 @message id="m165" chat="group_island" sender="maya" text="He's in a bloody lab coat, he's banging his head on the door, he's crying and laughing at the same time!"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m165b" chat="group_island" sender="maya" text="How?"
+@message id="m165b" chat="group_island" sender="maya" text="How did he get up here?"
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m165c" chat="group_island" sender="maya" text="He keeps saying get out of my head. Get out. Get out."
+@message id="m165c" chat="group_island" sender="maya" text="He keeps saying, 'Get out of my head. Get out. Get out.'"
 
 @audio id="m166" chat="group_island" sender="abigail" file="aud_hallway_scream_01.ogg" duration="00:06" caption="Muffled audio: Heavy pounding on wood, messy sobbing, and a man screaming 'Get out of my head, stop looking at me!'"
 @comment NEW
@@ -312,35 +294,33 @@
 @message id="m166a" chat="group_island" sender="abigail" text="I recorded that. I don't know why I recorded it."
 @comment NEW
 @typing character="abigail" duration="2"
-@message id="m166b" chat="group_island" sender="abigail" text="It is six seconds. I can hear him screaming."
+@message id="m166b" chat="group_island" sender="abigail" text="It's six seconds. You can hear him screaming."
 @comment NEW
-@typing character="abigail" duration="2"
-@message id="m166c" chat="group_island" sender="abigail" text="I am shaking so bad I almost dropped my phone."
 
 @typing character="beatrice" duration="2"
-@message id="m167" chat="group_island" sender="beatrice" text="Everyone down on the floor, away from the door, don't make a sound!"
+@message id="m167" chat="group_island" sender="beatrice" text="Everyone down on the floor, away from the door. Don't make a sound!"
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m167b" chat="group_island" sender="beatrice" text="Do not make a sound. Phones on silent. Lights off."
+@message id="m167b" chat="group_island" sender="beatrice" text="Phones on silent. Lights off."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m167c" chat="group_island" sender="beatrice" text="If he hears us, he will try harder. Stay quiet."
+@message id="m167c" chat="group_island" sender="beatrice" text="If he hears us, he'll try harder. Stay quiet."
 
 @choice id="c028"
   @reply text="Stay completely silent! Don't even let your screens light up!"
     @goto c028_r1
-  @reply text="I'm texting Kathy right now to get up to your floor!"
+  @reply text="I'm texting Kathy right now to get her up to your floor!"
     @goto c028_r2
 
 
 :: c028_r1
 @typing character="beatrice" duration="2"
-@message id="c028r1" chat="group_island" sender="beatrice" text="Everyone down on the floor, away from the door. Do not make a sound."
+@message id="c028r1" chat="group_island" sender="beatrice" text="Screens down, everyone. Not even a flicker."
 @goto ep1_signal_drop
 
 :: c028_r2
 @typing character="maya" duration="2"
-@message id="c028r2" chat="group_island" sender="maya" text="I am texting Kathy now. Please stay on the phone with us."
+@message id="c028r2" chat="group_island" sender="maya" text="Please hurry. Please stay on with us."
 @goto ep1_signal_drop
 :: ep1_signal_drop
 @sound file="static_glitch.mp3"
@@ -349,30 +329,30 @@
 @comment NEW
 @system_message chat="group_island" text="WARNING: Signal dropping. 1 bar. 0 bars."
 @comment NEW
-@thought text="Signal is dropping. They are going to lose me."
+@thought text="Signal's dropping. They're going to lose me."
 @comment NEW
-@thought text="If I lose them now, they are alone in that room."
+@thought text="If I lose them now, they're alone in that room."
 
 @typing character="beatrice" duration="2"
-@message id="m168" chat="group_island" sender="beatrice" text="He's at our door, he's trying the handle... {player_name} if anything happens to us tell mom and Chloe."
+@message id="m168" chat="group_island" sender="beatrice" text="He's at our door, he's trying the handle..."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m168a" chat="group_island" sender="beatrice" text="The dresser is holding but it is moving."
+@message id="m168a" chat="group_island" sender="beatrice" text="The door's holding, but it's moving."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m168b" chat="group_island" sender="beatrice" text="{player_name}, tell mom I love her."
+@message id="m168b" chat="group_island" sender="beatrice" text="{player_name}, if anything happens to us, tell Mom I love her."
 @comment NEW
 @typing character="beatrice" duration="2"
-@message id="m168c" chat="group_island" sender="beatrice" text="Tell Chloe too. Tell her I said hi. Tell her I am sorry."
+@message id="m168c" chat="group_island" sender="beatrice" text="Tell Chloe too. Tell her I'm sorry."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m169a" chat="group_island" sender="maya" text="{player_name} please stay. Do not leave."
+@message id="m169a" chat="group_island" sender="maya" text="{player_name}, please stay. Don't leave."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m169b" chat="group_island" sender="maya" text="I can hear him. He is still there. He is still trying."
+@message id="m169b" chat="group_island" sender="maya" text="I can hear him. He's still trying."
 @comment NEW
 @typing character="maya" duration="2"
-@message id="m169c" chat="group_island" sender="maya" text="Please. Please. Please. I am so scared."
+@message id="m169c" chat="group_island" sender="maya" text="Please. Please. Please. I'm so scared."
 
 @offline character="beatrice"
 @offline character="abigail"
@@ -383,11 +363,10 @@
 @system_message chat="group_island" text="❌ CONNECTION LOST: Can't reach network (Sector Four Relay Offline)."
 
 @delay seconds="2"
-@thought text="No... No no no! Come on, reconnect!"
+@thought text="No... no no no! Come on, reconnect!"
 @comment NEW
 @thought text="No. No. No. Not now. Not when they need me."
 @comment NEW
-@thought text="Come on. Reconnect. Please reconnect."
 @network request="ping_sector_four_relay"
 @delay seconds="2"
 @network response="TIMEOUT_504_JAMMER_ACTIVE"
@@ -395,7 +374,7 @@
 @comment NEW
 @system_message chat="group_island" text="Message failed. Retry 1 of 3. Jammer active."
 @comment NEW
-@thought text="Jammer. They turned the jammer back on. That is why signal died."
+@thought text="Jammer. They turned the jammer back on. That's why the signal died."
 
 @delay seconds="2"
 @environment location="Home - Bedroom" time="01:03 AM"
@@ -403,7 +382,7 @@
 @music file="bgm_dread_silence.mp3" loop="true" volume="0.4"
 
 @sound file="notification_chime.mp3"
-@notification chat="dm_mom" sender="Mom" text="Sweetheart, you okay? It's late. I heard you walking around up there."
+@notification chat="dm_mom" sender="Mom" text="Sweetheart, are you okay? It's late. I heard you walking around up there."
 
 @comment FINAL BEAT - THE CONTRAST OF NORMAL HOME LIFE
 @stop_music fade_out="2"
@@ -412,24 +391,24 @@
 @ui open="dm_mom"
 @online character="mom"
 @typing character="mom" duration="3"
-@message id="m170" chat="dm_mom" sender="mom" text="Sweetheart, you okay? It's late. I heard you walking around up there."
+@message id="m170" chat="dm_mom" sender="mom" text="Sweetheart, are you okay? It's late. I heard you walking around up there."
 @comment NEW
 @typing character="mom" duration="2"
-@message id="m170b" chat="dm_mom" sender="mom" text="Did you eat? You always forget to eat when you are stressed."
+@message id="m170b" chat="dm_mom" sender="mom" text="Did you eat? You always forget when you're stressed."
 @comment NEW
 @typing character="mom" duration="2"
-@message id="m170c" chat="dm_mom" sender="mom" text="Come downstairs if you need tea. I am still up."
+@message id="m170c" chat="dm_mom" sender="mom" text="Come downstairs if you want tea. I'm still up."
 @typing character="mom" duration="3"
-@message id="m171" chat="dm_mom" sender="mom" text="Did Beatrice text you back yet? Is everything okay on the island?"
+@message id="m171" chat="dm_mom" sender="mom" text="Has Beatrice texted you back yet? Is everything okay on the island?"
 @comment NEW
 @typing character="mom" duration="2"
-@message id="m171c" chat="dm_mom" sender="mom" text="You know how nervous I get when she is near water. And now it is night."
+@message id="m171c" chat="dm_mom" sender="mom" text="You know how nervous I get when she's near water. And now it's night."
 
 @choice id="c029"
-  @reply text="Yeah Mom, everything's fine, just couldn't sleep. Go back to bed, I love you."
+  @reply text="Yeah, Mom, everything's fine. Just couldn't sleep. Go back to bed, I love you."
     @set home_safe = true
     @goto c029_r1
-  @reply text="I'm okay mom, Beatrice's signal dropped because of the ocean weather. Goodnight ❤️"
+  @reply text="I'm okay, Mom. Beatrice's signal dropped because of the ocean weather. Goodnight ❤️"
     @set home_safe = true
     @goto c029_r2
 
@@ -441,25 +420,22 @@
 
 :: c029_r2
 @typing character="mom" duration="2"
-@message id="c029r2" chat="dm_mom" sender="mom" text="All right. It is probably just the ocean weather. Goodnight, sweetheart."
+@message id="c029r2" chat="dm_mom" sender="mom" text="All right. It's probably just the ocean weather. Goodnight, sweetheart."
 @goto ep1_ending_screen
 :: ep1_ending_screen
 @typing character="mom" duration="2"
-@message id="m172" chat="dm_mom" sender="mom" text="I am here if you need me, sweetheart."
+@message id="m172" chat="dm_mom" sender="mom" text="I'm here if you need me."
 @comment NEW
 @typing character="mom" duration="2"
-@message id="m172b" chat="dm_mom" sender="mom" text="And lock your door. It is late. Love you."
+@message id="m172b" chat="dm_mom" sender="mom" text="And lock your door. It's late. Love you."
 @comment NEW
-@typing character="mom" duration="2"
-@message id="m172c" chat="dm_mom" sender="mom" text="I am going to bed now."
 @offline character="mom"
 
 @delay seconds="2"
 @thought text="Come on... Please just stay alive until the signal comes back."
 @comment NEW
-@thought text="Stay alive. Please. Just stay alive until signal comes back."
 @comment NEW
-@thought text="I am going to sit here and keep retrying. I am not sleeping tonight."
+@thought text="I'm going to sit here and keep retrying. I'm not sleeping tonight."
 
 @delay seconds="3"
 
@@ -484,99 +460,99 @@
   @comment NEW FILE NOTE 1 - JESSICA KEYCARD LOG
   @ui open="dm_kathy"
   @typing character="kathy" duration="2"
-  @message id="mm_p4_f1_msg" chat="dm_kathy" sender="kathy" text="Package only. This is the keycard log for the Sub-Level B elevator. Jessica's card, but look at the time."
+  @message id="mm_p4_f1_msg" chat="dm_kathy" sender="kathy" text="Package only. The keycard log for the Sub-Level B elevator. Jessica's card, but look at the time."
   @image id="mm_p4_f1_img" chat="dm_kathy" sender="kathy" file="doc_jessica_keycard_log.jpg" caption="Keycard log - Jessica's card, Sub-Level B elevator, 23:54, duplicate swipe two minutes later."
   @typing character="kathy" duration="2"
-  @message id="mm_p4_f1_msg2" chat="dm_kathy" sender="kathy" text="Two swipes. two minutes apart. Same card. One person cannot be in two places."
+  @message id="mm_p4_f1_msg2" chat="dm_kathy" sender="kathy" text="Two swipes, two minutes apart. Same card. One person can't be in two places."
   @comment NEW FILE NOTE 2 - ABIGAIL HALLWAY AUDIO TRANSCRIPT
   @ui open="dm_abigail"
   @typing character="abigail" duration="2"
-  @message id="mm_p4_f2_msg" chat="dm_abigail" sender="abigail" text="Package only. I typed out what the guy was saying. I could not sleep so I listened 10 times."
+  @message id="mm_p4_f2_msg" chat="dm_abigail" sender="abigail" text="Package only. I typed out what the man was saying. I couldn't sleep, so I listened ten times."
   @image id="mm_p4_f2_img" chat="dm_abigail" sender="abigail" file="doc_abigail_audio_transcript.jpg" caption="Abigail transcript - hallway scream, get out of my head, stop looking at me, 00:47 AM."
   @typing character="abigail" duration="2"
-  @message id="mm_p4_f2_msg2" chat="dm_abigail" sender="abigail" text="He kept saying get out of my head. Over and over. Like the gas made him see stuff."
+  @message id="mm_p4_f2_msg2" chat="dm_abigail" sender="abigail" text="He kept saying 'get out of my head.' Over and over. Like the gas made him see things."
   @comment NEW FILE NOTE 3 - BEATRICE DRESSER PHOTO
   @ui open="dm_beatrice"
   @typing character="beatrice" duration="2"
-  @message id="mm_p4_f3_msg" chat="dm_beatrice" sender="beatrice" text="Package only. This is my room door after. The dresser moved 2 inches."
+  @message id="mm_p4_f3_msg" chat="dm_beatrice" sender="beatrice" text="Package only. My door afterward. The dresser moved two inches."
   @image id="mm_p4_f3_img" chat="dm_beatrice" sender="beatrice" file="img_beatrice_dresser_door.jpg" caption="Beatrice room door - dresser pushed against door, towels under vent, scratches on door."
   @typing character="beatrice" duration="2"
-  @message id="mm_p4_f3_msg2" chat="dm_beatrice" sender="beatrice" text="See the scratches? They were not there before. He was really trying to get in."
+  @message id="mm_p4_f3_msg2" chat="dm_beatrice" sender="beatrice" text="See the scratches? They weren't there before. He was really trying to get in."
   @comment NEW FILE NOTE 4 - MOM KITCHEN NOTE
   @ui open="dm_mom"
   @typing character="mom" duration="2"
   @message id="mm_p4_f4_msg" chat="dm_mom" sender="mom" text="Package only. I found this note on the kitchen counter. I wrote it for you this morning."
   @image id="mm_p4_f4_img" chat="dm_mom" sender="mom" file="doc_mom_kitchen_note.jpg" caption="Mom kitchen note - pharmacy, milk, frozen pizza, love mom."
   @typing character="mom" duration="2"
-  @message id="mm_p4_f4_msg2" chat="dm_mom" sender="mom" text="I wrote pharmacy, milk, pizza. Normal stuff. While you were saving your friends."
+  @message id="mm_p4_f4_msg2" chat="dm_mom" sender="mom" text="Pharmacy, milk, pizza. Normal things. While you were saving your friends."
   @comment NEW FILE NOTE 5 - KAI SOUTHWEST INLET MAP
   @ui open="dm_kai"
   @typing character="kai" duration="2"
-  @message id="mm_p4_f5_msg" chat="dm_kai" sender="kai" text="Package only. This is my hand drawn map of the southwest inlet. I drew it on my boat."
+  @message id="mm_p4_f5_msg" chat="dm_kai" sender="kai" text="Package only. My hand-drawn map of the southwest inlet. I drew it on the boat."
   @image id="mm_p4_f5_img" chat="dm_kai" sender="kai" file="doc_kai_inlet_map.jpg" caption="Kai inlet map - southwest shore, rocky inlet, dinghy path, main gate chained."
   @typing character="kai" duration="2"
-  @message id="mm_p4_f5_msg2" chat="dm_kai" sender="kai" text="Southwest. Not main dock. Main gate is chained. Remember this for later."
+  @message id="mm_p4_f5_msg2" chat="dm_kai" sender="kai" text="Southwest, not the main dock. The main gate is chained. Remember this for later."
   @comment NEW PRIVATE DM KATHY - PART 4
   @ui open="dm_kathy"
   @online character="kathy"
   @typing character="kathy" duration="2"
-  @message id="mm_p4_kathy_01" chat="dm_kathy" sender="kathy" text="I am in Sub-Level B. I found something. I cannot say it in the group."
+  @message id="mm_p4_kathy_01" chat="dm_kathy" sender="kathy" text="I'm in Sub-Level B. I found something. I can't say it in the group."
   @typing character="kathy" duration="2"
   @message id="mm_p4_kathy_02" chat="dm_kathy" sender="kathy" text="The cells are real. I saw them. I saw the doors."
   @typing character="kathy" duration="2"
-  @message id="mm_p4_kathy_03" chat="dm_kathy" sender="kathy" text="I have worked here ten years and I never knew. I never went down here."
+  @message id="mm_p4_kathy_03" chat="dm_kathy" sender="kathy" text="I've worked here ten years and never knew. I never came down here."
   @typing character="kathy" duration="2"
-  @message id="mm_p4_kathy_04" chat="dm_kathy" sender="kathy" text="I am going to get Jessica out. Stay on your phone. Do not let the girls follow me."
+  @message id="mm_p4_kathy_04" chat="dm_kathy" sender="kathy" text="I'm going to get Jessica out. Stay on your phone. Don't let the girls follow me."
   @typing character="kathy" duration="2"
-  @message id="mm_p4_kathy_05" chat="dm_kathy" sender="kathy" text="If I go quiet, tell them I am still here. Tell them I am coming back."
+  @message id="mm_p4_kathy_05" chat="dm_kathy" sender="kathy" text="If I go quiet, tell them I'm still here. Tell them I'm coming back."
   @set trust_kathy +1
   @comment NEW PRIVATE DM JESSICA - PART 4
   @ui open="dm_jessica"
   @online character="jessica"
   @typing character="jessica" duration="2"
-  @message id="mm_p4_jess_01" chat="dm_jessica" sender="jessica" text="Hey. It is me. I got 10 seconds of signal."
+  @message id="mm_p4_jess_01" chat="dm_jessica" sender="jessica" text="Hey. It's me. I got ten seconds of signal."
   @typing character="jessica" duration="2"
-  @message id="mm_p4_jess_02" chat="dm_jessica" sender="jessica" text="I did not use my card. Someone cloned it. I swear."
+  @message id="mm_p4_jess_02" chat="dm_jessica" sender="jessica" text="I didn't use my card. Someone cloned it. I swear."
   @typing character="jessica" duration="2"
   @message id="mm_p4_jess_03" chat="dm_jessica" sender="jessica" text="I came down because I heard the alarm. I wanted to help."
   @typing character="jessica" duration="2"
-  @message id="mm_p4_jess_04" chat="dm_jessica" sender="jessica" text="Tell Beatrice I am sorry I snapped at her. Tell her I love her. Okay?"
+  @message id="mm_p4_jess_04" chat="dm_jessica" sender="jessica" text="Tell Beatrice I'm sorry I snapped at her. Tell her I love her. Okay?"
   @set trust_jessica +1
   @comment NEW PRIVATE DM ABIGAIL - PART 4
   @ui open="dm_abigail"
   @online character="abigail"
   @typing character="abigail" duration="2"
-  @message id="mm_p4_abi_01" chat="dm_abigail" sender="abigail" text="We are still in Bea's room. Door locked. Dresser against it."
+  @message id="mm_p4_abi_01" chat="dm_abigail" sender="abigail" text="We're still in Bea's room. Door locked."
   @typing character="abigail" duration="2"
-  @message id="mm_p4_abi_02" chat="dm_abigail" sender="abigail" text="I keep thinking about the guy in the hallway. His face. His voice."
+  @message id="mm_p4_abi_02" chat="dm_abigail" sender="abigail" text="I keep thinking about the man in the hallway. His face. His voice."
   @typing character="abigail" duration="2"
-  @message id="mm_p4_abi_03" chat="dm_abigail" sender="abigail" text="I filmed everything because I thought no one would believe me. Now I wish I had not."
+  @message id="mm_p4_abi_03" chat="dm_abigail" sender="abigail" text="I filmed everything because I thought no one would believe me. Now I wish I hadn't."
   @typing character="abigail" duration="2"
-  @message id="mm_p4_abi_04" chat="dm_abigail" sender="abigail" text="Thank you for staying up with us. You are the only one who knows what is happening."
+  @message id="mm_p4_abi_04" chat="dm_abigail" sender="abigail" text="Thank you for staying up with us. You're the only one who knows what's happening."
   @set trust_abigail +1
   @comment NEW PRIVATE DM MAYA - PART 4
   @ui open="dm_maya"
   @online character="maya"
   @typing character="maya" duration="2"
-  @message id="mm_p4_maya_01" chat="dm_maya" sender="maya" text="We are still here. Bea's room. Door locked."
+  @message id="mm_p4_maya_01" chat="dm_maya" sender="maya" text="We're still here. Bea's room. Door locked."
   @typing character="maya" duration="2"
   @message id="mm_p4_maya_02" chat="dm_maya" sender="maya" text="I keep thinking about Jessica. She said someone cloned her card."
   @typing character="maya" duration="2"
-  @message id="mm_p4_maya_03" chat="dm_maya" sender="maya" text="I believe her. I do. She would not lie about that."
+  @message id="mm_p4_maya_03" chat="dm_maya" sender="maya" text="I believe her. I do. She wouldn't lie about that."
   @typing character="maya" duration="2"
-  @message id="mm_p4_maya_04" chat="dm_maya" sender="maya" text="You are the only one who knows how scared I am. Don't tell the others."
+  @message id="mm_p4_maya_04" chat="dm_maya" sender="maya" text="You're the only one who knows how scared I really am. Don't tell the others."
   @set trust_maya +1
   @comment NEW PRIVATE DM KAI - PART 4
   @ui open="dm_kai"
   @online character="kai"
   @typing character="kai" duration="2"
-  @message id="mm_p4_kai_01" chat="dm_kai" sender="kai" text="Signal is gone from the island. I can see it from the boat."
+  @message id="mm_p4_kai_01" chat="dm_kai" sender="kai" text="The island's lost signal. I can see it from the boat."
   @typing character="kai" duration="2"
-  @message id="mm_p4_kai_02" chat="dm_kai" sender="kai" text="All lights went dark. Then red. Then dark again."
+  @message id="mm_p4_kai_02" chat="dm_kai" sender="kai" text="All the lights went dark. Then red. Then dark again."
   @typing character="kai" duration="2"
-  @message id="mm_p4_kai_03" chat="dm_kai" sender="kai" text="My wife keeps calling me. I told her I am staying. I am not leaving."
+  @message id="mm_p4_kai_03" chat="dm_kai" sender="kai" text="My wife keeps calling. I told her I'm staying."
   @typing character="kai" duration="2"
-  @message id="mm_p4_kai_04" chat="dm_kai" sender="kai" text="Southwest inlet. Dinghy ready. If they get out, I will be there."
+  @message id="mm_p4_kai_04" chat="dm_kai" sender="kai" text="Southwest inlet. Dinghy ready. If they get out, I'll be there."
   @set trust_kai +1
 @endif
 
