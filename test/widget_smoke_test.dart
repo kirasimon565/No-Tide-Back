@@ -1,0 +1,1130 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/providers/app_providers.dart';
+import 'package:no_tide_back/services/game_store.dart';
+import 'package:no_tide_back/services/store_channel.dart';
+import 'package:no_tide_back/core/constants/app_config.dart';
+import 'package:no_tide_back/core/theme/app_colors.dart';
+import 'package:no_tide_back/core/theme/app_typography.dart';
+import 'package:no_tide_back/ui/widgets/common_widgets.dart';
+import 'package:no_tide_back/engine/ntb_interpreter.dart';
+import 'package:no_tide_back/engine/ntb_parser.dart';
+import 'package:no_tide_back/providers/chat_threads_provider.dart';
+import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/models/ntb_ast_node.dart';
+import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/evidence_item.dart';
+import 'package:no_tide_back/core/util/story_clock.dart';
+import 'package:no_tide_back/models/chat_thread.dart';
+import 'package:no_tide_back/services/isar_service.dart';
+import 'package:no_tide_back/services/local_store.dart';
+import 'package:no_tide_back/app.dart';
+
+import 'stub_firebase.dart';
+import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
+import 'package:no_tide_back/ui/widgets/store_modal_sheet.dart';
+import 'package:no_tide_back/ui/screens/episode_waiting_screen.dart';
+import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
+import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
+import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
+import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
+import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
+import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
+import 'package:no_tide_back/core/constants/cast_directory.dart';
+import 'package:no_tide_back/models/cast_member.dart';
+import 'package:no_tide_back/engine/ntb_markup.dart';
+import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
+import 'package:no_tide_back/ui/screens/splash_auth_screen.dart';
+import 'package:no_tide_back/ui/widgets/message_bubble.dart';
+
+/// Every screen is mounted once, so a layout exception (overflow, null
+/// provider, bad asset path) fails CI instead of shipping. The screens read
+/// their state from providers that are seeded from the local mirror, which is
+/// empty in a test — exactly the first-launch path.
+Widget _host(Widget child, {_OfflineGameStore? store}) {
+  return ProviderScope(
+    // No explicit type annotation: Riverpod 3 renamed the override type.
+    overrides: [
+      if (store != null) gameStoreProvider.overrideWithValue(store),
+    ],
+    child: MaterialApp(
+      theme: ThemeData(
+        fontFamily: AppTypography.inter,
+        scaffoldBackgroundColor: AppColors.bgVoid,
+        useMaterial3: true,
+      ),
+      home: child,
+    ),
+  );
+}
+
+void main() {
+  // The screens hydrate from the local mirror. Opening it against the in-memory
+  // preferences mock exercises the real first-launch path (empty store, seeded
+  // threads) instead of the "database unavailable" guard.
+  //
+  // Firebase is not initialised in a widget test, so the economy comes from the
+  // local fallback and the cloud-backed services are replaced with stubs.
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await LocalStore.open();
+    await IsarService.open();
+  });
+
+  late _OfflineGameStore offlineStore;
+
+  setUp(() {
+    offlineStore = _OfflineGameStore();
+  });
+
+  group('screen smoke tests', () {
+    testWidgets('studio intro renders the logo, the dots and the version',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(StudioIntroScreen(onFinished: () {}, firebaseReady: false), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(StudioIntroScreen), findsOneWidget);
+
+      // The intro footer is the dots plus the version and nothing else: no
+      // disclaimer, no boot readout, no "reply online" line. The footer rides a
+      // 400 ms fade, so assert once it is visible.
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('v${AppConfig.version}'), findsOneWidget);
+      expect(find.byType(TypingDots), findsOneWidget);
+      expect(find.text('A WORK OF FICTION'), findsNothing);
+      expect(find.text('TAP TO SKIP'), findsNothing);
+
+      // Screen 0 runs its own boot timeline (audio + 1 s skip delay + a poll
+      // loop), so unmount cleanly afterwards.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('title screen renders the plate, studio and version',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(const SplashAuthScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(SplashAuthScreen), findsOneWidget);
+      // Signed out with no save: the title is a line of writing — "start the
+      // story" — with the single Google line offered once under it. Boxed
+      // plates and all-caps console lettering are gone.
+      expect(find.text('start the story'), findsOneWidget);
+      expect(find.text('connect with google'), findsOneWidget);
+      expect(find.text(AppConfig.studioName), findsOneWidget);
+      expect(find.text('START GAME'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('dossier masthead fits the narrowest phone without overflow',
+        (WidgetTester tester) async {
+      // 320dp is the floor for a phone; the name column must survive it with
+      // the longest name in the cast.
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const CharacterProfileScreen(characterId: 'kai'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Captain Kai'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('player setup renders the identity form', (WidgetTester tester) async {
+      // Tall enough for the whole form: the signature line is the last thing on
+      // the page, and an off-screen widget is not in the tree to assert on.
+      await tester.binding.setSurfaceSize(const Size(400, 1500));
+      await tester.pumpWidget(_host(const PlayerSetupScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      expect(find.byType(PlayerSetupScreen), findsOneWidget);
+      expect(find.byType(TextField), findsWidgets);
+      // The form is written like the player profile: hand-written masthead,
+      // clauses, and a signature line instead of a console button.
+      expect(find.text('Release Form'), findsOneWidget);
+      expect(find.text('I sign as'), findsOneWidget);
+      // The signature is the last thing on the page; scroll it into view rather
+      // than depending on the viewport being taller than the whole form.
+      await tester.scrollUntilVisible(
+        find.text('SIGN & BEGIN'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('SIGN & BEGIN'), findsOneWidget);
+      expect(find.text('X'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the release form signs the name into the sample thread',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1500));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(const PlayerSetupScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // An offline store can already carry a name from a previous run; the form
+      // seeds itself from it, so start from a known empty field.
+      await tester.enterText(find.byType(TextField).first, 'Noor');
+      await tester.pump();
+
+      // The sample thread is the page's promise: typing your name has to show
+      // you being spoken to, in the player's own pronouns.
+      expect(
+        find.text('hey Noor! did they get home ok? night sib'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('she / her'));
+      await tester.pump();
+      expect(
+        find.text('hey Noor! did she get home ok? night sis'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('boot device leaves the spinner and reaches the phone',
+        (WidgetTester tester) async {
+      // Regression guard for the freeze the player reported: `startNewGame`
+      // used to await the interpreter, which never returns while parked on the
+      // first @choice, so BOOTING DEVICE... spun forever.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      // Skip the four-part asset parse: this test is about the boot *path*, not
+      // the parser (the playthrough test owns that). A one-scene program that
+      // parks on a @choice reproduces the exact shape that used to deadlock.
+      final NtbParser parser = NtbParser(assetLoader: (String _) async => '');
+      final NtbProgram mini = parser.parseSource(
+        ':: ep1_start\n'
+        '@message id="m1" chat="group_island" sender="abigail" text="you awake?"\n'
+        '@choice id="c1"\n'
+        '  @reply text="yeah"\n'
+        '    @goto ep1_start\n',
+      );
+      final NtbParserResult parsed = NtbParserResult(
+        program: mini,
+        warnings: const <String>[],
+        metadata: const <String, String>{},
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            gameStoreProvider.overrideWithValue(offlineStore),
+            ntbProgramProvider.overrideWith((Ref ref) async => parsed),
+          ],
+          child: MaterialApp(
+            theme: buildNoTideBackTheme(),
+            home: const PlayerSetupScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.enterText(find.byType(TextField).first, 'Stella');
+      await tester.pump();
+      // The form scrolls; bring the action into view like a player would.
+      await tester.scrollUntilVisible(
+        find.text('SIGN & BEGIN'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+      await tester.tap(find.text('SIGN & BEGIN'));
+      await tester.pump();
+
+      // Registration + parse + first scene. Anything longer than this means the
+      // boot path is blocked again.
+      for (int i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.byType(PhoneInboxScreen).evaluate().isNotEmpty) break;
+      }
+      // Let the fade-out of the setup route finish before asserting it left.
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(find.byType(PhoneInboxScreen), findsOneWidget);
+      // The boot plate must be off the screen entirely: no lingering spinner.
+      expect(find.byType(PlayerSetupScreen), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      tester.takeException();
+    });
+
+    test('consecutive bubbles get different times, and typing is named', () {
+      // The reported bug, twice: a dozen bubbles all read 07:42 AM because the
+      // stamp came from the interpreter (which only moves at @environment).
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+
+      // The local mirror is shared by this file, so count only the bubbles this
+      // test writes. (A run is deliberately not started here: its timers would
+      // outlive the test and report against a disposed container.)
+      ChatMessage bubble(String id, String sender) => ChatMessage(
+            scriptMessageId: id,
+            threadId: 'group_island',
+            senderId: sender,
+            messageType: MessageType.text,
+            bodyText: 'hello',
+            sequenceOrder: id.hashCode,
+            // Exactly what the interpreter supplies: a constant environment
+            // time. It must not be honoured verbatim.
+            inGameTimestamp: '07:42 AM',
+          );
+
+      // Ids unique to this test: other tests in this file write to the same
+      // in-memory mirror, and the boot test's fixture uses `m1` too.
+      const String a = 'stamp_a';
+      const String b = 'stamp_b';
+      const String c = 'stamp_c';
+      notifier.onMessage(bubble(a, 'abigail'));
+      notifier.onMessage(bubble(b, 'maya'));
+      notifier.onMessage(bubble(c, 'maya'));
+
+      final List<String> stamps = container
+          .read(threadMessagesProvider('group_island'))
+          .where((ChatMessage m) =>
+              <String>{a, b, c}.contains(m.scriptMessageId))
+          .map((ChatMessage m) => m.inGameTimestamp)
+          .toList();
+      expect(stamps.length, 3);
+      expect(stamps.toSet().length, 3, reason: 'stamps were $stamps');
+      expect(stamps.first, isNot('07:42 AM'));
+
+      // The typing indicator has to name the sender, not say "Someone".
+      expect(ChatThreads.displayNameForCharacter('abigail'), 'Abigail');
+      expect(ChatThreads.displayNameForCharacter(''), '');
+
+      notifier.onThreadUpdate(
+        'group_island',
+        status: ThreadStatus.typing,
+        typingCharacter: 'maya',
+      );
+      expect(notifier.typingNameFor('group_island'), 'Maya');
+
+      notifier.onThreadUpdate('group_island', status: ThreadStatus.online);
+      expect(notifier.typingNameFor('group_island'), isNull);
+    });
+
+    test('a system line lands in a thread the player can open', () async {
+      // Regression: every `@system_message chat="system"` line — the escrow
+      // record, each MULTIMEDIA PACKAGE notice — used to be written to a bucket
+      // with no thread behind it. The screen could not open 'system', so the
+      // story reacted to a document the player never saw while the unread badge
+      // counted a row that did not exist.
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      // Drive it through the real interpreter: the script owns the thread id,
+      // so this fails if `_threadFor` and the inbox ever disagree again.
+      await notifier.startNewGame(
+        program: NtbParser(assetLoader: (String _) async => '').parseSource(
+          ':: ep1_start\n'
+          '@system_message chat="system" text="PUBLIC ESCROW: 1 record found."\n',
+        ),
+      );
+
+      final List<ChatThread> visible =
+          container.read(visibleThreadsProvider(ChatCategory.island));
+      final ChatThread records = visible.firstWhere(
+        (ChatThread t) => t.threadId == 'system',
+        orElse: () => fail(
+          'chat="system" produced a thread the inbox cannot show',
+        ),
+      );
+      expect(records.displayName, isNotEmpty);
+      expect(records.lastMessagePreview, contains('PUBLIC ESCROW'));
+      // The badge is tallied on the map (what the tab strip and the tile read).
+      expect(
+        container.read(gameStateProvider).unreadByThread['system'],
+        greaterThan(0),
+      );
+      expect(
+        container.read(threadMessagesProvider('system')).single.bodyText,
+        contains('PUBLIC ESCROW'),
+      );
+
+      // Opening it clears the badge like any other conversation.
+      await notifier.openThread('system');
+      expect(
+        container.read(gameStateProvider).unreadByThread.containsKey('system'),
+        isFalse,
+      );
+      expect(
+        container
+            .read(visibleThreadsProvider(ChatCategory.island))
+            .any((ChatThread t) => t.threadId == 'system'),
+        isTrue,
+        reason: 'reading the line must not hide it again',
+      );
+    });
+
+    test('the billing rail follows the install source, not just the build flag', () {
+      // The release APK is compiled for Google Play. On a Galaxy or Amazon
+      // device that used to keep the Play rail, so RevenueCat was handed the
+      // wrong project key and reported a product that does exist as missing.
+      expect(StoreChannel.resolve('com.android.vending', StoreType.googlePlay),
+          StoreType.googlePlay);
+      expect(StoreChannel.resolve('com.amazon.venezia', StoreType.googlePlay),
+          StoreType.amazon);
+      expect(
+          StoreChannel.resolve(
+              'com.sec.android.app.samsungapps', StoreType.googlePlay),
+          StoreType.samsung);
+
+      // Sideloaded APKs (a browser download, a release page) have no installer:
+      // keep whatever the build was compiled for.
+      expect(StoreChannel.resolve(null, StoreType.amazon), StoreType.amazon);
+      expect(StoreChannel.resolve('', StoreType.samsung), StoreType.samsung);
+      expect(StoreChannel.resolve('com.example.filemanager', StoreType.googlePlay),
+          StoreType.googlePlay);
+    });
+
+    test('story clock advances between bubbles and honours script anchors', () {
+      expect(StoryClock.format(StoryClock.parse('07:42 AM')!), '07:42 AM');
+      expect(StoryClock.format(StoryClock.parse('12:05 PM')!), '12:05 PM');
+      expect(StoryClock.parse('not a time'), isNull);
+
+      // Each message adds its own minutes, so consecutive bubbles differ.
+      String t = '03:15 PM';
+      final List<String> stamps = <String>[];
+      for (int i = 0; i < 4; i++) {
+        t = StoryClock.advance(t);
+        stamps.add(t);
+      }
+      expect(stamps, <String>['03:17 PM', '03:19 PM', '03:21 PM', '03:23 PM']);
+      expect(stamps.toSet().length, 4);
+
+      // A new conversation opens with a longer gap.
+      expect(StoryClock.advance('03:15 PM', sceneChanged: true), '03:22 PM');
+
+      // Midnight and noon roll over without inventing a date.
+      expect(StoryClock.advance('11:59 PM'), '12:01 AM');
+      expect(StoryClock.advance('11:58 AM'), '12:00 PM');
+    });
+
+    test('resume from the hub does not park on a choice', () async {
+      // Regression guard for the reported "SYNCING..." freeze: `resume()`
+      // awaited the interpreter, which stops on the first @choice. Returning
+      // from that await required a choice the player could not see.
+      //
+      // A plain `test`, not `testWidgets`: this drives real timers, and the
+      // widget tester's fake clock would never let the script advance.
+
+      final NtbParser parser = NtbParser(assetLoader: (String _) async => '');
+      final NtbProgram mini = parser.parseSource(
+        ':: ep1_start\n'
+        '@message id="m1" chat="group_island" sender="abigail" text="you awake?"\n'
+        '@choice id="c1"\n'
+        '  @reply text="yeah"\n'
+        '    @goto ep1_start\n',
+      );
+      final NtbParserResult parsed = NtbParserResult(
+        program: mini,
+        warnings: const <String>[],
+        metadata: const <String, String>{},
+      );
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          gameStoreProvider.overrideWithValue(offlineStore),
+          ntbProgramProvider.overrideWith((Ref ref) async => parsed),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+      // Collapse the delivery/typing beats: this test is about the await, not
+      // the pacing.
+      await notifier.setPace(100);
+      await notifier.startNewGame(program: mini);
+
+      // This is the freeze: the call must come back while the script is still
+      // parked on the choice.
+      final Stopwatch watch = Stopwatch()..start();
+      try {
+        await notifier.resume(program: mini).timeout(const Duration(seconds: 5));
+      } on TimeoutException {
+        fail('resume() blocked on the interpreter for 5 s — the SYNCING freeze is back');
+      }
+      watch.stop();
+      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+
+      // The background drive must then actually reach the choice, and the
+      // loading banner must clear there rather than waiting for run() to end.
+      for (int i = 0; i < 60; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (container.read(gameStateProvider).interpreterStatus ==
+            InterpreterStatus.awaitingChoice) {
+          break;
+        }
+      }
+      final GameScreenState after = container.read(gameStateProvider);
+      expect(after.save, isNotNull);
+      expect(after.interpreterStatus, InterpreterStatus.awaitingChoice);
+      expect(after.bootStatus, isNull);
+      expect(after.activeChoice, isNotNull);
+    });
+
+    testWidgets('inbox starts with only the group chat; DMs appear when written',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // A brand-new game: the inbox must not spoil the cast.
+      final GameStateNotifier notifier = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      ).read(gameStateProvider.notifier);
+
+      final List<String> fresh = notifier.state
+          .threadsFor(null, startedThreads: const <String>{})
+          .map((ChatThread t) => t.threadId)
+          .toList();
+      expect(fresh, <String>['group_island']);
+
+      // Once a character writes, their DM is revealed — and only theirs.
+      final List<String> afterDm = notifier.state
+          .threadsFor(null, startedThreads: const <String>{'dm_jessica'})
+          .map((ChatThread t) => t.threadId)
+          .toList();
+      expect(afterDm, containsAll(<String>['group_island', 'dm_jessica']));
+      expect(afterDm, isNot(contains('dm_kathy')));
+
+      // The category tabs still filter the revealed set.
+      expect(
+        notifier.state
+            .threadsFor(ChatCategory.home, startedThreads: const <String>{'dm_jessica'})
+            .map((ChatThread t) => t.threadId),
+        isEmpty,
+      );
+    });
+
+    testWidgets('store sheet renders every row without overflowing',
+        (WidgetTester tester) async {
+      // The reported screenshots were layout faults: a BUY pill riding over the
+      // STARTER tag, and blurbs squeezed into one word per line. Walk the whole
+      // sheet at a narrow width and assert nothing overflows on the way down.
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const Scaffold(body: StoreModalSheet()), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('the relay store'), findsOneWidget);
+      // Signed out in the offline store: say why before offering a payment
+      // window that can only fail.
+      expect(find.textContaining('Not signed in'), findsWidgets);
+      expect(tester.takeException(), isNull);
+
+      // Scroll the sheet to the bottom, one screen at a time.
+      final Finder sheet = find.byType(ListView).first;
+      for (int i = 0; i < 6; i++) {
+        await tester.drag(sheet, const Offset(0, -260));
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(tester.takeException(), isNull, reason: 'overflow at page $i');
+      }
+
+      // The description of where balances live must survive the whole scroll.
+      // (The sheet is denser than six drags of 260 dp; scroll to the end.)
+      await tester.scrollUntilVisible(
+        find.textContaining('RAIL:'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      // The offline stub is signed out, so the footer states the local-only
+      // truth rather than the cloud copy.
+      expect(
+        find.textContaining('coins stay on this phone only'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('phone inbox renders the thread list', (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      await tester.pumpWidget(_host(const PhoneInboxScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(PhoneInboxScreen), findsOneWidget);
+      // Coins and the pack are one control now: the old separate folder icon
+      // must be gone from the status bar, and the profile needs a way in with
+      // the hub deleted.
+      expect(find.byIcon(Icons.toll_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('chat room opens a seeded thread', (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      await tester.pumpWidget(_host(const ChatRoomScreen(threadId: 'group_island'), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(ChatRoomScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hacking tool renders the puzzle grid', (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      await tester.pumpWidget(_host(
+        const HackingToolScreen(
+          puzzleId: 'p_maya_vent',
+          difficulty: 'medium',
+          targetFile: 'img_maya_vent_hallway.jpg',
+          manual: true,
+        ),
+        store: offlineStore,
+      ));
+      // The puzzle screen owns a 1 Hz countdown and starts its own game logic,
+      // so this test is a mount/unmount smoke check: it must build, then
+      // dispose its timer without leaving a pending frame.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HackingToolScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      tester.takeException();
+    });
+
+    testWidgets('the decryption puzzle can actually be played to a win',
+        (WidgetTester tester) async {
+      // The reported bug was that every run ended in "partial fix · packet
+      // loss". The cause was not the script. The alignment control was a
+      // Material Slider whose track and thumb were both surfaceElevated on a
+      // surfaceElevated page — nothing to see, a 2px thing to grab — the
+      // tolerance was ±6 out of 100, and the target moved after every success.
+      // This test drives the control with real taps and asserts a win.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await _pumpWatchingLayout(
+        tester,
+        _host(
+          const HackingToolScreen(
+            puzzleId: 'ep1_vid_frame_01',
+            difficulty: 'easy',
+            targetFile: 'vid_abigail_corrupted_01.mp4',
+          ),
+          store: offlineStore,
+        ),
+        where: 'mounting',
+      );
+
+      expect(find.text('lock'), findsOneWidget,
+          reason: 'the lock control has to exist to be pressable');
+      expect(
+        find.textContaining('attempts left'),
+        findsOneWidget,
+        reason: 'the run has to say how many tries are left',
+      );
+
+      // A player who looks at the wave can see where the band is, so the test
+      // reads it the same way: put the carrier on the lit window and lock. The
+      // band moves after every lock now, so the target is re-read each time.
+      // Sweeping blindly would make the outcome depend on where the random band
+      // landed, and a test that passes two runs in three is not a test.
+      final FlutterExceptionHandlerCapture capture =
+          FlutterExceptionHandlerCapture();
+      bool won = false;
+      capture.start();
+      for (int attempt = 0; attempt < 12 && !won; attempt++) {
+        final double? target = _carrierTarget(tester);
+        if (target == null) break;
+        final Rect box = tester.getRect(
+          find
+              .ancestor(
+                of: find.byType(CustomPaint).last,
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        );
+        await tester.tapAt(Offset(
+          box.left + 16 + (box.width - 32) * (target / 100),
+          box.center.dy,
+        ));
+        await tester.pump();
+        debugPrint('PUZZLE attempt $attempt target=$target '
+            'readout=${_puzzleReadout(tester)}');
+        await tester.tap(find.text('lock'));
+        await tester.pump(const Duration(milliseconds: 60));
+        // The headline reports the level's frame count, so match it loosely.
+        won = find
+            .textContaining('recovered')
+            .evaluate()
+            .isNotEmpty;
+      }
+      await tester.pump(const Duration(milliseconds: 800));
+      capture.stop();
+      if (capture.failure != null) {
+        debugPrint('LAYOUT ERROR mid-play :: ${capture.failure}');
+        fail('Error: LAYOUT mid-play (see the LAYOUT ERROR annotation)');
+      }
+
+      expect(
+        won,
+        isTrue,
+        reason: 'a player who reads the band and locks must win the puzzle',
+      );
+      expect(find.text('Back to the conversation'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      tester.takeException();
+    });
+
+    testWidgets('winning the puzzle decrypts the attachment and files the frame',
+        (WidgetTester tester) async {
+      // The reported bug: the win was invisible. The attachment the player had
+      // been staring at stayed encrypted, and the vault gained nothing, so the
+      // only evidence of winning was a toast that vanished on pop.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier game = container.read(gameStateProvider.notifier);
+
+      // An encrypted video in a DM, the way the script delivers it.
+      game.onMessage(
+        const ChatMessage(
+          scriptMessageId: 'm084',
+          threadId: 'dm_abigail',
+          senderId: 'abigail',
+          messageType: MessageType.video,
+          bodyText: '',
+          sequenceOrder: 1,
+          mediaFile: 'vid_abigail_corrupted_01.mp4',
+          mediaCaption: '[ENCRYPTED / SIGNAL INTERFERENCE - 00:04]',
+          isEncrypted: true,
+          inGameTimestamp: '07:42 AM',
+        ),
+      );
+      expect(
+        game.messagesFor('dm_abigail').first.needsDecryption,
+        isTrue,
+      );
+
+      // The tool resolves it the way the screen does.
+      final Completer<String> completer = Completer<String>();
+      game.setPuzzleRequestForTest(
+        HackingRequest(
+          puzzleId: 'ep1_vid_frame_01',
+          difficulty: 'easy',
+          targetFile: 'vid_abigail_corrupted_01.mp4',
+          completer: completer,
+        ),
+      );
+      game.resolvePuzzle('success');
+      expect(completer.isCompleted, isTrue);
+
+      // Let the resolver's post-answer drive run: it is scheduled, and with no
+      // interpreter behind it, it only clears state.
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final GameScreenState after = container.read(gameStateProvider);
+      final List<ChatMessage> thread = game.messagesFor('dm_abigail');
+      debugPrint('PUZZLE after-win messages=${thread.length} '
+          'files=${thread.map((ChatMessage m) => m.mediaFile).toList()} '
+          'encrypted=${thread.map((ChatMessage m) => m.isEncrypted).toList()} '
+          'decrypted=${thread.map((ChatMessage m) => m.isDecrypted).toList()} '
+          'evidence=${after.evidence.map((EvidenceItem e) => e.evidenceId).toList()} '
+          'assets=${after.evidence.map((EvidenceItem e) => e.imageAsset).toList()}');
+      final ChatMessage decrypted = thread.first;
+      final EvidenceItem filed = after.evidence
+          .firstWhere((EvidenceItem e) => e.imageAsset == 'img_hack1_decrypted_frame.jpg');
+      // Collected into locals first: if a setter re-notifies the container
+      // between two `expect`s, the second assertion never runs and the failure
+      // is reported as a bare "tests failed" with no reason.
+      final bool stillEncrypted = decrypted.needsDecryption;
+      final int caseNumber = filed.caseNumber;
+      expect(
+        stillEncrypted,
+        isFalse,
+        reason: 'the file has to stop rendering as encrypted after a win',
+      );
+      expect(
+        caseNumber,
+        greaterThan(0),
+        reason: 'a filed exhibit needs a case number',
+      );
+    });
+
+    testWidgets('evidence vault renders the case board', (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      await tester.pumpWidget(_host(const EvidenceVaultScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(EvidenceVaultScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('waiting hub renders relay banner and status cards',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(const EpisodeWaitingScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      // Drain straight away: the first exception still carries the offending
+      // widget's own message, while a later takeException() only reports that
+      // several were collected.
+      _drainLayout(tester, 'at 400dp');
+
+      expect(find.byType(EpisodeWaitingScreen), findsOneWidget);
+      // The relay notice and the action index are the point of the screen; both
+      // must survive layout at phone width, in the same written voice the
+      // dossiers use.
+      expect(find.text(EpisodeWaitConfig.relayBanner), findsOneWidget);
+      expect(find.text('While you wait'), findsOneWidget);
+      expect(find.text('Review chat logs'), findsOneWidget);
+      expect(find.text('Replay episode 1'), findsOneWidget);
+
+      // And the whole page must lay out at the narrowest phone, not just the
+      // first screenful: the status strip and the index are the risky parts.
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      await tester.pump();
+      _drainLayout(tester, 'at 320dp');
+      await tester.scrollUntilVisible(
+        find.text('back to the title screen'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('back to the title screen'), findsOneWidget);
+      _drainLayout(tester, 'while scrolling the index');
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 6));
+      tester.takeException();
+    });
+
+    testWidgets('message bubble lays out each message type', (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      await tester.pumpWidget(_host(
+        store: offlineStore,
+        Scaffold(
+        backgroundColor: AppColors.bgVoid,
+        body: ListView(
+          children: <Widget>[
+            MessageBubble(
+              message: ChatMessage(
+                scriptMessageId: 'm1',
+                threadId: 'group_island',
+                senderId: 'abigail',
+                messageType: MessageType.text,
+                bodyText: 'Do not go back to the pier.',
+                sequenceOrder: 1,
+              ),
+              isGroup: true,
+            ),
+            MessageBubble(
+              message: ChatMessage(
+                scriptMessageId: 'm2',
+                threadId: 'group_island',
+                senderId: 'player',
+                messageType: MessageType.playerReply,
+                bodyText: 'I am not going anywhere.',
+                sequenceOrder: 2,
+              ),
+              isGroup: true,
+            ),
+          ],
+        ),
+      )));
+      await tester.pump();
+      expect(find.byType(MessageBubble), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('assets', () {
+    test('every file in pubspec assets exists on disk', () {
+      final String pubspec = File('pubspec.yaml').readAsStringSync();
+      final List<String> missing = <String>[];
+      int checked = 0;
+
+      for (final RegExpMatch match
+          in RegExp(r'^\s*-\s+(assets/[^\s#]+)', multiLine: true).allMatches(pubspec)) {
+        final String entry = match.group(1)!;
+        checked++;
+        if (entry.endsWith('/')) {
+          final Directory dir = Directory(entry);
+          expect(dir.existsSync(), isTrue, reason: '$entry is missing');
+          expect(dir.listSync(recursive: true).whereType<File>().toList(), isNotEmpty,
+              reason: '$entry is empty');
+          continue;
+        }
+        if (!File(entry).existsSync()) missing.add(entry);
+      }
+
+      expect(checked, greaterThan(10), reason: 'pubspec asset scan found too few entries');
+      expect(missing, isEmpty, reason: 'missing assets: $missing');
+    });
+
+    test('every declared font file exists on disk', () {
+      final String pubspec = File('pubspec.yaml').readAsStringSync();
+      final List<String> fonts = RegExp(r'asset:\s+(assets/fonts/[^\s#]+)')
+          .allMatches(pubspec)
+          .map((RegExpMatch m) => m.group(1)!)
+          .toList();
+      expect(fonts.length, greaterThanOrEqualTo(8));
+      for (final String font in fonts) {
+        expect(File(font).existsSync(), isTrue, reason: '$font is missing');
+      }
+    });
+
+    testWidgets('the player profile renders and every dossier opens',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(_host(const PlayerProfileScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(PlayerProfileScreen), findsOneWidget);
+      // The page is a written sheet now: name, pronouns, the notes, and the
+      // account reference. The cast list moved into the chats, so there is
+      // deliberately no cast section here any more.
+      expect(find.text('Notes'), findsOneWidget);
+      // The account reference is labelled ID, not "vault", and it must never
+      // be the Google address.
+      expect(find.textContaining('ID '), findsWidgets);
+      expect(find.textContaining('vault'), findsNothing);
+      expect(find.text('THE PEOPLE IN THIS STORY'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // Every dossier still opens with its prose.
+      for (final CastMember member in <CastMember>[
+        ...CastDirectory.island,
+        ...CastDirectory.home,
+      ]) {
+        await tester.pumpWidget(
+          _host(CharacterProfileScreen(characterId: member.id), store: offlineStore),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.text(member.name), findsWidgets,
+            reason: '${member.id} dossier did not render its name');
+        expect(find.text(member.tagline), findsWidgets,
+            reason: '${member.id} dossier lost its tagline');
+        expect(find.text(member.bio), findsWidgets,
+            reason: '${member.id} dossier lost its bio');
+        expect(tester.takeException(), isNull,
+            reason: '${member.id} dossier overflowed');
+      }
+    });
+
+    test('script entity markup never reaches a bubble', () {
+      // The player saw `【entity-American Horror Story¦canonical_name=…】` raw in
+      // a group chat bubble. The scripts were cleaned *and* the interpreter now
+      // resolves the markup, so a future export cannot reintroduce it.
+      expect(
+        NtbMarkup.clean(
+          'let me have my 【entity-American Horror Story¦canonical_name=American Horror Story】 fantasy',
+        ),
+        'let me have my American Horror Story fantasy',
+      );
+      expect(NtbMarkup.clean('no markup here'), 'no markup here');
+      expect(NtbMarkup.clean('【entity-】'), '');
+      expect(NtbMarkup.clean('broken 【bracket'), 'broken bracket');
+      expect(NtbMarkup.clean('**bold** text'), 'bold text');
+    });
+
+    test('the cast directory covers every character the scripts speak as', () {
+      // A character with a thread but no dossier gives the player a dead row.
+      const List<String> speaking = <String>[
+        'abigail', 'beatrice', 'jessica', 'maya', 'kathy', 'kai', 'mom', 'sister',
+      ];
+      for (final String id in speaking) {
+        expect(CastDirectory.byId(id), isNotNull, reason: 'no dossier for $id');
+      }
+      expect(CastDirectory.byId('nobody'), isNull);
+    });
+
+    /// Guards the two things the release process depends on being true.
+    test('no version literal is hardcoded in the Dart source', () {
+      final RegExp literal = RegExp(r'v\d+\.\d+\.\d+');
+      final List<String> offenders = <String>[];
+      for (final FileSystemEntity entity in Directory('lib').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        for (final String line in entity.readAsLinesSync()) {
+          if (line.trimLeft().startsWith('//')) continue;
+          // The version comes from ./VERSION via --dart-define only.
+          if (literal.hasMatch(line)) offenders.add('${entity.path}: ${line.trim()}');
+        }
+      }
+      expect(offenders, isEmpty,
+          reason: 'use AppConfig.version, not a literal:\n${offenders.join('\n')}');
+    });
+
+    test('the season table drives episode copy', () {
+      expect(AppConfig.season, hasLength(AppConfig.totalEpisodes));
+      expect(AppConfig.episodeTitle, AppConfig.episode(AppConfig.currentEpisode).label);
+
+      // No screen may hardcode which episode it is showing.
+      final RegExp hardcoded = RegExp(r'(EPISODE|Episode)\s+1\b');
+      final List<String> offenders = <String>[];
+      for (final FileSystemEntity entity in Directory('lib/ui').listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        for (final String line in entity.readAsLinesSync()) {
+          if (line.trimLeft().startsWith('//')) continue;
+          if (hardcoded.hasMatch(line)) offenders.add('${entity.path}: ${line.trim()}');
+        }
+      }
+      expect(offenders, isEmpty,
+          reason: 'read the number from AppConfig:\n${offenders.join('\n')}');
+    });
+
+    test('scripts referenced by the parser loader exist', () {
+      for (final String path in <String>[
+        'assets/scripts/episode_01_part_1.ntb',
+        'assets/scripts/episode_01_part_2.ntb',
+        'assets/scripts/episode_01_part_3.ntb',
+        'assets/scripts/episode_01_part_4.ntb',
+      ]) {
+        expect(File(path).existsSync(), isTrue, reason: '$path is missing');
+      }
+    });
+  });
+}
+
+/// GameStore with no Firebase app: every cloud call falls back to the local
+/// values, which is what the app does on a signed-out device.
+class _OfflineGameStore extends GameStore {
+  _OfflineGameStore()
+      : super(auth: StubFirebaseAuth(), firestore: StubFirestore());
+
+  @override
+  Stream<Map<String, dynamic>?> watchPlayer() =>
+      Stream<Map<String, dynamic>?>.value(<String, dynamic>{
+        'coins': 120,
+        'multimediaUnlocked': false,
+      });
+
+  @override
+  Future<Map<String, dynamic>?> fetchPlayer() async => <String, dynamic>{
+        'coins': 120,
+        'multimediaUnlocked': false,
+      };
+
+  @override
+  Future<bool> spendCoins(int cost) async => false;
+
+  @override
+  Future<User?> signInWithGoogle() async => null;
+}
+
+/// Fails with the text of the first queued exception.
+///
+/// `tester.takeException()` only returns the first of a batch, and the batch
+/// itself is summarised as "Multiple exceptions (N) were detected" — which
+/// hides which widget actually broke. Draining immediately after a pump keeps
+/// the message useful, and CI only surfaces annotations, so the message is the
+/// only channel this diagnostic has.
+void _drainLayout(WidgetTester tester, String where) {
+  final Object? failure = tester.takeException();
+  if (failure != null) fail('Error: LAYOUT $where — $failure');
+}
+
+/// Pumps a widget while collecting full layout diagnostics.
+///
+/// `tester.takeException()` returns the framework's short form — "a RenderFlex
+/// overflowed by 46 pixels on the right" — which does not say which Row did it,
+/// and CI only surfaces annotations, not stack traces. The handler is restored
+/// before anything is asserted: leaving it installed trips flutter_test's own
+/// `_pendingExceptionDetails` check.
+Future<void> _pumpWatchingLayout(
+  WidgetTester tester,
+  Widget widget, {
+  required String where,
+}) async {
+  final void Function(FlutterErrorDetails)? previous = FlutterError.onError;
+  final List<String> found = <String>[];
+  FlutterError.onError = (FlutterErrorDetails d) =>
+      found.add(d.toString().replaceAll(RegExp(r'\s+'), ' '));
+  await tester.pumpWidget(widget);
+  await tester.pump(const Duration(milliseconds: 300));
+  FlutterError.onError = previous;
+  if (found.isNotEmpty) {
+    // The workflow turns every `LAYOUT ERROR` line in the test log into a check
+    // annotation, which prints it in full; the exception summary in the test
+    // result is truncated to its first line.
+    for (final String error in found) {
+      debugPrint('LAYOUT ERROR $where :: $error');
+    }
+    fail('Error: LAYOUT $where (see the LAYOUT ERROR annotation)');
+  }
+}
+
+/// Collects layout diagnostics for a stretch of a test, then hands the handler
+/// back. Any error is reported through [failure] on [stop].
+class FlutterExceptionHandlerCapture {
+  FlutterExceptionHandlerCapture();
+
+  static String? _first;
+  static void Function(FlutterErrorDetails)? _previous;
+
+  void start() {
+    _first = null;
+    _previous = FlutterError.onError;
+    FlutterError.onError = (FlutterErrorDetails d) {
+      _first ??= d.toString().replaceAll(RegExp(r'\s+'), ' ');
+    };
+  }
+
+  void stop() => FlutterError.onError = _previous;
+
+  String? get failure => _first;
+}
+
+/// Reads a field off the waveform painter the puzzle is drawing.
+///
+/// The painter is private to the screen, so this goes through `dynamic` rather
+/// than widening the widget's API for a test.
+double? _waveValue(WidgetTester tester, String field) {
+  for (final CustomPaint paint in tester.widgetList<CustomPaint>(
+    find.byType(CustomPaint),
+  )) {
+    final Object? painter = paint.painter;
+    if (painter == null) continue;
+    if (!painter.runtimeType.toString().contains('Waveform')) continue;
+    final dynamic wave = painter;
+    return (field == 'target' ? wave.target : wave.offset) as double;
+  }
+  return null;
+}
+
+/// Where the hidden band is.
+double? _carrierTarget(WidgetTester tester) => _waveValue(tester, 'target');
+
+/// Where the player's carrier is.
+double? _carrierOffset(WidgetTester tester) => _waveValue(tester, 'offset');
+
+/// The puzzle's own readout, for diagnosing a test run.
+String _puzzleReadout(WidgetTester tester) {
+  final StringBuffer out = StringBuffer();
+  final Finder counter = find.textContaining('attempts left');
+  if (counter.evaluate().isNotEmpty) {
+    out.write(tester.widget<Text>(counter.first).data);
+  }
+  final double? offset = _carrierOffset(tester);
+  final double? target = _carrierTarget(tester);
+  if (offset != null && target != null) {
+    out.write(' carrier=${offset.toStringAsFixed(1)}'
+        ' target=${target.toStringAsFixed(1)}');
+  }
+  return out.toString();
+}

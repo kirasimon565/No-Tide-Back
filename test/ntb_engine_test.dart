@@ -1,0 +1,616 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/engine/ntb_expression.dart';
+import 'package:no_tide_back/engine/ntb_interpreter.dart';
+import 'package:no_tide_back/engine/ntb_parser.dart';
+import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/evidence_item.dart';
+import 'package:no_tide_back/models/chat_thread.dart';
+import 'package:no_tide_back/models/ntb_ast_node.dart';
+import 'package:no_tide_back/models/player_profile.dart';
+
+void main() {
+  group('Multimedia Package entitlement', () {
+    test('a script @set cannot turn the pack off', () async {
+      // Part 1's preamble contains `@set multimedia_package_owned = false`.
+      // It used to run after the controller seeded the real value, so every
+      // buyer was reset to "no pack" on the first instruction of the episode —
+      // which is why nobody, paying or not, ever saw the bonus content.
+      final NtbInterpreter interpreter = NtbInterpreter(
+        program: NtbProgram(
+          instructions: <NtbNode>[
+            NtbNode(
+              name: 'set',
+              params: const <String, String>{},
+              freeArgs: 'multimedia_package_owned = false',
+              children: const <NtbNode>[],
+              lineNumber: 1,
+              partNumber: 1,
+            ),
+          ],
+          sceneIndex: const <String, int>{},
+          partStartIndex: const <int, int>{1: 0},
+        ),
+        runtime: _ChoiceRuntime(),
+      );
+      interpreter.setMultimediaOwned(true);
+      await interpreter.run();
+      expect(interpreter.multimediaOwned, isTrue,
+          reason: 'the script reset a paid entitlement');
+    });
+  });
+
+  group('pronoun interpolation', () {
+    test('maps genders to pronoun tokens', () {
+      expect(PlayerGender.male.pronounThey, 'he');
+      expect(PlayerGender.female.pronounThem, 'her');
+      expect(PlayerGender.neutral.pronounTheir, 'their');
+      expect(PlayerGender.male.broSis, 'bro');
+      expect(PlayerGender.female.broSis, 'sis');
+      expect(PlayerGender.neutral.broSis, 'sib');
+    });
+
+    test('profile exposes every script token', () {
+      const PlayerProfile profile = PlayerProfile(
+        playerName: 'Alex',
+        gender: PlayerGender.female,
+      );
+      expect(
+        profile.interpolationTokens.keys,
+        containsAll(<String>['player_name', 'they', 'them', 'their', 'bro_sis']),
+      );
+      expect(profile.interpolationTokens['player_name'], 'Alex');
+    });
+  });
+
+  group('NtbExpression', () {
+    test('evaluates comparisons and booleans', () {
+      final Map<String, dynamic> vars = <String, dynamic>{
+        'sister_suspicious': true,
+        'home_safe': false,
+        'trust_kathy': 5,
+        'puzzle_result': 'success',
+      };
+      expect(NtbExpression('sister_suspicious == true').evaluate(vars), isTrue);
+      expect(
+        NtbExpression('sister_suspicious == true && home_safe == false').evaluate(vars),
+        isTrue,
+      );
+      expect(NtbExpression('trust_kathy >= 4').evaluate(vars), isTrue);
+      expect(NtbExpression('trust_kathy > 6').evaluate(vars), isFalse);
+      expect(NtbExpression('puzzle_result == "success"').evaluate(vars), isTrue);
+      expect(NtbExpression('!home_safe').evaluate(vars), isTrue);
+    });
+  });
+
+  group('NtbParser', () {
+    const String source = '''
+@version 1.0
+@metadata title="Test Episode" episode="1"
+
+:: start
+@set trust_abigail = 7
+@typing character="abigail" duration="2"
+@message id="m001" chat="group_island" sender="abigail" text="hey {player_name}"
+
+@choice id="c001"
+  @reply text="hello"
+    @set trust_abigail +1
+    @goto next_scene
+  @choice_locked id="c_prem" cost="15" text="[PREMIUM - 15 Coins] extra"
+    @goto next_scene
+
+:: next_scene
+@if trust_abigail >= 8
+  @message id="m002" chat="group_island" sender="abigail" text="high trust"
+@else
+  @message id="m003" chat="group_island" sender="abigail" text="low trust"
+@endif
+@delay seconds="1"
+@add_evidence id="ev_test" title="Test" description="A test clue."
+@end_scene title="END OF EPISODE 1"
+''';
+
+    test('builds a flat stream with scene indexing', () {
+      final NtbProgram program = NtbParser().parseSource(source);
+      expect(program.indexOfScene('start'), isNotNull);
+      expect(program.indexOfScene('next_scene'), isNotNull);
+
+      final Iterable<NtbNode> messages =
+          program.instructions.where((NtbNode n) => n.name == 'message');
+      expect(messages.length, 3);
+      expect(
+        program.instructions.where((NtbNode n) => n.name == 'choice').length,
+        1,
+      );
+    });
+
+    test('nests reply bodies under the choice', () {
+      final NtbProgram program = NtbParser().parseSource(source);
+      final NtbNode choice =
+          program.instructions.firstWhere((NtbNode n) => n.name == 'choice');
+
+      expect(choice.children.length, 2);
+      final NtbNode reply = choice.children.first;
+      expect(reply.name, 'reply');
+      expect(reply.param('text'), 'hello');
+      expect(reply.children.any((NtbNode c) => c.name == 'goto'), isTrue);
+
+      final NtbNode locked = choice.children.last;
+      expect(locked.name, 'choice_locked');
+      expect(locked.intParam('cost'), 15);
+    });
+
+    test('indent based block skips are correct for @if', () {
+      final NtbProgram program = NtbParser().parseSource(source);
+      final int ifIndex =
+          program.instructions.indexWhere((NtbNode n) => n.name == 'if');
+      final int end = program.blockEnd(ifIndex);
+
+      final NtbNode afterIf = program.instructions[end];
+      expect(afterIf.name, 'else');
+    });
+
+    test('a choice option without @goto is reported, not played through', () async {
+      // Regression: the fallback was `blockEnd(choiceIndex)`, which skips every
+      // instruction indented deeper than the @choice — i.e. the whole option
+      // body. A branch without @goto therefore vanished and the story carried
+      // on with the characters talking, exactly as if the choice was skipped.
+      // No shipped option omits @goto, so the defect is now reported.
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@choice id="c1"
+  @reply text="no jump here"
+    @set flag = true
+@message chat="group_island" sender="abigail" text="after"
+''');
+
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      expect(runtime.faults, isNotEmpty,
+          reason: 'an option that jumps nowhere must not pass silently');
+      expect(runtime.faults.first, contains('NO @goto'));
+    });
+
+    test('a choice with no available options stops instead of walking on', () async {
+      // The reported bug: a choice whose every option is gated out returned
+      // null while still `running`, so the index advanced by one and the story
+      // continued by itself — the player's choice was skipped and the
+      // characters kept talking.
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@message chat="group_island" sender="abigail" text="before"
+@choice id="c_gated"
+  @choice_if flag_that_is_false == true
+    @reply text="never offered"
+      @goto ep1_after
+@message chat="group_island" sender="abigail" text="AFTER THE CHOICE"
+:: ep1_after
+@message chat="group_island" sender="abigail" text="tail"
+''');
+
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      final NtbInterpreter interpreter =
+          NtbInterpreter(program: program, runtime: runtime);
+      await interpreter.run();
+
+      // Nothing past the unanswered choice may be delivered.
+      final List<String> bodies = runtime.messages
+          .map((ChatMessage m) => m.bodyText)
+          .toList();
+      expect(bodies, isNot(contains('AFTER THE CHOICE')));
+      expect(bodies, isNot(contains('tail')));
+      // And it must be parked, not finished: the run is waiting on the player.
+      expect(interpreter.status, InterpreterStatus.paused);
+      expect(runtime.faults.any((String f) => f.contains('NO AVAILABLE OPTIONS')),
+          isTrue);
+    });
+
+    test('a choice reached twice without advancing stops instead of looping',
+        () async {
+      // A branch that jumps onto its own question would otherwise re-ask it
+      // forever, which reads as a drawer that never answers.
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@choice id="c_loop"
+  @reply text="back to the top"
+    @goto ep1_start
+''');
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      final NtbInterpreter interpreter =
+          NtbInterpreter(program: program, runtime: runtime);
+      await interpreter.run();
+
+      expect(interpreter.status, InterpreterStatus.paused);
+      expect(runtime.choices, lessThan(4),
+          reason: 'the walk must not keep re-asking the same choice');
+    });
+
+    test('an unresolvable @goto is reported as a fault', () async {
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@goto nowhere_at_all
+@message chat="group_island" sender="abigail" text="unreachable"
+''');
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+      expect(runtime.faults, isNotEmpty,
+          reason: 'a dangling jump must not fail silently');
+    });
+
+    test('captures metadata and ignores comments', () {
+      final NtbParser parser = NtbParser();
+      parser.parseSource('${source}\n@comment ignored line\n');
+      expect(parser.metadata['title'], 'Test Episode');
+      expect(
+        parser.metadata.containsKey('comment'),
+        isFalse,
+      );
+    });
+  });
+
+  group('conditional directives', () {
+    test('a condition keeps its operator instead of becoming an attribute', () {
+      // `_splitAttributes` read `flag == true` as the attribute `flag='='` with
+      // the free text `true`, so every conditional choice evaluated the bare
+      // word `true`. Both halves of a `== true` / `== false` pair in the real
+      // episode were therefore offered at once, which showed two contradictory
+      // replies to the same message.
+      final NtbParser parser = NtbParser();
+      final NtbProgram program = parser.parseSource('''
+:: ep1_start
+@choice id="c_pair"
+  @choice_if hack_1_success == true
+    @reply text="I fixed the frame"
+      @goto ep1_after
+  @choice_if hack_1_success == false
+    @reply text="the signal messed it up"
+      @goto ep1_after
+:: ep1_after
+@if sister_suspicious == true
+  @message chat="dm_sister" sender="sister" text="wipe it"
+@else
+  @message chat="dm_sister" sender="sister" text="goodnight"
+''');
+      NtbNode? conditional;
+      for (final NtbNode node in program.instructions) {
+        if (node.name == 'choice_if') {
+          conditional ??= node;
+        }
+      }
+      expect(conditional, isNotNull);
+      expect(conditional!.freeArgs, 'hack_1_success == true');
+      expect(conditional.params, isEmpty);
+      expect(
+        NtbExpression(conditional.freeArgs)
+            .evaluate(<String, dynamic>{'hack_1_success': true}),
+        isTrue,
+      );
+      expect(
+        NtbExpression(conditional.freeArgs)
+            .evaluate(<String, dynamic>{'hack_1_success': false}),
+        isFalse,
+      );
+      for (final NtbNode node in program.instructions) {
+        if (node.name == 'if') {
+          expect(node.freeArgs, 'sister_suspicious == true');
+        }
+      }
+    });
+
+    test('only one reply of a complementary pair reaches the player', () async {
+      // The player-visible symptom: two opposite answers to the same message,
+      // both offered, whichever way the flag was set.
+      for (final bool success in <bool>[true, false]) {
+        final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@choice id="c_pair"
+  @choice_if hack_1_success == true
+    @reply text="I fixed the frame"
+      @goto ep1_after
+  @choice_if hack_1_success == false
+    @reply text="the signal messed it up"
+      @goto ep1_after
+:: ep1_after
+@message chat="group_island" sender="abigail" text="tail"
+''');
+        final _ChoiceRuntime runtime = _ChoiceRuntime();
+        final NtbInterpreter interpreter = NtbInterpreter(
+          program: program,
+          runtime: runtime,
+          initialVariables: <String, dynamic>{'hack_1_success': success},
+        );
+        await interpreter.run();
+        expect(runtime.choices, 1);
+        expect(runtime.lastOptionCount, 1,
+            reason: 'hack_1_success=$success offered both replies');
+      }
+    });
+  });
+
+  group('@set assignments', () {
+    test('an assignment keeps its value instead of becoming an attribute', () async {
+      // `@set flag = true` is a `name=value` shape to an attribute splitter,
+      // which took the `=` as the value and left the assignment empty. Every
+      // one of the 37 `@set x = y` lines in the episode was dropped — including
+      // the puzzle's own outcome, so the story never knew whether the frame was
+      // recovered.
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@set hack_1_success = true
+@set trust_kai = 4
+@set home_safe = false
+@set stress +2
+@if hack_1_success == true
+  @message chat="group_island" sender="abigail" text="fixed"
+@else
+  @message chat="group_island" sender="abigail" text="not fixed"
+@endif
+@if trust_kai == 4 && home_safe == false
+  @message chat="group_island" sender="abigail" text="numbers landed"
+@endif
+''');
+      for (final NtbNode node in program.instructions) {
+        if (node.name != 'set') continue;
+        expect(node.params, isEmpty,
+            reason: 'a @set must not be split into attributes: ${node.freeArgs}');
+        expect(node.freeArgs, isNot(isEmpty));
+      }
+
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+      final List<String> bodies =
+          runtime.messages.map((ChatMessage m) => m.bodyText).toList();
+      expect(bodies, contains('fixed'),
+          reason: 'the assignment never reached the variable');
+      expect(bodies, isNot(contains('not fixed')));
+      expect(bodies, contains('numbers landed'));
+    });
+
+    test('the puzzle outcome drives the branch the script meant', () async {
+      // The whole point of the decryption tool: the result becomes
+      // `puzzle_result`, the script tests it, and the honest branch must be the
+      // one that plays. Both outcomes are exercised, because the failure mode
+      // was symmetric (nothing was assigned at all).
+      for (final bool success in <bool>[true, false]) {
+        final NtbProgram program = NtbParser().parseSource('''
+:: ep1_hack
+@custom action="launch_hacking_tool" puzzle_id="ep1_vid_frame_01" difficulty="easy" target_file="vid_abigail_corrupted_01.mp4"
+@system_message chat="dm_abigail" text="frame 01 of 04"
+@wait_input
+@if puzzle_result == "success"
+  @set hack_1_success = true
+  @set evidence_count +1
+@else
+  @set hack_1_success = false
+@endif
+@goto ep1_result
+:: ep1_result
+@if hack_1_success == true
+  @message chat="dm_abigail" sender="abigail" text="FRAME RECOVERED"
+@else
+  @message chat="dm_abigail" sender="abigail" text="PACKET LOSS"
+@endif
+''');
+        final _PuzzleRuntime runtime = _PuzzleRuntime(answer: success ? 'success' : 'fail');
+        final NtbInterpreter interpreter =
+            NtbInterpreter(program: program, runtime: runtime);
+        // The tool is a UI interaction: run() parks on it, then the caller
+        // resumes with the result in hand — exactly what the game screen does.
+        for (int i = 0; i < 8; i++) {
+          await interpreter.run();
+          if (interpreter.status == InterpreterStatus.awaitingPuzzle) {
+            interpreter.resume();
+            continue;
+          }
+          break;
+        }
+
+        final List<String> bodies =
+            runtime.messages.map((ChatMessage m) => m.bodyText).toList();
+        expect(runtime.puzzleLaunches, 1);
+        expect(bodies, contains(success ? 'FRAME RECOVERED' : 'PACKET LOSS'),
+            reason: 'puzzle_result=$success did not reach the branch');
+        expect(
+          bodies,
+          isNot(contains(success ? 'PACKET LOSS' : 'FRAME RECOVERED')),
+        );
+      }
+    });
+  });
+
+  group('chat thread seed', () {
+    test('the B.H. records line is reachable, not a dead bucket', () {
+      // Ten lines in episode 1 are addressed to chat="system" — the escrow
+      // record, and every "MULTIMEDIA PACKAGE unlocked" notice. They used to
+      // land in a bucket with no thread behind it, so the player read the crew
+      // reacting to a document they had never seen. The id must resolve to a
+      // real, openable thread without polluting the seeded inbox.
+      final ChatThread? records = ChatThreads.byId('system');
+      expect(records, isNotNull);
+      expect(records!.threadId, 'system');
+      expect(records.displayName, isNotEmpty);
+      expect(records.isGroup, isFalse);
+      expect(
+        ChatThreads.seed.every((ChatThread t) => t.threadId != 'system'),
+        isTrue,
+        reason: 'the inbox only reveals a thread once it carries a line',
+      );
+      expect(
+        ChatThreads.optional.map((ChatThread t) => t.threadId),
+        contains('system'),
+      );
+    });
+
+    test('has the nine documented threads', () {
+      expect(ChatThreads.seed.length, 9);
+      expect(
+        ChatThreads.seed.map((ChatThread t) => t.threadId).toList(),
+        <String>[
+          'group_island',
+          'dm_abigail',
+          'dm_beatrice',
+          'dm_jessica',
+          'dm_maya',
+          'dm_kathy',
+          'dm_kai',
+          'dm_mom',
+          'dm_sister',
+        ],
+      );
+    });
+  });
+}
+
+/// Minimal runtime for interpreter-level tests: records messages, answers every
+/// choice with its first option, and collects script faults.
+class _ChoiceRuntime implements NtbRuntime {
+  final List<ChatMessage> messages = <ChatMessage>[];
+  final List<String> faults = <String>[];
+  int choices = 0;
+  int lastOptionCount = 0;
+
+  @override
+  Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async {
+    choices++;
+    lastOptionCount = options.length;
+    return options.isEmpty ? null : options.first;
+  }
+
+  @override
+  Future<void> waitForPlayerInput(String prompt) async {}
+
+  @override
+  void onFault(String message) => faults.add(message);
+
+  @override
+  void onMessage(ChatMessage message) => messages.add(message);
+
+  @override
+  void onThreadUpdate(
+    String threadId, {
+    ThreadStatus? status,
+    ChatMessage? message,
+    String? typingCharacter,
+  }) {}
+
+  @override
+  void onDatabaseLookup(String query) {}
+
+  @override
+  void onPackageLocked(String part) {}
+
+  @override
+  void onNotification({
+    required String threadId,
+    required String senderName,
+    required String text,
+  }) {}
+
+  @override
+  void onUiOpen(String threadId) {}
+
+  @override
+  void onEnvironment({
+    String? time,
+    String? location,
+    String? weather,
+    String? network,
+  }) {}
+
+  @override
+  void onEvidence(EvidenceItem item) {}
+
+  @override
+  void onReaction({
+    required String threadId,
+    required String targetMessageId,
+    required String senderId,
+    required String emoji,
+  }) {}
+
+  @override
+  void onSound(String file) {}
+
+  @override
+  void onMusic(String file, {bool loop = true, double volume = 0.5}) {}
+
+  @override
+  void onStopMusic({double fadeOut = 1}) {}
+
+  @override
+  void onVibration(String pattern) {}
+
+  @override
+  void onCameraEffect(String effect, double duration) {}
+
+  @override
+  void onShowText(String text, double duration) {}
+
+  @override
+  void onFade({required bool toBlack, double duration = 1}) {}
+
+  @override
+  void onNetwork({String? request, String? response}) {}
+
+  @override
+  void onCheckpoint({
+    required int instructionPointer,
+    required String sceneLabel,
+    bool force = false,
+  }) {}
+
+  @override
+  void onAchievement(String id, String title, String description) {}
+
+  @override
+  void onEndScene(String title, String? nextEpisode) {}
+
+  @override
+  Future<String> onLaunchHackingTool({
+    required String puzzleId,
+    required String difficulty,
+    required String targetFile,
+  }) async =>
+      'success';
+
+  @override
+  Future<bool?> requestPremiumUnlock({
+    required String choiceId,
+    required int cost,
+    required String text,
+  }) async =>
+      true;
+
+  @override
+  bool get isMuted => true;
+
+  @override
+  PlayerProfile get profile =>
+      const PlayerProfile(playerName: 'Tester', gender: PlayerGender.neutral);
+
+  @override
+  String get currentTime => '00:00';
+
+  @override
+  String interpolate(String text) => text;
+}
+
+/// Answers the decryption tool with a scripted outcome, so the script's
+/// `@if puzzle_result == ...` branch can be asserted.
+class _PuzzleRuntime extends _ChoiceRuntime {
+  _PuzzleRuntime({required this.answer});
+
+  final String answer;
+  int puzzleLaunches = 0;
+
+  @override
+  Future<String> onLaunchHackingTool({
+    required String puzzleId,
+    required String difficulty,
+    required String targetFile,
+  }) async {
+    puzzleLaunches++;
+    return answer;
+  }
+}
