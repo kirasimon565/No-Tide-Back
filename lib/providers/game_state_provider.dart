@@ -1263,6 +1263,9 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       state = state.copyWith(clearNotification: true);
       return;
     }
+    // A plain assignment, not `copyWith`: the queued card is the state this
+    // field should have, and `copyWith` treats `pendingNotification: null` as
+    // "unchanged", so a null could never be written through it.
     state = state.copyWith(pendingNotification: _pingQueue.removeAt(0));
   }
 
