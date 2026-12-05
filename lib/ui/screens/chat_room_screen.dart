@@ -55,6 +55,14 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
   bool _lastTyping = false;
 
+  /// Where the live run starts inside this thread.
+  ///
+  /// A conversation that already has history (you read it, answered a choice,
+  /// came back) gets a written marker between what was there and what the story
+  /// is saying now — the player asked for exactly that line, and without it the
+  /// new bubbles read as if they had always been there.
+  int? _newDividerAt;
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -155,6 +163,9 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
     if (messages.length != _lastMessageCount) {
       final bool grew = messages.length > _lastMessageCount;
+      if (_lastMessageCount > 0 && grew && !widget.readOnly && _newDividerAt == null) {
+        _newDividerAt = _lastMessageCount;
+      }
       // Decide from the position *before* the new bubble is laid out.
       final bool wasPinned = _pinnedToBottom;
       _lastMessageCount = messages.length;
@@ -235,9 +246,20 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                       child: ListView.builder(
                       controller: _scrollController,
                       padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
-                      itemCount: messages.length + (typing ? 1 : 0),
+                      itemCount: messages.length +
+                          (typing ? 1 : 0) +
+                          (_newDividerAt == null ? 0 : 1),
                       itemBuilder: (BuildContext context, int index) {
-                        if (index >= messages.length) {
+                        final int dividerAt = _newDividerAt ?? -1;
+                        if (dividerAt >= 0 && index == dividerAt) {
+                          return _NewMessagesRule(
+                            count: messages.length - dividerAt,
+                          );
+                        }
+                        final int at = dividerAt >= 0 && index > dividerAt
+                            ? index - 1
+                            : index;
+                        if (at >= messages.length) {
                           return TypingIndicatorBubble(
                             // Named from the sender the script is about to
                             // speak as, so a group thread says "Maya is typing"
@@ -251,7 +273,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                             ),
                           );
                         }
-                        final ChatMessage message = messages[index];
+                        final ChatMessage message = messages[at];
                         return MessageBubble(
                           message: message,
                           isGroup: thread.isGroup,
@@ -670,6 +692,47 @@ class _TapToContinue extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The rule that separates what the player had already read from what the story
+/// has just said. Written, not a chip: it is a line in the transcript.
+class _NewMessagesRule extends StatelessWidget {
+  const _NewMessagesRule({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Container(
+              height: 1,
+              color: AppColors.accentTide.withValues(alpha: 0.35),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              'new messages · $count',
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 13,
+                color: AppColors.accentTide,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              height: 1,
+              color: AppColors.accentTide.withValues(alpha: 0.35),
+            ),
+          ),
+        ],
       ),
     );
   }

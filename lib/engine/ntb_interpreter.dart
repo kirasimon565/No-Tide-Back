@@ -153,6 +153,16 @@ class NtbInterpreter {
   final Map<String, dynamic> _variables;
   int _index;
 
+  /// The conversation the script is currently writing in.
+  ///
+  /// `@typing character="maya"` carries no `chat=` in the group scenes, and the
+  /// old default (`dm_maya`) put the indicator in her private chat while the
+  /// group bubble was being written — the bleed the player reported. The
+  /// interpreter follows the last thread it wrote to instead.
+  String? _currentThread;
+
+  void _enterThread(String threadId) => _currentThread = threadId;
+
   /// The entitlement, read from the economy at launch and at every checkpoint
   /// rather than trusted from the save file — the save's copy of the flag is
   /// refreshed by the controller now, but the economy is the truth.
@@ -334,6 +344,7 @@ class NtbInterpreter {
       case 'ui':
         if (node.has('open')) {
           _variables['current_chat'] = node.param('open');
+          _enterThread(node.param('open'));
           runtime.onUiOpen(node.param('open'));
         }
         return null;
@@ -734,6 +745,7 @@ class NtbInterpreter {
 
   Future<void> _executeMessage(NtbNode node) async {
     final String threadId = _threadFor(node.param('chat'));
+    _enterThread(threadId);
     final String sender = _resolveSender(node, threadId);
     final String text = runtime.interpolate(node.param('text'));
 
@@ -772,6 +784,7 @@ class NtbInterpreter {
   }
 
   Future<void> _executeSystem(NtbNode node) async {
+    _enterThread(_threadFor(node.param('chat')));
     final String threadId = _threadFor(node.param('chat'));
     final ChatMessage message = ChatMessage(
       scriptMessageId: node.param('id', 'sys_${node.lineNumber}'),
@@ -789,6 +802,7 @@ class NtbInterpreter {
 
   Future<void> _executeMedia(NtbNode node) async {
     final String threadId = _threadFor(node.param('chat'));
+    _enterThread(threadId);
     final String sender = _resolveSender(node, threadId);
     final String file = node.param('file');
     final bool encrypted = node.boolParam('encrypted', false);
@@ -814,13 +828,23 @@ class NtbInterpreter {
       inGameTimestamp: runtime.currentTime,
     );
 
-    await _awaitDelivery(node, threadId);
-    runtime.onMessage(message);
-    runtime.onThreadUpdate(threadId, message: message);
+    if (!documentOnly) {
+      await _awaitDelivery(node, threadId);
+      runtime.onMessage(message);
+      runtime.onThreadUpdate(threadId, message: message);
+    }
 
     // A media file also becomes a vault entry when it is a document/scene
     // artefact (the scripts tag those ids with `doc_` or `img_`).
-    if (file.startsWith('doc_') || encrypted) {
+    //
+    // `@image document=true` files the exhibit *without* sending a bubble. The
+    // exhibits used to be attached with `image=` on `@add_evidence`, which put
+    // B.H. Contract Page 4 in the case file with no message anywhere — the
+    // player found a document in the vault that nobody had ever sent them. The
+    // paid path now says the line and files the file; the free sample files it
+    // quietly, so the pack still has something in the morning.
+    final bool documentOnly = node.boolParam('document', false);
+    if (documentOnly || file.startsWith('doc_') || encrypted) {
       runtime.onEvidence(
         EvidenceItem(
           evidenceId: node.param('id', file),
@@ -831,6 +855,9 @@ class NtbInterpreter {
           imageAsset: file,
           sourceCharacter: sender,
           isMultimediaBonus: true,
+          // A free sample is a bonus, but it is not the pack's; keep the vault
+          // honest about which half of the file came from where.
+          fromSample: documentOnly,
         ),
       );
     }
@@ -842,7 +869,8 @@ class NtbInterpreter {
     final String character = node.param('character').toLowerCase();
     final String threadId = node.has('chat')
         ? _threadFor(node.param('chat'))
-        : _threadForCharacter(character);
+        : (_currentThread ?? _threadForCharacter(character));
+    _enterThread(threadId);
 
     runtime.onThreadUpdate(
       threadId,

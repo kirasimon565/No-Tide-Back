@@ -1066,6 +1066,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     // The environment readout (phone, chat header, save file) shows story time,
     // so it moves with the conversation instead of lagging behind the bubbles.
     state = state.copyWith(environmentTime: stamp);
+    // After the clock, so the banner is built on the same state the bubble is.
+    _raiseMessagePing(stamped);
     // A DM appears in the inbox the moment the character writes to it.
     _markThreadStarted(message.threadId);
   }
@@ -1209,6 +1211,33 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   /// Thread that received the most recent bubble, used to detect the start of a
   /// new conversation (which opens with a longer in-world gap).
   String? _lastStampedThread;
+
+  /// Raised when a bubble lands in a conversation the player is not reading.
+  ///
+  /// Only `@notification` used to ping, and the scripts use that directive a
+  /// dozen times in an episode while writing hundreds of bubbles — so a DM from
+  /// Abigail could land behind the player's eyes in another chat and the only
+  /// sign was a number on the inbox they were not looking at.
+  void _raiseMessagePing(ChatMessage message) {
+    if (message.threadId == 'system') return;
+    if (message.threadId == state.openThreadId) return;
+    if (message.senderId == 'system') return;
+    final String name = ChatThreads.displayNameForCharacter(message.senderId);
+    final String preview = message.bodyText.isNotEmpty
+        ? message.bodyText
+        : (message.mediaCaption ?? 'sent a file');
+    state = state.copyWith(
+      pendingNotification: InAppNotification(
+        threadId: message.threadId,
+        senderName: name,
+        // A group bubble names its sender on the banner, so the player can tell
+        // who is talking without leaving the conversation they are in.
+        text: message.threadId.startsWith('group')
+            ? '$name: $preview'
+            : preview,
+      ),
+    );
+  }
 
   final Map<String, String> _reactions = <String, String>{};
   final Map<String, String> _reactionSenders = <String, String>{};

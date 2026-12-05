@@ -14,6 +14,7 @@ class EvidenceItem {
     this.imageAsset,
     this.sourceCharacter,
     this.isMultimediaBonus = false,
+    this.fromSample = false,
     this.caseNumber = 0,
   });
 
@@ -27,6 +28,9 @@ class EvidenceItem {
   final String? imageAsset;
   final String? sourceCharacter;
   final bool isMultimediaBonus;
+
+  /// A free Multimedia Package sample: part of the bonus set, but not bought.
+  final bool fromSample;
 
   /// Display tag: `EVIDENCE #01`, `FILE NOTE`.
   final int caseNumber;
@@ -46,6 +50,7 @@ class EvidenceItem {
         'imageAsset': imageAsset,
         'sourceCharacter': sourceCharacter,
         'isMultimediaBonus': isMultimediaBonus,
+        'fromSample': fromSample,
         'caseNumber': caseNumber,
       };
 
@@ -58,6 +63,7 @@ class EvidenceItem {
         imageAsset: json['imageAsset'] as String?,
         sourceCharacter: json['sourceCharacter'] as String?,
         isMultimediaBonus: (json['isMultimediaBonus'] as bool?) ?? false,
+        fromSample: (json['fromSample'] as bool?) ?? false,
         caseNumber: (json['caseNumber'] as num?)?.toInt() ?? 0,
       );
 }

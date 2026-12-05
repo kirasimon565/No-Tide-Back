@@ -186,12 +186,12 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
       return;
     }
 
-    if (mounted) {
-      Future<void>.delayed(const Duration(milliseconds: 650), () {
-        if (!mounted) return;
-        Navigator.of(context).pop();
-      });
-    }
+    // The screen now stays open on the result panel. It used to pop itself 650
+    // ms after resolving, which raced the player's own tap on "back to the
+    // conversation" — and when the pop landed first, the tool closed on a blank
+    // frame while the story behind it was still parked, which read as a freeze.
+    // The script carries on either way; the player leaves when they are done
+    // reading, and the back arrow / system back always resolves.
   }
 
   /// Re-frequencies the carrier after a lock.
@@ -522,7 +522,9 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                                     tag: 'EVIDENCE',
                                   )
                               : null,
-                          onReturn: () => Navigator.of(context).pop(),
+                          onReturn: () {
+                            if (mounted) Navigator.of(context).pop();
+                          },
                         ),
                         const SizedBox(height: 14),
                         _TerminalLog(lines: _log),
