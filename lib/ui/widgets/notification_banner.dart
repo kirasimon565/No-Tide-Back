@@ -6,10 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/game_state_provider.dart';
+import '../../core/constants/asset_catalog.dart';
+import '../../models/chat_thread.dart';
 import 'chat_room_screen_route.dart';
 
-/// Interactive top banner raised by `@notification` when the player is reading a
-/// different thread. Tapping it jumps straight into the pinged chat.
+/// The app's navigator, reachable from above it.
+///
+/// [NotificationBannerHost] is wrapped around the navigator in `app.dart`, so
+/// `Navigator.of(context)` from inside the host finds nothing — the key is how
+/// the pop-up opens the conversation it is announcing.
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Interactive top banner raised when a bubble lands in a conversation the
+/// player is not reading. Tapping it jumps straight into the pinged chat.
 class NotificationBannerHost extends ConsumerStatefulWidget {
   const NotificationBannerHost({required this.child, super.key});
 
@@ -34,13 +43,14 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
   Future<void> _open(InAppNotification notification) async {
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
     notifier.dismissNotification();
+    // This host now lives above the navigator, so `Navigator.of(context)` has
+    // nothing to find: the root navigator is reached by key.
+    final NavigatorState? navigator = rootNavigatorKey.currentState;
+    final GameScreenState state = ref.read(gameStateProvider);
+    final bool alreadyThere = state.openThreadId == notification.threadId;
     await notifier.openThread(notification.threadId);
-    if (!mounted) return;
-    // Already inside a chat: open the pinged thread on top of the stack.
-    final NavigatorState navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      await navigator.push(chatRoomRoute(notification.threadId));
-    }
+    if (!mounted || navigator == null || alreadyThere) return;
+    await navigator.push(chatRoomRoute(notification.threadId));
   }
 
   @override
@@ -102,10 +112,31 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                               ),
                               child: Row(
                                 children: <Widget>[
-                                  const Icon(
-                                    Icons.notifications_active_rounded,
-                                    size: 17,
-                                    color: AppColors.accentTide,
+                                  // Their face, not a bell: a pop-up from the
+                                  // cast should look like the cast.
+                                  ClipOval(
+                                    child: SizedBox(
+                                      width: 30,
+                                      height: 30,
+                                      child: Image.asset(
+                                        AssetCatalog.avatar(
+                                          ChatThreads.characterForThread(
+                                            notification.threadId,
+                                          ),
+                                        ),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (BuildContext c, Object e,
+                                                StackTrace? s) =>
+                                            const ColoredBox(
+                                          color: AppColors.surfaceElevated,
+                                          child: Icon(
+                                            Icons.person_rounded,
+                                            size: 16,
+                                            color: AppColors.textMuted,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
@@ -113,7 +144,9 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: <Widget>[
                                         Text(
-                                          '${notification.senderName} · new message',
+                                          notification.threadId.startsWith('group')
+                                              ? 'the island group'
+                                              : '${notification.senderName} · private',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTypography.scriptCaption.copyWith(

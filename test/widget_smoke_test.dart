@@ -320,6 +320,71 @@ void main() {
       expect(notifier.typingNameFor('group_island'), isNull);
     });
 
+    test('a pop-up queues one card per chat and shows the next on dismiss',
+        () async {
+      // The player asked for a chat pop-up. Two things had to be true for it to
+      // ever be seen: it must be drawn above the navigator (it is wrapped there
+      // in `app.dart`), and three bubbles from one person must not stack three
+      // cards — one per conversation, replaced as it is dismissed.
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      // Reading the island group, so bubbles elsewhere count as "new".
+      notifier.onUiOpen('group_island');
+
+      ChatMessage line(String id, String thread, String sender) => ChatMessage(
+            scriptMessageId: id,
+            threadId: thread,
+            senderId: sender,
+            messageType: MessageType.text,
+            bodyText: 'line $id',
+            sequenceOrder: id.hashCode,
+          );
+
+      void settle() {
+        // The queue advances on a microtask; drain it without pumping a frame.
+        for (int i = 0; i < 4; i++) {
+          container.read(gameStateProvider);
+        }
+      }
+
+      notifier.onMessage(line('ping_a1', 'dm_abigail', 'abigail'));
+      expect(container.read(gameStateProvider).pendingNotification?.threadId,
+          'dm_abigail');
+      notifier.onMessage(line('ping_a2', 'dm_abigail', 'abigail'));
+      // Collapsed into the one card for that conversation, not a second card.
+      expect(container.read(gameStateProvider).pendingNotification?.threadId,
+          'dm_abigail');
+      expect(
+        container.read(gameStateProvider).pendingNotification?.senderId,
+        'abigail',
+        reason: 'the card needs a face to show',
+      );
+
+      // A second conversation waits its turn.
+      notifier.onMessage(line('ping_k1', 'dm_kai', 'kai'));
+      expect(container.read(gameStateProvider).pendingNotification?.threadId,
+          'dm_abigail');
+
+      notifier.dismissNotification();
+      expect(container.read(gameStateProvider).pendingNotification, isNull);
+      // The queue advances on a microtask (so the next card animates in rather
+      // than snapping into place). `await`ed through a scheduled future.
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(gameStateProvider).pendingNotification?.threadId,
+          'dm_kai',
+          reason: 'the next conversation never got its card');
+
+      // Nothing pops up for the thread the player is reading.
+      notifier.dismissNotification();
+      notifier.onMessage(line('ping_g1', 'group_island', 'maya'));
+      expect(container.read(gameStateProvider).pendingNotification, isNull);
+      settle();
+    });
+
     test('a system line lands in a thread the player can open', () async {
       // Regression: every `@system_message chat="system"` line — the escrow
       // record, each MULTIMEDIA PACKAGE notice — used to be written to a bucket

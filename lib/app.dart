@@ -27,25 +27,30 @@ class NoTideBackApp extends ConsumerWidget {
       theme: buildNoTideBackTheme(),
       navigatorKey: rootNavigatorKey,
       home: NtbOverlayHost(
-        child: NotificationBannerHost(
-          child: EpisodeEndScreenGate(
-            child: _RootRouter(firebaseReady: firebaseReady),
-          ),
+        child: EpisodeEndScreenGate(
+          child: _RootRouter(firebaseReady: firebaseReady),
         ),
       ),
       builder: (BuildContext context, Widget? child) {
         // Clamp text scaling so the chat layout never breaks.
         final MediaQueryData media = MediaQuery.of(context);
-        return MediaQuery(
-          data: media.copyWith(
-            textScaler: media.textScaler.clamp(
-              minScaleFactor: 0.85,
-              maxScaleFactor: 1.3,
+        // The notification pop-up is wrapped around the *navigator* here, not
+        // placed in `home`. Every conversation is an opaque pushed route, so a
+        // banner living inside the root route was drawn underneath whichever
+        // chat the player had open — which is exactly where a new-message pop-up
+        // is needed, and exactly where it never appeared.
+        return NotificationBannerHost(
+          child: MediaQuery(
+            data: media.copyWith(
+              textScaler: media.textScaler.clamp(
+                minScaleFactor: 0.85,
+                maxScaleFactor: 1.3,
+              ),
             ),
-          ),
-          child: DefaultTextStyle(
-            style: AppTypography.body,
-            child: child ?? const SizedBox.shrink(),
+            child: DefaultTextStyle(
+              style: AppTypography.body,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },
@@ -53,7 +58,8 @@ class NoTideBackApp extends ConsumerWidget {
   }
 }
 
-final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+// `rootNavigatorKey` is declared in `ui/widgets/notification_banner.dart` with
+// its host: the host sits above the navigator and has to reach it by key.
 
 class _RootRouter extends ConsumerStatefulWidget {
   const _RootRouter({required this.firebaseReady});

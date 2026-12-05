@@ -277,12 +277,16 @@ class InAppNotification {
     required this.threadId,
     required this.senderName,
     required this.text,
-    this.at = const Duration(seconds: 4),
+    this.senderId = '',
+    this.at = const Duration(seconds: 5),
   });
 
   final String threadId;
   final String senderName;
   final String text;
+
+  /// Who wrote it, so the pop-up can wear their face instead of a bell icon.
+  final String senderId;
   final Duration at;
 }
 
@@ -757,7 +761,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
         _messages[threadId] ?? const <ChatMessage>[],
       );
 
-  void dismissNotification() => state = state.copyWith(clearNotification: true);
+  // The single definition lives with the ping queue, further down.
 
   /// Auto-dismiss the in-app banner after its display window.
   void scheduleNotificationDismissal(Duration after) {
@@ -1152,10 +1156,12 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   }) {
     ref.read(audioServiceProvider).playSfx('notification_chime.mp3');
     if (state.openThreadId == threadId) return;
-    state = state.copyWith(
-      pendingNotification: InAppNotification(
+    _pingQueue.removeWhere((InAppNotification n) => n.threadId == threadId);
+    _enqueuePing(
+      InAppNotification(
         threadId: threadId,
         senderName: senderName,
+        senderId: ChatThreads.characterForThread(threadId),
         text: text,
       ),
     );
@@ -1222,14 +1228,19 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     if (message.threadId == 'system') return;
     if (message.threadId == state.openThreadId) return;
     if (message.senderId == 'system') return;
+    // One live pop-up at a time, and a message per thread in the queue: three
+    // bubbles from Maya must not stack three cards on top of each other, they
+    // must leave one card that says she is still talking.
+    _pingQueue.removeWhere((InAppNotification n) => n.threadId == message.threadId);
     final String name = ChatThreads.displayNameForCharacter(message.senderId);
     final String preview = message.bodyText.isNotEmpty
         ? message.bodyText
         : (message.mediaCaption ?? 'sent a file');
-    state = state.copyWith(
-      pendingNotification: InAppNotification(
+    _enqueuePing(
+      InAppNotification(
         threadId: message.threadId,
         senderName: name,
+        senderId: message.senderId,
         // A group bubble names its sender on the banner, so the player can tell
         // who is talking without leaving the conversation they are in.
         text: message.threadId.startsWith('group')
@@ -1237,6 +1248,32 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
             : preview,
       ),
     );
+  }
+
+  /// Ships waiting to be shown, oldest first.
+  final List<InAppNotification> _pingQueue = <InAppNotification>[];
+
+  void _enqueuePing(InAppNotification notification) {
+    _pingQueue.add(notification);
+    if (state.pendingNotification == null) _showNextPing();
+  }
+
+  void _showNextPing() {
+    if (_pingQueue.isEmpty) {
+      state = state.copyWith(clearNotification: true);
+      return;
+    }
+    state = state.copyWith(pendingNotification: _pingQueue.removeAt(0));
+  }
+
+  /// The card has been read or has timed out: show the next one, if any.
+  void dismissNotification() {
+    state = state.copyWith(clearNotification: true);
+    if (_pingQueue.isNotEmpty) {
+      // After the frame that hid the card, so the next one animates in rather
+      // than replacing it in place.
+      Future<void>.microtask(_showNextPing);
+    }
   }
 
   final Map<String, String> _reactions = <String, String>{};
