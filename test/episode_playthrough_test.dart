@@ -82,7 +82,14 @@ class _RecordingRuntime implements NtbRuntime {
   void onEnvironment({String? time, String? location, String? weather, String? network}) {}
 
   @override
-  void onEvidence(EvidenceItem item) => evidence.add(item.evidenceId);
+  void onEvidence(EvidenceItem item) {
+    evidence.add(item.evidenceId);
+    filed.add(item);
+  }
+
+  /// Every exhibit filed, so the free sample can be distinguished from the pack
+  /// without reading the bubble list (the sample files its finds quietly).
+  final List<EvidenceItem> filed = <EvidenceItem>[];
 
   @override
   void onReaction({
@@ -421,27 +428,28 @@ void main() {
       // skipped for buyers too. Free players must now get the sample *and* the
       // notice, and buyers must get the rest and no notice.
       final _RecordingRuntime free = await _play();
-      final List<String> freeFiles = free.messages
-          .where((ChatMessage m) => m.mediaFile != null)
-          .map((ChatMessage m) => m.mediaFile!)
-          .toList();
-      expect(
-        freeFiles.where((String f) => f.startsWith('doc_') || f.contains('_exif_pack')),
-        isNotEmpty,
-        reason: 'a free player was shown none of the package content',
-      );
+      final List<EvidenceItem> freeSample =
+          free.filed.where((EvidenceItem e) => e.fromSample).toList();
+      expect(freeSample, isNotEmpty,
+          reason: 'a free player got none of the package sample');
       expect(free.packageLocks, isNotEmpty,
           reason: 'the free run was never told the rest needs the pack');
+      // The sample is filed quietly: no bubble is invented for a line the writer
+      // never wrote.
+      final Set<String> freeBubbles = free.messages
+          .map((ChatMessage m) => m.mediaFile ?? '')
+          .toSet();
+      expect(
+        freeSample.any((EvidenceItem e) => freeBubbles.contains(e.imageAsset)),
+        isFalse,
+        reason: 'the free sample invented a message for a file nobody sent',
+      );
 
       final _RecordingRuntime paid = await _play(premiumUnlocked: true);
-      final int freeDocs = freeFiles.where((String f) => f.startsWith('doc_')).length;
-      final int paidDocs = paid.messages
-          .where((ChatMessage m) => m.mediaFile != null)
-          .map((ChatMessage m) => m.mediaFile!)
-          .where((String f) => f.startsWith('doc_'))
-          .length;
-      expect(paidDocs, greaterThan(freeDocs),
-          reason: 'buying the pack added nothing to the read-through');
+      expect(paid.filed.length, greaterThan(free.filed.length),
+          reason: 'buying the pack added nothing to the file');
+      expect(paid.filed.where((EvidenceItem e) => e.fromSample), isEmpty,
+          reason: 'the paid run filed sample exhibits as well');
       expect(paid.packageLocks, isEmpty,
           reason: 'a buyer was told content was withheld from them');
     });
