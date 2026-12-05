@@ -806,6 +806,8 @@ class NtbInterpreter {
     final String sender = _resolveSender(node, threadId);
     final String file = node.param('file');
     final bool encrypted = node.boolParam('encrypted', false);
+    // `@image document=true` files the exhibit without sending a bubble.
+    final bool documentOnly = node.boolParam('document', false);
 
     final MessageType type = switch (node.name) {
       'image' => MessageType.image,
@@ -837,13 +839,11 @@ class NtbInterpreter {
     // A media file also becomes a vault entry when it is a document/scene
     // artefact (the scripts tag those ids with `doc_` or `img_`).
     //
-    // `@image document=true` files the exhibit *without* sending a bubble. The
-    // exhibits used to be attached with `image=` on `@add_evidence`, which put
+    // The exhibits used to be attached with `image=` on `@add_evidence`, which put
     // B.H. Contract Page 4 in the case file with no message anywhere — the
     // player found a document in the vault that nobody had ever sent them. The
     // paid path now says the line and files the file; the free sample files it
     // quietly, so the pack still has something in the morning.
-    final bool documentOnly = node.boolParam('document', false);
     if (documentOnly || file.startsWith('doc_') || encrypted) {
       runtime.onEvidence(
         EvidenceItem(
