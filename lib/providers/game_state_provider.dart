@@ -1270,9 +1270,13 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   void dismissNotification() {
     state = state.copyWith(clearNotification: true);
     if (_pingQueue.isNotEmpty) {
-      // After the frame that hid the card, so the next one animates in rather
-      // than replacing it in place.
-      Future<void>.microtask(_showNextPing);
+      // A zero-length timer, not a microtask: the next card has to animate in
+      // after the first has gone, and a microtask runs before the frame that
+      // hides it — the second card replaced the first in place and neither
+      // transition was ever seen.
+      Timer(Duration.zero, () {
+        if (state.pendingNotification == null) _showNextPing();
+      });
     }
   }
 
