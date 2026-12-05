@@ -369,7 +369,8 @@ void main() {
       // The queue advances on a zero-length timer so the next card animates in
       // rather than snapping into place. `pump` runs it in fake time, where a
       // real `await` would let the provider's own timers fire.
-      await tester.pump(Duration.zero);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
       expect(container.read(gameStateProvider).pendingNotification?.threadId,
           'dm_kai',
           reason: 'the next conversation never got its card');
