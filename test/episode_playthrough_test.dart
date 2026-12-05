@@ -255,19 +255,18 @@ Future<_RecordingRuntime> _play({
     premiumUnlocked: premiumUnlocked,
     puzzleResult: puzzleResult,
   );
+  // What the controller does between building the interpreter and running it
+  // (`initialVariables` from the save, then the economic entitlement on top):
+  // reproduced here, because the script's own preamble sets the flag false and
+  // a read-through without this makes the free run and the paid run the same.
   final NtbInterpreter interpreter = NtbInterpreter(
     program: program,
     runtime: runtime,
-    // The controller seeds this from the economy on every launch; the script's
-    // own preamble sets it false, so a read-through has to do the same or the
-    // paid run and the free run are the same run.
-    initialVariables: <String, dynamic>{
-      'multimedia_package_owned': premiumUnlocked,
-    },
     // Pacing is a divisor (`seconds / paceMultiplier`), so the delays collapse
     // to ~0 instead of stretching: a full read-through runs in milliseconds.
     paceMultiplier: 10000,
   );
+  interpreter.setMultimediaOwned(runtime.premiumUnlocked);
 
   // `run()` returns whenever it needs the player; keep going until the script
   // ends, the interpreter parks, or the budget is exhausted.
