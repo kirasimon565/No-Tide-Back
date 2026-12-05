@@ -1491,7 +1491,11 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onPackageLocked(String part) {
-    final String threadId = _interpreter?.activeThread ?? 'group_island';
+    // The thread the player is reading, and the script's own open thread as a
+    // fallback: the notice has to land where the sample they just read was.
+    final String threadId = state.openThreadId ??
+        _interpreter?.activeThreadId ??
+        'group_island';
     final ChatMessage message = ChatMessage(
       scriptMessageId: 'pkg_locked_$part',
       threadId: threadId,
