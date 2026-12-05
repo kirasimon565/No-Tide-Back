@@ -597,8 +597,10 @@ class _PackagePanel extends StatelessWidget {
               children: <Widget>[
                 const _Perk('Every premium dialogue choice, in every episode, free.'),
                 const _Perk('Unlimited auto-decrypt boosts in the Hacking Tool.'),
-                const _Perk('20+ bonus evidence files and 20+ private DMs per episode.'),
-                const _Perk('Two-way unlock: gated scenes open automatically.'),
+                const _Perk('The rest of every Multimedia Package part: 3 more '
+                    'file notes and 5 private DMs per part, 32 finds in all.'),
+                const _Perk('The first two finds of every part are free, so you '
+                    'can read one before you decide.'),
                 const SizedBox(height: 12),
                 ConsoleButton(
                   label: owned ? 'Owned permanently' : 'Unlock permanently',

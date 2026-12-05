@@ -284,6 +284,17 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
               ),
               if (widget.readOnly)
                 _ReadOnlyFooter(thread: thread)
+              else if (!economy.multimediaUnlocked &&
+                  game.packageNoticePart != null)
+                // The free sample of this part has just been read. Say what it
+                // was part of, where the player is looking, and get on with the
+                // episode — a store sheet would stop the story dead.
+                _PackageOffer(
+                  part: game.packageNoticePart!,
+                  onDismiss: () =>
+                      ref.read(gameStateProvider.notifier).dismissPackageNotice(),
+                  onOpen: () => showStoreModalSheet(context, focusMultimedia: true),
+                )
               else if (game.activeChoice != null &&
                   game.activeChoice!.isNotEmpty &&
                   // Only offer options while the interpreter is genuinely
@@ -659,6 +670,88 @@ class _TapToContinue extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The inline "there is more behind this" line under a part's free sample.
+///
+/// It disappears when the pack is bought (the branch above is not reachable
+/// then) and when the player dismisses it, so it never becomes a wall.
+class _PackageOffer extends StatelessWidget {
+  const _PackageOffer({
+    required this.part,
+    required this.onDismiss,
+    required this.onOpen,
+  });
+
+  final String part;
+  final VoidCallback onDismiss;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 12, 10, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        border: Border(
+          top: BorderSide(
+            color: AppColors.accentPremium.withValues(alpha: 0.35),
+            width: 0.8,
+          ),
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'multimedia package · part $part',
+                  style: AppTypography.scriptCaption.copyWith(
+                    fontSize: 13,
+                    color: AppColors.accentPremium,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'three more finds and five private conversations from this '
+                  'part are still in the file.',
+                  style: AppTypography.scriptBody.copyWith(
+                    fontSize: 15,
+                    height: 1.3,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: onOpen,
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'open the rest',
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 15,
+                        color: AppColors.accentTide,
+                        decoration: TextDecoration.underline,
+                        decorationColor: AppColors.accentTide,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onDismiss,
+            icon: const Icon(Icons.close_rounded, size: 16),
+            color: AppColors.textMuted,
+          ),
+        ],
       ),
     );
   }

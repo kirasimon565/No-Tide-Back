@@ -72,6 +72,11 @@ abstract class NtbRuntime {
   /// Persist a checkpoint (`@autosave`, choice resolution, scene change).
   void onCheckpoint({required int instructionPointer, required String sceneLabel, bool force = false});
 
+  /// Eight lines of a Multimedia Package find were withheld from a player
+  /// without the pack. Once per part, so the offer appears where the player is
+  /// reading instead of only in a store sheet they never open.
+  void onPackageLocked(String part);
+
   /// `@unlock_achievement`
   void onAchievement(String id, String title, String description);
 
@@ -147,6 +152,11 @@ class NtbInterpreter {
 
   final Map<String, dynamic> _variables;
   int _index;
+
+  /// The entitlement, read from the economy at launch and at every checkpoint
+  /// rather than trusted from the save file — the save's copy of the flag is
+  /// refreshed by the controller now, but the economy is the truth.
+  bool get multimediaOwned => _variables['multimedia_package_owned'] == true;
   bool _running = false;
   bool _stopRequested = false;
   InterpreterStatus _status = InterpreterStatus.idle;
@@ -172,6 +182,12 @@ class NtbInterpreter {
   void requestStop() => _stopRequested = true;
 
   void _set(String key, Object? value) => _variables[key] = value;
+
+  /// Re-seeds the entitlement mid-run: a purchase made while the episode is
+  /// playing opens the rest of the current part immediately.
+  void setMultimediaOwned(bool owned) {
+    _variables['multimedia_package_owned'] = owned;
+  }
 
   /// Resume after a UI state change (choice made, puzzle finished, tap).
   void resume() {
@@ -276,6 +292,18 @@ class NtbInterpreter {
 
       case 'typing':
         await _executeTyping(node);
+        return null;
+
+      // ---------------------------------------------------------- free sample
+      case 'package_notice':
+        // The script's free sample has just ended; the rest of this part is
+        // behind the pack. Buyers are never told, because nothing is withheld
+        // from them.
+        if (!multimediaOwned) {
+          runtime.onPackageLocked(
+            node.param('part', _variables['current_part'].toString()),
+          );
+        }
         return null;
 
       case 'delay':

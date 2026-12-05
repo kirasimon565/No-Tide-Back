@@ -156,6 +156,12 @@ class _RecordingRuntime implements NtbRuntime {
   @override
   void onDatabaseLookup(String query) {}
 
+  /// Parts whose free sample ended. A paid run must report none.
+  final List<String> packageLocks = <String>[];
+
+  @override
+  void onPackageLocked(String part) => packageLocks.add(part);
+
   @override
   Future<bool?> requestPremiumUnlock({
     required String choiceId,
@@ -252,6 +258,12 @@ Future<_RecordingRuntime> _play({
   final NtbInterpreter interpreter = NtbInterpreter(
     program: program,
     runtime: runtime,
+    // The controller seeds this from the economy on every launch; the script's
+    // own preamble sets it false, so a read-through has to do the same or the
+    // paid run and the free run are the same run.
+    initialVariables: <String, dynamic>{
+      'multimedia_package_owned': premiumUnlocked,
+    },
     // Pacing is a divisor (`seconds / paceMultiplier`), so the delays collapse
     // to ~0 instead of stretching: a full read-through runs in milliseconds.
     paceMultiplier: 10000,
@@ -401,6 +413,38 @@ void main() {
         isTrue,
         reason: 'the honest reply was never offered after a failed decrypt',
       );
+    });
+
+    test('a free run sees the package sample and is told the rest is locked',
+        timeout: const Timeout(Duration(minutes: 4)), () async {
+      // The whole pack used to be invisible to everyone: the flag was seeded
+      // false and never set true, so `@if multimedia_package_owned == true`
+      // skipped for buyers too. Free players must now get the sample *and* the
+      // notice, and buyers must get the rest and no notice.
+      final _RecordingRuntime free = await _play();
+      final List<String> freeFiles = free.messages
+          .where((ChatMessage m) => m.mediaFile != null)
+          .map((ChatMessage m) => m.mediaFile!)
+          .toList();
+      expect(
+        freeFiles.where((String f) => f.startsWith('doc_') || f.contains('_exif_pack')),
+        isNotEmpty,
+        reason: 'a free player was shown none of the package content',
+      );
+      expect(free.packageLocks, isNotEmpty,
+          reason: 'the free run was never told the rest needs the pack');
+
+      final _RecordingRuntime paid = await _play(premiumUnlocked: true);
+      final int freeDocs = freeFiles.where((String f) => f.startsWith('doc_')).length;
+      final int paidDocs = paid.messages
+          .where((ChatMessage m) => m.mediaFile != null)
+          .map((ChatMessage m) => m.mediaFile!)
+          .where((String f) => f.startsWith('doc_'))
+          .length;
+      expect(paidDocs, greaterThan(freeDocs),
+          reason: 'buying the pack added nothing to the read-through');
+      expect(paid.packageLocks, isEmpty,
+          reason: 'a buyer was told content was withheld from them');
     });
 
     test('multimedia-owned run unlocks the premium branches', timeout: const Timeout(Duration(minutes: 4)), () async {

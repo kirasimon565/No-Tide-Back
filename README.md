@@ -380,8 +380,12 @@ else                                     → open StoreModalSheet over the chat,
 ```
 
 The same check powers the Hacking Tool auto-bypass ("FREE WITH MULTIMEDIA PACK" vs "🪙 10 COINS").
-Because `@if multimedia_package_owned == true` gates the bonus scenes in the scripts, the runtime
-variable is seeded from Firestore on every launch and every save checkpoint.
+
+Each part's Multimedia Package block is split in two: the first two finds are **free for
+everyone**, and the rest sits inside `@if multimedia_package_owned == true` with a
+`@package_notice part="N"` right after the sample. The interpreter seeds that flag from
+`EconomyNotifier` on launch and re-seeds it live if the pack is bought mid-episode — without
+that, the flag stayed false for buyers too and the pack was invisible to every account.
 
 `firestore.rules` (repo root) contains the security rules — deploy with
 `firebase deploy --only firestore:rules`.

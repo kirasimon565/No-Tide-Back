@@ -468,6 +468,9 @@ class _ChoiceRuntime implements NtbRuntime {
   void onDatabaseLookup(String query) {}
 
   @override
+  void onPackageLocked(String part) {}
+
+  @override
   void onNotification({
     required String threadId,
     required String senderName,

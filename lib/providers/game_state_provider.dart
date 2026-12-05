@@ -55,6 +55,7 @@ class GameScreenState {
     this.save,
     this.bootStatus,
     this.bootError,
+    this.packageNoticePart,
   });
 
   /// The player's own identity. Mirrored into state (rather than read off the
@@ -112,6 +113,10 @@ class GameScreenState {
   /// "LOADING EPISODE...". Null once the first frame of the relay is ready —
   /// the UI shows a determinate boot plate instead of an endless spinner.
   final String? bootStatus;
+
+  /// The part whose package content is currently withheld, so the chat can show
+  /// the offer inline instead of only in a store sheet.
+  final String? packageNoticePart;
 
   /// Set when booting failed. The setup screen surfaces this instead of
   /// spinning forever with no explanation.
@@ -222,6 +227,8 @@ class GameScreenState {
     String? bootStatus,
     String? bootError,
     bool clearBoot = false,
+    String? packageNoticePart,
+    bool clearPackageNotice = false,
   }) =>
       GameScreenState(
         profile: profile ?? this.profile,
@@ -259,6 +266,9 @@ class GameScreenState {
         save: save ?? this.save,
         bootStatus: clearBoot ? null : (bootStatus ?? this.bootStatus),
         bootError: clearBoot ? null : (bootError ?? this.bootError),
+        packageNoticePart: clearPackageNotice
+            ? null
+            : (packageNoticePart ?? this.packageNoticePart),
       );
 }
 
@@ -388,6 +398,14 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   GameScreenState build() {
     ref.onDispose(() {
       _interpreter?.requestStop();
+    });
+    // Buying the pack mid-episode has to open the rest of the current part, not
+    // the next one. Nothing used to carry the purchase into a running
+    // interpreter, which is a second reason the pack looked inert.
+    ref.listen<PlayerEconomyState>(economyProvider, (PlayerEconomyState? before, PlayerEconomyState after) {
+      before ??= const PlayerEconomyState();
+      if (before.multimediaUnlocked == after.multimediaUnlocked) return;
+      _interpreter?.setMultimediaOwned(after.multimediaUnlocked);
     });
     // Hydrate synchronously from the local mirror so the first paint already
     // shows the inbox. Screen 0 guarantees the DB is open before any screen
@@ -631,6 +649,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       runtime: this,
       initialVariables: <String, dynamic>{
         ...save.variables,
+        // The save's copy of this flag is whatever it was at boot, and the
+        // player may have bought the pack since. The economy is the truth.
         'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
         'started_threads': _startedThreads.toList(),
       },
@@ -1467,6 +1487,29 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     // restart the stinger (and the `@end_scene` it carries) a second time.
     if (_interpreter?.status == InterpreterStatus.ended) return;
     await _drive();
+  }
+
+  @override
+  void onPackageLocked(String part) {
+    final String threadId = _interpreter?.activeThread ?? 'group_island';
+    final ChatMessage message = ChatMessage(
+      scriptMessageId: 'pkg_locked_$part',
+      threadId: threadId,
+      senderId: 'system',
+      messageType: MessageType.system,
+      bodyText: 'MULTIMEDIA PACKAGE — the rest of this find is behind the pack. '
+          'Every file note, every private DM, for this episode.',
+      sequenceOrder: messagesFor(threadId).length,
+      inGameTimestamp: state.environmentTime,
+    );
+    onMessage(message);
+    onThreadUpdate(threadId, message: message);
+    state = state.copyWith(packageNoticePart: part);
+  }
+
+  /// The player has read the offer; stop showing it for this part.
+  void dismissPackageNotice() {
+    state = state.copyWith(clearPackageNotice: true);
   }
 
   @override
