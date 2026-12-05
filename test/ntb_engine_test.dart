@@ -9,6 +9,36 @@ import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/player_profile.dart';
 
 void main() {
+  group('Multimedia Package entitlement', () {
+    test('a script @set cannot turn the pack off', () async {
+      // Part 1's preamble contains `@set multimedia_package_owned = false`.
+      // It used to run after the controller seeded the real value, so every
+      // buyer was reset to "no pack" on the first instruction of the episode —
+      // which is why nobody, paying or not, ever saw the bonus content.
+      final NtbInterpreter interpreter = NtbInterpreter(
+        program: NtbProgram(
+          instructions: <NtbNode>[
+            NtbNode(
+              name: 'set',
+              params: const <String, String>{},
+              freeArgs: 'multimedia_package_owned = false',
+              children: const <NtbNode>[],
+              lineNumber: 1,
+              partNumber: 1,
+            ),
+          ],
+          sceneIndex: const <String, int>{},
+          partStartIndex: const <int, int>{1: 0},
+        ),
+        runtime: _ChoiceRuntime(),
+      );
+      interpreter.setMultimediaOwned(true);
+      await interpreter.run();
+      expect(interpreter.multimediaOwned, isTrue,
+          reason: 'the script reset a paid entitlement');
+    });
+  });
+
   group('pronoun interpolation', () {
     test('maps genders to pronoun tokens', () {
       expect(PlayerGender.male.pronounThey, 'he');

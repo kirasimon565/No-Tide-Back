@@ -181,7 +181,15 @@ class NtbInterpreter {
 
   void requestStop() => _stopRequested = true;
 
-  void _set(String key, Object? value) => _variables[key] = value;
+  void _set(String key, Object? value) {
+    // The entitlement belongs to the economy, not to the script. Part 1's
+    // preamble sets this false, and it used to run *after* the controller had
+    // seeded the real value from Firestore — so a paying player was reset to
+    // "does not own the pack" on the first instruction of the episode, and the
+    // whole Multimedia Package skipped itself. Only the runtime may write it.
+    if (key == 'multimedia_package_owned') return;
+    _variables[key] = value;
+  }
 
   /// Re-seeds the entitlement mid-run: a purchase made while the episode is
   /// playing opens the rest of the current part immediately.
