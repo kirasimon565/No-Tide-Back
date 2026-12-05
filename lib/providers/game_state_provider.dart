@@ -1254,7 +1254,13 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   final List<InAppNotification> _pingQueue = <InAppNotification>[];
 
   void _enqueuePing(InAppNotification notification) {
-    debugPrint('PING enqueue ${notification.threadId} shown=${state.pendingNotification?.threadId}');
+    // The card on screen is not in the queue, so a second message from the same
+    // conversation has to *replace* it — otherwise that conversation gets queued
+    // again and pops a second time, in a row, after everything else.
+    if (state.pendingNotification?.threadId == notification.threadId) {
+      state = state.copyWith(pendingNotification: notification);
+      return;
+    }
     _pingQueue.add(notification);
     if (state.pendingNotification == null) _showNextPing();
   }
@@ -1272,8 +1278,6 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   /// The card has been read or has timed out: show the next one, if any.
   void dismissNotification() {
-    debugPrint('PING dismiss queue=${_pingQueue.map((InAppNotification n) => n.threadId).toList()} '
-        'shown=${state.pendingNotification?.threadId}');
     state = state.copyWith(clearNotification: true);
     if (_pingQueue.isNotEmpty) {
       // A zero-length timer, not a microtask: the next card has to animate in
@@ -1281,8 +1285,6 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       // hides it — the second card replaced the first in place and neither
       // transition was ever seen.
       Timer(Duration.zero, () {
-        debugPrint('PING timer fired queue=${_pingQueue.length} '
-            'shown=${state.pendingNotification?.threadId}');
         if (state.pendingNotification == null) _showNextPing();
       });
     }
