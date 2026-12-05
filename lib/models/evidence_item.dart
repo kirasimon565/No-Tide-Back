@@ -29,7 +29,9 @@ class EvidenceItem {
   final String? sourceCharacter;
   final bool isMultimediaBonus;
 
-  /// A free Multimedia Package sample: part of the bonus set, but not bought.
+  /// Filed from the free sample of a Multimedia Package part, rather than from a
+  /// find the story said out loud. True for every player, buyers included — the
+  /// sample is not gated; the rest of the pack is.
   final bool fromSample;
 
   /// Display tag: `EVIDENCE #01`, `FILE NOTE`.

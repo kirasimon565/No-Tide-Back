@@ -448,8 +448,17 @@ void main() {
       final _RecordingRuntime paid = await _play(premiumUnlocked: true);
       expect(paid.filed.length, greaterThan(free.filed.length),
           reason: 'buying the pack added nothing to the file');
-      expect(paid.filed.where((EvidenceItem e) => e.fromSample), isEmpty,
-          reason: 'the paid run filed sample exhibits as well');
+      // The sample is free for everyone, buyers included — what changes is that
+      // the paid run also files the finds that are actually said out loud.
+      final Set<String> paidBubbles = paid.messages
+          .map((ChatMessage m) => m.mediaFile ?? '')
+          .toSet();
+      expect(
+        paid.filed.where((EvidenceItem e) =>
+            !e.fromSample && paidBubbles.contains(e.imageAsset)),
+        isNotEmpty,
+        reason: 'the paid run filed no find that the story actually sent',
+      );
       expect(paid.packageLocks, isEmpty,
           reason: 'a buyer was told content was withheld from them');
     });
