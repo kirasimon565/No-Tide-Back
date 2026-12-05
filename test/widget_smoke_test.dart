@@ -320,8 +320,9 @@ void main() {
       expect(notifier.typingNameFor('group_island'), isNull);
     });
 
-    test('a pop-up queues one card per chat and shows the next on dismiss',
-        () async {
+    testWidgets('a pop-up queues one card per chat and shows the next on dismiss',
+        (WidgetTester tester) async {
+      // Nothing here mounts the banner host, so no auto-dismiss is scheduled.
       // The player asked for a chat pop-up. Two things had to be true for it to
       // ever be seen: it must be drawn above the navigator (it is wrapped there
       // in `app.dart`), and three bubbles from one person must not stack three
@@ -344,12 +345,6 @@ void main() {
             sequenceOrder: id.hashCode,
           );
 
-      void settle() {
-        // The queue advances on a microtask; drain it without pumping a frame.
-        for (int i = 0; i < 4; i++) {
-          container.read(gameStateProvider);
-        }
-      }
 
       notifier.onMessage(line('ping_a1', 'dm_abigail', 'abigail'));
       expect(container.read(gameStateProvider).pendingNotification?.threadId,
@@ -371,9 +366,10 @@ void main() {
 
       notifier.dismissNotification();
       expect(container.read(gameStateProvider).pendingNotification, isNull);
-      // The queue advances on a microtask (so the next card animates in rather
-      // than snapping into place). `await`ed through a scheduled future.
-      await Future<void>.delayed(Duration.zero);
+      // The queue advances on a zero-length timer so the next card animates in
+      // rather than snapping into place. `pump` runs it in fake time, where a
+      // real `await` would let the provider's own timers fire.
+      await tester.pump(Duration.zero);
       expect(container.read(gameStateProvider).pendingNotification?.threadId,
           'dm_kai',
           reason: 'the next conversation never got its card');
@@ -382,7 +378,6 @@ void main() {
       notifier.dismissNotification();
       notifier.onMessage(line('ping_g1', 'group_island', 'maya'));
       expect(container.read(gameStateProvider).pendingNotification, isNull);
-      settle();
     });
 
     test('a system line lands in a thread the player can open', () async {
