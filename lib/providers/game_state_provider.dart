@@ -424,19 +424,12 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   @override
   GameScreenState build() {
     ref.onDispose(() {
+      // Publish nothing from here on. The run is deliberately *not* woken: a
+      // completer completed at teardown lets the interpreter execute one more
+      // instruction, and that instruction writes to a state that is gone.
+      // Leaving it parked is what a torn-down app wants anyway.
       _disposed = true;
       _interpreter?.requestStop();
-      // Nothing can answer these any more; unblock whoever is on them so the
-      // parked run above unwinds instead of waiting for a tap that can never
-      // come.
-      _inputCompleter?.complete();
-      _inputCompleter = null;
-      final Completer<NtbNode?>? choice = _choiceCompleter;
-      _choiceCompleter = null;
-      if (choice != null && !choice.isCompleted) choice.complete(null);
-      final Completer<String>? puzzle = _puzzleCompleter;
-      _puzzleCompleter = null;
-      if (puzzle != null && !puzzle.isCompleted) puzzle.complete('fail');
     });
     // Buying the pack mid-episode has to open the rest of the current part, not
     // the next one. Nothing used to carry the purchase into a running
@@ -809,6 +802,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   // ------------------------------------------------------------ save handling
   Future<void> autosaveNow({String? slotId, bool force = false}) async {
+    if (_disposed) return;
     if (_syncing) return;
     _syncing = true;
     final bool forceSync = force;
@@ -837,6 +831,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
       await db.saveGame(next.slotId, next);
       if (next.slotId == 'active') await db.saveActive(next);
+      if (_disposed) return;
       state = state.copyWith(save: next);
 
       final AuthUserInfo? auth = ref.read(authUserProvider).value;
@@ -860,8 +855,10 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
         // pushed only when they changed and only the new lines go up, so this is
         // a small write rather than the whole episode each time.
         await _pushChangedThreads(cloud, uid);
+        if (_disposed) return;
         state = state.copyWith(lastSyncedAt: DateTime.now());
       }
+      if (_disposed) return;
       await _persistThreadState();
     } catch (error) {
       // Offline is fine: the local mirror already has the checkpoint.
