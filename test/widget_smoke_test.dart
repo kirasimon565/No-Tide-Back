@@ -225,9 +225,11 @@ void main() {
           container.read(gameStateProvider.notifier);
 
       unawaited(notifier.startNewGame(program: mini));
-      // The tool request has to arrive without a frame being pumped.
-      for (int i = 0; i < 20; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+      // The tool request has to arrive without a frame being pumped. The
+      // interpreter paces every bubble (a 0.35 s floor), so this waits on the
+      // request rather than assuming it is instant.
+      for (int i = 0; i < 120; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
         if (container.read(gameStateProvider).puzzleRequest != null) break;
       }
       expect(container.read(gameStateProvider).puzzleRequest, isNotNull,
@@ -284,8 +286,8 @@ void main() {
           container.read(gameStateProvider.notifier);
 
       unawaited(notifier.startNewGame(program: mini));
-      for (int i = 0; i < 20; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+      for (int i = 0; i < 120; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
         if (container.read(gameStateProvider).puzzleRequest != null) break;
       }
       final GameScreenState stuck = container.read(gameStateProvider);
