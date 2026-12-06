@@ -65,6 +65,35 @@ void main() {
     }
   });
 
+  test('every exhibit in the case-file folder is reachable from a script', () {
+    // The other direction of the same check, and the one that would have caught
+    // an upload replacing the scripts with an older copy: art can sit in the
+    // bundle, listed in `pubspec.yaml`, painted by a test, and still be
+    // unreachable in the game because no line of any script sends it or files
+    // it. Nothing would fail; the player would simply never see the picture.
+    final Directory art = Directory(AssetCatalog.casefileDir);
+    if (!art.existsSync()) return; // the folder is optional
+    final StringBuffer scripts = StringBuffer();
+    for (final File file in Directory('assets/scripts')
+        .listSync()
+        .whereType<File>()
+        .where((File f) => f.path.endsWith('.ntb'))) {
+      scripts.write(file.readAsStringSync());
+    }
+    final List<String> orphaned = <String>[];
+    for (final File image in art.listSync().whereType<File>()) {
+      final String name = image.path.split('/').last;
+      if (name.startsWith('.') || name.endsWith('.md')) continue;
+      if (!scripts.toString().contains(name)) orphaned.add(name);
+    }
+    expect(
+      orphaned,
+      isEmpty,
+      reason: 'case-file art that no script sends or files:\n'
+          '${orphaned.join('\n')}',
+    );
+  });
+
   test('every image a script names is a real JPEG or PNG', () {
     // Three exhibits were uploaded as `.jpg` files that were really WebP — they
     // rendered in the browser and nowhere else, and `Image.asset` failed on

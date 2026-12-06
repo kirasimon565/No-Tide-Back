@@ -290,7 +290,8 @@
   @message id="m097_11" chat="dm_sister" sender="sister" text="I found one cached page. people got sick"
   @typing character="sister" duration="2"
   @message id="m097_12" chat="dm_sister" sender="sister" text="I took a screenshot. want it?"
-  @add_evidence id="ev_bh_shell_history" title="Chloe's Corporate Registry Find" description="B.H. is tied to old defense guys and a hidden lawsuit about unlicensed human trials."
+  @image id="m097_13" chat="dm_sister" sender="sister" file="casefile_chloe_registry_find.jpg" caption="Chloe's screen, 11:31 PM. B.H. Holdings, Delaware, registered 2010. Parent company: Defense Logistics Group. Second tab: 2015-CV-1187, District of Delaware, filed under seal. Subject: unlicensed human trials."
+  @add_evidence id="ev_bh_shell_history" title="Chloe's Corporate Registry Find" description="B.H. is tied to old defense guys and a hidden lawsuit about unlicensed human trials." image="casefile_chloe_registry_find.jpg"
   @set evidence_count +1
 @else
   @typing character="sister" duration="1"
@@ -359,7 +360,12 @@
   @message id="m100d_3" chat="dm_sister" sender="sister" text="it worked ten minutes ago"
   @typing character="sister" duration="2"
   @message id="m100d_4" chat="dm_sister" sender="sister" text="websites don't just vanish like that"
-  @add_evidence id="ev_bh_taken_down" title="Chloe's Late Night Discovery" description="B.H. is actively deleting its company history."
+  @image id="m100d_5" chat="dm_sister" sender="sister" file="casefile_chloe_late_night_discovery.jpg" caption="bholdings.com — Page Not Found. 410. And the site kept its own archive log: four pages deleted, one after another, the last one minutes ago."
+  @typing character="sister" duration="2"
+  @message id="m100d_6" chat="dm_sister" sender="sister" text="look at the little log on the right. four pages, all deleted"
+  @typing character="sister" duration="2"
+  @message id="m100d_7" chat="dm_sister" sender="sister" text="they are scrubbing the site while I'm looking at it"
+  @add_evidence id="ev_bh_taken_down" title="Chloe's Late Night Discovery" description="B.H. is actively deleting its company history." image="casefile_chloe_late_night_discovery.jpg"
   @set evidence_count +1
 @endif
 
@@ -375,11 +381,12 @@
 @system_message chat="system" text="PUBLIC ESCROW: 1 record found. 3 days before boat trip."
 @comment NEW
 @thought text="Ref B.H.-9941. Three days before the boat trip. Eighty-five thousand dollars."
-@thought text="Memo: 'Phase-1 Subject Acquisition and Lab Clearance, Jessica.'"
+@thought text="Purpose on the slip: 'Contract Advance, Island Documentation Project.'"
 @thought text="Eighty-five thousand. Three days before they left. Under Jessica's name."
+@image id="m101a" chat="system" sender="system" file="casefile_escrow_bh9941.jpg" caption="Escrow record #BH-9941. From B.H. Holdings to Jessica. $85,000, released 14 March. Ref BH-9941-JS."
 @thought text="Could be her normal contract pay. Could be something else. I need to be careful."
 @thought text="I'm not telling Abi yet. She'll spiral."
-@add_evidence id="ev_jessica_wire" title="Escrow Record #BH-9941" description="An $85,000 B.H. payment under Jessica's name three days before they left."
+@add_evidence id="ev_jessica_wire" title="Escrow Record #BH-9941" description="An $85,000 B.H. payment under Jessica's name three days before they left." image="casefile_escrow_bh9941.jpg"
 @set evidence_count +1
 
 @sound file="notification_chime.mp3"
