@@ -424,23 +424,25 @@
 @show_text text="Hang in there until the next episode." duration="4"
 @fade_out duration="2"
 
-@comment MULTIMEDIA PACKAGE - PART 4 - OPTIONAL - DOES NOT COUNT IN 700
-@if multimedia_package_owned == true
-  @system_message chat="system" text="MULTIMEDIA PACKAGE: 5 file notes and 5 private DMs unlocked for Part 4"
+@comment MULTIMEDIA PACKAGE - PART 4 - FIRST TWO FINDS ARE FREE
   @comment NEW FILE NOTE 1 - JESSICA KEYCARD LOG
   @ui open="dm_kathy"
   @typing character="kathy" duration="3"
-  @message id="mm_p4_f1_msg_1" chat="dm_kathy" sender="kathy" text="Package only. The keycard log for the Sub-Level B elevator. Jessica's card, but look at the time."
-  @image id="mm_p4_f1_img" chat="dm_kathy" sender="kathy" file="doc_jessica_keycard_log.jpg" caption="Keycard log - Jessica's card, Sub-Level B elevator, 23:54, duplicate swipe two minutes later."
+  @message id="mm_p4_f1_msg_1" chat="dm_kathy" sender="kathy" text="The keycard log for the Sub-Level B elevator. Jessica's card, but look at the time."
+  @image id="mm_p4_f1_img" chat="dm_kathy" sender="kathy" file="doc_jessica_keycard_log.jpg" caption="Keycard log - Jessica's card, Sub-Level B elevator, 23:54, duplicate swipe two minutes later." document="true"
   @typing character="kathy" duration="3"
   @message id="mm_p4_f1_msg2_1" chat="dm_kathy" sender="kathy" text="Two swipes, two minutes apart. Same card. One person can't be in two places."
   @comment NEW FILE NOTE 2 - ABIGAIL HALLWAY AUDIO TRANSCRIPT
   @ui open="dm_abigail"
   @typing character="abigail" duration="3"
-  @message id="mm_p4_f2_msg_1" chat="dm_abigail" sender="abigail" text="package only. I typed out what the man was saying. I couldn't sleep so I listened ten times"
-  @image id="mm_p4_f2_img" chat="dm_abigail" sender="abigail" file="doc_abigail_audio_transcript.jpg" caption="Abigail transcript - hallway scream, get out of my head, stop looking at me, 00:47 AM."
+  @message id="mm_p4_f2_msg_1" chat="dm_abigail" sender="abigail" text="I typed out what the man was saying. I couldn't sleep so I listened ten times"
+  @image id="mm_p4_f2_img" chat="dm_abigail" sender="abigail" file="doc_abigail_audio_transcript.jpg" caption="Abigail transcript - hallway scream, get out of my head, stop looking at me, 00:47 AM." document="true"
   @typing character="abigail" duration="3"
   @message id="mm_p4_f2_msg2_1" chat="dm_abigail" sender="abigail" text="he kept saying 'get out of my head.' over and over. like the gas made him see things"
+@package_notice part="4"
+@comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
+@if multimedia_package_owned == true
+  @system_message chat="system" text="MULTIMEDIA PACKAGE: the rest of Part 4 is open."
   @comment NEW FILE NOTE 3 - BEATRICE DRESSER PHOTO
   @ui open="dm_beatrice"
   @typing character="beatrice" duration="2"

@@ -1010,23 +1010,25 @@
 @message id="m084a_3" chat="dm_abigail" sender="abigail" text="text me the second you see it"
 @system_message chat="dm_abigail" text="⚠️ File corrupted by B.H. jammer. Use the Decryption Tool to fix the frame."
 
-@comment MULTIMEDIA PACKAGE - PART 1 - OPTIONAL - DOES NOT COUNT IN 700
-@if multimedia_package_owned == true
-  @system_message chat="dm_abigail" text="MULTIMEDIA PACKAGE: 5 file notes and 5 private DMs unlocked for Part 1"
+@comment MULTIMEDIA PACKAGE - PART 1 - FIRST TWO FINDS ARE FREE
   @comment NEW FILE NOTE 1
   @ui open="dm_jessica"
   @typing character="jessica" duration="3"
   @message id="mm_p1_f1_msg_1" chat="dm_jessica" sender="jessica" text="want to see the contract? page four is strange. read the small print"
-  @image id="mm_p1_f1_img" chat="dm_jessica" sender="jessica" file="doc_bh_contract_p4.jpg" caption="B.H. Contract Page 4 - medical testing clause, NDA penalties, 22 pages total."
+  @image id="mm_p1_f1_img" chat="dm_jessica" sender="jessica" file="doc_bh_contract_p4.jpg" caption="B.H. Contract Page 4 - medical testing clause, NDA penalties, 22 pages total." document="true"
   @typing character="jessica" duration="3"
   @message id="mm_p1_f1_msg2_1" chat="dm_jessica" sender="jessica" text="it says 'medical testing may be required.' I thought that meant blood tests. now I'm not so sure"
   @comment NEW FILE NOTE 2
   @ui open="dm_abigail"
   @typing character="abigail" duration="3"
-  @message id="mm_p1_f2_msg_1" chat="dm_abigail" sender="abigail" text="extra boat pictures, package only. check the EXIF on the last one"
-  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" caption="Boat deck, 08:12 AM, EXIF: device A, location 50 miles offshore, Maya in background."
+  @message id="mm_p1_f2_msg_1" chat="dm_abigail" sender="abigail" text="extra boat pictures, check the EXIF on the last one"
+  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" caption="Boat deck, 08:12 AM, EXIF: device A, location 50 miles offshore, Maya in background." document="true"
   @typing character="abigail" duration="3"
   @message id="mm_p1_f2_msg2_1" chat="dm_abigail" sender="abigail" text="Maya's in the back again. same second phone. I wasn't imagining it"
+@package_notice part="1"
+@comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
+@if multimedia_package_owned == true
+  @system_message chat="system" text="MULTIMEDIA PACKAGE: the rest of Part 1 is open."
   @comment NEW FILE NOTE 3
   @ui open="dm_kathy"
   @typing character="kathy" duration="3"

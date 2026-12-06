@@ -527,23 +527,25 @@
 @message id="m147_7" chat="dm_kathy" sender="kathy" text="Going down now. Elevator doors closing."
 @offline character="kathy"
 
-@comment MULTIMEDIA PACKAGE - PART 3 - OPTIONAL - DOES NOT COUNT IN 700
-@if multimedia_package_owned == true
-  @system_message chat="system" text="MULTIMEDIA PACKAGE: 5 file notes and 5 private DMs unlocked for Part 3"
+@comment MULTIMEDIA PACKAGE - PART 3 - FIRST TWO FINDS ARE FREE
   @comment NEW FILE NOTE 1 - BEATRICE LAB NOTES
   @ui open="dm_beatrice"
   @typing character="beatrice" duration="3"
-  @message id="mm_p3_f1_msg_1" chat="dm_beatrice" sender="beatrice" text="Package only. My notes from Wing A. I wrote them on my phone so there's no paper trail."
-  @image id="mm_p3_f1_img" chat="dm_beatrice" sender="beatrice" file="doc_beatrice_wing_a_notes.jpg" caption="Beatrice Wing A notes - cooler labels, aerosol chemicals list, timestamp 18:42."
+  @message id="mm_p3_f1_msg_1" chat="dm_beatrice" sender="beatrice" text="My notes from Wing A. I wrote them on my phone so there's no paper trail."
+  @image id="mm_p3_f1_img" chat="dm_beatrice" sender="beatrice" file="doc_beatrice_wing_a_notes.jpg" caption="Beatrice Wing A notes - cooler labels, aerosol chemicals list, timestamp 18:42." document="true"
   @typing character="beatrice" duration="3"
   @message id="mm_p3_f1_msg2_1" chat="dm_beatrice" sender="beatrice" text="I wrote down the cooler labels exactly. I didn't want to forget the names."
   @comment NEW FILE NOTE 2 - KATHY SECURITY LOG SNIPPET
   @ui open="dm_kathy"
   @typing character="kathy" duration="3"
-  @message id="mm_p3_f2_msg_1" chat="dm_kathy" sender="kathy" text="Package only. Security log snippet. Keycard, elevator, time."
-  @image id="mm_p3_f2_img" chat="dm_kathy" sender="kathy" file="doc_kathy_security_log_snippet.jpg" caption="Security log - keycard swipe Sub-Level B elevator, 23:54, ID redacted."
+  @message id="mm_p3_f2_msg_1" chat="dm_kathy" sender="kathy" text="Security log snippet. Keycard, elevator, time."
+  @image id="mm_p3_f2_img" chat="dm_kathy" sender="kathy" file="doc_kathy_security_log_snippet.jpg" caption="Security log - keycard swipe Sub-Level B elevator, 23:54, ID redacted." document="true"
   @typing character="kathy" duration="3"
   @message id="mm_p3_f2_msg2_1" chat="dm_kathy" sender="kathy" text="I shouldn't be sharing this. But you asked. The time is 23:54."
+@package_notice part="3"
+@comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
+@if multimedia_package_owned == true
+  @system_message chat="system" text="MULTIMEDIA PACKAGE: the rest of Part 3 is open."
   @comment NEW FILE NOTE 3 - ABIGAIL WRISTBAND PHOTO
   @ui open="dm_abigail"
   @typing character="abigail" duration="2"

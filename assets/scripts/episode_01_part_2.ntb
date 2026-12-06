@@ -506,23 +506,25 @@
 @typing character="maya" duration="1"
 @message id="m110_8" chat="group_island" sender="maya" text="please stay on 💙"
 
-@comment MULTIMEDIA PACKAGE - PART 2 - OPTIONAL - DOES NOT COUNT IN 700
-@if multimedia_package_owned == true
-  @system_message chat="system" text="MULTIMEDIA PACKAGE: 5 file notes and 5 private DMs unlocked for Part 2"
+@comment MULTIMEDIA PACKAGE - PART 2 - FIRST TWO FINDS ARE FREE
   @comment NEW FILE NOTE 1 - ABIGAIL CAMERA SETTINGS
   @ui open="dm_abigail"
   @typing character="abigail" duration="3"
-  @message id="mm_p2_f1_msg_1" chat="dm_abigail" sender="abigail" text="package only. this is what my camera was set to that night. ISO 6400, shutter 1/60"
-  @image id="mm_p2_f1_img" chat="dm_abigail" sender="abigail" file="doc_abigail_camera_settings.jpg" caption="Abigail camera settings - night mode, lens 50mm, timestamp 22:48, battery 12 percent."
+  @message id="mm_p2_f1_msg_1" chat="dm_abigail" sender="abigail" text="this is what my camera was set to that night. ISO 6400, shutter 1/60"
+  @image id="mm_p2_f1_img" chat="dm_abigail" sender="abigail" file="doc_abigail_camera_settings.jpg" caption="Abigail camera settings - night mode, lens 50mm, timestamp 22:48, battery 12 percent." document="true"
   @typing character="abigail" duration="3"
   @message id="mm_p2_f1_msg2_1" chat="dm_abigail" sender="abigail" text="my battery was at 12 percent. that's why it glitched so fast. it wasn't just the jammer"
   @comment NEW FILE NOTE 2 - CHLOE REGISTRY SCREENSHOT
   @ui open="dm_sister"
   @typing character="sister" duration="3"
-  @message id="mm_p2_f2_msg_1" chat="dm_sister" sender="sister" text="package only. this is the registry page I found. I screenshotted it before it vanished"
-  @image id="mm_p2_f2_img" chat="dm_sister" sender="sister" file="doc_chloe_registry_screenshot.jpg" caption="Offshore registry - B.H. Parent company listed, board members redacted, page cached 11:31 PM."
+  @message id="mm_p2_f2_msg_1" chat="dm_sister" sender="sister" text="this is the registry page I found. I screenshotted it before it vanished"
+  @image id="mm_p2_f2_img" chat="dm_sister" sender="sister" file="doc_chloe_registry_screenshot.jpg" caption="Offshore registry - B.H. Parent company listed, board members redacted, page cached 11:31 PM." document="true"
   @typing character="sister" duration="3"
   @message id="mm_p2_f2_msg2_1" chat="dm_sister" sender="sister" text="see the board list? three names are blacked out. I didn't do that. they were already like that"
+@package_notice part="2"
+@comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
+@if multimedia_package_owned == true
+  @system_message chat="system" text="MULTIMEDIA PACKAGE: the rest of Part 2 is open."
   @comment NEW FILE NOTE 3 - KAI WEATHER LOG
   @ui open="dm_kai"
   @typing character="kai" duration="3"
