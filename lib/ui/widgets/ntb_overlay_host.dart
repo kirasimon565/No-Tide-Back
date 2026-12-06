@@ -42,12 +42,16 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     _pushedSeq = seq;
     _pushing = true;
     _watchdog?.cancel();
-    // The push is posted to the next frame. If that frame never runs the tool
-    // never appears and the script waits on a request nobody can answer, so a
-    // request that is still unanswered after a few seconds is dealt with
-    // instead of waited on. Winning is fast, but nothing legitimate takes this
-    // long before the screen is even *shown*.
-    _watchdog = Timer(const Duration(seconds: 8), () {
+    // The push is posted to the next frame. If that frame never runs, the tool
+    // never appears and the script waits on a request nobody can answer — so a
+    // screen that has not *mounted* in this long is dealt with instead of
+    // waited on.
+    //
+    // This measures mounting only, and it is cancelled the moment the screen is
+    // built. Measuring the time the tool stays open would close a slow but
+    // perfectly legitimate run mid-play and take the script's failure branch
+    // while the player was still beating the puzzle.
+    _watchdog = Timer(const Duration(seconds: 12), () {
       if (!mounted || !_pushing) return;
       _pushing = false;
       ref.read(gameStateProvider.notifier).retryPuzzle('the tool never opened');
@@ -61,11 +65,16 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
       try {
         await Navigator.of(context, rootNavigator: true).push(
           MaterialPageRoute<void>(
-            builder: (BuildContext _) => HackingToolScreen(
-              puzzleId: puzzle.puzzleId,
-              difficulty: puzzle.difficulty,
-              targetFile: puzzle.targetFile,
-            ),
+            builder: (BuildContext _) {
+              // The screen exists: whatever happens in the puzzle now is the
+              // player's business, not the watchdog's.
+              _watchdog?.cancel();
+              return HackingToolScreen(
+                puzzleId: puzzle.puzzleId,
+                difficulty: puzzle.difficulty,
+                targetFile: puzzle.targetFile,
+              );
+            },
           ),
         );
       } catch (error, stack) {

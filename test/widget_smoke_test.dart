@@ -13,6 +13,10 @@ import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/core/theme/app_colors.dart';
 import 'package:no_tide_back/core/theme/app_typography.dart';
 import 'package:no_tide_back/ui/widgets/common_widgets.dart';
+import 'package:no_tide_back/ui/widgets/notification_banner.dart'
+    show rootNavigatorKey;
+import 'package:no_tide_back/ui/widgets/ntb_overlay_host.dart';
+import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/providers/chat_threads_provider.dart';
@@ -31,7 +35,6 @@ import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
 import 'package:no_tide_back/ui/widgets/store_modal_sheet.dart';
 import 'package:no_tide_back/ui/screens/episode_waiting_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
-import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
@@ -313,6 +316,83 @@ void main() {
       }
       expect(bodies(), contains('did it work?'),
           reason: 'the orphaned request still parked the run: ${bodies()}');
+    });
+
+    testWidgets('a tool requested mid-session opens without a restart',
+        (WidgetTester tester) async {
+      // The reported symptom: the tool only ever appeared after closing and
+      // reopening the game, because a restart re-issues the request from the
+      // save checkpoint. A live request has to open the screen on its own, and
+      // it has to do so when it arrives while the phone is in the middle of
+      // something — a sheet, a route push, a rebuild — not only on a cold start.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: rootNavigatorKey,
+            home: NtbOverlayHost(
+              child: Builder(
+                builder: (BuildContext context) => Scaffold(
+                  body: Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext _) =>
+                              const Scaffold(body: Text('a sheet of paper')),
+                        ),
+                      ),
+                      child: const Text('open something'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // The player is reading another screen when the script asks for the tool.
+      await tester.tap(find.text('open something'));
+      await tester.pumpAndSettle();
+      expect(find.text('a sheet of paper'), findsOneWidget);
+
+      final Completer<String> completer = Completer<String>();
+      container.read(gameStateProvider.notifier).setPuzzleRequestForTest(
+            HackingRequest(
+              puzzleId: 'ep1_vid_frame_01',
+              difficulty: 'easy',
+              targetFile: 'vid_abigail_corrupted_01.mp4',
+              completer: completer,
+            ),
+          );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(HackingToolScreen), findsOneWidget,
+          reason: 'a live request must open the tool without a restart');
+
+      // And the same request is not opened twice, however many frames pass.
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byType(HackingToolScreen), findsOneWidget);
+
+      // Winning it answers the script.
+      container.read(gameStateProvider.notifier).resolvePuzzle('success');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(completer.isCompleted, isTrue);
+      expect(container.read(gameStateProvider).puzzleRequest, isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      tester.takeException();
     });
 
     testWidgets('boot device leaves the spinner and reaches the phone',
