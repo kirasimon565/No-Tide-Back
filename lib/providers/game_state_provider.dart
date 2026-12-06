@@ -354,6 +354,10 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   final Map<String, List<ChatMessage>> _messages = <String, List<ChatMessage>>{};
   Completer<NtbNode?>? _choiceCompleter;
   Completer<void>? _inputCompleter;
+
+  /// The tool answer the interpreter is parked on, kept here as well as in the
+  /// state because `state` cannot be read during disposal.
+  Completer<String>? _puzzleCompleter;
   bool _syncing = false;
 
   /// Set when the container goes away.
@@ -430,10 +434,9 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       final Completer<NtbNode?>? choice = _choiceCompleter;
       _choiceCompleter = null;
       if (choice != null && !choice.isCompleted) choice.complete(null);
-      final HackingRequest? puzzle = state.puzzleRequest;
-      if (puzzle != null && !puzzle.completer.isCompleted) {
-        puzzle.completer.complete('fail');
-      }
+      final Completer<String>? puzzle = _puzzleCompleter;
+      _puzzleCompleter = null;
+      if (puzzle != null && !puzzle.isCompleted) puzzle.complete('fail');
     });
     // Buying the pack mid-episode has to open the rest of the current part, not
     // the next one. Nothing used to carry the purchase into a running
@@ -1509,8 +1512,11 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       ),
       puzzleRequestSeq: state.puzzleRequestSeq + 1,
     );
+    _puzzleCompleter = completer;
     unawaited(autosaveNow());
     final String result = await completer.future;
+    _puzzleCompleter = null;
+    if (_disposed) return result;
     state = state.copyWith(clearPuzzle: true);
     return result;
   }
@@ -1607,6 +1613,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   void setPuzzleRequestForTest(HackingRequest request) {
     // Bump the generation: the host opens the tool on a generation it has not
     // served, so a request placed without one would never be shown.
+    _puzzleCompleter = request.completer;
     state = state.copyWith(
       puzzleRequest: request,
       puzzleRequestSeq: state.puzzleRequestSeq + 1,
@@ -1621,6 +1628,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       _decryptAttachment(request.puzzleId, request.targetFile);
       _fileDecryptedFrame(request.targetFile);
     }
+    _puzzleCompleter = null;
     state = state.copyWith(clearPuzzle: true);
     request.completer.complete(result);
     unawaited(_runAfterPuzzle());
