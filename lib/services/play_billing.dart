@@ -44,6 +44,7 @@ class PlayPurchase {
     required this.purchaseToken,
     required this.productIds,
     required this.acknowledged,
+    required this.purchaseState,
     required this.originalJson,
     required this.signature,
   });
@@ -52,6 +53,12 @@ class PlayPurchase {
   final String purchaseToken;
   final List<String> productIds;
   final bool acknowledged;
+
+  /// Play's own state: 0 purchased, 1 cancelled, 2 pending.
+  ///
+  /// A pending payment has a token and a product but no money behind it yet, so
+  /// nothing may be granted on it.
+  final int purchaseState;
 
   /// Play's signed payload. Verification talks to Play about the *token*; the
   /// JSON and signature are kept so a server can check them too.
@@ -71,6 +78,9 @@ class PlayPurchase {
       purchaseToken: token,
       productIds: ids,
       acknowledged: raw['acknowledged'] == true,
+      purchaseState: raw['purchaseState'] is int
+          ? raw['purchaseState'] as int
+          : int.tryParse('${raw['purchaseState'] ?? 0}') ?? 0,
       originalJson: '${raw['originalJson'] ?? ''}',
       signature: '${raw['signature'] ?? ''}',
     );

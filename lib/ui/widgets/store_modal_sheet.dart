@@ -447,7 +447,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               // is the only place the billing rail and the store mode appear.
               Text(
                 'RAIL: ${store.storeType.label.toUpperCase()}'
-                ' · KEY: ${store.railDescription}'
+                ' · ${store.storeType == StoreType.googlePlay ? 'VERIFIED BY' : 'KEY'}: '
+                '${store.railDescription}'
                 ' · MODE: ${kReleaseMode ? 'RELEASE' : 'DEBUG'}',
                 style: AppTypography.labelDim.copyWith(
                   fontSize: 8,

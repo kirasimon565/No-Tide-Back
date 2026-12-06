@@ -7,6 +7,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'play_billing.dart';
+import 'play_verifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_config.dart';
@@ -104,9 +105,20 @@ class PurchaseResult {
 /// Firestore under players/{uid}. They are *never* stored only on device, and
 /// a purchase is only granted after the store confirms it.
 class GameStore {
-  GameStore({FirebaseAuth? auth, FirebaseFirestore? firestore})
-      : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  GameStore({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+    PlayVerifier? verifier,
+  })  : _auth = auth ?? FirebaseAuth.instance,
+        _firestore = firestore ?? FirebaseFirestore.instance,
+        _verifier = verifier ?? PlayVerifier() {
+    // Play re-delivers a purchase that was paid for but never finished — the
+    // player closed the app during the payment, the payment cleared later, or
+    // verification failed on the first attempt. Nobody is watching a method
+    // channel at that moment, so the recovery has to be wired here, once, and
+    // it goes through the same verify -> grant -> finish order as a live buy.
+    play.onRedelivered = _recoverDelivered;
+  }
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
@@ -118,7 +130,9 @@ class GameStore {
   /// talks to Play itself: [GameStore.buy] asks Play for the product, opens
   /// Play's sheet, verifies the token, grants, and only then finishes the
   /// transaction.
-  final PlayBilling play = PlayBilling();
+  late final PlayBilling play = PlayBilling(verify: _verifier.verify);
+
+  final PlayVerifier _verifier;
 
   /// Rail chosen at compile time. Only the fallback: [storeType] is the
   /// authority once the install source is known.
@@ -508,6 +522,11 @@ class GameStore {
   /// `test_…`, `amzn_…`, `galx_…` or `goog_…` — safe to show: it identifies the
   /// project without revealing a credential.
   String get railDescription {
+    // The Google Play rail has no key to name: it is the store itself. Say which
+    // one is actually in use, so a support report cannot mean two things.
+    if (storeType == StoreType.googlePlay) {
+      return play.canCharge ? 'PLAY DIRECT' : 'PLAY DIRECT · NO CATALOGUE';
+    }
     final String? key = _revenueCatKey();
     if (key == null) return 'NO KEY';
     return switch (key.split('_').first) {
@@ -691,6 +710,14 @@ class GameStore {
     }
 
     final PlayPurchase purchase = outcome.purchases.first;
+    if (purchase.purchaseState != 0) {
+      // Pending: Play has a token but no money yet. Grant nothing, finish
+      // nothing — Play re-delivers once the payment clears.
+      _lastPurchaseError = 'Google Play is still processing this payment. '
+          'Nothing has been unlocked yet; it will appear on its own once the '
+          'payment clears.';
+      return PurchaseResult.failure(_lastPurchaseError!);
+    }
     final bool verified = await play.verifyPurchase(purchase);
     if (!verified) {
       // Do NOT finish: an unfinished purchase comes back, so the player is not
@@ -735,6 +762,41 @@ class GameStore {
       message: result.message,
       cloudSynced: result.cloudSynced,
     );
+  }
+
+  /// Finishes purchases Play handed back that were never completed.
+  ///
+  /// Without this, a player who paid and then lost the app to a crash sees the
+  /// coins missing until Play happens to re-deliver again — and an acknowledged
+  /// entitlement could stay unfinished, which Play eventually refunds.
+  Future<void> _recoverDelivered(List<PlayPurchase> purchases) async {
+    for (final PlayPurchase purchase in purchases) {
+      if (purchase.purchaseState != 0) continue;
+      for (final String sku in purchase.productIds) {
+        if (!_knownSkus.contains(sku)) continue;
+        if (!await play.verifyPurchase(purchase)) {
+          // Deliberately left unfinished: Play will hand it back again, and the
+          // player is not charged twice for it.
+          debugPrint('GameStore: re-delivered $sku is unverified; left open');
+          continue;
+        }
+        await applyPurchase(
+          PurchaseResult(
+            success: true,
+            sku: sku,
+            transactionId: purchase.orderId.isNotEmpty
+                ? purchase.orderId
+                : purchase.purchaseToken,
+            message: 'Recovered a purchase Play re-delivered.',
+          ),
+        );
+        await play.finish(
+          purchase,
+          productId: sku,
+          consume: StoreSkus.coinsForSku(sku) != null,
+        );
+      }
+    }
   }
 
   Future<PurchaseResult?> _buyWithRevenueCat(String sku) async {
