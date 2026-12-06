@@ -69,17 +69,27 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final EpisodeEnding? ending = ref.watch(
+  void initState() {
+    super.initState();
+    // Listen, do not decide this in `build`. This widget lives under `home`, so
+    // it is offstage the moment the player opens a conversation — and an
+    // offstage subtree does not rebuild for a state change. Deciding in `build`
+    // would wait for a repaint that never comes, which is how the ending went
+    // missing in the first place.
+    ref.listenManual<EpisodeEnding?>(
       gameStateProvider.select((GameScreenState state) => state.ending),
+      (EpisodeEnding? previous, EpisodeEnding? next) {
+        if (next == null) return;
+        // One stinger per ending. A resumed finished save lands here again, and
+        // re-opening it on every change would trap the player on black.
+        _openStinger('${next.title}|${next.nextEpisode}');
+      },
+      fireImmediately: true,
     );
-    if (ending != null) {
-      // One stinger per ending. A resumed finished save lands here again, and
-      // re-opening it on every rebuild would trap the player on black.
-      _openStinger('${ending.title}|${ending.nextEpisode}');
-    }
-    return widget.child;
   }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Screen 9 — the episode-end stinger.
