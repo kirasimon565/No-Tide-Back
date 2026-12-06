@@ -494,10 +494,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 
+      final Object? failure = tester.takeException();
       expect(
         find.byType(EpisodeEndScreen),
         findsOneWidget,
-        reason: 'the stinger has to open above the conversation the player is in',
+        reason: 'the stinger has to open above the conversation the player is in '
+            '(ending=${container.read(gameStateProvider).ending != null} '
+            'exception=$failure)',
       );
       expect(
         find.byType(EpisodeStinger),
