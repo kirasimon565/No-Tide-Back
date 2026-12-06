@@ -405,6 +405,40 @@ void main() {
       tester.takeException();
     });
 
+    testWidgets('the app shell gives every screen the full phone',
+        (WidgetTester tester) async {
+      // The banner host sits in `builder`, above the navigator — so if its
+      // Stack collapses to zero height, every screen in the app becomes a
+      // sliver at the top of the phone. The episode-end stinger is the worst
+      // case: a full-screen card over black, which is exactly where a sliver
+      // reads as "the ending never appeared".
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+          child: MaterialApp(
+            theme: ThemeData(fontFamily: AppTypography.inter),
+            builder: (BuildContext context, Widget? child) => NotificationBannerHost(
+              child: child ?? const SizedBox.shrink(),
+            ),
+            home: const Scaffold(body: Center(child: Text('a whole screen'))),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // The body itself is laid out inside the banner host, so it has to fill
+      // the phone: anything less means the host is sizing the app.
+      final Rect body = tester.getRect(find.text('a whole screen'));
+      expect(body.center.dy, greaterThan(380),
+          reason: 'the screen was squashed into the top ${body.center.dy}px — '
+              'the banner host is sizing the app instead of filling it');
+      expect(tester.getSize(find.byType(Scaffold)).height, greaterThan(700));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('boot device leaves the spinner and reaches the phone',
         (WidgetTester tester) async {
       // Regression guard for the freeze the player reported: `startNewGame`
