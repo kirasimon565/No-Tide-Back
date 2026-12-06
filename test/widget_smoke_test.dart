@@ -379,12 +379,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       final Object? failure = tester.takeException();
-      debugPrint('PROBE request=${container.read(gameStateProvider).puzzleRequest != null} '
-          'seq=${container.read(gameStateProvider).puzzleRequestSeq} '
-          'exception=$failure');
+      final GameScreenState diag = container.read(gameStateProvider);
       expect(find.byType(HackingToolScreen), findsOneWidget,
           reason: 'a live request must open the tool without a restart '
-              '(exception: $failure)');
+              '(request=${diag.puzzleRequest != null} seq=${diag.puzzleRequestSeq} '
+              'status=${diag.interpreterStatus} '
+              'hosts=${find.byType(NtbOverlayHost).evaluate().length} '
+              'nav=${rootNavigatorKey.currentState != null} '
+              'exception=$failure)');
 
       // And the same request is not opened twice, however many frames pass.
       await tester.pump(const Duration(seconds: 2));
