@@ -1156,6 +1156,12 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       if (typingCharacter != null && typingCharacter.isNotEmpty) {
         _typingCharacter[threadId] = typingCharacter;
       }
+      // The indicator used to be silent. Only the conversation the player is
+      // actually looking at, so a group scene does not blip while they are in a
+      // DM — and the audio service does its own throttling on top.
+      if (state.openThreadId == threadId) {
+        ref.read(audioServiceProvider).playTypingBlip(threadId: threadId);
+      }
     } else if (status != null) {
       _typingCharacter.remove(threadId);
     }

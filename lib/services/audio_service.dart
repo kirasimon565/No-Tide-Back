@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -173,9 +174,42 @@ class AudioService {
     }
   }
 
+  /// The sound of someone starting to type in the thread you are reading.
+  ///
+  /// Deliberately quieter than an alert: it happens before almost every bubble,
+  /// so at full volume it would be a metronome. Rate-limited per thread and
+  /// throttled globally, because a group scene runs several typing beats back
+  /// to back and the point is presence, not percussion.
+  void playTypingBlip({String threadId = ''}) {
+    if (_silent || _muted) return;
+    final DateTime now = DateTime.now();
+    if (now.difference(_lastTypingBlip) < const Duration(milliseconds: 700)) {
+      return;
+    }
+    _lastTypingBlip = now;
+    final AudioPlayer player = _typingPlayer;
+    unawaited(() async {
+      try {
+        await player.stop();
+        await player.play(
+          AssetSource(AssetCatalog.audio('static_glitch.mp3')),
+          volume: _typingBlipVolume,
+        );
+      } catch (error) {
+        debugPrint('AudioService.playTypingBlip: $error');
+      }
+    }());
+  }
+
+  /// Its own player: a typing beat must never cut a cue the script asked for.
+  final AudioPlayer _typingPlayer = AudioPlayer(playerId: 'ntb.sfx.typing');
+  DateTime _lastTypingBlip = DateTime.fromMillisecondsSinceEpoch(0);
+  static const double _typingBlipVolume = 0.22;
+
   Future<void> dispose() async {
     if (_silent) return;
     await _music.dispose();
+    await _typingPlayer.dispose();
     for (final AudioPlayer player in _sfxPool) {
       await player.dispose();
     }

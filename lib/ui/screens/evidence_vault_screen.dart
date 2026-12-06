@@ -31,10 +31,19 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<EvidenceItem> items = ref.watch(evidenceProvider(_bonusOnly));
     final PlayerEconomyState economy = ref.watch(economyProvider);
-    final List<EvidenceItem> all = ref.watch(evidenceProvider(false));
-    final int goal = AppConfig.evidenceGoal;
+    // Numbered from the full board so a filter never renumbers the exhibits,
+    // then filtered for whichever tab is open.
+    final List<EvidenceItem> all = EvidenceItem.numbered(
+      ref.watch(evidenceProvider(false)),
+    );
+    final List<EvidenceItem> items = _bonusOnly
+        ? all.where((EvidenceItem e) => e.isMultimediaBonus).toList()
+        : all;
+    // The denominator is what the player was actually given. It used to be a
+    // hardcoded 5, which read as "12 of 5 exhibits" the moment the file notes
+    // were filed alongside the five finds.
+    final int goal = all.length;
 
     return Scaffold(
       backgroundColor: AppColors.bgVoid,
@@ -54,9 +63,11 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                   initials: '${all.length}',
                   avatarSize: 76,
                   bandHeight: 120,
-                  accent: all.length >= goal
-                      ? AppColors.accentSuccess
-                      : AppColors.accentTide,
+                  // Nothing is ever "incomplete" against the player's own
+                  // board, so the accent marks the finds, not a deficit.
+                  accent: all.isEmpty
+                      ? AppColors.accentTide
+                      : AppColors.accentSuccess,
                   trailing: IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(

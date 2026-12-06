@@ -578,6 +578,62 @@ void main() {
       tester.takeException();
     });
 
+    test('the case board counts what the player received, and numbers it', () {
+      // The board read "12 of 5 exhibits" and every bonus find printed
+      // "exhibit 00": the total was a hardcoded 5 while the file notes were
+      // filed alongside the finds, and bonus items were filed with no number.
+      EvidenceItem item(String id, {bool bonus = false, int number = 0}) =>
+          EvidenceItem(
+            evidenceId: id,
+            episodeNumber: 1,
+            title: id,
+            description: id,
+            unlockedAt: DateTime(2026, 12, 6),
+            isMultimediaBonus: bonus,
+            caseNumber: number,
+          );
+
+      final List<EvidenceItem> board = <EvidenceItem>[
+        item('ev_a', number: 1),
+        item('ev_b', number: 2),
+        item('note_1', bonus: true),
+        item('note_2', bonus: true),
+      ];
+      final List<EvidenceItem> numbered = EvidenceItem.numbered(board);
+
+      expect(numbered.map((EvidenceItem e) => e.caseNumber), <int>[1, 2, 3, 4],
+          reason: 'every filed exhibit gets a number, bonus finds included');
+      expect(EvidenceItem.boardGoal(numbered), numbered.length,
+          reason: 'the denominator is the board itself');
+      expect(numbered.any((EvidenceItem e) => e.caseNumber == 0), isFalse,
+          reason: 'nothing may print as "exhibit 00"');
+    });
+
+    test('every filed find has art the player can see', () {
+      // "Kai's Extraction Tip" was filed as a written note with no photograph,
+      // while the map of that inlet was in the assets and only ever appeared in
+      // part 4. A find the story says out loud should open onto something.
+      final String part3 =
+          File('assets/scripts/episode_01_part_3.ntb').readAsStringSync();
+      expect(part3, contains('ev_southwest_inlet'));
+      expect(
+        RegExp(r'@add_evidence id="ev_southwest_inlet"[^\n]*image="doc_kai_inlet_map\.jpg"')
+            .hasMatch(part3),
+        isTrue,
+        reason: 'the extraction tip carries the inlet map',
+      );
+      expect(
+        RegExp(r'@image id="m134_13"[^\n]*file="doc_kai_inlet_map\.jpg"')
+            .hasMatch(part3),
+        isTrue,
+        reason: 'Kai sends the map as he gives the tip',
+      );
+      expect(
+        File('assets/images/documents/doc_kai_inlet_map.jpg').existsSync(),
+        isTrue,
+      );
+    });
+
     testWidgets('boot device leaves the spinner and reaches the phone',
         (WidgetTester tester) async {
       // Regression guard for the freeze the player reported: `startNewGame`

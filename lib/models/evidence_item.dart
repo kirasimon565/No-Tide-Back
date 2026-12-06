@@ -34,6 +34,36 @@ class EvidenceItem {
   /// sample is not gated; the rest of the pack is.
   final bool fromSample;
 
+  /// The board's number for this exhibit, counting every filed find in order.
+  ///
+  /// Bonus finds used to be filed with no number — `caseNumber: 0` — and the
+  /// board printed the literal `exhibit 00` for each of them. The count and the
+  /// numbering now come from one source, so the header can never disagree with
+  /// the exhibits underneath it.
+  @visibleForTesting
+  static List<EvidenceItem> numbered(List<EvidenceItem> items) {
+    return <EvidenceItem>[
+      for (int i = 0; i < items.length; i++)
+        items[i].caseNumber == i + 1
+            ? items[i]
+            : EvidenceItem(
+                evidenceId: items[i].evidenceId,
+                episodeNumber: items[i].episodeNumber,
+                title: items[i].title,
+                description: items[i].description,
+                unlockedAt: items[i].unlockedAt,
+                imageAsset: items[i].imageAsset,
+                sourceCharacter: items[i].sourceCharacter,
+                isMultimediaBonus: items[i].isMultimediaBonus,
+                fromSample: items[i].fromSample,
+                caseNumber: i + 1,
+              ),
+    ];
+  }
+
+  /// The board's own count: everything the player has actually received.
+  static int boardGoal(List<EvidenceItem> items) => items.length;
+
   /// Display tag: `EVIDENCE #01`, `FILE NOTE`.
   final int caseNumber;
 

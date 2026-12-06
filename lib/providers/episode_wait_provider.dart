@@ -12,7 +12,7 @@ class EpisodeWaitState {
     this.nextEpisodeNumber = 2,
     this.completedAt,
     this.evidenceCount = 0,
-    this.evidenceGoal = 5,
+    this.evidenceGoal = 1,
     this.trust = const <String, int>{},
     this.variables = const <String, dynamic>{},
     this.achievements = const <String>[],
@@ -116,12 +116,15 @@ class EpisodeWaitNotifier extends Notifier<EpisodeWaitState> {
                 : 0),
     };
 
+    final int evidenceCount = ending?.evidenceCount ?? evidence.length;
     return EpisodeWaitState(
       episodeCompleted: completed,
       nextEpisodeNumber: 2,
       completedAt: finished?.updatedAt ?? live?.updatedAt,
-      evidenceCount: ending?.evidenceCount ?? evidence.length,
-      evidenceGoal: 5,
+      evidenceCount: evidenceCount,
+      // What the player actually holds. A hardcoded 5 out of a board that ends
+      // the episode with twelve filed finds printed "12/5 collected".
+      evidenceGoal: evidenceCount > 0 ? evidenceCount : 1,
       trust: trust,
       variables: variables,
       achievements: <String>{

@@ -388,7 +388,8 @@
 @message id="m134_11" chat="dm_kai" sender="kai" text="It's tight, but I can do it."
 @typing character="kai" duration="2"
 @message id="m134_12" chat="dm_kai" sender="kai" text="Remember that for when they need it."
-@add_evidence id="ev_southwest_inlet" title="Kai's Extraction Tip" description="Main harbor gate is chained shut. Kai can get the group out via the rocky southwest inlet."
+@image id="m134_13" chat="dm_kai" sender="kai" file="doc_kai_inlet_map.jpg" caption="Kai's inlet map - the rocky southwest shore, the dinghy path, and the main gate marked as chained."
+@add_evidence id="ev_southwest_inlet" title="Kai's Extraction Tip" description="Main harbor gate is chained shut. Kai can get the group out via the rocky southwest inlet." image="doc_kai_inlet_map.jpg"
 @offline character="kai"
 
 @delay seconds="2"
