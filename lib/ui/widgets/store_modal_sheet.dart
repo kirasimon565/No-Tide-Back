@@ -69,6 +69,10 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   /// listing may still be in review.
   Map<String, PlayProduct> _prices = const <String, PlayProduct>{};
 
+  /// Whether the catalogue has answered once. Before it does, an empty map means
+  /// "still asking"; after, it means "Play has nothing for this build".
+  bool _catalogueChecked = false;
+
   @override
   void initState() {
     super.initState();
@@ -82,14 +86,16 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         StoreSkus.multimediaPack,
         for (final CoinPack pack in StoreSkus.coinPacks) pack.sku,
       ]);
-      if (!mounted || loaded.isEmpty) return;
+      if (!mounted) return;
       setState(() {
+        _catalogueChecked = true;
         _prices = <String, PlayProduct>{
           for (final PlayProduct product in loaded) product.productId: product,
         };
       });
     } catch (error) {
       debugPrint('StoreModalSheet: price load failed: $error');
+      if (mounted) setState(() => _catalogueChecked = true);
     }
   }
 
@@ -248,6 +254,20 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   text: 'Not signed in. Coins and the package are stored on your Google '
                       'uid so they survive a reinstall — go back to the title screen and sign in '
                       'there first.',
+                ),
+              ],
+              if (_catalogueChecked && _prices.isEmpty) ...<Widget>[
+                const SizedBox(height: 12),
+                // True while the Play Console listing is still in review, and
+                // true on any non-Play build. Either way the honest thing is to
+                // say it before the player taps a button that cannot work,
+                // rather than after a payment window fails to open.
+                const _Notice(
+                  tone: _Tone.danger,
+                  text: 'This build has no products on Google Play yet, so nothing '
+                      'can be bought. The listing is created in Play Console → '
+                      'Monetise → Products; until then the game stays playable and '
+                      'the Multimedia Package is not needed to finish it.',
                 ),
               ],
               if (widget.missingCoins != null) ...<Widget>[
