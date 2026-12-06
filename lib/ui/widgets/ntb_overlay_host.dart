@@ -22,11 +22,6 @@ class NtbOverlayHost extends ConsumerStatefulWidget {
 
   final Widget child;
 
-  @override
-  ConsumerState<NtbOverlayHost> createState() => _NtbOverlayHostState();
-}
-
-class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   /// Counters for the tests: how often the host was built, how often it saw a
   /// request, and how often it actually tried to open the tool.
   ///
@@ -39,6 +34,12 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   static int debugRequestsSeen = 0;
   @visibleForTesting
   static int debugPushAttempts = 0;
+
+  @override
+  ConsumerState<NtbOverlayHost> createState() => _NtbOverlayHostState();
+}
+
+class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
 
   /// The request generation the push belongs to.
   ///
@@ -54,7 +55,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     if (_pushing || _pushedSeq == seq) return;
     _pushedSeq = seq;
     _pushing = true;
-    debugPushAttempts++;
+    NtbOverlayHost.debugPushAttempts++;
     _watchdog?.cancel();
     // The push is posted to the next frame. If that frame never runs, the tool
     // never appears and the script waits on a request nobody can answer — so a
@@ -132,7 +133,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
         if (next == previous) return;
         final HackingRequest? puzzle = ref.read(gameStateProvider).puzzleRequest;
         if (puzzle == null) return;
-        debugRequestsSeen++;
+        NtbOverlayHost.debugRequestsSeen++;
         _handlePuzzle(puzzle, next);
       },
       fireImmediately: true,
@@ -141,7 +142,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
 
   @override
   Widget build(BuildContext context) {
-    debugBuilds++;
+    NtbOverlayHost.debugBuilds++;
     final GameScreenState state = ref.watch(gameStateProvider);
 
     final Widget child = widget.child;

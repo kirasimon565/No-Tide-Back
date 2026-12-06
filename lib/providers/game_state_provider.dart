@@ -355,8 +355,12 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   Completer<NtbNode?>? _choiceCompleter;
   Completer<void>? _inputCompleter;
 
-  /// The tool answer the interpreter is parked on, kept here as well as in the
-  /// state because `state` cannot be read during disposal.
+  /// The tool answer the interpreter is parked on.
+  ///
+  /// The request itself lives in the state, but the interpreter is parked on
+  /// this future, so keeping it here lets the answer be traced (and lets a
+  /// teardown reason about it) without reading `state` in a lifecycle hook.
+  /// It is cleared whenever it is answered.
   Completer<String>? _puzzleCompleter;
   bool _syncing = false;
 
