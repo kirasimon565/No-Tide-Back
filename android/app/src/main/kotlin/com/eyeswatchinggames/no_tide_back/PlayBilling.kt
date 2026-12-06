@@ -7,6 +7,7 @@ import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.ConsumeParams
+import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
@@ -92,7 +93,11 @@ class PlayBilling(
         }
         val billing = BillingClient.newBuilder(activity)
             .setListener(this)
-            .enablePendingPurchases()
+            // Play Billing 8 removed the no-argument form. One-time products are
+            // all this game sells, so this is the equivalent declaration.
+            .enablePendingPurchases(
+                PendingPurchasesParams.newBuilder().enableOneTimeProducts().build(),
+            )
             .build()
         client = billing
         pendingConnect = result
@@ -147,10 +152,14 @@ class PlayBilling(
             val list = productDetailsResult.productDetailsList.orEmpty()
             val out = list.mapNotNull { item ->
                 details[item.productId] = item
-                val offer = item.oneTimePurchaseOfferDetails ?: return@mapNotNull null
+                // Billing 8 can return several offers per product; the game sells
+                // exactly one price for each, so the first is the one to show.
+                val offer = item.oneTimePurchaseOfferDetailsList?.firstOrNull()
+                    ?: item.oneTimePurchaseOfferDetails
+                    ?: return@mapNotNull null
                 mapOf(
                     "productId" to item.productId,
-                    "title" to item.name,
+                    "title" to item.title,
                     "description" to item.description,
                     // Play returns the already-formatted, localised price.
                     "price" to offer.formattedPrice,

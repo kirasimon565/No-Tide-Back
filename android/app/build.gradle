@@ -126,6 +126,6 @@ dependencies {
     // Google Play Billing, spoken to directly. The store used to be reached
     // through RevenueCat; with our own Play Console account the app talks to
     // Play itself (see PlayBilling.kt).
-    implementation "com.android.billingclient:billing:7.1.1"
+    implementation "com.android.billingclient:billing:8.0.0"
     implementation "com.google.android.play:review:2.0.2"
 }
