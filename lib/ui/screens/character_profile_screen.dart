@@ -353,9 +353,13 @@ class _Margin extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: 12, color: AppColors.textSecondary),
         const SizedBox(width: 6),
-        Text(
-          text,
-          style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+        // A Wrap child can still be wider than the narrowest phones; letting
+        // the text shrink is what keeps a long "last seen" from overflowing.
+        Flexible(
+          child: Text(
+            text,
+            style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+          ),
         ),
       ],
     );

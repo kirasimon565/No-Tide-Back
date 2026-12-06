@@ -1503,7 +1503,10 @@ void main() {
             reason: '${member.id} dossier did not render its name');
         expect(find.text(member.tagline), findsWidgets,
             reason: '${member.id} dossier lost its tagline');
-        expect(find.text(member.bio), findsWidgets,
+        // The card shows the first two lines; the rest waits behind
+        // "read more", which is the behaviour the player asked for.
+        final String firstLine = member.bio.split(RegExp(r'\n+')).first.trim();
+        expect(find.text(firstLine), findsWidgets,
             reason: '${member.id} dossier lost its bio');
         expect(tester.takeException(), isNull,
             reason: '${member.id} dossier overflowed');
