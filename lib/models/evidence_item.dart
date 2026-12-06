@@ -40,7 +40,6 @@ class EvidenceItem {
   /// board printed the literal `exhibit 00` for each of them. The count and the
   /// numbering now come from one source, so the header can never disagree with
   /// the exhibits underneath it.
-  @visibleForTesting
   static List<EvidenceItem> numbered(List<EvidenceItem> items) {
     return <EvidenceItem>[
       for (int i = 0; i < items.length; i++)

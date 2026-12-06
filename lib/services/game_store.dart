@@ -674,7 +674,7 @@ class GameStore {
   /// unfinished so Play re-delivers it, which is why the verification step is
   /// not optional in a release build.
   Future<PurchaseResult?> _buyWithPlayBilling(String sku) async {
-    final List<PlayProduct> products = await play.loadProducts(<String>[sku]);
+    await play.loadProducts(<String>[sku]);
     final PlayProduct? product = play.product(sku);
     if (product == null) {
       _lastPurchaseError = 'Google Play does not offer "$sku" for this build '

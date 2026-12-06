@@ -161,17 +161,16 @@ class PlayBilling {
     if (ids.isEmpty) return const <PlayProduct>[];
     await ready();
     try {
-      final Object? raw = await _channel.invokeMapMethod<String, Object?>(
+      final Map<String, Object?>? raw = await _channel.invokeMapMethod<String, Object?>(
         'products',
         <String, Object?>{'ids': ids},
       );
-      final String status = '${raw?['status'] ?? ''}';
-      if (status != 'ok') {
+      if (raw == null || '${raw['status'] ?? ''}' != 'ok') {
         debugPrint('PlayBilling.loadProducts: ${raw?['message']}');
         return const <PlayProduct>[];
       }
       final List<PlayProduct> loaded = <PlayProduct>[
-        for (final Object? item in (raw!['products'] as List? ?? <Object?>[]))
+        for (final Object? item in (raw['products'] as List? ?? <Object?>[]))
           if (PlayProduct.fromMap(item) case final PlayProduct p) p,
       ];
       for (final PlayProduct p in loaded) {
