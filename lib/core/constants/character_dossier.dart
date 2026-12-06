@@ -126,6 +126,15 @@ class CharacterDossier {
     );
   }
 
+  /// Where the trust bar sits, 0…1.
+  ///
+  /// One definition, shared by the card and its test: a bar drawn from a second
+  /// mapping would eventually disagree with the word next to it.
+  double get trustFraction => trustFractionFor(trust);
+
+  static double trustFractionFor(int? trust) =>
+      (((trust ?? 0).clamp(-3, 10)) + 3) / 13;
+
   /// The one-word reading of a trust number.
   ///
   /// Deliberately qualitative: a bar that fills is a stat sheet, a word is what

@@ -380,9 +380,11 @@ class _TrustLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // -3 … +10 mapped onto a fifth of the width each way. Subtle on purpose: a
-    // bar that screams is a stat sheet, one that whispers is a hunch.
-    final double fill = ((value.clamp(-3, 10) + 3) / 13).clamp(0.0, 1.0);
+    // -3 … +10 across the width. Subtle on purpose: a bar that screams is a
+    // stat sheet, one that whispers is a hunch. The geometry lives on the
+    // dossier so the word and the bar cannot drift apart.
+    final double fill =
+        CharacterDossier.trustFractionFor(value).clamp(0.0, 1.0);
     return Row(
       children: <Widget>[
         Text(

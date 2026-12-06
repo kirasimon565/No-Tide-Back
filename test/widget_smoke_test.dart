@@ -665,6 +665,72 @@ void main() {
       expect(dossier.known.first.caseNumber, 3);
     });
 
+    test('the trust bar moves with the flags the scripts actually set', () {
+      // The indicator is only honest if it reads the same variables the story
+      // writes. These names come from the .ntb files, not from a guess.
+      final CastMember jessica = CastDirectory.byId('jessica')!;
+      int wordRank(String word) => <String>[
+            'wary',
+            'careful',
+            'steady',
+            'warm',
+            'trusted',
+          ].indexOf(word);
+
+      final CharacterDossier low = CharacterDossier.of(
+        jessica,
+        flags: const <String, dynamic>{'trust_jessica': -2},
+        evidence: const <EvidenceItem>[],
+      );
+      final CharacterDossier high = CharacterDossier.of(
+        jessica,
+        flags: const <String, dynamic>{'trust_jessica': 9},
+        evidence: const <EvidenceItem>[],
+      );
+
+      expect(wordRank(low.trustWord), lessThan(wordRank(high.trustWord)));
+      expect(low.trustWord, 'wary');
+      expect(high.trustWord, 'trusted');
+      // The bar is a fraction, so it can be drawn without a second mapping.
+      expect(high.trustFraction, greaterThan(low.trustFraction));
+      expect(high.trustFraction, lessThanOrEqualTo(1.0));
+      expect(low.trustFraction, greaterThanOrEqualTo(0.0));
+    });
+
+    test('every trust variable a profile reads is one the scripts write', () {
+      // A dossier pointing at `trust_jess` would show "careful" forever.
+      final Set<String> written = <String>{};
+      final Directory scripts = Directory('assets/scripts');
+      for (final FileSystemEntity entity in scripts.listSync()) {
+        if (entity is! File || !entity.path.endsWith('.ntb')) continue;
+        final String text = entity.readAsStringSync();
+        written.addAll(
+          RegExp(r'^\s*@set\s+(trust_[a-z]+)', multiLine: true)
+              .allMatches(text)
+              .map((RegExpMatch m) => m.group(1)!),
+        );
+      }
+      expect(written, isNotEmpty, reason: 'no trust flags found in the scripts');
+
+      for (final CastMember member in CastDirectory.island) {
+        if (member.secretFlag.startsWith('trust_') == false) continue;
+        expect(written, contains(member.secretFlag),
+            reason: '${member.name} reads ${member.secretFlag}, which no '
+                'script sets');
+      }
+      for (final String name in <String>[
+        'jessica',
+        'abigail',
+        'beatrice',
+        'maya',
+        'kai',
+        'kathy',
+      ]) {
+        expect(written, contains('trust_$name'),
+            reason: 'trust_$name is used by the dossier but never set');
+      }
+    });
+
     test('a locked line stays locked until the story reaches it', () {
       // The rule: profiles must not spoil the episode. The deeper line is gated
       // on the script's own flag, never on coins.
