@@ -355,6 +355,14 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   Completer<NtbNode?>? _choiceCompleter;
   Completer<void>? _inputCompleter;
   bool _syncing = false;
+
+  /// Set when the container goes away.
+  ///
+  /// The interpreter is driven in the background (it parks on choices and
+  /// bubbles, so it cannot be awaited), which means a resume can be in flight
+  /// when the app is torn down. Publishing after that touched a disposed `ref`
+  /// and threw inside the run; nothing should publish once the state is gone.
+  bool _disposed = false;
   String _saveSlot = 'active';
 
   /// Threads that have carried at least one message (or that the script
@@ -412,7 +420,20 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   @override
   GameScreenState build() {
     ref.onDispose(() {
+      _disposed = true;
       _interpreter?.requestStop();
+      // Nothing can answer these any more; unblock whoever is on them so the
+      // parked run above unwinds instead of waiting for a tap that can never
+      // come.
+      _inputCompleter?.complete();
+      _inputCompleter = null;
+      final Completer<NtbNode?>? choice = _choiceCompleter;
+      _choiceCompleter = null;
+      if (choice != null && !choice.isCompleted) choice.complete(null);
+      final HackingRequest? puzzle = state.puzzleRequest;
+      if (puzzle != null && !puzzle.completer.isCompleted) {
+        puzzle.completer.complete('fail');
+      }
     });
     // Buying the pack mid-episode has to open the rest of the current part, not
     // the next one. Nothing used to carry the purchase into a running
@@ -598,6 +619,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   /// caller. Safe to call after every choice / tap: `run()` is re-entrant and
   /// returns immediately while a previous pass is still parked.
   Future<void> _drive() async {
+    if (_disposed) return;
     final NtbInterpreter? interpreter = _interpreter;
     if (interpreter == null) return;
     try {
@@ -687,6 +709,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   }
 
   void _publishStatus() {
+    if (_disposed) return;
     final NtbInterpreter? interpreter = _interpreter;
     if (interpreter == null) return;
     state = state.copyWith(
@@ -1605,6 +1628,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   Future<void> _runAfterPuzzle() async {
     await Future<void>.delayed(const Duration(milliseconds: 50));
+    if (_disposed) return;
     // The pointer is already past the end of the program; re-driving it would
     // restart the stinger (and the `@end_scene` it carries) a second time.
     if (_interpreter?.status == InterpreterStatus.ended) return;
