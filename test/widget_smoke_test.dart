@@ -14,7 +14,7 @@ import 'package:no_tide_back/core/theme/app_colors.dart';
 import 'package:no_tide_back/core/theme/app_typography.dart';
 import 'package:no_tide_back/ui/widgets/common_widgets.dart';
 import 'package:no_tide_back/ui/widgets/notification_banner.dart'
-    show rootNavigatorKey;
+    show NotificationBannerHost, rootNavigatorKey;
 import 'package:no_tide_back/ui/widgets/ntb_overlay_host.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
