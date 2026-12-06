@@ -49,7 +49,8 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
   bool _pushing = false;
 
   void _openStinger(String key) {
-    EpisodeEndScreenGate.debugTrace = 'open($key) pushing=$_pushing shown=$_shownFor';
+    EpisodeEndScreenGate.debugTrace =
+        'open[${key.replaceAll(' ', '_')}]|pushing=$_pushing|shown=$_shownFor';
     if (_pushing || _shownFor == key) return;
     _shownFor = key;
     _pushing = true;
