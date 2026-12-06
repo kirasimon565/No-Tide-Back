@@ -519,7 +519,7 @@ void main() {
       tester.takeException();
     });
 
-    testWidgets('the stinger's title cards are not buried under the veil',
+    testWidgets('the stinger cards are not buried under the veil',
         (WidgetTester tester) async {
       // Reported: the achievement appears, then the screen goes black and the
       // "coming soon" cards never show. They were playing the whole time — the
