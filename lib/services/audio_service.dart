@@ -1,0 +1,183 @@
+import 'dart:io' show Platform;
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+
+import '../core/constants/asset_catalog.dart';
+
+/// Music bed + one-shot SFX. Asset paths come from [AssetCatalog] so script
+/// references (`hack_success.mp3`) resolve to their bundled location.
+class AudioService {
+  AudioService();
+
+  final AudioPlayer _music = AudioPlayer(playerId: 'ntb.music')
+    ..setReleaseMode(ReleaseMode.loop);
+
+  final List<AudioPlayer> _sfxPool = <AudioPlayer>[
+    AudioPlayer(playerId: 'ntb.sfx.0'),
+    AudioPlayer(playerId: 'ntb.sfx.1'),
+    AudioPlayer(playerId: 'ntb.sfx.2'),
+  ];
+  int _sfxCursor = 0;
+
+  String? _currentMusicFile;
+  bool _muted = false;
+
+  /// Bumped by every play and every stop. A fade-out awaits six volume steps
+  /// across the navigation that started it; without this, a scene bed that
+  /// begins during the fade gets its volume stepped to zero and then *stopped*
+  /// by the outgoing screen's late `stop()`.
+  int _musicGeneration = 0;
+
+  /// The `volume` multiplier the current bed was started with, so a fade steps
+  /// down from where it actually is rather than from full volume.
+  double _bedVolume = 1;
+
+  bool get isMuted => _muted;
+  String? get currentMusicFile => _currentMusicFile;
+
+  static const double _musicVolume = 0.42;
+
+  /// Every path in [AssetCatalog] is already bundle-absolute
+  /// (`assets/audio/bgm/...`).
+  ///
+  /// `audioplayers` resolves an asset against `AudioCache.prefix`, which
+  /// defaults to `'assets/'`, so a fully-qualified path was being requested as
+  /// `assets/assets/audio/...`. That never resolves, and because the play calls
+  /// below swallow their errors — deliberately, so a missing bed cannot break a
+  /// screen — every cue in the game was silent, including the title theme.
+  /// Clearing the prefix makes the catalog path the real one. It is done before
+  /// every play rather than once in [init], because [init] is async and the
+  /// title screen plays immediately.
+  void _prepareCache(AudioPlayer player) {
+    if (player.audioCache.prefix.isEmpty) return;
+    player.audioCache.prefix = '';
+  }
+
+  /// True when there is no platform audio channel — i.e. under `flutter test`.
+  ///
+  /// `audioplayers` talks to the platform over a method channel that the test
+  /// binding never answers, so every call throws MissingPluginException. The
+  /// handlers here catch their own errors, but an unawaited one still surfaces
+  /// on a later frame and fails an unrelated widget test. The test runner sets
+  /// FLUTTER_TEST; a real device never does.
+  static bool get _silent =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  Future<void> init() async {
+    if (_silent) return;
+    _prepareCache(_music);
+    for (final AudioPlayer player in _sfxPool) {
+      _prepareCache(player);
+    }
+    await _music.setVolume(_musicVolume);
+  }
+
+  void setMuted(bool value) {
+    _muted = value;
+    if (_silent) return;
+    if (value) {
+      _music.pause();
+    } else if (_currentMusicFile != null) {
+      _music.resume();
+    }
+  }
+
+  Future<void> playMusic(String file, {bool loop = true, double volume = 0.5}) async {
+    if (_silent || _muted || file.isEmpty) return;
+    _prepareCache(_music);
+    final String asset = AssetCatalog.audio(file);
+    if (_currentMusicFile == file && _music.state == PlayerState.playing) return;
+
+    _musicGeneration++;
+    _bedVolume = volume;
+    _currentMusicFile = file;
+    try {
+      await _music.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.release);
+      await _music.setVolume((volume * _musicVolume).clamp(0.0, 1.0));
+      await _music.play(AssetSource(asset));
+    } catch (error) {
+      debugPrint('AudioService.playMusic($file): $error');
+    }
+  }
+
+  /// Plays a bed whose asset path is already fully qualified.
+  ///
+  /// Used by the title screen, whose theme is not a script reference — running
+  /// it through [AssetCatalog.resolve] would send an unrecognised `.mp3` to the
+  /// sound-effects folder.
+  Future<void> playMusicAsset(
+    String assetPath, {
+    bool loop = true,
+    double volume = 0.5,
+  }) async {
+    if (_silent || _muted || assetPath.isEmpty) return;
+    _prepareCache(_music);
+    if (_currentMusicFile == assetPath && _music.state == PlayerState.playing) {
+      return;
+    }
+    _musicGeneration++;
+    _bedVolume = volume;
+    _currentMusicFile = assetPath;
+    try {
+      await _music.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.release);
+      await _music.setVolume((volume * _musicVolume).clamp(0.0, 1.0));
+      await _music.play(AssetSource(assetPath));
+    } catch (error) {
+      // A missing file must not break the first screen; the title screen simply
+      // stays silent until the asset is dropped in.
+      debugPrint('AudioService.playMusicAsset($assetPath): $error');
+    }
+  }
+
+  Future<void> stopMusic({double fadeOut = 1}) async {
+    _currentMusicFile = null;
+    if (_silent) return;
+    final int generation = ++_musicGeneration;
+    try {
+      if (fadeOut > 0) {
+        // Simple fade via volume steps — audioplayers' native fade support
+        // differs per platform. Step down from the bed's own level, and abandon
+        // the fade the moment anything else takes the player over.
+        const int steps = 6;
+        final double from = (_bedVolume * _musicVolume).clamp(0.0, 1.0);
+        for (int i = steps; i >= 0; i--) {
+          if (generation != _musicGeneration) return;
+          await _music.setVolume(from * (i / steps));
+          if (i == 0) break;
+          await Future<void>.delayed(
+            Duration(milliseconds: (fadeOut * 1000 / steps).round()),
+          );
+        }
+      }
+      if (generation != _musicGeneration) return;
+      await _music.stop();
+      _bedVolume = 1;
+    } catch (error) {
+      debugPrint('AudioService.stopMusic: $error');
+    }
+  }
+
+  Future<void> playSfx(String file) async {
+    if (_silent || _muted || file.isEmpty) return;
+    final String asset = AssetCatalog.audio(file);
+    final AudioPlayer player = _sfxPool[_sfxCursor % _sfxPool.length];
+    _sfxCursor++;
+    _prepareCache(player);
+    try {
+      await player.stop();
+      await player.setReleaseMode(ReleaseMode.release);
+      await player.play(AssetSource(asset), volume: 1.0);
+    } catch (error) {
+      debugPrint('AudioService.playSfx($file): $error');
+    }
+  }
+
+  Future<void> dispose() async {
+    if (_silent) return;
+    await _music.dispose();
+    for (final AudioPlayer player in _sfxPool) {
+      await player.dispose();
+    }
+  }
+}
