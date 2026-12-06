@@ -699,6 +699,11 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       },
       startIndex: save.instructionPointerIndex.clamp(0, resolved.length - 1).toInt(),
       paceMultiplier: state.paceMultiplier,
+      // Where the script was writing when the run was saved. The player's own
+      // thoughts and the choice that follows them belong there, not in the
+      // group thread the old fallback defaulted to.
+      initialThread: (save.variables['current_chat'] as String?) ??
+          state.openThreadId,
     );
     state = state.copyWith(
       environmentTime: save.environmentTime,

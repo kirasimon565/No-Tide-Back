@@ -138,11 +138,16 @@ class NtbInterpreter {
     Map<String, dynamic>? initialVariables,
     int startIndex = 0,
     this.paceMultiplier = 1.0,
+    String? initialThread,
   })  : _variables = <String, dynamic>{
           ...GameSaveStateDefaults.variables,
           ...?initialVariables,
         },
-        _index = startIndex;
+        _index = startIndex,
+        // A resumed run starts mid-scene: no `@ui open` has run yet on this
+        // pass, so without a seed the first `@thought` or `@choice` before the
+        // next `chat=` line would land in the group.
+        _currentThread = initialThread;
 
   final NtbProgram program;
   final NtbRuntime runtime;
@@ -765,10 +770,26 @@ class NtbInterpreter {
     await _wait(node.doubleParam('wait', 0.15));
   }
 
+  /// Which conversation a line that names no thread belongs to.
+  ///
+  /// The order matters. The last thread the script actually wrote to is the one
+  /// the reader is in — `@message chat="dm_abigail"` puts the whole scene in
+  /// Abigail's DM even when the scene's `@ui open` is missing or was never
+  /// restored. Falling straight through to `group_island` put the player's own
+  /// thoughts, and then the choice that followed them, into the group: the
+  /// reported "my thoughts about the video landed in Sector Four".
+  String _implicitThread() {
+    final String declared = (_variables['current_chat']?.toString() ?? '').trim();
+    if (declared.isNotEmpty && declared != 'null') return _threadFor(declared);
+    final String? written = _currentThread;
+    if (written != null && written.isNotEmpty) return written;
+    return 'group_island';
+  }
+
   Future<void> _executeThought(NtbNode node) async {
     final String threadId = node.has('chat')
         ? _threadFor(node.param('chat'))
-        : _threadFor(_variables['current_chat']?.toString());
+        : _implicitThread();
     final ChatMessage message = ChatMessage(
       scriptMessageId: node.has('id') ? node.param('id') : 'thought_${node.lineNumber}',
       threadId: threadId,
@@ -963,8 +984,7 @@ class NtbInterpreter {
 
     // Which conversation is the player standing in? `current_chat` is set by
     // `@ui open`, so this is the thread the upcoming reply belongs to.
-    final String choiceThread =
-        _threadFor(_variables['current_chat']?.toString());
+    final String choiceThread = _implicitThread();
 
     final NtbNode? chosen =
         await runtime.requestChoice(visible, choiceThread);

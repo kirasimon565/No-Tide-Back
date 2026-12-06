@@ -9,6 +9,76 @@ import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/player_profile.dart';
 
 void main() {
+  group('lines that name no thread follow the scene', () {
+    // Reported with two screenshots: the DM's post-puzzle thoughts — "She wasn't
+    // exaggerating…", "Zoom in. I've seen that jacket today." — appeared in
+    // Sector Four / Island Group, and so did the choice that followed them,
+    // underneath Abigail's own bubbles. The scene never runs `@ui open`, so
+    // `current_chat` was empty and every line without a `chat=` fell through to
+    // the group thread, even though the lines around it say `chat="dm_abigail"`.
+    const String source = '''
+:: ep1_dm_scene
+@message chat="dm_abigail" sender="abigail" text="well? did it work?"
+@thought text="She wasn't exaggerating."
+@thought text="Zoom in. I've seen that jacket today."
+@choice id="c1"
+  @reply text="I fixed the frame, Abi."
+    @set trust_abigail +1
+    @goto ep1_after
+:: ep1_after
+@message chat="dm_abigail" sender="abigail" text="thank you"
+''';
+
+    test('thoughts and the choice stay in the conversation being written',
+        () async {
+      final NtbProgram program = NtbParser().parseSource(source);
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      final NtbInterpreter interpreter = NtbInterpreter(
+        program: program,
+        runtime: runtime,
+      );
+      await interpreter.run();
+
+      final List<ChatMessage> thoughts = runtime.messages
+          .where((ChatMessage m) => m.messageType == MessageType.thought)
+          .toList();
+      expect(thoughts, hasLength(2));
+      expect(
+        thoughts.map((ChatMessage m) => m.threadId).toSet(),
+        <String>{'dm_abigail'},
+        reason: 'a thought belongs to the scene, not the group',
+      );
+      expect(
+        runtime.messages
+            .where((ChatMessage m) => m.messageType == MessageType.playerReply)
+            .map((ChatMessage m) => m.threadId)
+            .toSet(),
+        <String>{'dm_abigail'},
+        reason: 'the reply must be rendered in the thread that asked for it',
+      );
+      expect(runtime.choiceThreads, <String>['dm_abigail']);
+    });
+
+    test('a resumed run keeps the thread it was saved in', () async {
+      // A cold start begins mid-scene: no `@ui open` has run on this pass, so
+      // the seed is the only thing that can say which conversation it is.
+      final NtbProgram program = NtbParser().parseSource(source);
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      final NtbInterpreter interpreter = NtbInterpreter(
+        program: program,
+        runtime: runtime,
+        startIndex: program.indexOfScene('ep1_dm_scene')! + 2,
+        initialThread: 'dm_abigail',
+      );
+      await interpreter.run();
+      expect(
+        runtime.messages.map((ChatMessage m) => m.threadId).toSet(),
+        <String>{'dm_abigail'},
+        reason: 'a resumed scene must not drift into the group thread',
+      );
+    });
+  });
+
   group('Multimedia Package entitlement', () {
     test('a script @set cannot turn the pack off', () async {
       // Part 1's preamble contains `@set multimedia_package_owned = false`.
@@ -470,10 +540,15 @@ class _ChoiceRuntime implements NtbRuntime {
   int choices = 0;
   int lastOptionCount = 0;
 
+  /// The thread each choice was asked in, so a test can prove the drawer
+  /// belongs to the conversation the scene is in.
+  final List<String> choiceThreads = <String>[];
+
   @override
   Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async {
     choices++;
     lastOptionCount = options.length;
+    choiceThreads.add(threadId);
     return options.isEmpty ? null : options.first;
   }
 
