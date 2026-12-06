@@ -10,25 +10,75 @@ import '../../providers/auth_store_provider.dart';
 import '../../providers/episode_wait_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/notification_banner.dart' show rootNavigatorKey;
 import '../widgets/dossier_header.dart';
 import '../widgets/episode_stinger.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
 
-/// Wraps the app and swaps to the stinger screen the moment `@end_scene`
-/// raises an ending, whichever route is currently on top.
-class EpisodeEndScreenGate extends ConsumerWidget {
+/// Opens the stinger the moment `@end_scene` raises an ending.
+///
+/// It used to *replace* the app — `if (ending == null) return child; return
+/// EpisodeEndScreen();` — which only works when nothing is pushed over the
+/// root route. The player finishes the episode inside a conversation, and every
+/// conversation is an opaque route, so the door to the door closed: the ending
+/// was set, this widget swapped underneath a route nobody could see past, and
+/// the whole tail of the episode — the achievement, the title cards, "coming
+/// soon", the waiting hub — never appeared. The last message of the episode
+/// looked like the end of the game.
+///
+/// So it pushes on the root navigator, the way the tool and the banners do:
+/// above whatever the player is reading, once per ending.
+class EpisodeEndScreenGate extends ConsumerStatefulWidget {
   const EpisodeEndScreenGate({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EpisodeEndScreenGate> createState() =>
+      _EpisodeEndScreenGateState();
+}
+
+class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
+  String? _shownFor;
+  bool _pushing = false;
+
+  void _openStinger(String key) {
+    if (_pushing || _shownFor == key) return;
+    _shownFor = key;
+    _pushing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final NavigatorState? navigator = rootNavigatorKey.currentState;
+      if (!mounted || navigator == null) {
+        _pushing = false;
+        return;
+      }
+      try {
+        await navigator.push(
+          MaterialPageRoute<void>(
+            builder: (BuildContext _) => const EpisodeEndScreen(),
+            fullscreenDialog: true,
+          ),
+        );
+      } catch (error, stack) {
+        debugPrint('EpisodeEndScreenGate: could not open the stinger: $error\n$stack');
+      } finally {
+        _pushing = false;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final EpisodeEnding? ending = ref.watch(
       gameStateProvider.select((GameScreenState state) => state.ending),
     );
-    if (ending == null) return child;
-    return const EpisodeEndScreen();
+    if (ending != null) {
+      // One stinger per ending. A resumed finished save lands here again, and
+      // re-opening it on every rebuild would trap the player on black.
+      _openStinger('${ending.title}|${ending.nextEpisode}');
+    }
+    return widget.child;
   }
 }
 

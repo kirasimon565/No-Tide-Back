@@ -16,6 +16,8 @@ import 'package:no_tide_back/ui/widgets/common_widgets.dart';
 import 'package:no_tide_back/ui/widgets/notification_banner.dart'
     show NotificationBannerHost, rootNavigatorKey;
 import 'package:no_tide_back/ui/widgets/ntb_overlay_host.dart';
+import 'package:no_tide_back/ui/widgets/episode_stinger.dart';
+import 'package:no_tide_back/ui/screens/episode_end_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
@@ -437,6 +439,78 @@ void main() {
               'the banner host is sizing the app instead of filling it');
       expect(tester.getSize(find.byType(Scaffold)).height, greaterThan(700));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the ending reaches the player even inside a conversation',
+        (WidgetTester tester) async {
+      // Reached the last line of the episode, and nothing happened: no
+      // achievement, no title cards, no "coming soon", no waiting hub. The
+      // player finishes inside a conversation, and a conversation is an opaque
+      // route — the gate swapped the app underneath it, out of sight.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: rootNavigatorKey,
+            home: EpisodeEndScreenGate(
+              child: Builder(
+                builder: (BuildContext context) => Scaffold(
+                  body: Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext _) => const Scaffold(
+                            body: Center(child: Text('the last message')),
+                          ),
+                        ),
+                      ),
+                      child: const Text('open the conversation'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('open the conversation'));
+      await tester.pumpAndSettle();
+      expect(find.text('the last message'), findsOneWidget);
+
+      // `@end_scene` fires while that conversation is the visible route.
+      container.read(gameStateProvider.notifier).onEndScene(
+            'END OF EPISODE 1: THE CONTRACT',
+            'episode_02_part_1.ntb',
+          );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(
+        find.byType(EpisodeEndScreen),
+        findsOneWidget,
+        reason: 'the stinger has to open above the conversation the player is in',
+      );
+      expect(
+        find.byType(EpisodeStinger),
+        findsOneWidget,
+      );
+
+      // And it must not open itself twice.
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.byType(EpisodeStinger), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      tester.takeException();
     });
 
     testWidgets('boot device leaves the spinner and reaches the phone',
