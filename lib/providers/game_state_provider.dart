@@ -552,10 +552,12 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
     final NtbProgram resolved =
         program ?? (await ref.read(ntbProgramProvider.future)).program;
+    if (_disposed) return;
     _program = resolved;
 
     state = state.copyWith(bootStatus: 'CLEARING OLD RELAY...');
     await db.clearMessages();
+    if (_disposed) return;
     for (final ChatThread thread in ChatThreads.seed) {
       _messages[thread.threadId] = <ChatMessage>[];
     }
@@ -630,6 +632,9 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       debugPrint('GameStateNotifier: interpreter fault: $error\n$stack');
       return;
     }
+    // Reading `state` is as forbidden as writing it once the notifier is gone,
+    // and the run above yields for as long as the script paces.
+    if (_disposed) return;
     if (state.bootStatus != null) {
       state = state.copyWith(clearBoot: true);
     }
@@ -650,6 +655,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   /// The parsed program is a provider, not local state, so resolving it here
   /// (it is already parsed during boot, so this does not block) is enough.
   Future<void> resume({NtbProgram? program}) async {
+    if (_disposed) return;
     final GameSaveState? save = state.save ?? db.activeSave;
     NtbProgram? resolved = program ?? _program;
     if (save == null) {
@@ -715,6 +721,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   }
 
   Future<void> chooseOption(NtbNode option) async {
+    if (_disposed) return;
     final Completer<NtbNode?>? completer = _choiceCompleter;
     _choiceCompleter = null;
     state = state.copyWith(clearChoice: true, pendingChoiceCost: -1, pendingChoiceId: '');
@@ -728,6 +735,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   /// as `paused`. It deliberately does not resume on its own: answering a
   /// choice the player never read is worse than waiting for them.
   void dismissChoice() {
+    if (_disposed) return;
     final Completer<NtbNode?>? completer = _choiceCompleter;
     _choiceCompleter = null;
     state = state.copyWith(clearChoice: true);
@@ -742,11 +750,13 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   /// `pendingChoiceCost` set — and the chat screen reopens the store sheet from
   /// a post-frame hook on every rebuild, which made the popup unclosable.
   Future<void> retryPendingChoice() async {
+    if (_disposed) return;
     state = state.copyWith(pendingChoiceCost: -1, pendingChoiceId: '');
     await _drive();
   }
 
   void tapToContinue() {
+    if (_disposed) return;
     final Completer<void>? completer = _inputCompleter;
     _inputCompleter = null;
     completer?.complete();
@@ -1646,6 +1656,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   /// Called by the hacking screen when the puzzle resolves.
   void resolvePuzzle(String result) {
+    if (_disposed) return;
     final HackingRequest? request = state.puzzleRequest;
     if (request == null) return;
     if (result == 'success') {
