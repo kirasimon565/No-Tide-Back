@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../services/game_store.dart';
+import '../../services/play_billing.dart';
 import 'common_widgets.dart';
 
 /// Screen 8 — the relay store.
@@ -57,6 +60,38 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   String? _busySku;
   _Phase _phase = _Phase.idle;
   String _status = '';
+
+  /// Play's catalogue for this build, keyed by product id.
+  ///
+  /// Loaded when the sheet opens, so the sheet shows the price Play will
+  /// actually charge (localised, tax included) instead of inventing one — and
+  /// says plainly when a product is not for sale yet, because the Play Console
+  /// listing may still be in review.
+  Map<String, PlayProduct> _prices = const <String, PlayProduct>{};
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPrices());
+  }
+
+  Future<void> _loadPrices() async {
+    final GameStore store = ref.read(gameStoreProvider);
+    try {
+      final List<PlayProduct> loaded = await store.play.loadProducts(<String>[
+        StoreSkus.multimediaPack,
+        for (final CoinPack pack in StoreSkus.coinPacks) pack.sku,
+      ]);
+      if (!mounted || loaded.isEmpty) return;
+      setState(() {
+        _prices = <String, PlayProduct>{
+          for (final PlayProduct product in loaded) product.productId: product,
+        };
+      });
+    } catch (error) {
+      debugPrint('StoreModalSheet: price load failed: $error');
+    }
+  }
 
   String? _message;
   bool _messageIsError = false;
@@ -231,6 +266,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 busy: _busySku == StoreSkus.multimediaPack,
                 disabled: _busySku != null || !signedIn,
                 onBuy: () => _buy(StoreSkus.multimediaPack),
+                priceLabel: _prices[StoreSkus.multimediaPack]?.price,
               ),
               const SizedBox(height: 24),
 
@@ -243,6 +279,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                     busy: _busySku == pack.sku,
                     disabled: _busySku != null || !signedIn,
                     onBuy: () => _buy(pack.sku),
+                    priceLabel: _prices[pack.sku]?.price,
                   ),
                 ),
               ),
@@ -553,12 +590,16 @@ class _PackagePanel extends StatelessWidget {
     required this.busy,
     required this.disabled,
     required this.onBuy,
+    this.priceLabel,
   });
 
   final bool owned;
   final bool busy;
   final bool disabled;
   final VoidCallback onBuy;
+
+  /// What Play will charge, already formatted and localised.
+  final String? priceLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -670,12 +711,16 @@ class _CoinPackCard extends StatelessWidget {
     required this.busy,
     required this.disabled,
     required this.onBuy,
+    this.priceLabel,
   });
 
   final CoinPack pack;
   final bool busy;
   final bool disabled;
   final VoidCallback onBuy;
+
+  /// What Play will charge, already formatted and localised.
+  final String? priceLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -737,7 +782,9 @@ class _CoinPackCard extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ConsoleButton(
-                label: 'BUY',
+                // Play's own formatted, tax-inclusive price when the rail has
+                // served one; plain BUY while the catalogue is still loading.
+                label: (priceLabel?.isNotEmpty ?? false) ? priceLabel! : 'BUY',
                 busy: busy,
                 height: 40,
                 onPressed: disabled ? null : onBuy,

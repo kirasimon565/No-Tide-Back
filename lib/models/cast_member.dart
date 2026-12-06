@@ -29,6 +29,13 @@ class CastMember {
     this.age,
     this.voice,
     this.isHome = false,
+    this.relation = '',
+    this.lastSeen = '',
+    this.wristband = '',
+    this.bioMore = '',
+    this.secretPrompt = '',
+    this.secretFlag = '',
+    this.secretRevealed = '',
   });
 
   /// Matches the `character=` ids in the `.ntb` scripts (`jessica`, `kai`, …).
@@ -53,6 +60,46 @@ class CastMember {
 
   /// Mom and Chloe are not on the island; they get their own section.
   final bool isHome;
+
+  // ---------------------------------------------------------------------------
+  // What the dossier adds once the story needs it.
+  // ---------------------------------------------------------------------------
+
+  /// How this person is connected to *you*: "your cousin", "your oldest
+  /// friend". One line under the name.
+  ///
+  /// The betrayals only land if the player knows the relationship before it
+  /// breaks, and until now nothing in the app said Beatrice was family.
+  final String relation;
+
+  /// Where and when they were last seen: "Wing B, 00:47".
+  ///
+  /// Untimed for people off the island. The island setting does the work: a
+  /// time and a wing is what a missing-person notice looks like, and Jessica's
+  /// disappearance reads as real once you have been reading hers all night.
+  final String lastSeen;
+
+  /// The colour of the site wristband. Also a quiet cheat sheet: the group is
+  /// split by band colour, and the player can notice who is where.
+  final String wristband;
+
+  /// Everything under the first two lines of [bio]. The card shows two lines
+  /// and a "read more" that opens this; the character bible's best line has to
+  /// be in the first two, which is why the bios are ordered for it.
+  final String bioMore;
+
+  /// The first thing this character has not told you yet.
+  ///
+  /// Shown as a locked line — "Something she hasn't told the group" — and
+  /// replaced with the actual text once the episode reaches it. Never purchased:
+  /// it is story, not product.
+  final String secretPrompt;
+
+  /// The script flag that unlocks [secretPrompt]'s text.
+  final String secretFlag;
+
+  /// What that line becomes once [secretFlag] is true.
+  final String secretRevealed;
 
   /// Stable key for the dossier's accent colour.
   String get accentKey => id;

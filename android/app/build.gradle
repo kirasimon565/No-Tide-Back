@@ -122,5 +122,10 @@ dependencies {
     // when the app never uses deferred components; without it R8 fails on the
     // missing com.google.android.play.core.* classes.
     implementation "com.google.android.play:feature-delivery:2.1.0"
+
+    // Google Play Billing, spoken to directly. The store used to be reached
+    // through RevenueCat; with our own Play Console account the app talks to
+    // Play itself (see PlayBilling.kt).
+    implementation "com.android.billingclient:billing:7.1.1"
     implementation "com.google.android.play:review:2.0.2"
 }

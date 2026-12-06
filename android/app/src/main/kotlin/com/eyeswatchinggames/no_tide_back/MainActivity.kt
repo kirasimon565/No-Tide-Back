@@ -5,13 +5,11 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * The only native surface this app needs: which store the APK was installed
- * from.
+ * The native surface this app needs: which store the APK was installed from, and
+ * Google Play Billing.
  *
- * The billing rails are RevenueCat, configured per store — Amazon Appstore,
- * Samsung Galaxy Store and Google Play — so the compiled APK cannot know which
- * project key to use until the installer is queried. Everything the stores need
- * is resolved on the Dart side.
+ * Billing is spoken to directly (see [PlayBilling]) — no third-party billing
+ * SDK sits between the app and the Play Console any more.
  */
 class MainActivity : FlutterActivity() {
 
@@ -19,6 +17,8 @@ class MainActivity : FlutterActivity() {
         /// Never change: the Dart side listens on this exact name.
         private const val STORE_CHANNEL = "com.eyeswatchinggames.no_tide_back/store"
     }
+
+    private var billing: PlayBilling? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -30,6 +30,24 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        val playBilling = PlayBilling(this) { purchases ->
+            // Play re-delivered purchases that were never finished (an app killed
+            // mid-purchase, a pending payment that cleared later). The Dart side
+            // verifies and finishes them on the same channel.
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PlayBilling.CHANNEL)
+                .invokeMethod("redelivered", mapOf("purchases" to purchases))
+        }
+        billing = playBilling
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PlayBilling.CHANNEL)
+            .setMethodCallHandler { call, result -> playBilling.handle(call, result) }
+    }
+
+    override fun onDestroy() {
+        billing?.dispose()
+        billing = null
+        super.onDestroy()
     }
 
     /// `com.android.vending`, `com.amazon.venezia`, `com.sec.android.app.samsungapps`,

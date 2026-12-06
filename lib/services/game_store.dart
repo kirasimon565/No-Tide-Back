@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+
+import 'play_billing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_config.dart';
@@ -108,6 +110,15 @@ class GameStore {
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+
+  /// Google Play Billing, direct — the rail for Play installs.
+  ///
+  /// RevenueCat used to sit in front of Play. It is still used for Amazon and
+  /// Samsung, where this app has no console of its own, but a Play install now
+  /// talks to Play itself: [GameStore.buy] asks Play for the product, opens
+  /// Play's sheet, verifies the token, grants, and only then finishes the
+  /// transaction.
+  final PlayBilling play = PlayBilling();
 
   /// Rail chosen at compile time. Only the fallback: [storeType] is the
   /// authority once the install source is known.
@@ -568,9 +579,18 @@ class GameStore {
     }
   }
 
+  /// Everything this game sells, in one place.
+  static const Set<String> _knownSkus = <String>{
+    StoreSkus.multimediaPack,
+    StoreSkus.coins100,
+    StoreSkus.coins500,
+    StoreSkus.coins1500,
+  };
+
   /// True when this store has a billing key, so the sheet can say so before the
   /// player taps BUY instead of failing after.
-  bool get hasConfiguredRail => _revenueCatKey() != null;
+  bool get hasConfiguredRail =>
+      play.canCharge || _revenueCatKey() != null;
 
   /// Routes a SKU to the right rail and returns the verified result.
   ///
@@ -586,7 +606,16 @@ class GameStore {
     // message instead of a flat "no rail available".
     final List<String> attempts = <String>[];
 
-    // 1) RevenueCat (Amazon / Samsung / Play when a key is configured).
+    // 1) Google Play, directly.
+    //
+    //    This is the rail for Play installs and it comes first: RevenueCat is
+    //    only the fallback for stores where this app has no console of its own.
+    if (storeType == StoreType.googlePlay) {
+      final PurchaseResult? played = await _buyWithPlayBilling(sku);
+      if (played != null) return played;
+    }
+
+    // 2) RevenueCat (Amazon / Samsung, and Play when no direct rail is set up).
     if (_revenueCatKey() != null) {
       // A null result already carries its reason in [_lastPurchaseError]; do not
       // overwrite it with a generic "no product", which is usually wrong.
@@ -630,6 +659,83 @@ class GameStore {
   /// default because the SDK terminates the process when it sees one.
   static const bool _allowTestStoreInRelease =
       bool.fromEnvironment('NTB_ALLOW_TEST_STORE_IN_RELEASE', defaultValue: false);
+
+  /// The direct Google Play rail.
+  ///
+  /// Returns null when Play could not even offer the product (so the caller can
+  /// say why), and a real result once Play's sheet has been through. The order
+  /// is deliberate and load-bearing:
+  ///
+  ///   buy → **verify with Play** → grant in Firestore → finish (consume or
+  ///   acknowledge)
+  ///
+  /// A purchase that is finished before it is granted cannot be recovered: Play
+  /// treats it as delivered. A purchase that cannot be verified is left
+  /// unfinished so Play re-delivers it, which is why the verification step is
+  /// not optional in a release build.
+  Future<PurchaseResult?> _buyWithPlayBilling(String sku) async {
+    final List<PlayProduct> products = await play.loadProducts(<String>[sku]);
+    final PlayProduct? product = play.product(sku);
+    if (product == null) {
+      _lastPurchaseError = 'Google Play does not offer "$sku" for this build '
+          'yet. Add it in Play Console → Monetise → Products.';
+      return null;
+    }
+
+    final PlayOutcome outcome = await play.buy(sku);
+    if (outcome.isCancelled) return PurchaseResult.cancelledByUser();
+    if (outcome.isPurchase == false) {
+      return PurchaseResult.failure(
+        outcome.message ?? 'Play did not complete the purchase.',
+      );
+    }
+
+    final PlayPurchase purchase = outcome.purchases.first;
+    final bool verified = await play.verifyPurchase(purchase);
+    if (!verified) {
+      // Do NOT finish: an unfinished purchase comes back, so the player is not
+      // charged for nothing.
+      _lastPurchaseError = 'Play accepted the payment but it could not be '
+          'verified, so nothing was unlocked. It will re-check next launch — '
+          'contact support with order ${purchase.orderId}.';
+      return PurchaseResult.failure(_lastPurchaseError!);
+    }
+
+    final PurchaseResult result = PurchaseResult(
+      success: true,
+      sku: sku,
+      transactionId: purchase.orderId.isNotEmpty
+          ? purchase.orderId
+          : purchase.purchaseToken,
+      message: 'Paid with Google Play (${product.price}).',
+    );
+
+    // Grant first, then finish. `applyPurchase` is idempotent per order id, so a
+    // re-delivered purchase cannot pay out twice.
+    try {
+      await applyPurchase(result);
+    } catch (error) {
+      debugPrint('GameStore: Play purchase could not be persisted: $error');
+      // Still finish: the player paid, and the local grant stands. The retry
+      // path is `restorePurchases`.
+    }
+
+    final bool consumed = await play.finish(
+      purchase,
+      productId: sku,
+      consume: StoreSkus.coinsForSku(sku) != null,
+    );
+    if (!consumed) {
+      debugPrint('GameStore: Play would not finish $sku — it will re-deliver.');
+    }
+    return PurchaseResult(
+      success: true,
+      sku: result.sku,
+      transactionId: result.transactionId,
+      message: result.message,
+      cloudSynced: result.cloudSynced,
+    );
+  }
 
   Future<PurchaseResult?> _buyWithRevenueCat(String sku) async {
     _lastPurchaseError = null;
@@ -717,6 +823,41 @@ class GameStore {
   /// makes a reinstall or a new device recover the purchase. RevenueCat is only
   /// consulted when it is configured and the cloud document is empty.
   Future<bool> restorePurchases() async {
+    // Play first, when this is a Play install: `queryPurchases` is the account's
+    // own list, so a reinstall or a new phone recovers everything without a
+    // third party in between.
+    if (storeType == StoreType.googlePlay) {
+      final List<PlayPurchase> owned = await play.restore();
+      bool restoredAny = false;
+      for (final PlayPurchase purchase in owned) {
+        for (final String sku in purchase.productIds) {
+          if (!_knownSkus.contains(sku)) continue;
+          final bool verified = await play.verifyPurchase(purchase);
+          if (!verified) {
+            debugPrint('GameStore: unverified Play purchase $sku — skipped');
+            continue;
+          }
+          await applyPurchase(
+            PurchaseResult(
+              success: true,
+              sku: sku,
+              transactionId: purchase.orderId.isNotEmpty
+                  ? purchase.orderId
+                  : purchase.purchaseToken,
+              message: 'Restored from Google Play.',
+            ),
+          );
+          // A restored coin pack is granted again but not re-consumed; an
+          // entitlement is acknowledged so Play stops re-delivering it.
+          if (StoreSkus.coinsForSku(sku) == null && !purchase.acknowledged) {
+            await play.finish(purchase, productId: sku, consume: false);
+          }
+          restoredAny = true;
+        }
+      }
+      if (restoredAny) return true;
+    }
+
     final String? userId = uid;
     if (userId == null) return false;
 

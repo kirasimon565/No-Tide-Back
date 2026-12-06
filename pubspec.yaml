@@ -33,6 +33,10 @@ dependencies:
   # into app storage by ProfilePhoto, so it survives the picker cache.
   image_picker: ^1.1.2
 
+  # Play verification talks to the callable endpoint directly (see
+  # play_verifier.dart); no extra Firebase plugin needed for one POST.
+  http: ^1.2.2
+
   # Media playback
   audioplayers: ^6.1.0
   video_player: ^2.9.2

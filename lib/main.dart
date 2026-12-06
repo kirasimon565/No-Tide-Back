@@ -8,6 +8,7 @@ import 'app.dart';
 import 'services/audio_service.dart';
 import 'providers/app_providers.dart';
 import 'services/game_store.dart';
+import 'services/play_verifier.dart';
 import 'services/isar_service.dart';
 
 /// Entry point.
@@ -52,6 +53,19 @@ Future<void> main() async {
     // loaded before the first purchase configures RevenueCat.
     await GameStore.loadTestStoreKey();
     await bootstrap.read(gameStoreProvider).resolveStoreType();
+
+    // Google Play verification is a server call: point it at this project's
+    // callable before anything can buy. Without this the rail refuses to grant
+    // in release, which is the safe direction but a broken store.
+    if (firebaseReady) {
+      try {
+        PlayVerifier.configure(
+          projectId: Firebase.app().options.projectId,
+        );
+      } catch (error) {
+        debugPrint('PlayVerifier.configure failed: $error');
+      }
+    }
   } catch (error) {
     debugPrint('Store rail resolve failed, keeping build default: $error');
   } finally {

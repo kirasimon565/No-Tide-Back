@@ -31,6 +31,21 @@ abstract final class CastDirectory {
         CastField('THEN', 'Research associate — contract not renewed'),
         CastField('NOW', 'Hired for the Sector Four launch'),
       ],
+      relation: 'your ride home — you two came out together, and you are the one '
+          'who talked her into the contract',
+      lastSeen: 'Wing A lit lab, 00:47',
+      wristband: 'red — Wing A, lab access',
+      bioMore: 'The precision is not arrogance; it is the only thing she can '
+          'control. Her mother starts treatment next month, her last lab still '
+          'owes her three months of overtime, and she has done the arithmetic on '
+          'what this contract covers. When a detail does not add up on the '
+          'island, she is the first to say so out loud, and the first to regret '
+          'it.',
+      secretPrompt: 'Something she has not told you about the samples.',
+      secretFlag: 'maya_photo_clue',
+      secretRevealed: 'The eleven-minute sample was not hers to run. She logged '
+          'it under a dead colleague\'s initials and she has been waiting for '
+          'someone to notice.',
     ),
     CastMember(
       id: 'abigail',
@@ -49,11 +64,22 @@ abstract final class CastDirectory {
       voice: '"I got four seconds of it before the signal died. Four seconds is '
           'evidence. It is not nothing."',
       fields: <CastField>[
+        // One job line, not two: the role above already says Photographer, so
+        // repeating "photographer. Freelance photographer / videographer" read
+        // like a typo in her own file.
         CastField('ROLE', 'Freelance photographer / videographer'),
         CastField('BASED', 'Wherever the light is'),
         CastField('THEN', 'Travel and wildlife commissions'),
         CastField('NOW', 'Documenting the launch — and the crew'),
       ],
+      relation: 'the one who took your side before she knew the facts',
+      lastSeen: 'Wing B stairwell, 00:41',
+      wristband: 'amber — visitor, no wing access',
+      secretPrompt: 'What she was actually filming when the jammer hit.',
+      secretFlag: 'hack_1_success',
+      secretRevealed: 'She was not filming the launch. She was filming who went '
+          'into the records room after midnight, and she got four seconds of it '
+          'before they cut her off.',
     ),
     CastMember(
       id: 'beatrice',
@@ -77,6 +103,15 @@ abstract final class CastDirectory {
         CastField('THEN', "Jessica's assistant"),
         CastField('NOW', 'Consultant — and your cousin'),
       ],
+      relation: 'your cousin — the one who gets seated in the middle of the boat',
+      lastSeen: 'records room, 00:52',
+      wristband: 'red — Wing A, lab access',
+      secretPrompt: 'Something she has not told the group about the contract.',
+      secretFlag: 'trust_beatrice',
+      secretRevealed: 'She has read the clause nobody else has: the one that says '
+          'what happens to the crew if the site is sealed before the launch. She '
+          'has been staying close to Jessica to decide whether to say it out '
+          'loud.',
     ),
     CastMember(
       id: 'maya',
@@ -100,6 +135,14 @@ abstract final class CastDirectory {
         CastField('THEN', 'Freelance, three months behind on invoices'),
         CastField('NOW', 'Contract hire for the launch materials'),
       ],
+      relation: 'your oldest friend — since before either of you could drive',
+      lastSeen: 'media room, 01:03',
+      wristband: 'blue — media and design',
+      secretPrompt: 'Why the requests come in at two in the morning.',
+      secretFlag: 'ev_maya_burner',
+      secretRevealed: 'The second phone is not for work. B.H. gave her a number '
+          'that only they use, and she has been answering it because they have '
+          'something on her she has never told you.',
     ),
     CastMember(
       id: 'kai',
@@ -123,6 +166,14 @@ abstract final class CastDirectory {
         CastField('THEN', 'Twelve years on this route'),
         CastField('NOW', 'Standing by, engine warm'),
       ],
+      relation: 'the stranger you are all trusting with the way out',
+      lastSeen: 'south cove, anchored offshore — never comes ashore',
+      wristband: 'none — he never comes ashore',
+      secretPrompt: 'What B.H. is paying him that he has not mentioned.',
+      secretFlag: 'ev_southwest_inlet',
+      secretRevealed: 'The rate is triple his usual because the contract says '
+          'standby, not rescue. He has been reading that difference all night '
+          'and has not decided which one he is doing yet.',
     ),
     CastMember(
       id: 'kathy',
@@ -145,6 +196,14 @@ abstract final class CastDirectory {
         CastField('THEN', 'Military logistics'),
         CastField('NOW', 'Runs Sector Four'),
       ],
+      relation: 'the person who decides whether you are allowed to leave',
+      lastSeen: 'front desk, Sub-Level A, 00:39',
+      wristband: 'black — site authority',
+      secretPrompt: 'Something she has not put in an incident report.',
+      secretFlag: 'trust_kathy',
+      secretRevealed: 'She logged the corridor camera as faulty three days before '
+          'it went dark. It was not faulty. She turned it off and has not written '
+          'down why.',
     ),
   ];
 
@@ -162,6 +221,8 @@ abstract final class CastDirectory {
           'precisely why the texts land the way they do.',
       voice: '"Tell Beatrice to sit in the middle of the boat. She gets seasick."',
       isHome: true,
+      relation: 'your mother',
+      lastSeen: 'home, awake, 01:12',
       fields: <CastField>[
         CastField('ROLE', 'Home'),
         CastField('BASED', 'The house'),
@@ -181,6 +242,8 @@ abstract final class CastDirectory {
       voice: '"Every company has a bad website. They do not even have a bad '
           'website."',
       isHome: true,
+      relation: 'your younger sister',
+      lastSeen: 'home, still awake, 01:20',
       fields: <CastField>[
         CastField('ROLE', 'Home'),
         CastField('BASED', 'The house'),

@@ -26,6 +26,9 @@ import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
+import 'package:no_tide_back/models/cast_member.dart';
+import 'package:no_tide_back/core/constants/cast_directory.dart';
+import 'package:no_tide_back/core/constants/character_dossier.dart';
 import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/services/isar_service.dart';
@@ -631,6 +634,87 @@ void main() {
       expect(
         File('assets/images/documents/doc_kai_inlet_map.jpg').existsSync(),
         isTrue,
+      );
+    });
+
+    test('a dossier shows the relationship, the trust and the clue trail', () {
+      // Reported: nothing told a new player Beatrice was family or Maya was the
+      // oldest friend, the trust the game tracks was invisible, and the clues
+      // tied to a person lived only in the case file.
+      final CastMember beatrice = CastDirectory.byId('beatrice')!;
+      final List<EvidenceItem> board = <EvidenceItem>[
+        EvidenceItem(
+          evidenceId: 'ev_bh_contract',
+          episodeNumber: 1,
+          title: 'Employment contract',
+          description: 'Beatrices signature is on the clause about the crew.',
+          unlockedAt: DateTime(2026, 12, 6),
+          caseNumber: 3,
+        ),
+      ];
+
+      final CharacterDossier dossier = CharacterDossier.of(
+        beatrice,
+        flags: const <String, dynamic>{'trust_beatrice': 9},
+        evidence: board,
+      );
+
+      expect(dossier.relation.toLowerCase(), contains('cousin'));
+      expect(dossier.trustWord, 'trusted');
+      expect(dossier.lastSeen, isNotEmpty);
+      expect(dossier.wristband, isNotEmpty);
+      expect(dossier.known, hasLength(1));
+      expect(dossier.known.first.caseNumber, 3);
+    });
+
+    test('a locked line stays locked until the story reaches it', () {
+      // The rule: profiles must not spoil the episode. The deeper line is gated
+      // on the script's own flag, never on coins.
+      final CastMember maya = CastDirectory.byId('maya')!;
+      final CharacterDossier locked = CharacterDossier.of(
+        maya,
+        flags: const <String, dynamic>{},
+        evidence: const <EvidenceItem>[],
+      );
+      expect(locked.secretRevealed, isFalse);
+      expect(locked.secretPrompt, isNotEmpty);
+      expect(locked.secretText, isNotEmpty);
+
+      final CharacterDossier opened = CharacterDossier.of(
+        maya,
+        flags: const <String, dynamic>{'ev_maya_burner': true},
+        evidence: const <EvidenceItem>[],
+      );
+      expect(opened.secretRevealed, isTrue);
+      // Nothing in the prompt gives the twist away before it is earned.
+      expect(locked.secretText, isNot(contains('mole')));
+    });
+
+    test('every island dossier has a relationship, a last-seen and a secret',
+        () {
+      // The additions are the point, so none of them may be missing from a
+      // character the player can open.
+      for (final CastMember member in CastDirectory.island) {
+        expect(member.relation, isNotEmpty, reason: '${member.name} has no relationship');
+        expect(member.lastSeen, isNotEmpty, reason: '${member.name} has no last-seen');
+        expect(member.wristband, isNotEmpty, reason: '${member.name} has no wristband');
+        expect(member.secretPrompt, isNotEmpty, reason: '${member.name} has no locked line');
+        expect(member.secretFlag, isNotEmpty);
+      }
+    });
+
+    test('the photographer does not print her job twice', () {
+      // Her bio line said "photographer. Freelance photographer / videographer."
+      final CastMember abigail = CastDirectory.byId('abigail')!;
+      final String role = abigail.role.trim().toLowerCase();
+      final int duplicates = abigail.fields
+          .where((CastField f) => f.value.trim().toLowerCase() == role)
+          .length;
+      expect(
+        duplicates,
+        lessThanOrEqualTo(1),
+        reason: 'the role appears in `${abigail.fields.map((f) => f.value).toList()}` '
+            'and again above it',
       );
     });
 

@@ -62,6 +62,10 @@ abstract final class StoreSkus {
     'com.sec.android.app.samsungapps': 'galx_iMWOSEVoUdbxVRxYTccusGpkLlH',
   };
 
+  /// The Play package name, as the Developer API wants it in the request body.
+  static const String androidPackageName =
+      'com.eyeswatchinggames.no_tide_back';
+
   // --------------------------------------------------------------- Firestore
   static const String playersCollection = 'players';
 }
