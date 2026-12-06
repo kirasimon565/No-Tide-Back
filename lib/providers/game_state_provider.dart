@@ -1086,6 +1086,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onMessage(ChatMessage message) {
+    if (_disposed) return;
     final List<ChatMessage> bucket =
         _messages.putIfAbsent(message.threadId, () => <ChatMessage>[]);
     // Every bubble gets its own minute. The interpreter stamps messages from
@@ -1130,6 +1131,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     ChatMessage? message,
     String? typingCharacter,
   }) {
+    if (_disposed) return;
+    if (_disposed) return;
     if (status == ThreadStatus.typing) {
       if (typingCharacter != null && typingCharacter.isNotEmpty) {
         _typingCharacter[threadId] = typingCharacter;
@@ -1188,6 +1191,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     required String senderName,
     required String text,
   }) {
+    if (_disposed) return;
+    if (_disposed) return;
     ref.read(audioServiceProvider).playSfx('notification_chime.mp3');
     if (state.openThreadId == threadId) return;
     _pingQueue.removeWhere((InAppNotification n) => n.threadId == threadId);
@@ -1203,6 +1208,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onUiOpen(String threadId) {
+    if (_disposed) return;
     _markThreadStarted(threadId);
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
       ..remove(threadId);
@@ -1217,6 +1223,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     String? weather,
     String? network,
   }) {
+    if (_disposed) return;
+    if (_disposed) return;
     // The anchor is authoritative: it jumps the clock to the authored time and
     // ends the current conversation, so the next bubble opens past it.
     if (time != null && time.isNotEmpty) _lastStampedThread = null;
@@ -1229,7 +1237,10 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   }
 
   @override
-  void onEvidence(EvidenceItem item) => _addEvidence(item);
+  void onEvidence(EvidenceItem item) {
+    if (_disposed) return;
+    _addEvidence(item);
+  }
 
   @override
   void onReaction({
@@ -1238,6 +1249,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     required String senderId,
     required String emoji,
   }) {
+    if (_disposed) return;
+    if (_disposed) return;
     final List<ChatMessage> bucket = _messages.putIfAbsent(threadId, () => <ChatMessage>[]);
     final bool found =
         bucket.any((ChatMessage m) => m.scriptMessageId == targetMessageId);
@@ -1332,26 +1345,31 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onSound(String file) {
+    if (_disposed) return;
     ref.read(audioServiceProvider).playSfx(file);
   }
 
   @override
   void onMusic(String file, {bool loop = true, double volume = 0.5}) {
+    if (_disposed) return;
     ref.read(audioServiceProvider).playMusic(file, loop: loop, volume: volume);
   }
 
   @override
   void onStopMusic({double fadeOut = 1}) {
+    if (_disposed) return;
     ref.read(audioServiceProvider).stopMusic(fadeOut: fadeOut);
   }
 
   @override
   void onVibration(String pattern) {
+    if (_disposed) return;
     ref.read(hapticsServiceProvider).vibrate(pattern);
   }
 
   @override
   void onCameraEffect(String effect, double duration) {
+    if (_disposed) return;
     state = state.copyWith(cameraEffect: effect);
     Future<void>.delayed(
       Duration(milliseconds: (duration * 1000).round()),
@@ -1365,6 +1383,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onShowText(String text, double duration) {
+    if (_disposed) return;
     final String resolved = interpolate(text);
     state = state.copyWith(
       showTextBanner: resolved,
@@ -1386,11 +1405,13 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onFade({required bool toBlack, double duration = 1}) {
+    if (_disposed) return;
     state = state.copyWith(fadeToBlack: toBlack);
   }
 
   @override
   void onNetwork({String? request, String? response}) {
+    if (_disposed) return;
     if (request != null) state = state.copyWith(networkStatus: 'PINGING...');
     if (response != null) {
       state = state.copyWith(
@@ -1406,6 +1427,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     required String sceneLabel,
     bool force = false,
   }) {
+    if (_disposed) return;
+    if (_disposed) return;
     // Dropping a restored line the interpreter emits again.
     //
     // The cloud mirrors the conversation (see [CloudSaveService.pullMessages]),
@@ -1447,6 +1470,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onAchievement(String id, String title, String description) {
+    if (_disposed) return;
     if (state.achievements.contains(id)) return;
     state = state.copyWith(achievements: <String>[...state.achievements, id]);
     final AuthUserInfo? auth = ref.read(authUserProvider).value;
@@ -1467,6 +1491,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onEndScene(String title, String? nextEpisode) {
+    if (_disposed) return;
     state = state.copyWith(
       ending: EpisodeEnding(
         title: title,
@@ -1499,6 +1524,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     required String difficulty,
     required String targetFile,
   }) async {
+    if (_disposed) return 'fail';
+
     final Completer<String> completer = Completer<String>();
     state = state.copyWith(
       puzzleRequest: HackingRequest(
@@ -1642,6 +1669,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onPackageLocked(String part) {
+    if (_disposed) return;
     // The thread the player is reading, and the script's own open thread as a
     // fallback: the notice has to land where the sample they just read was.
     final String threadId = state.openThreadId ??
@@ -1669,6 +1697,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   void onDatabaseLookup(String query) {
+    if (_disposed) return;
     onSound('notification_chime.mp3');
   }
 
@@ -1678,6 +1707,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     required int cost,
     required String text,
   }) async {
+    if (_disposed) return null;
+
     final bool unlocked = await ref.read(economyProvider.notifier).unlockPremiumAction(cost);
     if (unlocked) {
       if (!ref.read(economyProvider).multimediaUnlocked) {
@@ -1699,6 +1730,7 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   /// like the story "skipping past" the player.
   @override
   void onFault(String message) {
+    if (_disposed) return;
     debugPrint('GameStateNotifier: script fault: $message');
     // `showTextBanner` is the transient on-screen line (ntb_overlay_host), so a
     // fault appears where the player is rather than in the boot readout they
@@ -1708,6 +1740,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async {
+    if (_disposed) return null;
+
     final Completer<NtbNode?> completer = Completer<NtbNode?>();
     _choiceCompleter = completer;
     // The script has something on screen: the "loading / syncing" banner is
@@ -1723,6 +1757,8 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
 
   @override
   Future<void> waitForPlayerInput(String prompt) async {
+    if (_disposed) return;
+
     if (_inputCompleter != null) return;
     final Completer<void> completer = Completer<void>();
     _inputCompleter = completer;
