@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../engine/ntb_interpreter.dart' show InterpreterStatus;
 import '../../core/theme/app_typography.dart';
 import '../../providers/game_state_provider.dart';
 import '../screens/hacking_tool_screen.dart';
@@ -76,6 +77,30 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
             ),
           ),
         ),
+        // If the runtime parks waiting for a tap and the chat screen that owns
+        // the tap control is not on top — a nav reset, a sheet that never
+        // closed, a pop-up holding the stack — the story waits forever and the
+        // phone looks frozen. This is above every route, so it can never be the
+        // thing that is covered.
+        if (state.interpreterStatus == InterpreterStatus.awaitingInput)
+          Positioned.fill(
+            child: Material(
+              color: Colors.black.withValues(alpha: 0.45),
+              child: InkWell(
+                onTap: () =>
+                    ref.read(gameStateProvider.notifier).tapToContinue(),
+                child: Center(
+                  child: Text(
+                    'tap to continue',
+                    style: AppTypography.scriptHeading.copyWith(
+                      fontSize: 26,
+                      color: AppColors.accentTide,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (state.showTextBanner != null)
           Positioned.fill(
             child: IgnorePointer(

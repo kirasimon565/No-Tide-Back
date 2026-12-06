@@ -194,6 +194,70 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('winning the puzzle carries the story past the answer',
+        (WidgetTester tester) async {
+      // The reported freeze: the tool was won, and the chat never moved again.
+      // Every piece of the handshake had a test of its own — the interpreter
+      // path, the tool's exit, the decrypt — but nothing drove the real
+      // notifier, the real interpreter and the real tool through one answer.
+      //
+      // The program below has the exact shape of `ep1_hack_1_minigame`:
+      // the tool request, a `@wait_input`, and the branch that reads
+      // `puzzle_result`.
+      final NtbParser parser = NtbParser(assetLoader: (String _) async => '');
+      final NtbProgram mini = parser.parseSource(
+        ':: ep1_start\n'
+        '@message id="m1" chat="dm_abigail" sender="abigail" text="fix it"\n'
+        '@custom action="launch_hacking_tool" puzzle_id="p_test" '
+        'difficulty="easy" target_file="vid_abigail_corrupted_01.mp4"\n'
+        '@wait_input\n'
+        '@if puzzle_result == "success"\n'
+        '  @set hack_1_success = true\n'
+        '@else\n'
+        '  @set hack_1_success = false\n'
+        '@endif\n'
+        '@message id="m2" chat="dm_abigail" sender="abigail" text="did it work?"\n',
+      );
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+
+      unawaited(notifier.startNewGame(program: mini));
+      // The tool request has to arrive without a frame being pumped.
+      for (int i = 0; i < 20; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        if (container.read(gameStateProvider).puzzleRequest != null) break;
+      }
+      expect(container.read(gameStateProvider).puzzleRequest, isNotNull,
+          reason: 'the tool was never requested from the runtime');
+
+      // The player wins.
+      notifier.resolvePuzzle('success');
+      expect(container.read(gameStateProvider).puzzleRequest, isNull);
+
+      // And the story keeps going: `puzzle_result` reaches the branch, and the
+      // next line is delivered.
+      String bodies() => container
+          .read(threadMessagesProvider('dm_abigail'))
+          .map((ChatMessage m) => m.bodyText)
+          .join('|');
+      for (int i = 0; i < 60; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+        if (bodies().contains('did it work?')) break;
+      }
+      expect(bodies(), contains('did it work?'),
+          reason: 'the answer never reached the script: ${bodies()}');
+      // `@wait_input` was reached and asked for a tap.
+      expect(
+        container.read(gameStateProvider).interpreterStatus,
+        isNot(InterpreterStatus.awaitingPuzzle),
+        reason: 'the runtime is still waiting on the tool after an answer',
+      );
+    });
+
     testWidgets('boot device leaves the spinner and reaches the phone',
         (WidgetTester tester) async {
       // Regression guard for the freeze the player reported: `startNewGame`
