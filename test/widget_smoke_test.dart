@@ -385,6 +385,9 @@ void main() {
               '(request=${diag.puzzleRequest != null} seq=${diag.puzzleRequestSeq} '
               'status=${diag.interpreterStatus} '
               'hosts=${find.byType(NtbOverlayHost).evaluate().length} '
+              'builds=${_NtbOverlayHostState.debugBuilds} '
+              'seen=${_NtbOverlayHostState.debugRequestsSeen} '
+              'pushes=${_NtbOverlayHostState.debugPushAttempts} '
               'nav=${rootNavigatorKey.currentState != null} '
               'exception=$failure)');
 

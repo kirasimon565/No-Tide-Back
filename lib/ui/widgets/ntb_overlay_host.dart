@@ -27,6 +27,19 @@ class NtbOverlayHost extends ConsumerStatefulWidget {
 }
 
 class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
+  /// Counters for the tests: how often the host was built, how often it saw a
+  /// request, and how often it actually tried to open the tool.
+  ///
+  /// These exist because the reported freeze could not be reproduced by
+  /// reading the code — the push is a single call, and whether it happens is
+  /// only visible from inside.
+  @visibleForTesting
+  static int debugBuilds = 0;
+  @visibleForTesting
+  static int debugRequestsSeen = 0;
+  @visibleForTesting
+  static int debugPushAttempts = 0;
+
   /// The request generation the push belongs to.
   ///
   /// Keyed on the sequence number, not the puzzle id: a script may ask for the
@@ -41,6 +54,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     if (_pushing || _pushedSeq == seq) return;
     _pushedSeq = seq;
     _pushing = true;
+    debugPushAttempts++;
     _watchdog?.cancel();
     // The push is posted to the next frame. If that frame never runs, the tool
     // never appears and the script waits on a request nobody can answer — so a
@@ -102,10 +116,33 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Listen for the request instead of noticing it while building.
+    //
+    // Detection used to happen inside `build`, which quietly does not fire
+    // whenever this subtree is offstage — and it is offstage exactly when
+    // another route is on top. A request that arrived while the player was
+    // reading another screen could therefore wait for a rebuild that never
+    // came: the tool only ever appeared after a restart, which re-issues the
+    // request from the save checkpoint.
+    ref.listenManual<int>(
+      gameStateProvider.select((GameScreenState s) => s.puzzleRequestSeq),
+      (int? previous, int next) {
+        if (next == previous) return;
+        final HackingRequest? puzzle = ref.read(gameStateProvider).puzzleRequest;
+        if (puzzle == null) return;
+        debugRequestsSeen++;
+        _handlePuzzle(puzzle, next);
+      },
+      fireImmediately: true,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    debugBuilds++;
     final GameScreenState state = ref.watch(gameStateProvider);
-    final HackingRequest? puzzle = state.puzzleRequest;
-    if (puzzle != null) _handlePuzzle(puzzle, state.puzzleRequestSeq);
 
     final Widget child = widget.child;
     return Stack(
