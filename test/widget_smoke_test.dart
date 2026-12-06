@@ -491,8 +491,11 @@ void main() {
             'END OF EPISODE 1: THE CONTRACT',
             'episode_02_part_1.ntb',
           );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
+      // The gate defers past the frame: one pump for the timer to fire and the
+      // push to be made, another for the pushed route to build.
+      for (int i = 0; i < 8 && find.byType(EpisodeEndScreen).evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
 
       final Object? failure = tester.takeException();
       expect(
