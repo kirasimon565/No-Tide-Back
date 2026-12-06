@@ -31,13 +31,21 @@ class PlayVerifier {
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
     http.Client? httpClient,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance,
+  })  : _firestoreOverride = firestore,
+        _authOverride = auth,
         _http = httpClient ?? http.Client();
 
-  final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+  // Resolved on first use, not on construction: `GameStore` is built during
+  // widget tests before Firebase exists, and reaching for `instance` in the
+  // constructor made every test that touched the store throw.
+  final FirebaseFirestore? _firestoreOverride;
+  final FirebaseAuth? _authOverride;
+  FirebaseFirestore? _firestore;
+  FirebaseAuth? _auth;
   final http.Client _http;
+
+  FirebaseFirestore get _db => _firestoreOverride ?? (_firestore ??= FirebaseFirestore.instance);
+  FirebaseAuth get _authClient => _authOverride ?? (_auth ??= FirebaseAuth.instance);
 
   /// Name of the callable, deployed from `functions/`.
   static const String functionName = 'verifyPlayPurchase';
@@ -77,7 +85,7 @@ class PlayVerifier {
     }
 
     try {
-      final User? user = _auth.currentUser;
+      final User? user = _authClient.currentUser;
       final String? idToken = await user?.getIdToken();
       final http.Response response = await _http.post(
         Uri.parse(endpoint),
@@ -111,10 +119,10 @@ class PlayVerifier {
 
   /// Whether Firestore already records this account as owning [sku].
   Future<bool> _alreadyGranted(String sku) async {
-    final String? uid = _auth.currentUser?.uid;
+    final String? uid = _authClient.currentUser?.uid;
     if (uid == null) return false;
     final DocumentSnapshot<Map<String, dynamic>> snapshot =
-        await _firestore.collection(StoreSkus.playersCollection).doc(uid).get();
+        await _db.collection(StoreSkus.playersCollection).doc(uid).get();
     final Map<String, dynamic>? data = snapshot.data();
     if (data == null) return false;
     if (data['multimediaUnlocked'] == true) return true;
