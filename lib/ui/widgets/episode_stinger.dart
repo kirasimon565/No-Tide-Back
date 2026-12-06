@@ -195,6 +195,30 @@ class _EpisodeStingerState extends State<EpisodeStinger>
       color: AppColors.bootBlack,
       child: Stack(
         children: <Widget>[
+          // The authored "hold": the scene goes to black before the wordmark.
+          //
+          // This has to be painted *under* the cards. It used to sit at the end
+          // of the Stack, which is the top of the paint order — so once it
+          // reached full alpha it covered the cards and the achievement toast
+          // with an opaque sheet. The sequence was running correctly the whole
+          // time, behind a black rectangle: the reported "the achievement shows
+          // and then it just goes black, no coming soon".
+          Positioned.fill(
+            key: const Key('stinger_veil'),
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _veil,
+                builder: (BuildContext context, Widget? child) {
+                  return ColoredBox(
+                    color: AppColors.bootBlack.withValues(
+                      alpha: _closing ? 1 : _veil.value.clamp(0.0, 1.0),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+
           // Ocean mist drifting over the black.
           const Positioned.fill(
             child: _MistField(opacity: 0.22),
@@ -216,7 +240,11 @@ class _EpisodeStingerState extends State<EpisodeStinger>
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 34),
-                    child: _TitleCardView(card: card, isFirst: _index == 0),
+                    child: _TitleCardView(
+                      key: const Key('stinger_card'),
+                      card: card,
+                      isFirst: _index == 0,
+                    ),
                   ),
                 ),
               ),
@@ -251,21 +279,6 @@ class _EpisodeStingerState extends State<EpisodeStinger>
           if (_closing)
             const Positioned.fill(child: ColoredBox(color: AppColors.bootBlack)),
 
-          // The authored "hold" veil: scene → black.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _veil,
-                builder: (BuildContext context, Widget? child) {
-                  return ColoredBox(
-                    color: AppColors.bootBlack.withValues(
-                      alpha: _closing ? 1 : _veil.value.clamp(0.0, 1.0),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -273,7 +286,11 @@ class _EpisodeStingerState extends State<EpisodeStinger>
 }
 
 class _TitleCardView extends StatelessWidget {
-  const _TitleCardView({required this.card, required this.isFirst});
+  const _TitleCardView({
+    required this.card,
+    required this.isFirst,
+    super.key,
+  });
 
   final StingerCard card;
   final bool isFirst;

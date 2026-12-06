@@ -519,6 +519,68 @@ void main() {
       tester.takeException();
     });
 
+    testWidgets('the stinger's title cards are not buried under the veil',
+        (WidgetTester tester) async {
+      // Reported: the achievement appears, then the screen goes black and the
+      // "coming soon" cards never show. They were playing the whole time — the
+      // scene-to-black veil was the last thing in the Stack, so once it reached
+      // full alpha it painted over the cards and the toast.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(fontFamily: AppTypography.inter),
+          home: EpisodeStinger(
+            cards: defaultStingerCards,
+            synced: true,
+            showAchievementToast: true,
+            achievementTitle: 'Episode 1: The Contract',
+            achievementDescription: 'Completed Episode 1: The Contract.',
+            onFinished: () {},
+          ),
+        ),
+      );
+
+      // Walk the opening: the veil fades in over three seconds, then two
+      // seconds of black, then the wordmark.
+      await tester.pump();
+      for (int i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      final Finder card = find.byKey(const Key('stinger_card'));
+      expect(card, findsOneWidget, reason: 'the first card should be up');
+      expect(find.text('NO TIDE BACK'), findsOneWidget);
+
+      // The card has to be visible: full opacity, and painted above the veil.
+      final Opacity opacity = tester.widget<Opacity>(
+        find.ancestor(of: card, matching: find.byType(Opacity)).first,
+      );
+      expect(opacity.opacity, greaterThan(0.95),
+          reason: 'the first card should be fully faded in');
+
+      // Paint order: the veil lives under the card in the tree, so the card is
+      // painted after it. If the veil moves back to the end of the Stack, this
+      // is the assertion that catches it.
+      final RenderObject cardObject = tester.renderObject(card);
+      final RenderObject veilObject =
+          tester.renderObject(find.byKey(const Key('stinger_veil')));
+      final List<RenderObject> painted = <RenderObject>[];
+      void walk(RenderObject node) {
+        painted.add(node);
+        node.visitChildren(walk);
+      }
+      walk(tester.renderObject(find.byType(EpisodeStinger)));
+      expect(painted.indexOf(cardObject), greaterThan(painted.indexOf(veilObject)),
+          reason: 'the card must paint after the veil, or the veil hides it');
+
+      // Let the sequence finish so no timers outlive the test.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      tester.takeException();
+    });
+
     testWidgets('boot device leaves the spinner and reaches the phone',
         (WidgetTester tester) async {
       // Regression guard for the freeze the player reported: `startNewGame`
