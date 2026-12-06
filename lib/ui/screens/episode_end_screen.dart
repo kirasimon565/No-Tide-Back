@@ -70,12 +70,14 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
         return;
       }
       try {
-        await navigator.push(
-          MaterialPageRoute<void>(
+        EpisodeEndScreenGate.debugTrace += '|pushing';
+        final Object? popped = await navigator.push<Object?>(
+          MaterialPageRoute<Object?>(
             builder: (BuildContext _) => const EpisodeEndScreen(),
             fullscreenDialog: true,
           ),
         );
+        EpisodeEndScreenGate.debugTrace += '|returned=$popped';
       } catch (error, stack) {
         EpisodeEndScreenGate.debugTrace += '|threw=$error';
         debugPrint('EpisodeEndScreenGate: could not open the stinger: $error\n$stack');
