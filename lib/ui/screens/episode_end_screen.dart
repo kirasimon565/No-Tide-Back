@@ -54,9 +54,17 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
     if (_pushing || _shownFor == key) return;
     _shownFor = key;
     _pushing = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    // `WidgetsBinding.instance.addPostFrameCallback` is *not* enough here.
+    //
+    // The listener that calls this runs while the tree is building, and a
+    // callback registered during a build belongs to that same frame — so it can
+    // run before the frame is over, and pushing a route there raises
+    // "setState() or markNeedsBuild() called during build". The route is then
+    // aborted and the stinger never opens, which is the same silence as before
+    // wearing a different hat. A zero-length timer always lands after the frame.
+    Timer(Duration.zero, () async {
       final NavigatorState? navigator = rootNavigatorKey.currentState;
-      EpisodeEndScreenGate.debugTrace += ' mounted=$mounted nav=${navigator != null}';
+      EpisodeEndScreenGate.debugTrace += '|mounted=$mounted|nav=${navigator != null}';
       if (!mounted || navigator == null) {
         _pushing = false;
         return;
@@ -69,7 +77,7 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
           ),
         );
       } catch (error, stack) {
-        EpisodeEndScreenGate.debugTrace += ' threw=$error';
+        EpisodeEndScreenGate.debugTrace += '|threw=$error';
         debugPrint('EpisodeEndScreenGate: could not open the stinger: $error\n$stack');
       } finally {
         _pushing = false;
