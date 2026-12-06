@@ -500,7 +500,7 @@ void main() {
         findsOneWidget,
         reason: 'the stinger has to open above the conversation the player is in '
             '(ending=${container.read(gameStateProvider).ending != null} '
-            'exception=$failure)',
+            'trace=${EpisodeEndScreenGate.debugTrace} exception=$failure)',
       );
       expect(
         find.byType(EpisodeStinger),

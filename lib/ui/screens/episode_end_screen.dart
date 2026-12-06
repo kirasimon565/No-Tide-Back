@@ -34,6 +34,11 @@ class EpisodeEndScreenGate extends ConsumerStatefulWidget {
 
   final Widget child;
 
+  /// What the gate did, for the tests: the failure it guards against is silent
+  /// by nature, so it has to be observable from outside.
+  @visibleForTesting
+  static String debugTrace = '';
+
   @override
   ConsumerState<EpisodeEndScreenGate> createState() =>
       _EpisodeEndScreenGateState();
@@ -44,11 +49,13 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
   bool _pushing = false;
 
   void _openStinger(String key) {
+    EpisodeEndScreenGate.debugTrace = 'open($key) pushing=$_pushing shown=$_shownFor';
     if (_pushing || _shownFor == key) return;
     _shownFor = key;
     _pushing = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final NavigatorState? navigator = rootNavigatorKey.currentState;
+      EpisodeEndScreenGate.debugTrace += ' mounted=$mounted nav=${navigator != null}';
       if (!mounted || navigator == null) {
         _pushing = false;
         return;
@@ -61,6 +68,7 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
           ),
         );
       } catch (error, stack) {
+        EpisodeEndScreenGate.debugTrace += ' threw=$error';
         debugPrint('EpisodeEndScreenGate: could not open the stinger: $error\n$stack');
       } finally {
         _pushing = false;
