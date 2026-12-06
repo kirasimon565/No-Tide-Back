@@ -42,6 +42,7 @@ class GameScreenState {
     this.pendingPurchaseRequest = 0,
     this.interpreterStatus = InterpreterStatus.idle,
     this.puzzleRequest,
+    this.puzzleRequestSeq = 0,
     this.fadeToBlack = false,
     this.showTextBanner,
     this.showTextCards = const <ShowTextLine>[],
@@ -92,6 +93,14 @@ class GameScreenState {
   final String? pendingChoiceId;
   final InterpreterStatus interpreterStatus;
   final HackingRequest? puzzleRequest;
+
+  /// Increases with every tool request the script makes.
+  ///
+  /// The host keys on this rather than on the puzzle id: a script may ask for
+  /// the same id twice (`ep1_vid_frame_01` is asked again after a failed run),
+  /// and the old dedupe by id could answer *silently* — the request set, no tool
+  /// pushed, and a chat that sat on a live request looking frozen.
+  final int puzzleRequestSeq;
 
   final bool fadeToBlack;
   final String? showTextBanner;
@@ -210,6 +219,7 @@ class GameScreenState {
     InterpreterStatus? interpreterStatus,
     HackingRequest? puzzleRequest,
     bool clearPuzzle = false,
+    int? puzzleRequestSeq,
     bool? fadeToBlack,
     String? showTextBanner,
     bool clearTextBanner = false,
@@ -252,6 +262,7 @@ class GameScreenState {
             pendingPurchaseRequest ?? this.pendingPurchaseRequest,
         interpreterStatus: interpreterStatus ?? this.interpreterStatus,
         puzzleRequest: clearPuzzle ? null : (puzzleRequest ?? this.puzzleRequest),
+        puzzleRequestSeq: puzzleRequestSeq ?? this.puzzleRequestSeq,
         fadeToBlack: fadeToBlack ?? this.fadeToBlack,
         showTextBanner:
             clearTextBanner ? null : (showTextBanner ?? this.showTextBanner),
@@ -1473,11 +1484,37 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
         targetFile: targetFile,
         completer: completer,
       ),
+      puzzleRequestSeq: state.puzzleRequestSeq + 1,
     );
     unawaited(autosaveNow());
     final String result = await completer.future;
     state = state.copyWith(clearPuzzle: true);
     return result;
+  }
+
+  /// Asks the host to open the tool for the request that is still pending.
+  ///
+  /// Used when the request exists but its screen does not — the player is
+  /// looking at a live request with no tool on it. Bumping the generation is
+  /// all it takes: the host pushes on any generation it has not served.
+  void reopenPuzzle() {
+    if (state.puzzleRequest == null) return;
+    state = state.copyWith(puzzleRequestSeq: state.puzzleRequestSeq + 1);
+  }
+
+  /// Answers a tool request the player never actually got, so the script does
+  /// not wait on it forever, and lets the host open the tool again.
+  ///
+  /// The state this serves is the reported freeze: the request was in the state
+  /// but no tool was ever pushed for it, so the chat sat on a live request and
+  /// nothing moved. It is not an abandon — nothing was attempted — so it is
+  /// reported as a failure the script already has a branch for, and the run
+  /// carries on to the next line.
+  void retryPuzzle(String reason) {
+    final HackingRequest? request = state.puzzleRequest;
+    if (request == null) return;
+    debugPrint('GameStateNotifier.retryPuzzle: $reason (${request.puzzleId})');
+    resolvePuzzle('fail');
   }
 
   /// Called when the player leaves the tool without an outcome (the system back
@@ -1545,7 +1582,12 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   /// answer it without an interpreter behind it.
   @visibleForTesting
   void setPuzzleRequestForTest(HackingRequest request) {
-    state = state.copyWith(puzzleRequest: request);
+    // Bump the generation: the host opens the tool on a generation it has not
+    // served, so a request placed without one would never be shown.
+    state = state.copyWith(
+      puzzleRequest: request,
+      puzzleRequestSeq: state.puzzleRequestSeq + 1,
+    );
   }
 
   /// Called by the hacking screen when the puzzle resolves.

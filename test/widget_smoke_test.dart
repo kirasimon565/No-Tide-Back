@@ -194,8 +194,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('winning the puzzle carries the story past the answer',
-        (WidgetTester tester) async {
+    test('winning the puzzle carries the story past the answer', () async {
       // The reported freeze: the tool was won, and the chat never moved again.
       // Every piece of the handshake had a test of its own — the interpreter
       // path, the tool's exit, the decrypt — but nothing drove the real
@@ -256,6 +255,62 @@ void main() {
         isNot(InterpreterStatus.awaitingPuzzle),
         reason: 'the runtime is still waiting on the tool after an answer',
       );
+    });
+
+    test('a tool request with no tool on screen cannot strand the run',
+        () async {
+      // The reported freeze, at the level it actually happens: the script has
+      // asked for the tool, the request is in the state, and no tool screen was
+      // ever pushed — so the chat showed an idle composer and the story stopped
+      // on the line after the player's reply, exactly as in the screenshots.
+      final NtbParser parser = NtbParser(assetLoader: (String _) async => '');
+      final NtbProgram mini = parser.parseSource(
+        ':: ep1_start\n'
+        '@message id="m1" chat="dm_abigail" sender="abigail" text="fix it"\n'
+        '@custom action="launch_hacking_tool" puzzle_id="ep1_vid_frame_01" '
+        'difficulty="easy" target_file="vid_abigail_corrupted_01.mp4"\n'
+        '@if puzzle_result == "success"\n'
+        '  @set hack_1_success = true\n'
+        '@else\n'
+        '  @set hack_1_success = false\n'
+        '@endif\n'
+        '@message id="m2" chat="dm_abigail" sender="abigail" text="did it work?"\n',
+      );
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+
+      unawaited(notifier.startNewGame(program: mini));
+      for (int i = 0; i < 20; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        if (container.read(gameStateProvider).puzzleRequest != null) break;
+      }
+      final GameScreenState stuck = container.read(gameStateProvider);
+      expect(stuck.puzzleRequest, isNotNull);
+      // A request you can ask to reopen is one the host can be nudged into
+      // showing again; the generation must move so the host re-pushes it.
+      final int gen = stuck.puzzleRequestSeq;
+      notifier.reopenPuzzle();
+      expect(container.read(gameStateProvider).puzzleRequestSeq, gen + 1);
+
+      // And the escape hatch: answering the orphaned request lets the script
+      // finish the scene instead of parking on it.
+      notifier.retryPuzzle('test: no tool on screen');
+      expect(container.read(gameStateProvider).puzzleRequest, isNull);
+
+      String bodies() => container
+          .read(threadMessagesProvider('dm_abigail'))
+          .map((ChatMessage m) => m.bodyText)
+          .join('|');
+      for (int i = 0; i < 80; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+        if (bodies().contains('did it work?')) break;
+      }
+      expect(bodies(), contains('did it work?'),
+          reason: 'the orphaned request still parked the run: ${bodies()}');
     });
 
     testWidgets('boot device leaves the spinner and reaches the phone',

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,29 +27,68 @@ class NtbOverlayHost extends ConsumerStatefulWidget {
 }
 
 class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
-  String? _pushedPuzzleId;
+  /// The request generation the push belongs to.
+  ///
+  /// Keyed on the sequence number, not the puzzle id: a script may ask for the
+  /// same id more than once, and deduping by id could swallow a genuine second
+  /// request — the run then sat on a live request with no tool on screen, which
+  /// is exactly the freeze the player reported.
+  int _pushedSeq = 0;
   bool _pushing = false;
+  Timer? _watchdog;
 
-  void _handlePuzzle(HackingRequest puzzle) {
-    if (_pushing || _pushedPuzzleId == puzzle.puzzleId) return;
-    _pushedPuzzleId = puzzle.puzzleId;
+  void _handlePuzzle(HackingRequest puzzle, int seq) {
+    if (_pushing || _pushedSeq == seq) return;
+    _pushedSeq = seq;
     _pushing = true;
+    _watchdog?.cancel();
+    // The push is posted to the next frame. If that frame never runs the tool
+    // never appears and the script waits on a request nobody can answer, so a
+    // request that is still unanswered after a few seconds is dealt with
+    // instead of waited on. Winning is fast, but nothing legitimate takes this
+    // long before the screen is even *shown*.
+    _watchdog = Timer(const Duration(seconds: 8), () {
+      if (!mounted || !_pushing) return;
+      _pushing = false;
+      ref.read(gameStateProvider.notifier).retryPuzzle('the tool never opened');
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) {
         _pushing = false;
+        _watchdog?.cancel();
         return;
       }
-      await Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
-          builder: (BuildContext _) => HackingToolScreen(
-            puzzleId: puzzle.puzzleId,
-            difficulty: puzzle.difficulty,
-            targetFile: puzzle.targetFile,
+      try {
+        await Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute<void>(
+            builder: (BuildContext _) => HackingToolScreen(
+              puzzleId: puzzle.puzzleId,
+              difficulty: puzzle.difficulty,
+              targetFile: puzzle.targetFile,
+            ),
           ),
-        ),
-      );
-      _pushing = false;
-      _pushedPuzzleId = null;
+        );
+      } catch (error, stack) {
+        // A push that throws used to leave the run parked forever. Report it
+        // and let the script continue on its failure branch.
+        debugPrint('NtbOverlayHost: the tool could not be opened: $error\n$stack');
+        if (mounted) {
+          ref.read(gameStateProvider.notifier).retryPuzzle('push threw: $error');
+        }
+      } finally {
+        _watchdog?.cancel();
+        _pushing = false;
+        _pushedSeq = 0;
+        // The tool closed without answering the request it was opened for.
+        // Leaving it pending would re-push the tool in a loop; the script also
+        // needs an answer, so give it the failure branch it already has.
+        final GameScreenState now = ref.read(gameStateProvider);
+        if (now.puzzleRequest != null && now.puzzleRequestSeq == seq) {
+          ref.read(gameStateProvider.notifier).retryPuzzle(
+                'the tool closed without an answer',
+              );
+        }
+      }
     });
   }
 
@@ -55,7 +96,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   Widget build(BuildContext context) {
     final GameScreenState state = ref.watch(gameStateProvider);
     final HackingRequest? puzzle = state.puzzleRequest;
-    if (puzzle != null) _handlePuzzle(puzzle);
+    if (puzzle != null) _handlePuzzle(puzzle, state.puzzleRequestSeq);
 
     final Widget child = widget.child;
     return Stack(

@@ -349,6 +349,15 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                     Navigator.of(context).pop();
                   },
                 )
+              else if (game.puzzleRequest != null)
+                // A tool request is live but no tool is on screen: the run is
+                // parked on an answer nothing can give. This is the reported
+                // freeze, and the composer underneath it just looked idle. Say
+                // what is holding the story and offer the restart.
+                _ToolNotOnScreen(
+                  onOpen: () =>
+                      ref.read(gameStateProvider.notifier).reopenPuzzle(),
+                )
               else if (game.interpreterStatus == InterpreterStatus.awaitingInput)
                 _TapToContinue(
                   onTap: () => ref.read(gameStateProvider.notifier).tapToContinue(),
@@ -926,6 +935,53 @@ class _Composer extends StatelessWidget {
 
 /// Footer shown in read-only archive mode instead of the composer.
 /// Shown in a conversation that is not the one a pending choice belongs to.
+class _ToolNotOnScreen extends StatelessWidget {
+  const _ToolNotOnScreen({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onOpen,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard.withValues(alpha: 0.92),
+          border: Border(
+            top: BorderSide(color: AppColors.divider.withValues(alpha: 0.8)),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            const Icon(Icons.terminal_rounded,
+                size: 16, color: AppColors.accentTide),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'The decryption tool is waiting to open',
+                style: AppTypography.bodySmall.copyWith(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            Text(
+              'open it',
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 15,
+                color: AppColors.accentTide,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ChoiceElsewhere extends StatelessWidget {
   const _ChoiceElsewhere({required this.onOpen});
 
