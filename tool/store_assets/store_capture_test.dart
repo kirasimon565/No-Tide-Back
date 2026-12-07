@@ -754,6 +754,21 @@ final List<_Shot> _shots = <_Shot>[
               'animal make that sound',
           accent: _kai,
         ),
+        _Incoming(
+          sender: 'Captain Kai',
+          showName: false,
+          text: "I'm looking at the island through my binoculars. All the "
+              'lights just went out',
+          accent: _kai,
+        ),
+        _Outgoing(text: "don't move the boat. I'll tell them about the inlet"),
+        _Incoming(
+          sender: 'Captain Kai',
+          showName: false,
+          text: 'And one more thing. The guards at the dock had rifles. Not '
+              'pistols. Rifles.',
+          accent: _kai,
+        ),
       ])),
 
   _Shot('04_evidence', () => _Screen(
@@ -793,6 +808,20 @@ final List<_Shot> _shots = <_Shot>[
           sender: 'Beatrice',
           showName: false,
           text: 'I showed my students the safety sheets. Same chemicals.',
+          accent: _beatrice,
+        ),
+        _Incoming(
+          sender: 'Beatrice',
+          showName: false,
+          text: 'And they were just sitting there. Like lunch boxes.',
+          accent: _beatrice,
+        ),
+        _Outgoing(text: 'did you touch them'),
+        _Incoming(
+          sender: 'Beatrice',
+          showName: false,
+          text: 'No. I photographed the labels and walked out. I am not '
+              'stupid, {player_name}.',
           accent: _beatrice,
         ),
       ])),
@@ -836,6 +865,20 @@ final List<_Shot> _shots = <_Shot>[
           text: 'they are scrubbing the site while I\'m looking at it',
           accent: _sister,
         ),
+        _Incoming(
+          sender: 'Chloe',
+          showName: false,
+          text: 'I took a screenshot of the deletion log',
+          accent: _sister,
+        ),
+        _Outgoing(text: 'send it to me. then close the laptop'),
+        _Incoming(
+          sender: 'Chloe',
+          showName: false,
+          text: 'sent. I love you. be careful',
+          accent: _sister,
+        ),
+        _Outgoing(text: 'lock your door tonight'),
       ])),
 
   _Shot('06_lockdown', () => _Screen(
