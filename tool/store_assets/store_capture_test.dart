@@ -68,6 +68,28 @@ Future<void> _loadFonts() async {
   }
 }
 
+/// Attachment art, decoded once on the real event loop.
+///
+/// `Image.file` resolves its bytes through the image cache asynchronously, and
+/// inside testWidgets that never completes - the widget paints nothing and no
+/// error is raised, so the frame looks merely "missing its photo". Decoding here
+/// and painting with RawImage is synchronous at paint time.
+final Map<String, ui.Image> _art = <String, ui.Image>{};
+
+Future<void> _loadArt(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    for (final String file in <String>[
+      'doc_kathy_rules_sheet.jpg',
+      'img_abigail_wristband_red.jpg',
+    ]) {
+      final Uint8List bytes = File('assets/images/documents/$file').readAsBytesSync();
+      final ui.Codec codec = await ui.instantiateImageCodec(bytes);
+      final ui.FrameInfo frame = await codec.getNextFrame();
+      _art[file] = frame.image;
+    }
+  });
+}
+
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -77,6 +99,7 @@ Future<void> main() async {
     // without it simply never completes - which reads as a 10-minute timeout
     // with no error at all.
     await tester.runAsync(_loadFonts);
+    await _loadArt(tester);
     tester.view.physicalSize = _raster;
     tester.view.devicePixelRatio = _pixelRatio;
     addTearDown(tester.view.reset);
@@ -390,21 +413,28 @@ class _Attachment extends StatelessWidget {
         children: <Widget>[
           ClipRRect(
             borderRadius: BorderRadius.circular(2),
-            child: Image.file(
-              File('assets/images/documents/$file'),
-              width: 196,
-              fit: BoxFit.cover,
-              errorBuilder: (BuildContext context, Object error, StackTrace? st) =>
-                  Container(
-                width: 196,
-                height: 110,
-                color: AppColors.surfaceInset,
-                alignment: Alignment.center,
-                child: Text(
-                  file,
-                  style: AppTypography.scriptCaption.copyWith(fontSize: 7),
-                ),
-              ),
+            child: Builder(
+              builder: (BuildContext context) {
+                final ui.Image? image = _art[file];
+                if (image == null) {
+                  return Container(
+                    width: 196,
+                    height: 118,
+                    color: AppColors.surfaceInset,
+                    alignment: Alignment.center,
+                    child: Text(
+                      'art missing: $file',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 7),
+                    ),
+                  );
+                }
+                return RawImage(
+                  image: image,
+                  width: 196,
+                  height: 118,
+                  fit: BoxFit.cover,
+                );
+              },
             ),
           ),
           const SizedBox(height: 5),
