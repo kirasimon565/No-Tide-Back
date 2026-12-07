@@ -220,17 +220,24 @@ void main() {
       expect(afterIf.name, 'else');
     });
 
-    test('a choice option without @goto is reported, not played through', () async {
+    test('a choice option without @goto is reported when its siblings branch',
+        () async {
       // Regression: the fallback was `blockEnd(choiceIndex)`, which skips every
       // instruction indented deeper than the @choice — i.e. the whole option
       // body. A branch without @goto therefore vanished and the story carried
       // on with the characters talking, exactly as if the choice was skipped.
-      // No shipped option omits @goto, so the defect is now reported.
+      //
+      // The rule is narrower now that acknowledgements are legal: if any sibling
+      // in the same block jumps, this option was meant to jump too, and the
+      // silence is a defect rather than a deliberate beat.
       final NtbProgram program = NtbParser().parseSource('''
 :: ep1_start
 @choice id="c1"
+  @reply text="jumps somewhere"
+    @goto ep1_after
   @reply text="no jump here"
     @set flag = true
+:: ep1_after
 @message chat="group_island" sender="abigail" text="after"
 ''');
 

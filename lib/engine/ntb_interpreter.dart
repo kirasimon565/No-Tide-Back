@@ -1086,20 +1086,40 @@ class NtbInterpreter {
 
     if (goto != null) return goto;
 
-    // No explicit `@goto`: the reply is an acknowledgement and the
-    // conversation simply continues.
+    // No explicit `@goto`. Two different things look like this, and they must
+    // not be treated alike:
     //
-    // This is the shape a chat needs. Most of the player's lines in a messaging
-    // story are a cheap "ok", a "wait, what?" between two question beats — not a
-    // fork. Requiring a label behind every one of them is what pushed the
-    // scripts towards very few, very long choice points: forty bubbles, then one
-    // decision. Allowing the reply to land and carrying on lets a writer put a
-    // turn where a person would actually take one.
+    //   * **an acknowledgement** — nobody in this block jumps anywhere, so the
+    //     question is only asking to be answered and the conversation carries
+    //     on. This is the shape a messaging story needs: most of the player's
+    //     lines are a cheap "ok", a "wait, what?" between two beats. Requiring a
+    //     label behind every one of them is what pushed the episode towards
+    //     forty bubbles and then one decision.
     //
-    // Resuming at `blockEnd` is the whole mechanism: the bodies of the other
-    // options are indented deeper than the `@choice`, so this lands on the next
-    // instruction after the block — the next thing the conversation says.
+    //   * **a branch someone forgot to finish** — another option in the same
+    //     block jumps somewhere, so this one was meant to as well. Staying
+    //     silent here would play the story as if the choice did not matter,
+    //     which is the old defect. Report it.
+    //
+    // Resuming at `blockEnd` is the whole mechanism for the first case: the
+    // bodies of the other options are indented deeper than the `@choice`, so
+    // this lands on the next instruction after the block.
+    final bool blockForks = visible.any(_optionForks);
+    if (blockForks) {
+      runtime.onFault(
+        'CHOICE "$choiceId" OPTION '
+        '"${chosen.param('id', chosen.lineNumber.toString())}" HAS NO @goto '
+        'while its siblings do (line ${chosen.lineNumber})',
+      );
+    }
     return program.blockEnd(_index);
+  }
+
+  /// Whether an option leads somewhere other than "the next line".
+  static bool _optionForks(NtbNode option) {
+    if (option.name == 'choice_locked') return true;
+    if (option.param('goto').isNotEmpty) return true;
+    return option.children.any((NtbNode c) => c.name == 'goto');
   }
 
   bool _isDuplicateChoice(NtbNode candidate, List<NtbNode> visible) {
