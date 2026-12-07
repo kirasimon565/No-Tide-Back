@@ -21,6 +21,10 @@ class _Counting implements NtbRuntime, ThreadEntryAware {
   /// Conversations the run parked for, in order.
   final List<String> heldFor = <String>[];
 
+  /// Script defects the interpreter reported. A plain acknowledgement must not
+  /// appear here.
+  final List<String> faults = <String>[];
+
   /// What the player is looking at, mirroring the controller's `openThread`.
   String? open;
 
