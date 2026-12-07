@@ -82,7 +82,17 @@ Future<void> _loadArt(WidgetTester tester) async {
       'doc_kathy_rules_sheet.jpg',
       'img_abigail_wristband_red.jpg',
     ]) {
-      final Uint8List bytes = File('assets/images/documents/$file').readAsBytesSync();
+      // The art is split across asset folders (documents/, evidence/), so
+      // resolve by filename rather than assuming one directory.
+      final File source = <String>[
+        'assets/images/documents/$file',
+        'assets/images/evidence/$file',
+        'assets/images/chat/$file',
+      ].map((String path) => File(path)).firstWhere(
+            (File candidate) => candidate.existsSync(),
+            orElse: () => fail('attachment art not found: $file'),
+          );
+      final Uint8List bytes = source.readAsBytesSync();
       final ui.Codec codec = await ui.instantiateImageCodec(bytes);
       final ui.FrameInfo frame = await codec.getNextFrame();
       _art[file] = frame.image;
