@@ -35,9 +35,6 @@ const Size _logical = Size(360, 640);
 const double _pixelRatio = 3.0;
 const Size _raster = Size(1080, 1920);
 
-/// Height of the pinned conversation viewport: the screen, less the drawn
-/// status bar (24) and the header (10 top pad + 42 card).
-const double _bodyHeight = 640 - 24 - 52;
 
 const String _outDir = 'store_assets/generated';
 
@@ -173,13 +170,12 @@ class _Screen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
               child: header,
             ),
-          // A fixed-height viewport, bottom-anchored like a real thread. The
-          // header is pinned above it rather than scrolling with it: with
-          // reverse:true an Expanded scroll view anchors its content to the BOTTOM
-          // of the screen, which leaves a dead band between the header and the
-          // newest message. A sized box keeps the two together.
-          SizedBox(
-            height: _bodyHeight,
+          // Flexible, never fixed: a reverse:true scroll view anchors short
+          // content to the bottom of the viewport and lets long content scroll,
+          // so this cannot overflow whatever the frames contain. An earlier
+          // attempt at a hand-computed height overflowed by 9.7px the moment the
+          // header grew by a line.
+          Expanded(
             child: SingleChildScrollView(
               reverse: true,
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
@@ -189,7 +185,6 @@ class _Screen extends StatelessWidget {
               ),
             ),
           ),
-          const Spacer(),
         ],
       ),
     );
