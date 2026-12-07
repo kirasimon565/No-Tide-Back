@@ -15,22 +15,29 @@ enum MessageType {
   /// A player pick rendered into the thread (@reply resolution).
   playerReply;
 
-  static MessageType fromId(String? id) => switch ((id ?? '').toLowerCase()) {
-        'image' => MessageType.image,
-        'video' => MessageType.video,
-        'audio' => MessageType.audio,
-        'system' => MessageType.system,
-        'thought' => MessageType.thought,
-        'reaction' => MessageType.reaction,
-        'doc' || 'document' => MessageType.attachmentDoc,
-        // `toJson` writes `playerReply` (the enum's own name), so the persisted
-        // form of a player reply never round-tripped: every save/load turned the
-        // player's own line into a plain text message, which renders as an
-        // incoming bubble labelled "player". Both spellings are accepted, and
-        // the tests pin the round trip.
-        'playerreply' || 'player_reply' => MessageType.playerReply,
-        _ => MessageType.text,
-      };
+  /// Resolves a persisted type id back to its enum case.
+  ///
+  /// Derived from the enum rather than hand-listed, because the hand-listed
+  /// version drifted twice: `toJson` writes the enum's own name (`playerReply`,
+  /// `attachmentDoc`) and the switch spelled them `player_reply`/`document`, so
+  /// two cases came back from the local mirror as plain text. A player's own
+  /// reply then rendered as an incoming bubble from "player", and a filed
+  /// document rendered as a bare line of text.
+  ///
+  /// Matching ignores case, underscores and dashes, so every spelling this
+  /// codebase has ever written still resolves.
+  static MessageType fromId(String? id) {
+    final String key =
+        (id ?? '').toLowerCase().replaceAll('_', '').replaceAll('-', '');
+    for (final MessageType type in MessageType.values) {
+      if (type.name.toLowerCase() == key) return type;
+    }
+    // Older builds wrote these two by hand.
+    return switch (key) {
+      'doc' || 'document' => MessageType.attachmentDoc,
+      _ => MessageType.text,
+    };
+  };
 }
 
 /// One rendered line in a thread — the local mirror of everything the
