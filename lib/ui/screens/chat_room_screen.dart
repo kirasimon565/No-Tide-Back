@@ -358,6 +358,15 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                   onOpen: () =>
                       ref.read(gameStateProvider.notifier).reopenPuzzle(),
                 )
+              else if (game.interpreterStatus == InterpreterStatus.awaitingInput &&
+                  game.waitingOnThreadId != null)
+                // The story is holding a conversation for the player. In the
+                // thread it is waiting on that is an invitation; anywhere else
+                // it says where to go, because the composer is not the answer.
+                _WaitingOnThread(
+                  waitingOnThisThread: game.waitingOnThreadId == widget.threadId,
+                  onOpen: () => Navigator.of(context).pop(),
+                )
               else if (game.interpreterStatus == InterpreterStatus.awaitingInput)
                 _TapToContinue(
                   onTap: () => ref.read(gameStateProvider.notifier).tapToContinue(),
@@ -646,6 +655,63 @@ class _ChatHeader extends ConsumerWidget {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown in place of the composer while the run waits for the player to walk
+/// into a conversation.
+///
+/// Deliberately not a black veil: the whole point is that the player can get to
+/// the inbox and open the thread. In the thread being waited on it reads as an
+/// invitation; in every other thread it names where to go.
+class _WaitingOnThread extends StatelessWidget {
+  const _WaitingOnThread({
+    required this.waitingOnThisThread,
+    required this.onOpen,
+  });
+
+  final bool waitingOnThisThread;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        decoration: BoxDecoration(
+          color: AppColors.surfacePhone,
+          border: Border(
+            top: BorderSide(color: AppColors.divider.withValues(alpha: 0.9), width: 0.7),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              waitingOnThisThread
+                  ? 'she is waiting for your answer'
+                  : 'someone is waiting for you in another conversation',
+              textAlign: TextAlign.center,
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 16,
+                color: AppColors.accentTide,
+              ),
+            ),
+            if (!waitingOnThisThread) ...<Widget>[
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: onOpen,
+                child: Text(
+                  'back to the inbox',
+                  style: AppTypography.labelDim.copyWith(fontSize: 10),
+                ),
+              ),
+            ],
           ],
         ),
       ),

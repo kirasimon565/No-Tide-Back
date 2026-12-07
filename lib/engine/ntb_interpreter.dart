@@ -106,6 +106,11 @@ abstract class NtbRuntime {
   /// Pause until the player taps a chosen reply.
   Future<void> waitForPlayerInput(String prompt);
 
+  /// Called before the run parks on a conversation the player has not opened,
+  /// so the UI can say "she is waiting for you in the DM" instead of showing a
+  /// bare tap-to-continue veil. Optional: a host that does not care ignores it.
+  void onWaitForThreadEntry(String threadId) {}
+
   bool get isMuted;
 
   PlayerProfile get profile;
@@ -166,7 +171,12 @@ class NtbInterpreter {
   /// interpreter follows the last thread it wrote to instead.
   String? _currentThread;
 
-  void _enterThread(String threadId) => _currentThread = threadId;
+  void _enterThread(String threadId) {
+    _currentThread = threadId;
+    // A `@ui open` is the script walking the player in, so the conversation is
+    // no longer unread and later beats in it do not hold.
+    _enteredThreads.add(threadId);
+  }
 
   /// The entitlement, read from the economy at launch and at every checkpoint
   /// rather than trusted from the save file — the save's copy of the flag is
@@ -896,6 +906,10 @@ class NtbInterpreter {
         : (_currentThread ?? _threadForCharacter(character));
     _enterThread(threadId);
 
+    // A typing beat in a conversation the player is not reading is a beat they
+    // cannot see: hold for them to walk in first, exactly like a message.
+    if (!await _awaitEntry(threadId)) return;
+
     runtime.onThreadUpdate(
       threadId,
       status: ThreadStatus.typing,
@@ -1179,11 +1193,83 @@ class NtbInterpreter {
   /// one frame. This derives the pause from the message itself — a long
   /// paragraph takes longer to "type" than a two-word reply — and scales with
   /// the player's pace setting.
+  /// Waits when the line is going into a conversation the player is not in.
+  ///
+  /// A chat is not a broadcast. The reported behaviour was the opposite of how
+  /// people talk: one conversation would finish and the *next* one would carry
+  /// on by itself, every beat rendered whether or not the player had opened it,
+  /// so the unread badge was at sixteen before they looked. The rule now is the
+  /// one a messaging app has —
+  ///
+  ///   * a thread the player is reading gets the whole run of beats;
+  ///   * a thread they are not reading gets **one** line and a badge, and the
+  ///     story stops there until they open it.
+  ///
+  /// Waiting is honest: the script has not moved on, and the resume path
+  /// (`openThread`) picks up at the exact instruction that was held.
+  Future<bool> _awaitEntry(String threadId) async {
+    if (!_deliversOnlyWhenRead) return true;
+    if (_activeThreadOverride == threadId) return true;
+    // The player tapped into it while we were thinking; carry on.
+    if (_openedSinceHold == threadId) {
+      _openedSinceHold = null;
+      return true;
+    }
+
+    // Over the whole run, a conversation the player has never opened gets one
+    // line and then waits for them. Inside a conversation, leaving for another
+    // thread holds it until they come back. Either way this is a pause, not a
+    // broadcast — and it is one message, not a burst of unread beats.
+    final bool neverOpened = !_enteredThreads.contains(threadId);
+    if (neverOpened || _playerLeftThread) {
+      _status = InterpreterStatus.awaitingInput;
+      runtime.onCheckpoint(
+        instructionPointer: _index,
+        sceneLabel: _sceneLabel,
+        force: true,
+      );
+      runtime.onWaitForThreadEntry(threadId);
+      await runtime.waitForPlayerInput(threadId);
+      _status = InterpreterStatus.running;
+    }
+    return true;
+  }
+
+  /// Threads the player has walked into at least once this run.
+  final Set<String> _enteredThreads = <String>{};
+
+  /// Set when the player leaves the thread the script is writing to, so the
+  /// next beat holds instead of running on behind the inbox.
+  bool _playerLeftThread = false;
+
+  /// Set by `openThread`, so a hold armed a moment earlier still releases even
+  /// if the thread is already marked entered.
+  String? _openedSinceHold;
+
+  /// Called by the controller when the player walks into a conversation.
+  void notePlayerEnteredThread(String? threadId) {
+    if (threadId == null || threadId.isEmpty) return;
+    _enteredThreads.add(threadId);
+    _openedSinceHold = threadId;
+    _playerLeftThread = false;
+  }
+
+  /// Called by the controller when the player walks out of a conversation.
+  void notePlayerLeftThread() => _playerLeftThread = true;
+
+  /// When true, a thread the player is not reading receives one line and the
+  /// run holds until they open it. The controller sets this; tests that drive
+  /// a scene end to end turn it off.
+  bool _deliversOnlyWhenRead = false;
+
+  set deliversOnlyWhenRead(bool value) => _deliversOnlyWhenRead = value;
+
   Future<void> _awaitDelivery(
     NtbNode node,
     String threadId, {
     String? typingCharacter,
   }) async {
+    if (!await _awaitEntry(threadId)) return;
     final double target = () {
       if (node.has('delay')) return node.doubleParam('delay', 0);
       final int length = runtime.interpolate(node.param('text')).length;

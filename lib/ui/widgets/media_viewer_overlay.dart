@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -394,6 +399,73 @@ class AudioWaveformBubble extends StatefulWidget {
 
 class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
   bool _playing = false;
+  bool _failed = false;
+  bool _loading = false;
+
+  /// A real player. This bubble used to flip its own icon and nothing else: the
+  /// play button was decoration, so the reported "I click it and there is no
+  /// sound at all" was literal — no audio was ever requested.
+  final AudioPlayer _player = AudioPlayer(playerId: 'ntb.voice.bubble');
+  final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
+
+  /// The widget test binding never answers the audio channel, so every call
+  /// would throw. Tests assert on the wiring instead.
+  static bool get _silent =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  @override
+  void initState() {
+    super.initState();
+    if (_silent) return;
+    // audioplayers resolves an asset against `AudioCache.prefix`, which defaults
+    // to `assets/`. The catalog path is already bundle-absolute, so leaving the
+    // prefix in place asks for `assets/assets/audio/...` and nothing plays.
+    _player.audioCache.prefix = '';
+    _subs.add(_player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    }));
+  }
+
+  @override
+  void dispose() {
+    for (final StreamSubscription<Object?> sub in _subs) {
+      sub.cancel();
+    }
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_silent) return;
+    if (_playing) {
+      await _player.pause();
+      if (mounted) setState(() => _playing = false);
+      return;
+    }
+    if (widget.assetPath.isEmpty) {
+      setState(() => _failed = true);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      await _player.setReleaseMode(ReleaseMode.stop);
+      await _player.play(AssetSource(widget.assetPath));
+      if (mounted) setState(() => _playing = true);
+    } catch (error) {
+      debugPrint('AudioWaveformBubble(${widget.assetPath}): $error');
+      if (mounted) {
+        setState(() {
+          _playing = false;
+          _failed = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   static const List<double> _bars = <double>[
     0.3, 0.6, 0.9, 0.5, 0.35, 0.75, 1.0, 0.55, 0.4, 0.7,
@@ -408,7 +480,7 @@ class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
         Row(
           children: <Widget>[
             InkWell(
-              onTap: () => setState(() => _playing = !_playing),
+              onTap: _toggle,
               child: Container(
                 width: 34,
                 height: 34,
@@ -417,11 +489,24 @@ class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
                   color: widget.accent.withValues(alpha: 0.14),
                   border: Border.all(color: widget.accent.withValues(alpha: 0.5)),
                 ),
-                child: Icon(
-                  _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  size: 18,
-                  color: widget.accent,
-                ),
+                child: _loading
+                    ? SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.6,
+                          color: widget.accent,
+                        ),
+                      )
+                    : Icon(
+                        _failed
+                            ? Icons.error_outline_rounded
+                            : _playing
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                        size: 18,
+                        color: widget.accent,
+                      ),
               ),
             ),
             const SizedBox(width: 10),
@@ -455,6 +540,16 @@ class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
             ),
           ],
         ),
+        if (_failed) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            'This recording would not play.',
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 13,
+              color: AppColors.accentCrimson,
+            ),
+          ),
+        ],
         if (widget.caption != null && widget.caption!.isNotEmpty) ...<Widget>[
           const SizedBox(height: 8),
           Text(

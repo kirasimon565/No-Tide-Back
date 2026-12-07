@@ -170,7 +170,11 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
         // closed, a pop-up holding the stack — the story waits forever and the
         // phone looks frozen. This is above every route, so it can never be the
         // thing that is covered.
-        if (state.interpreterStatus == InterpreterStatus.awaitingInput)
+        // A hold is either "tap to continue" or "she is waiting for you in the
+        // DM". The second one must not throw a black veil over the phone: it is
+        // a ping, and the player has to be able to reach the inbox to answer it.
+        if (state.interpreterStatus == InterpreterStatus.awaitingInput &&
+            state.waitingOnThreadId == null)
           Positioned.fill(
             child: Material(
               color: Colors.black.withValues(alpha: 0.45),

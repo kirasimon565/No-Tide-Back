@@ -37,6 +37,7 @@ class GameScreenState {
     this.pendingNotification,
     this.activeChoice,
     this.choiceThreadId,
+    this.waitingOnThreadId,
     this.pendingChoiceCost,
     this.pendingChoiceId,
     this.pendingPurchaseRequest = 0,
@@ -84,6 +85,12 @@ class GameScreenState {
   /// conversation — it used to render in whichever chat was open, so a choice
   /// asked in the group chat could be answered from a private DM.
   final String? choiceThreadId;
+
+  /// The conversation the story is holding for. Non-null means the run has said
+  /// its one line and is paused until the player opens that thread — the UI
+  /// shows a ping rather than the blocking tap-to-continue veil.
+  final String? waitingOnThreadId;
+
   final int? pendingChoiceCost;
 
   /// Incremented for every coin request, so the UI can tell "same option asked
@@ -212,6 +219,8 @@ class GameScreenState {
     bool clearNotification = false,
     List<NtbNode>? activeChoice,
     String? choiceThreadId,
+    String? waitingOnThreadId,
+    bool clearWaitingOnThread = false,
     bool clearChoice = false,
     int? pendingChoiceCost,
     String? pendingChoiceId,
@@ -256,6 +265,9 @@ class GameScreenState {
             clearNotification ? null : (pendingNotification ?? this.pendingNotification),
         activeChoice: clearChoice ? null : (activeChoice ?? this.activeChoice),
         choiceThreadId: clearChoice ? null : (choiceThreadId ?? this.choiceThreadId),
+        waitingOnThreadId: clearWaitingOnThread
+            ? null
+            : (waitingOnThreadId ?? this.waitingOnThreadId),
         pendingChoiceCost: pendingChoiceCost ?? this.pendingChoiceCost,
         pendingChoiceId: pendingChoiceId ?? this.pendingChoiceId,
         pendingPurchaseRequest:
@@ -791,14 +803,34 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
       openThreadId: threadId,
       unreadByThread: unread,
       clearNotification: true,
+      clearWaitingOnThread: true,
     );
     _interpreter?.activeThread = threadId;
+    _interpreter?.notePlayerEnteredThread(threadId);
+    // Walking into the conversation the run is holding for is the signal to
+    // continue it. Without this the story waited for a tap on the wrong thing.
+    _releaseInputHold();
     await _persistThreadState();
+  }
+
+  /// Completes a hold armed by the interpreter, if there is one.
+  void _releaseInputHold() {
+    final Completer<void>? completer = _inputCompleter;
+    _inputCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
   }
 
   void closeThread() {
     state = state.copyWith(clearOpenThread: true);
+    // The waiting ping is about a specific thread. Leaving the phone entirely
+    // should not keep the "she is waiting" line on a screen with no inbox on it.
+    state = state.copyWith(clearWaitingOnThread: true);
     _interpreter?.activeThread = null;
+    // Leaving a conversation pauses it: the next beat of another thread will
+    // hold for the player again, instead of the run continuing behind the inbox.
+    _interpreter?.notePlayerLeftThread();
   }
 
   /// The conversation a pending choice belongs to, as a thread id the UI can
@@ -1242,8 +1274,14 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
     _markThreadStarted(threadId);
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
       ..remove(threadId);
-    state = state.copyWith(openThreadId: threadId, unreadByThread: unread);
+    state = state.copyWith(
+      openThreadId: threadId,
+      unreadByThread: unread,
+      clearWaitingOnThread: true,
+    );
     _interpreter?.activeThread = threadId;
+    _interpreter?.notePlayerEnteredThread(threadId);
+    _releaseInputHold();
   }
 
   @override
@@ -1787,10 +1825,24 @@ class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime 
   }
 
   @override
+  @override
+  void onWaitForThreadEntry(String threadId) {
+    if (_disposed) return;
+    state = state.copyWith(waitingOnThreadId: threadId);
+  }
+
   Future<void> waitForPlayerInput(String prompt) async {
     if (_disposed) return;
 
-    if (_inputCompleter != null) return;
+    // A second hold means the run is already parked. Returning here used to be
+    // harmless, but the interpreter now also parks on "the player has not
+    // opened this conversation yet", which can arrive while a previous hold is
+    // armed — and dropping the *new* completer would leave the caller waiting on
+    // one nothing will ever complete.
+    if (_inputCompleter != null) {
+      await _inputCompleter!.future;
+      if (_disposed) return;
+    }
     final Completer<void> completer = Completer<void>();
     _inputCompleter = completer;
     state = state.copyWith(

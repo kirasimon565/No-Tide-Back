@@ -264,7 +264,7 @@
 @typing character="maya" duration="2"
 @message id="m164_9" chat="group_island" sender="maya" text="he keeps saying 'get out of my head. get out. get out.'"
 
-@audio id="m166" chat="group_island" sender="abigail" file="aud_hallway_scream_01.ogg" duration="00:06" caption="Muffled audio: Heavy pounding on wood, messy sobbing, and a man screaming 'Get out of my head, stop looking at me!'"
+@audio id="m166" chat="group_island" sender="abigail" file="aud_hallway_scream_01.mp3" duration="00:06" caption="Muffled audio: Heavy pounding on wood, messy sobbing, and a man screaming 'Get out of my head, stop looking at me!'"
 @comment NEW
 @typing character="abigail" duration="1"
 @message id="m166a_1" chat="group_island" sender="abigail" text="I recorded that"

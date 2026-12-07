@@ -55,6 +55,10 @@ abstract final class AssetCatalog {
         lower.endsWith('.mkv')) {
       return '$videoDir/$name';
     }
+    // Voice notes are named `aud_*` and live in their own folder. The
+    // extension is checked too, because a bare `something.ogg` in a script is a
+    // voice note by convention — but note that one shipped voice file was an
+    // MP3 wearing an `.ogg` name, which no decoder will accept.
     if (lower.startsWith('aud_') || lower.endsWith('.ogg') || lower.endsWith('.m4a')) {
       return '$voiceDir/$name';
     }
