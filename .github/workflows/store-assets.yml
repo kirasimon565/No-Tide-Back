@@ -41,6 +41,24 @@ jobs:
       # The capture harness writes PNGs into store_assets/generated/ itself.
       # --update-goldens is passed defensively so the harness still runs if the
       # framework decides the run looks golden-shaped.
+      # flutter_test replaces every font - icons included - with a placeholder
+      # that draws an empty box. The real MaterialIcons is in the SDK.
+      - name: Material icon font for the capture
+        run: |
+          set -euo pipefail
+          mkdir -p build/material_fonts
+          font="${FLUTTER_ROOT:-}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
+          if [ ! -f "$font" ]; then
+            font=$(find "$(dirname "$(dirname "$(command -v flutter)")")" \
+              -name 'MaterialIcons-Regular.otf' 2>/dev/null | head -1)
+          fi
+          if [ -z "${font}" ] || [ ! -f "$font" ]; then
+            echo "::error title=icons::MaterialIcons-Regular.otf not found in the Flutter SDK"
+            exit 1
+          fi
+          cp "$font" build/material_fonts/
+          ls -la build/material_fonts/
+
       - name: Capture the real screens
         run: |
           set +e

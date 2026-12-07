@@ -61,6 +61,22 @@ Future<void> _loadFonts() async {
       'assets/fonts/JetBrainsMono-Bold.ttf',
     ],
   };
+  // The icon font matters more than it sounds: every bit of real chrome - the
+  // bottom navigator, the back arrow, the coin badge - is an Icons.* glyph, and
+  // the test host substitutes a placeholder that draws an empty square. The
+  // workflow copies MaterialIcons out of the Flutter SDK to this path first.
+  const String iconFont = 'build/material_fonts/MaterialIcons-Regular.otf';
+  if (!File(iconFont).existsSync()) {
+    fail('$iconFont is missing - every icon would render as a box');
+  }
+  final FontLoader icons = FontLoader('MaterialIcons')
+    ..addFont(
+      Future<ByteData>.value(
+        ByteData.sublistView(File(iconFont).readAsBytesSync()),
+      ),
+    );
+  await icons.load();
+
   for (final MapEntry<String, List<String>> entry in families.entries) {
     final FontLoader loader = FontLoader(entry.key);
     for (final String path in entry.value) {
@@ -266,11 +282,44 @@ List<ChatMessage> _sisterThread() => <ChatMessage>[
       _player('close the laptop. Chloe, I mean it', thread: 'dm_sister'),
     ];
 
+List<ChatMessage> _thread(String thread, String name, List<String> lines) {
+  final String sender = switch (thread) {
+    'dm_abigail' => 'abigail',
+    'dm_beatrice' => 'beatrice',
+    'dm_maya' => 'maya',
+    'dm_mom' => 'mom',
+    _ => 'sister',
+  };
+  return <ChatMessage>[
+    for (final String line in lines)
+      _line(sender, line, thread: thread, overrideName: name),
+  ];
+}
+
 /// Every thread that shows history in the inbox list.
 Map<String, List<ChatMessage>> _allHistory() => <String, List<ChatMessage>>{
       'group_island': _groupThread(),
       'dm_kai': _kaiThread(),
       'dm_sister': _sisterThread(),
+      'dm_abigail': _thread('dm_abigail', 'Abigail', <String>[
+        'you there?',
+        'I keep thinking about the woman by the keypad',
+        "she wasn't running. she was waiting for something",
+      ]),
+      'dm_beatrice': _thread('dm_beatrice', 'Beatrice', <String>[
+        'I logged the inventory before dinner',
+        'the labels said biohazard. not sample',
+        "I'm not putting this in the group yet",
+      ]),
+      'dm_maya': _thread('dm_maya', 'Maya', <String>[
+        'are you awake',
+        "I can hear something in the vents again",
+        "it's slower this time",
+      ]),
+      'dm_mom': _thread('dm_mom', 'Mom', <String>[
+        'did you eat something, honey',
+        'call me when you can',
+      ]),
     };
 
 List<EvidenceItem> _evidence() {
