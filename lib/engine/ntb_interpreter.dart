@@ -93,7 +93,16 @@ abstract class NtbRuntime {
   /// `@custom action="database_lookup"`
   void onDatabaseLookup(String query);
 
-  /// Coin gate for `@choice_locked`. Returns `true` when the action is
+  /// Hosts that want to know why the run parked, so the UI can say "she is
+/// waiting for you in the DM" instead of a bare tap-to-continue veil.
+///
+/// Separate from [NtbRuntime] on purpose: a runtime that does not care (a test
+/// driving a scene to its end) must not have to implement it.
+abstract interface class ThreadEntryAware {
+  void onWaitForThreadEntry(String threadId);
+}
+
+/// Coin gate for `@choice_locked`. Returns `true` when the action is
   /// unlocked (Multimedia Package owned — free — or enough coins spent).
   Future<bool?> requestPremiumUnlock({required String choiceId, required int cost, required String text});
 
@@ -105,11 +114,6 @@ abstract class NtbRuntime {
 
   /// Pause until the player taps a chosen reply.
   Future<void> waitForPlayerInput(String prompt);
-
-  /// Called before the run parks on a conversation the player has not opened,
-  /// so the UI can say "she is waiting for you in the DM" instead of showing a
-  /// bare tap-to-continue veil. Optional: a host that does not care ignores it.
-  void onWaitForThreadEntry(String threadId) {}
 
   bool get isMuted;
 
@@ -1228,7 +1232,10 @@ class NtbInterpreter {
         sceneLabel: _sceneLabel,
         force: true,
       );
-      runtime.onWaitForThreadEntry(threadId);
+      // Told separately from the runtime interface, so a host that drives a
+      // scene headlessly (the tests) does not have to answer it.
+      final NtbRuntime host = runtime;
+      if (host is ThreadEntryAware) host.onWaitForThreadEntry(threadId);
       await runtime.waitForPlayerInput(threadId);
       _status = InterpreterStatus.running;
     }

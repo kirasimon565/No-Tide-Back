@@ -354,7 +354,8 @@ class EpisodeEnding {
 }
 
 /// Owns the interpreter, the local mirror and every directive side effect.
-class GameStateNotifier extends Notifier<GameScreenState> implements NtbRuntime {
+class GameStateNotifier extends Notifier<GameScreenState>
+    implements NtbRuntime, ThreadEntryAware {
   IsarService? _db;
   NtbInterpreter? _interpreter;
   NtbProgram? _program;
