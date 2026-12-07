@@ -18,6 +18,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:no_tide_back/core/theme/app_colors.dart';
@@ -36,10 +37,41 @@ const Size _raster = Size(1080, 1920);
 
 const String _outDir = 'store_assets/generated';
 
+/// The test host has no fonts: every family falls back to a placeholder that
+/// draws each glyph as an empty box. Loading the bundled TTFs is what makes the
+/// captures look like the app instead of like a wireframe.
+Future<void> _loadFonts() async {
+  const Map<String, List<String>> families = <String, List<String>>{
+    'Michroma': <String>['assets/fonts/Michroma-Regular.ttf'],
+    'Inter': <String>[
+      'assets/fonts/Inter-Regular.ttf',
+      'assets/fonts/Inter-Medium.ttf',
+      'assets/fonts/Inter-SemiBold.ttf',
+      'assets/fonts/Inter-Bold.ttf',
+      'assets/fonts/Inter-Italic.ttf',
+    ],
+    'Caveat': <String>['assets/fonts/Caveat-Variable.ttf'],
+  };
+  for (final MapEntry<String, List<String>> entry in families.entries) {
+    final FontLoader loader = FontLoader(entry.key);
+    for (final String path in entry.value) {
+      final File file = File(path);
+      if (!file.existsSync()) {
+        fail('missing bundled font $path - the captures would be blank boxes');
+      }
+      loader.addFont(
+        Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())),
+      );
+    }
+    await loader.load();
+  }
+}
+
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('render store screenshots', (WidgetTester tester) async {
+    await _loadFonts();
     tester.view.physicalSize = _raster;
     tester.view.devicePixelRatio = _pixelRatio;
     addTearDown(tester.view.reset);
@@ -48,8 +80,14 @@ Future<void> main() async {
 
     for (final _Shot shot in _shots) {
       final GlobalKey key = GlobalKey();
+      // No MaterialApp here on purpose: the frame supplies its own chrome, so
+      // the capture is the screen and not a scaffold around it. That means
+      // Directionality has to be provided explicitly - Text throws without it,
+      // and it is the one piece of ambient state a bare widget tree lacks.
       await tester.pumpWidget(
-        MediaQuery(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
           data: const MediaQueryData(
             size: _logical,
             devicePixelRatio: _pixelRatio,
@@ -61,6 +99,7 @@ Future<void> main() async {
               height: _logical.height,
               child: shot.build(),
             ),
+          ),
           ),
         ),
       );
@@ -249,6 +288,49 @@ class _ThreadHeader extends StatelessWidget {
   }
 }
 
+/// The delivered/read double tick, painted rather than set in an icon font.
+///
+/// `Icons.done_all` is a glyph from MaterialIcons, and the test host swaps every
+/// font — icon fonts included — for a placeholder that draws a box. Two lines
+/// cost less than debugging a screenshot full of boxes.
+class _ReadReceipt extends StatelessWidget {
+  const _ReadReceipt();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(11, 7),
+      painter: _CheckPainter(AppColors.accentTide.withValues(alpha: 0.85)),
+    );
+  }
+}
+
+class _CheckPainter extends CustomPainter {
+  const _CheckPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final double dx in <double>[0, size.width * 0.36]) {
+      final Path path = Path()
+        ..moveTo(dx, size.height * 0.55)
+        ..lineTo(dx + size.width * 0.22, size.height * 0.92)
+        ..lineTo(dx + size.width * 0.62, size.height * 0.16);
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CheckPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
 /// One incoming bubble, matching MessageBubble's geometry: 3px radius, 0.7px
 /// divider edge, sender name only in group threads, timestamp under the text.
 class _Incoming extends StatelessWidget {
@@ -360,45 +442,11 @@ class _Outgoing extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 3),
-                  Icon(
-                    Icons.done_all,
-                    size: 9,
-                    color: AppColors.accentTide.withValues(alpha: 0.8),
-                  ),
+                  const _ReadReceipt(),
                 ],
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A system warning banner, used for the "corrupted by jammer" beat.
-class _SystemBanner extends StatelessWidget {
-  const _SystemBanner({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 7),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-      decoration: BoxDecoration(
-        color: AppColors.accentCrimson.withValues(alpha: 0.12),
-        border: Border.all(
-          color: AppColors.accentCrimson.withValues(alpha: 0.5),
-          width: 0.8,
-        ),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: Text(
-        text,
-        style: AppTypography.scriptCaption.copyWith(
-          fontSize: 8.5,
-          color: AppColors.accentCrimson,
-          height: 1.4,
         ),
       ),
     );
@@ -445,10 +493,6 @@ final List<_Shot> _shots = <_Shot>[
           sender: 'BEATRICE',
           text: 'Abi, slow down. Are you sure it said Sub-Level B?',
           accent: _beatrice,
-        ),
-        const _SystemBanner(
-          text: '⚠ File corrupted by B.H. jammer. Use the Decryption Tool to '
-              'fix the frame.',
         ),
         _Incoming(
           sender: 'MAYA',
@@ -630,9 +674,6 @@ final List<_Shot> _shots = <_Shot>[
           subtitle: '6 online · lockdown',
           accent: AppColors.accentCrimson,
           group: true,
-        ),
-        const _SystemBanner(
-          text: '⚠ SITE LOCKDOWN — doors locked remotely. Do not force them.',
         ),
         _Incoming(
           sender: 'MAYA',
