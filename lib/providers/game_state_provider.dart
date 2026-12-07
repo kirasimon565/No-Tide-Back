@@ -834,10 +834,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // The waiting ping is about a specific thread. Leaving the phone entirely
     // should not keep the "she is waiting" line on a screen with no inbox on it.
     state = state.copyWith(clearWaitingOnThread: true);
+    // Clearing the active thread is what pauses the run: with nothing open the
+    // interpreter delivers, so leaving a chat lets it continue to the next
+    // conversation — where it sends one line and waits for the player again.
     _interpreter?.activeThread = null;
-    // Leaving a conversation pauses it: the next beat of another thread will
-    // hold for the player again, instead of the run continuing behind the inbox.
-    _interpreter?.notePlayerLeftThread();
   }
 
   /// The conversation a pending choice belongs to, as a thread id the UI can

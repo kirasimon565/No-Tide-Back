@@ -1214,58 +1214,44 @@ class NtbInterpreter {
   /// (`openThread`) picks up at the exact instruction that was held.
   Future<bool> _awaitEntry(String threadId) async {
     if (!_deliversOnlyWhenRead) return true;
-    if (_activeThreadOverride == threadId) return true;
-    // The player tapped into it while we were thinking; carry on.
-    if (_openedSinceHold == threadId) {
-      _openedSinceHold = null;
-      return true;
-    }
+    final String? open = _activeThreadOverride;
+    // The hold exists so the run does not compete with a conversation the
+    // player is reading. With no thread open — the inbox, a title card, a cold
+    // start before the first `openThread` — there is nothing to compete with,
+    // and holding here would leave the phone empty on resume.
+    if (open == null || open.isEmpty) return true;
+    if (open == threadId) return true;
+    // Busy in one conversation while the script writes another: this line
+    // lands and the rest waits until the player walks in.
 
-    // Over the whole run, a conversation the player has never opened gets one
-    // line and then waits for them. Inside a conversation, leaving for another
-    // thread holds it until they come back. Either way this is a pause, not a
-    // broadcast — and it is one message, not a burst of unread beats.
-    final bool neverOpened = !_enteredThreads.contains(threadId);
-    if (neverOpened || _playerLeftThread) {
-      _status = InterpreterStatus.awaitingInput;
-      runtime.onCheckpoint(
-        instructionPointer: _index,
-        sceneLabel: _sceneLabel,
-        force: true,
-      );
-      // Told separately from the runtime interface, so a host that drives a
-      // scene headlessly (the tests) does not have to answer it.
-      final NtbRuntime host = runtime;
-      if (host is ThreadEntryAware) {
-        (host as ThreadEntryAware).onWaitForThreadEntry(threadId);
-      }
-      await runtime.waitForPlayerInput(threadId);
-      _status = InterpreterStatus.running;
+    _status = InterpreterStatus.awaitingInput;
+    runtime.onCheckpoint(
+      instructionPointer: _index,
+      sceneLabel: _sceneLabel,
+      force: true,
+    );
+    // Told separately from the runtime interface, so a host that drives a
+    // scene headlessly (the tests) does not have to answer it.
+    final NtbRuntime host = runtime;
+    if (host is ThreadEntryAware) {
+      (host as ThreadEntryAware).onWaitForThreadEntry(threadId);
     }
+    await runtime.waitForPlayerInput(threadId);
+    _status = InterpreterStatus.running;
     return true;
   }
 
-  /// Threads the player has walked into at least once this run.
+  /// Conversations the player has walked into this run.
   final Set<String> _enteredThreads = <String>{};
-
-  /// Set when the player leaves the thread the script is writing to, so the
-  /// next beat holds instead of running on behind the inbox.
-  bool _playerLeftThread = false;
-
-  /// Set by `openThread`, so a hold armed a moment earlier still releases even
-  /// if the thread is already marked entered.
-  String? _openedSinceHold;
 
   /// Called by the controller when the player walks into a conversation.
   void notePlayerEnteredThread(String? threadId) {
     if (threadId == null || threadId.isEmpty) return;
     _enteredThreads.add(threadId);
-    _openedSinceHold = threadId;
-    _playerLeftThread = false;
   }
 
-  /// Called by the controller when the player walks out of a conversation.
-  void notePlayerLeftThread() => _playerLeftThread = true;
+  /// Whether the player has ever opened [threadId] this run.
+  bool hasEnteredThread(String threadId) => _enteredThreads.contains(threadId);
 
   /// When true, a thread the player is not reading receives one line and the
   /// run holds until they open it. The controller sets this; tests that drive
