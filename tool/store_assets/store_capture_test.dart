@@ -115,7 +115,7 @@ Future<void> main() async {
       // The raster has to happen on the real event loop: toImage completes
       // through the engine, so inside the fake-async zone of testWidgets it
       // would hang rather than throw.
-      final Uint8List? png = await tester.runAsync(() async {
+      final Uint8List? png = await tester.runAsync<Uint8List?>(() async {
         final ui.Image image = await boundary.toImage(pixelRatio: _pixelRatio);
         expect(image.width, 1080, reason: 'Play wants 1080px wide');
         expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
