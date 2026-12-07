@@ -34,10 +34,14 @@ class _Counting implements NtbRuntime, ThreadEntryAware {
   @override
   void onWaitForThreadEntry(String threadId) {
     heldFor.add(threadId);
+    // ignore: avoid_print
+    print('HOLD for $threadId (open=$open alreadySent=$messages)');
   }
 
   @override
   Future<void> waitForPlayerInput(String prompt) {
+    // ignore: avoid_print
+    print('WAIT for $prompt');
     final Completer<void> completer = Completer<void>();
     _waiting.add(completer);
     return completer.future;
