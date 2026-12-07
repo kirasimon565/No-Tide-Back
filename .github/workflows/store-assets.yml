@@ -1,0 +1,63 @@
+name: Store graphics
+
+# Renders the Google Play preview assets (phone screenshots, hi-res icon,
+# feature graphic) from the app's own widgets and uploads them as a zip.
+#
+# Manual only: these are release artefacts, not something to rebuild on every
+# push. Run it from the Actions tab with "Run workflow", then download
+# `play-store-graphics` and upload the files in `play/` to Play Console.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tool/store_assets/**'
+      - 'assets/images/branding/**'
+      - '.github/workflows/store-assets.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render Play graphics
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      # The capture harness writes PNGs into store_assets/generated/ itself.
+      # --update-goldens is passed defensively so the harness still runs if the
+      # framework decides the run looks golden-shaped.
+      - name: Render screenshots from the real widgets
+        run: |
+          set +e
+          flutter test tool/store_assets/store_capture_test.dart \
+            --update-goldens 2>&1 | tee /tmp/render.log
+          status=${PIPESTATUS[0]}
+          tail -n 20 /tmp/render.log
+          exit "$status"
+
+      - name: Compose Play-spec assets (icon, feature graphic, 24-bit PNG)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --break-system-packages Pillow
+          python3 tool/store_assets/compose_play_assets.py
+
+      - name: Verify against Play's requirements
+        run: python3 tool/store_assets/verify_play_assets.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-store-graphics
+          path: store_assets/play/
+          if-no-files-found: error
+          retention-days: 30

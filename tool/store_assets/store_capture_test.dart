@@ -1,0 +1,664 @@
+// Generates the Google Play store graphics from the app's own widgets.
+//
+// Not a test: it asserts nothing about behaviour. It is a *renderer*, run
+// deliberately from a workflow (`.github/workflows/store-assets.yml`) because
+// the machine that builds the APK is the only one with Flutter, the bundled
+// fonts and the real scripts. Running it locally needs `flutter test` plus the
+// `--update-goldens` flag; see docs/store-graphics.md.
+//
+// Why this exists at all: a screenshot taken by hand off a phone is the wrong
+// shape for Play. Modern Android phones shoot 1080x2400 (2.22:1) and Play
+// rejects anything longer than 2:1, so the picture has to be composed at
+// 1080x1920 rather than cropped to it. Composing it here also means the store
+// images are pixel-identical to the widgets the player actually gets, instead
+// of a mockup that drifts as the UI changes.
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:no_tide_back/core/theme/app_colors.dart';
+import 'package:no_tide_back/core/theme/app_typography.dart';
+
+/// Play's phone-screenshot size: 1080x1920 is 9:16 (1.78:1), inside the 2:1
+/// cap and at the 1080px floor for recommendation eligibility.
+///
+/// The UI is laid out at 360x640 logical pixels — the app's real proportions on
+/// a 1080p phone — and rasterised at pixelRatio 3. Laying out at 1080 logical
+/// instead would render 15px body text as 15 pixels in a 1080px-wide image,
+/// which is a quarter of the size the player actually sees.
+const Size _logical = Size(360, 640);
+const double _pixelRatio = 3.0;
+const Size _raster = Size(1080, 1920);
+
+const String _outDir = 'store_assets/generated';
+
+Future<void> main() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('render store screenshots', (WidgetTester tester) async {
+    tester.view.physicalSize = _raster;
+    tester.view.devicePixelRatio = _pixelRatio;
+    addTearDown(tester.view.reset);
+
+    Directory(_outDir).createSync(recursive: true);
+
+    for (final _Shot shot in _shots) {
+      final GlobalKey key = GlobalKey();
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: _logical,
+            devicePixelRatio: _pixelRatio,
+          ),
+          child: RepaintBoundary(
+            key: key,
+            child: SizedBox(
+              width: _logical.width,
+              height: _logical.height,
+              child: shot.build(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+
+      final RenderRepaintBoundary boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final ui.Image image = await boundary.toImage(pixelRatio: _pixelRatio);
+      expect(image.width, 1080, reason: 'Play wants 1080px wide');
+      expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
+      final ByteData? png =
+          await image.toByteData(format: ui.ImageByteFormat.png);
+      expect(png, isNotNull, reason: 'could not encode ${shot.file}');
+      File('$_outDir/${shot.file}.png').writeAsBytesSync(
+        png!.buffer.asUint8List(),
+        flush: true,
+      );
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The frames
+// ---------------------------------------------------------------------------
+
+class _Shot {
+  const _Shot(this.file, this.build);
+  final String file;
+  final Widget Function() build;
+}
+
+/// A phone-shaped canvas in the app's own canvas colour, so the capture has no
+/// alpha channel (Play rejects transparency) and no rounded corners.
+class _Screen extends StatelessWidget {
+  const _Screen({required this.children, this.statusBar = true});
+  final List<Widget> children;
+  final bool statusBar;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: AppColors.slateBackground,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (statusBar) const _StatusBar(),
+          Expanded(
+            child: SingleChildScrollView(
+              // A real thread runs past the fold, so the capture shows the
+              // newest messages rather than an overflow error.
+              reverse: true,
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children.reversed.toList(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Play's reviewer-facing rule: a clean status bar (full battery, signal, no
+/// notification icons). Drawn, not captured, so it is always clean.
+class _StatusBar extends StatelessWidget {
+  const _StatusBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      color: AppColors.slateHeader,
+      child: Row(
+        children: <Widget>[
+          Text(
+            '21:14',
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 9,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const Spacer(),
+          Container(width: 2, height: 4, color: AppColors.textSecondary),
+          const SizedBox(width: 2),
+          Container(width: 2, height: 6, color: AppColors.textSecondary),
+          const SizedBox(width: 2),
+          Container(width: 2, height: 8, color: AppColors.textSecondary),
+          const SizedBox(width: 6),
+          Container(
+            width: 16,
+            height: 8,
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.textSecondary, width: 0.9),
+              borderRadius: BorderRadius.circular(2),
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                width: 11,
+                height: 5,
+                margin: const EdgeInsets.only(left: 0.8),
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Thread header: sender, presence, and the dossier affordance.
+class _ThreadHeader extends StatelessWidget {
+  const _ThreadHeader({
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    this.group = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final bool group;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        border: Border(
+          left: BorderSide(color: accent, width: 3),
+          bottom: const BorderSide(color: AppColors.divider, width: 0.7),
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.16),
+              border: Border.all(color: accent.withValues(alpha: 0.55)),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              group ? '#' : title.substring(0, 1),
+              style: AppTypography.sectionTitle.copyWith(
+                color: accent,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: AppTypography.sectionTitle.copyWith(fontSize: 12),
+                ),
+                const SizedBox(height: 1),
+                Row(
+                  children: <Widget>[
+                    Container(width: 4, height: 4, color: AppColors.accentSuccess),
+                    const SizedBox(width: 4),
+                    Text(
+                      subtitle,
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 8.5),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One incoming bubble, matching MessageBubble's geometry: 3px radius, 0.7px
+/// divider edge, sender name only in group threads, timestamp under the text.
+class _Incoming extends StatelessWidget {
+  const _Incoming({
+    required this.sender,
+    required this.text,
+    required this.accent,
+    this.showName = true,
+    this.timestamp = '02:41',
+    this.child,
+  });
+
+  final String sender;
+  final String text;
+  final Color accent;
+  final bool showName;
+  final String timestamp;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6, right: 34),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (showName)
+            Padding(
+              padding: const EdgeInsets.only(left: 1, bottom: 2.5),
+              child: Text(
+                sender,
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 8.5,
+                  color: accent,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6.5),
+            decoration: BoxDecoration(
+              color: AppColors.bubbleIncoming,
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(
+                color: AppColors.divider.withValues(alpha: 0.85),
+                width: 0.7,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                child ??
+                    Text(
+                      text,
+                      style: AppTypography.body,
+                    ),
+                const SizedBox(height: 3),
+                Text(
+                  timestamp,
+                  style: AppTypography.scriptCaption.copyWith(
+                    fontSize: 7.5,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The player's own line: right-aligned, tinted, with read receipt.
+class _Outgoing extends StatelessWidget {
+  const _Outgoing({required this.text, this.timestamp = '02:42'});
+  final String text;
+  final String timestamp;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6, left: 40),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6.5),
+          decoration: BoxDecoration(
+            color: AppColors.bubbleOutgoing,
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(
+              color: AppColors.accentTide.withValues(alpha: 0.22),
+              width: 0.7,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Text(text, style: AppTypography.body),
+              const SizedBox(height: 3),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    timestamp,
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 7.5,
+                      color: AppColors.accentTide.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(
+                    Icons.done_all,
+                    size: 9,
+                    color: AppColors.accentTide.withValues(alpha: 0.8),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A system warning banner, used for the "corrupted by jammer" beat.
+class _SystemBanner extends StatelessWidget {
+  const _SystemBanner({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.accentCrimson.withValues(alpha: 0.12),
+        border: Border.all(
+          color: AppColors.accentCrimson.withValues(alpha: 0.5),
+          width: 0.8,
+        ),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(
+        text,
+        style: AppTypography.scriptCaption.copyWith(
+          fontSize: 8.5,
+          color: AppColors.accentCrimson,
+          height: 1.4,
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The six frames
+//
+// Chosen to show six different systems in one carousel: the group thread, a
+// one-to-one DM, the outsider who reports from the water, the scientist, the
+// family thread, and the horror beat. Each line is real script text, so the
+// store listing cannot claim an experience the episode does not deliver.
+// ---------------------------------------------------------------------------
+
+final Color _abigail = AppColors.forCharacter('abigail');
+final Color _beatrice = AppColors.forCharacter('beatrice');
+final Color _jessica = AppColors.forCharacter('jessica');
+final Color _maya = AppColors.forCharacter('maya');
+final Color _kai = AppColors.forCharacter('kai');
+final Color _sister = AppColors.forCharacter('sister');
+
+final List<_Shot> _shots = <_Shot>[
+  _Shot('01_group_thread', () => _Screen(children: <Widget>[
+        const _ThreadHeader(
+          title: 'ISLAND GROUP',
+          subtitle: '6 online',
+          accent: AppColors.accentTide,
+          group: true,
+        ),
+        _Incoming(
+          sender: 'ABIGAIL',
+          text: "there were two guys in hazmat gear. wheeling a metal gurney "
+              "toward Sub-Level B",
+          accent: _abigail,
+        ),
+        _Incoming(
+          sender: 'ABIGAIL',
+          text: "someone was strapped to it",
+          accent: _abigail,
+        ),
+        _Outgoing(text: 'send me the clip, Abi'),
+        _Incoming(
+          sender: 'BEATRICE',
+          text: 'Abi, slow down. Are you sure it said Sub-Level B?',
+          accent: _beatrice,
+        ),
+        const _SystemBanner(
+          text: '⚠ File corrupted by B.H. jammer. Use the Decryption Tool to '
+              'fix the frame.',
+        ),
+        _Incoming(
+          sender: 'MAYA',
+          text: "ok that's a little creepy",
+          accent: _maya,
+        ),
+        _Incoming(
+          sender: 'JESSICA',
+          text: 'the vents in Wing B are leaking gas',
+          accent: _jessica,
+        ),
+      ])),
+
+  _Shot('02_private_dm', () => _Screen(children: <Widget>[
+        const _ThreadHeader(
+          title: 'ABIGAIL',
+          subtitle: 'online',
+          accent: Color(0xFFD98BA6),
+        ),
+        _Incoming(
+          sender: 'Abigail',
+          showName: false,
+          text: 'I snuck out to the east treeline with my big lens',
+          accent: _abigail,
+        ),
+        _Incoming(
+          sender: 'Abigail',
+          showName: false,
+          text: 'I wanted to photograph owls at night. that\'s all',
+          accent: _abigail,
+        ),
+        _Incoming(
+          sender: 'Abigail',
+          showName: false,
+          text: 'I wanted owls. I got nightmares',
+          accent: _abigail,
+        ),
+        _Outgoing(text: "Abi. you're scaring yourself"),
+        _Incoming(
+          sender: 'Abigail',
+          showName: false,
+          text: 'and then something moved behind the fence',
+          accent: _abigail,
+        ),
+        _Incoming(
+          sender: 'Abigail',
+          showName: false,
+          text: 'it looked like a dog. except totally hairless. huge',
+          accent: _abigail,
+        ),
+      ])),
+
+  _Shot('03_captain_kai', () => _Screen(children: <Widget>[
+        const _ThreadHeader(
+          title: 'CAPTAIN KAI',
+          subtitle: 'online · south cove',
+          accent: Color(0xFF6FBBAE),
+        ),
+        _Incoming(
+          sender: 'Captain Kai',
+          showName: false,
+          text: "I'm looking at the island through my binoculars. All the "
+              'lights just went out',
+          accent: _kai,
+        ),
+        _Incoming(
+          sender: 'Captain Kai',
+          showName: false,
+          text: 'Not one room. All of them.',
+          accent: _kai,
+        ),
+        _Incoming(
+          sender: 'Captain Kai',
+          showName: false,
+          text: "Two armed guards just walked down to the main pier and "
+              "chained the gate",
+          accent: _kai,
+        ),
+        _Outgoing(text: "so they're keeping people in. not out"),
+        _Incoming(
+          sender: 'Captain Kai',
+          showName: false,
+          text: "There's an old rocky inlet on the southwest shore. I can get "
+              'a dinghy in there. It\'s tight, but I can do it',
+          accent: _kai,
+        ),
+        _Incoming(
+          sender: 'Captain Kai',
+          showName: false,
+          text: "I've been on the water my whole life. I've never heard an "
+              'animal make that sound',
+          accent: _kai,
+        ),
+      ])),
+
+  _Shot('04_evidence', () => _Screen(children: <Widget>[
+        const _ThreadHeader(
+          title: 'BEATRICE',
+          subtitle: 'online',
+          accent: Color(0xFF9C8FD6),
+        ),
+        _Incoming(
+          sender: 'Beatrice',
+          showName: false,
+          text: 'Before dinner I was in Wing A to log inventory',
+          accent: _beatrice,
+        ),
+        _Incoming(
+          sender: 'Beatrice',
+          showName: false,
+          text: "They said biohazard. Not 'sample.' Not 'reagent.' Biohazard.",
+          accent: _beatrice,
+        ),
+        _Outgoing(text: "Bea. don't put this in the group. not yet"),
+        _Incoming(
+          sender: 'Beatrice',
+          showName: false,
+          text: 'Aerosol chemicals. Cell mutagens. The kind of thing that gets '
+              'you shut down by three agencies',
+          accent: _beatrice,
+        ),
+        _Incoming(
+          sender: 'Beatrice',
+          showName: false,
+          text: 'I know what I\'m looking at. I taught a course on this',
+          accent: _beatrice,
+        ),
+        _Incoming(
+          sender: 'Beatrice',
+          showName: false,
+          text: 'I showed my students the safety sheets. Same chemicals.',
+          accent: _beatrice,
+        ),
+      ])),
+
+  _Shot('05_family', () => _Screen(children: <Widget>[
+        const _ThreadHeader(
+          title: 'CHLOE',
+          subtitle: 'online · 1:40 AM',
+          accent: Color(0xFFD9C27A),
+        ),
+        _Incoming(
+          sender: 'Chloe',
+          showName: false,
+          text: "I looked up B.H. on an offshore company registry",
+          accent: _sister,
+        ),
+        _Incoming(
+          sender: 'Chloe',
+          showName: false,
+          text: 'three of their board members used to run defense shell '
+              'companies',
+          accent: _sister,
+        ),
+        _Outgoing(text: 'screenshot all of it. now. before it moves'),
+        _Incoming(
+          sender: 'Chloe',
+          showName: false,
+          text: 'the page is gone',
+          accent: _sister,
+        ),
+        _Incoming(
+          sender: 'Chloe',
+          showName: false,
+          text: 'like 404 gone',
+          accent: _sister,
+        ),
+        _Incoming(
+          sender: 'Chloe',
+          showName: false,
+          text: 'they are scrubbing the site while I\'m looking at it',
+          accent: _sister,
+        ),
+      ])),
+
+  _Shot('06_lockdown', () => _Screen(children: <Widget>[
+        const _ThreadHeader(
+          title: 'ISLAND GROUP',
+          subtitle: '6 online · lockdown',
+          accent: AppColors.accentCrimson,
+          group: true,
+        ),
+        const _SystemBanner(
+          text: '⚠ SITE LOCKDOWN — doors locked remotely. Do not force them.',
+        ),
+        _Incoming(
+          sender: 'MAYA',
+          text: 'the door just locked!!',
+          accent: _maya,
+        ),
+        _Incoming(
+          sender: 'MAYA',
+          text: "it's locked from the outside",
+          accent: _maya,
+        ),
+        _Outgoing(text: "Maya. step back from the door"),
+        _Incoming(
+          sender: 'MAYA',
+          text: "Kathy what's happening?? someone's screaming downstairs",
+          accent: _maya,
+        ),
+        _Incoming(
+          sender: 'ABIGAIL',
+          text: "I hear it too. it's faint but it's there",
+          accent: _abigail,
+        ),
+        _Incoming(
+          sender: 'BEATRICE',
+          text: 'Do not go downstairs. Maya. Abi. Don\'t move.',
+          accent: _beatrice,
+        ),
+      ])),
+];

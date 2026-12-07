@@ -31,3 +31,8 @@ build-output/
 *.ipa
 android/app/upload-keystore.jks
 **/upload-keystore.jks
+
+# Store graphics are rendered fresh from the widgets by
+# .github/workflows/store-assets.yml; the artefact is the deliverable, not these.
+store_assets/generated/
+store_assets/play/
