@@ -212,9 +212,13 @@ class _Screen extends StatelessWidget {
             child: SingleChildScrollView(
               reverse: true,
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              // Declared oldest-first, top to bottom. reverse:true already
+              // anchors the viewport to the bottom of the content; reversing the
+              // children as well flipped the whole conversation, so the newest
+              // line sat at the top like a news feed instead of a chat.
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: children.reversed.toList(),
+                children: children,
               ),
             ),
           ),
