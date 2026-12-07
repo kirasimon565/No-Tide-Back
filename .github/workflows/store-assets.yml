@@ -11,6 +11,8 @@ on:
   push:
     paths:
       - 'tool/store_assets/**'
+      - 'lib/ui/**'
+      - 'lib/core/theme/**'
       - 'assets/images/branding/**'
       - '.github/workflows/store-assets.yml'
 
@@ -39,10 +41,10 @@ jobs:
       # The capture harness writes PNGs into store_assets/generated/ itself.
       # --update-goldens is passed defensively so the harness still runs if the
       # framework decides the run looks golden-shaped.
-      - name: Render screenshots from the real widgets
+      - name: Capture the real screens
         run: |
           set +e
-          flutter test tool/store_assets/store_capture_test.dart \
+          flutter test tool/store_assets/screen_capture_test.dart \
             --update-goldens 2>&1 | tee /tmp/render.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then

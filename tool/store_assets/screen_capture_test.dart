@@ -1,0 +1,407 @@
+// Captures the REAL screens for the Google Play listing.
+//
+// Not a test: a renderer, run from .github/workflows/store-assets.yml. It mounts
+// the actual screens the player gets - ChatRoomScreen, PhoneInboxScreen,
+// EvidenceVaultScreen, HackingToolScreen, CharacterProfileScreen - against a
+// seeded local mirror, so the store shows the app rather than a mockup of it.
+//
+// Everything here exists to get round one fact of the Flutter test host: async
+// work never completes inside testWidgets. Fonts, image art and rasterisation
+// therefore all run through tester.runAsync.
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:no_tide_back/app.dart' show buildNoTideBackTheme;
+import 'package:no_tide_back/engine/ntb_ast_node.dart';
+import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/evidence_item.dart';
+import 'package:no_tide_back/models/player_profile.dart';
+import 'package:no_tide_back/providers/app_providers.dart';
+import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/services/isar_service.dart';
+import 'package:no_tide_back/services/local_store.dart';
+import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
+import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
+import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
+import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
+import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
+import 'package:no_tide_back/ui/widgets/choice_drawer.dart';
+
+const Size _logical = Size(360, 640);
+const double _pixelRatio = 3.0;
+const Size _raster = Size(1080, 1920);
+const String _outDir = 'store_assets/generated';
+
+// ---------------------------------------------------------------------------
+// Host
+// ---------------------------------------------------------------------------
+
+Future<void> _loadFonts() async {
+  const Map<String, List<String>> families = <String, List<String>>{
+    'Michroma': <String>['assets/fonts/Michroma-Regular.ttf'],
+    'Inter': <String>[
+      'assets/fonts/Inter-Regular.ttf',
+      'assets/fonts/Inter-Medium.ttf',
+      'assets/fonts/Inter-SemiBold.ttf',
+      'assets/fonts/Inter-Bold.ttf',
+      'assets/fonts/Inter-Italic.ttf',
+    ],
+    'Caveat': <String>['assets/fonts/Caveat-Variable.ttf'],
+    'JetBrainsMono': <String>[
+      'assets/fonts/JetBrainsMono-Regular.ttf',
+      'assets/fonts/JetBrainsMono-Bold.ttf',
+    ],
+  };
+  for (final MapEntry<String, List<String>> entry in families.entries) {
+    final FontLoader loader = FontLoader(entry.key);
+    for (final String path in entry.value) {
+      final File file = File(path);
+      if (!file.existsSync()) fail('missing bundled font $path');
+      loader.addFont(
+        Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())),
+      );
+    }
+    await loader.load();
+  }
+}
+
+/// The app's real theme, so screens wear the same shape in the store as on the
+/// phone. No MaterialApp: each capture is the screen itself, edge to edge.
+Widget _host(Widget child) {
+  return ProviderScope(
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildNoTideBackTheme(),
+      home: child,
+    ),
+  );
+}
+
+Future<void> _capture(
+  WidgetTester tester,
+  String file,
+  Widget screen, {
+  Future<void> Function()? prepare,
+}) async {
+  final GlobalKey key = GlobalKey();
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: key,
+      child: SizedBox(
+        width: _logical.width,
+        height: _logical.height,
+        child: _host(screen),
+      ),
+    ),
+  );
+  // Let the screens' own post-frame work run: providers hydrate, the chat
+  // scrolls to the newest bubble.
+  for (int i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+  await tester.runAsync(() => Future<void>.delayed(
+        const Duration(milliseconds: 260),
+      ));
+  await tester.pump(const Duration(milliseconds: 120));
+
+  if (prepare != null) {
+    await tester.runAsync(prepare);
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+  }
+
+  final RenderRepaintBoundary boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final Uint8List? png = await tester.runAsync<Uint8List?>(() async {
+    final ui.Image image = await boundary.toImage(pixelRatio: _pixelRatio);
+    expect(image.width, 1080, reason: 'Play wants 1080px wide');
+    expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
+    final ByteData? data =
+        await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data?.buffer.asUint8List();
+  });
+  expect(png, isNotNull, reason: 'could not encode $file');
+  File('$_outDir/$file.png').writeAsBytesSync(png!, flush: true);
+}
+
+// ---------------------------------------------------------------------------
+// Seeded history
+// ---------------------------------------------------------------------------
+
+int _order = 0;
+
+ChatMessage _line(
+  String sender,
+  String text, {
+  String thread = 'group_island',
+  String? media,
+  String? caption,
+  String stamp = '02:43',
+  bool encrypted = false,
+  String? overrideName,
+}) {
+  _order += 1;
+  return ChatMessage(
+    scriptMessageId: 'cap_${_order}_$sender',
+    threadId: thread,
+    senderId: sender,
+    messageType: media == null ? MessageType.text : MessageType.image,
+    bodyText: text,
+    sequenceOrder: _order,
+    mediaFile: media,
+    mediaCaption: caption,
+    inGameTimestamp: stamp,
+    isEncrypted: encrypted,
+    senderNameOverride: overrideName,
+  );
+}
+
+ChatMessage _player(String text, {String thread = 'group_island'}) =>
+    _line('player', text, thread: thread, stamp: '02:44');
+
+ChatMessage _system(String text, {String thread = 'group_island'}) =>
+    _line('system', text, thread: thread, stamp: '02:43');
+
+/// The first find of part one: Abi's hazmat video, already decrypted, so the
+/// thread reads like a player who is three finds into the episode.
+List<ChatMessage> _groupThread() => <ChatMessage>[
+      _line('abigail', "ok I'm in the east treeline. give me a second"),
+      _line('maya', 'Abi you are going to get us all killed'),
+      _line('abigail', 'I wanted owls. I got nightmares'),
+      _line('beatrice', 'Abigail. Get inside. Now.'),
+      _player('Abi. send me the clip'),
+      _line(
+        'abigail',
+        'there were two guys in hazmat gear. wheeling a metal gurney toward '
+            'Sub-Level B',
+      ),
+      _line(
+        'abigail',
+        'someone was strapped to it. thrashing so hard the straps were '
+            'rubbing them raw',
+      ),
+      _system('FILE RECEIVED — img_abigail_candid_deck.jpg (corrupted)'),
+      _line(
+        'abigail',
+        'they have a jammer out there. why would they need a jammer',
+        media: 'img_abigail_candid_deck.jpg',
+        caption: 'gurney, two figures, Sub-Level B door',
+      ),
+      _player("I'm on it. give me a minute"),
+      _line('jessica', 'the vents in Wing B are leaking gas'),
+      _line('maya', "ok that's a little creepy"),
+      _line('beatrice', 'Abi, slow down. Are you sure it said Sub-Level B?'),
+      _player("she's sure. I'm looking at the frame right now"),
+      _line(
+        'abigail',
+        'there is a woman standing by the keypad. she is not helping. she is '
+            'just watching',
+      ),
+    ];
+
+List<ChatMessage> _kaiThread() => <ChatMessage>[
+      _line('kai', "I'm anchored off the south cove. I haven't moved.",
+          thread: 'dm_kai', overrideName: 'Captain Kai'),
+      _line(
+        'kai',
+        "I'm looking at the island through my binoculars. All the lights just "
+            'went out',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+      ),
+      _line('kai', 'Not one room. All of them.',
+          thread: 'dm_kai', overrideName: 'Captain Kai'),
+      _player("don't move the boat", thread: 'dm_kai'),
+      _line(
+        'kai',
+        'Two armed guards just walked down to the main pier and chained the '
+            'gate',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+      ),
+      _line(
+        'kai',
+        "There's an old rocky inlet on the southwest shore. I can get a "
+            'dinghy in there. It\'s tight, but I can do it',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+      ),
+      _player("remember that. when we need it, that's our way out",
+          thread: 'dm_kai'),
+      _line(
+        'kai',
+        "I've been on the water my whole life. I've never heard an animal make "
+            'that sound',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+      ),
+    ];
+
+List<ChatMessage> _sisterThread() => <ChatMessage>[
+      _line('sister', "I couldn't sleep either",
+          thread: 'dm_sister', overrideName: 'Chloe'),
+      _line('sister', 'I looked up B.H. on an offshore company registry',
+          thread: 'dm_sister', overrideName: 'Chloe'),
+      _line('sister', 'three of their board members used to run defense shell '
+          'companies', thread: 'dm_sister', overrideName: 'Chloe'),
+      _player('screenshot all of it. now. before it moves',
+          thread: 'dm_sister'),
+      _line('sister', 'the page is gone', thread: 'dm_sister',
+          overrideName: 'Chloe'),
+      _line('sister', 'like 404 gone', thread: 'dm_sister',
+          overrideName: 'Chloe'),
+      _line('sister', "they are scrubbing the site while I'm looking at it",
+          thread: 'dm_sister', overrideName: 'Chloe'),
+      _player('close the laptop. Chloe, I mean it', thread: 'dm_sister'),
+    ];
+
+/// Every thread that shows history in the inbox list.
+Map<String, List<ChatMessage>> _allHistory() => <String, List<ChatMessage>>{
+      'group_island': _groupThread(),
+      'dm_kai': _kaiThread(),
+      'dm_sister': _sisterThread(),
+    };
+
+List<EvidenceItem> _evidence() {
+  final DateTime base = DateTime(2026, 8, 14, 2, 40);
+  return <EvidenceItem>[
+    EvidenceItem(
+      evidenceId: 'ev_jammer_frame',
+      episodeNumber: 1,
+      title: 'Damaged Frame — Sub-Level B',
+      description: 'Two figures in hazmat gear wheeling a gurney. A third '
+          'figure at the keypad, watching. Recovered at 02:41, decrypted.',
+      unlockedAt: base,
+      imageAsset: 'img_abigail_candid_deck.jpg',
+      sourceCharacter: 'abigail',
+    ),
+    EvidenceItem(
+      evidenceId: 'ev_bh_contract',
+      episodeNumber: 1,
+      title: 'B.H. Contract — Page 4',
+      description: 'Medical testing clause. NDA penalties on all 22 pages.',
+      unlockedAt: base.add(const Duration(minutes: 6)),
+      imageAsset: 'doc_bh_contract_p4.jpg',
+      sourceCharacter: 'jessica',
+    ),
+    EvidenceItem(
+      evidenceId: 'ev_kathy_rules',
+      episodeNumber: 1,
+      title: 'Kathy Rules Sheet',
+      description: 'Handwritten at the bottom: DO NOT TRUST EAST WING.',
+      unlockedAt: base.add(const Duration(minutes: 12)),
+      imageAsset: 'doc_kathy_rules_sheet.jpg',
+      sourceCharacter: 'kathy',
+    ),
+    EvidenceItem(
+      evidenceId: 'ev_chloe_registry',
+      episodeNumber: 1,
+      title: "Chloe's Registry Screenshot",
+      description: 'Three board members, defense shell companies. The page was '
+          'deleted while she was reading it.',
+      unlockedAt: base.add(const Duration(minutes: 20)),
+      imageAsset: 'img_abigail_wristband_red.jpg',
+      sourceCharacter: 'sister',
+    ),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+Future<void> main() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await LocalStore.open();
+    await IsarService.open();
+  });
+
+  testWidgets('capture the app', (WidgetTester tester) async {
+    await tester.runAsync(_loadFonts);
+    tester.view.physicalSize = _raster;
+    tester.view.devicePixelRatio = _pixelRatio;
+    addTearDown(tester.view.reset);
+    Directory(_outDir).createSync(recursive: true);
+
+    // Seed the mirror the screens hydrate from.
+    final IsarService isar = IsarService.instance;
+    final Map<String, List<ChatMessage>> history = _allHistory();
+    for (final MapEntry<String, List<ChatMessage>> entry in history.entries) {
+      await isar.saveMessages(entry.key, entry.value);
+    }
+    await isar.saveEvidence(_evidence());
+    await isar.saveProfile(const PlayerProfile(playerName: 'Dana'));
+
+    // 1. The inbox: real thread list, real previews, real status bar.
+    await _capture(tester, 'phone-1', const PhoneInboxScreen());
+
+    // 2. The group conversation.
+    await _capture(
+      tester,
+      'phone-2',
+      const ChatRoomScreen(threadId: 'group_island'),
+    );
+
+    // 3. A one-to-one DM, so the listing shows both shapes.
+    await _capture(tester, 'phone-3', const ChatRoomScreen(threadId: 'dm_kai'));
+
+    // 4. The evidence vault, with the real case board.
+    await _capture(tester, 'phone-4', const EvidenceVaultScreen());
+
+    // 5. The decryption tool.
+    await _capture(
+      tester,
+      'phone-5',
+      const HackingToolScreen(
+        puzzleId: 'p_maya_vent',
+        difficulty: 'medium',
+        targetFile: 'img_maya_vent_hallway.jpg',
+        manual: true,
+      ),
+    );
+
+    // 6. The choice drawer, driven through the real runtime so the options are
+    //    the ones the script asks for, in the player's own voice.
+    await _capture(
+      tester,
+      'phone-6',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      prepare: () async {
+        final BuildContext context = tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        await container.read(gameStateProvider.notifier).requestChoice(
+          <NtbNode>[
+            _reply(1, "I'm not leaving you out there, Kai"),
+            _reply(2, 'how long can you hold that inlet?'),
+            _reply(3, "if the guards come back, you go. don't wait for us"),
+          ],
+          'dm_kai',
+        );
+      },
+    );
+  });
+}
+
+/// A `@reply` as the drawer receives it from the script.
+NtbNode _reply(int line, String text) => NtbNode(
+      name: 'reply',
+      params: <String, String>{'text': text},
+      freeArgs: '',
+      children: const <NtbNode>[],
+      lineNumber: line,
+      partNumber: 1,
+    );
