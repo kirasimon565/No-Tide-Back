@@ -101,6 +101,9 @@
 @message id="c001r1_1" chat="group_island" sender="abigail" text="proof incoming"
 @typing character="abigail" duration="2"
 @message id="c001r1_2" chat="group_island" sender="abigail" text="ok it's mostly fog but the pier is in there somewhere"
+@choice id="ack_p1_l"
+  @reply text="that's not a pier. that's fog with extra steps"
+
 @typing character="abigail" duration="1"
 @message id="c001r1_3" chat="group_island" sender="abigail" text="you can feel the dread"
 @goto ep1_pier_banter
@@ -130,6 +133,9 @@
 @message id="m006_2" chat="group_island" sender="jessica" text="couldn't sleep"
 @typing character="jessica" duration="3"
 @message id="m006_3" chat="group_island" sender="jessica" text="my mom called twice about her medication schedule and then I just stopped trying"
+@choice id="ack_p1_m"
+  @reply text="Jess. did you sleep at all"
+
 @typing character="maya" duration="2"
 @message id="m006_4" chat="group_island" sender="maya" text="Jess... you okay? you sound tired already"
 @typing character="jessica" duration="2"
@@ -175,6 +181,9 @@
 @message id="m011a_3" chat="group_island" sender="beatrice" text="He's loading crates and still hasn't told us what's in them."
 @typing character="beatrice" duration="2"
 @message id="m011a_4" chat="group_island" sender="beatrice" text="Three for Wing A. Two for the media room. I counted."
+@choice id="ack_p1_n"
+  @reply text="unlabeled crates. great. love that"
+
 @typing character="beatrice" duration="2"
 @message id="m011a_5" chat="group_island" sender="beatrice" text="None of them are labeled."
 @typing character="jessica" duration="1"
@@ -231,6 +240,9 @@
 @message id="m016_1" chat="group_island" sender="beatrice" text="I read every clause, {player_name}."
 @typing character="beatrice" duration="3"
 @message id="m016_2" chat="group_island" sender="beatrice" text="No going past the fences. No livestreaming. No photos of Sub-Level B."
+@choice id="ack_p1_o"
+  @reply text="read me section four properly. later, when they can't see"
+
 @typing character="jessica" duration="2"
 @message id="m016_3" chat="group_island" sender="jessica" text="you read all twenty-two pages? I skimmed and signed"
 @typing character="beatrice" duration="1"
@@ -247,6 +259,9 @@
 @message id="m016_9" chat="group_island" sender="beatrice" text="At least they didn't ban texting family. I wouldn't have come."
 @typing character="beatrice" duration="2"
 @message id="m016_10" chat="group_island" sender="beatrice" text="I'd lose my mind if I couldn't text {player_name}."
+@choice id="ack_p1_p"
+  @reply text="I'm not going anywhere, Bea"
+
 @typing character="maya" duration="2"
 @message id="m018" chat="group_island" sender="maya" text="same. {player_name} is our anchor ⚓"
 @typing character="abigail" duration="3"
@@ -446,6 +461,9 @@
 @message id="m032_3" chat="dm_abigail" sender="abigail" text="don't tell the group. I'm hiding behind the crates"
 @typing character="abigail" duration="2"
 @message id="m032_4" chat="dm_abigail" sender="abigail" text="Kai is steering and pretending he can't see me"
+@choice id="ack_p1_q"
+  @reply text="stay behind the crates, spy"
+
 @typing character="abigail" duration="3"
 @message id="m032_5" chat="dm_abigail" sender="abigail" text="we're about halfway across. the water is pitch black out here"
 @typing character="abigail" duration="2"
@@ -511,6 +529,9 @@
 @message id="m037b_1" chat="dm_abigail" sender="abigail" text="ok switching back to the group chat, we're docking!"
 @typing character="abigail" duration="3"
 @message id="m037b_2" chat="dm_abigail" sender="abigail" text="also my battery is at 40 percent already. I forgot my power bank like an idiot"
+@choice id="ack_p1_r"
+  @reply text="turn the flash off. save the battery"
+
 
 @comment ARRIVAL AND KATHY - EXPANDED
 @ui open="group_island"
@@ -562,6 +583,9 @@
 @message id="m039a_13" chat="group_island" sender="jessica" text="what? I'm reading the specs"
 @typing character="jessica" duration="3"
 @message id="m039a_14" chat="group_island" sender="jessica" text="double glazing. backup generators. this isn't a launch pad. it's a bunker"
+@choice id="ack_p1_s"
+  @reply text="ok. fair. that one's not a joke"
+
 @typing character="beatrice" duration="2"
 @message id="m039a_15" chat="group_island" sender="beatrice" text="Jess. Lunch. Before you spiral."
 @typing character="beatrice" duration="3"
@@ -815,6 +839,10 @@
 @message id="m060a_8" chat="dm_kai" sender="kai" text="My wife thinks I'm crazy for taking it. She's probably right."
 @typing character="kai" duration="4"
 @message id="m060a_9" chat="dm_kai" sender="kai" text="My youngest, Leo, is obsessed with boats. I promised I'd take him out on this one when the contract is done. He'll lose his mind."
+@choice id="ack_p1_t"
+  @reply text="then you take him out on the water. five days. that's the deal"
+  @reply text="I'll hold you to it"
+
 @typing character="kai" duration="3"
 @message id="m060a_10" chat="dm_kai" sender="kai" text="He keeps asking when I'll be home. I told him five days. Maybe six."
 @typing character="kai" duration="2"
@@ -857,6 +885,9 @@
 @message id="m064_5" chat="group_island" sender="abigail" text="said she had a headache"
 @typing character="abigail" duration="2"
 @message id="m064_6" chat="group_island" sender="abigail" text="but she looked scared, not sick"
+@choice id="ack_p1_u"
+  @reply text="scared how. what did she actually say"
+
 @typing character="beatrice" duration="2"
 @message id="m064_7" chat="group_island" sender="beatrice" text="She walked out halfway through the centrifuge review."
 @typing character="beatrice" duration="3"

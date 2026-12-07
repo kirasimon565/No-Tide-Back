@@ -20,6 +20,10 @@
 @message id="m111_6" chat="group_island" sender="maya" text="I didn't touch it. I tried the handle and it won't open"
 @typing character="maya" duration="2"
 @message id="m111_7" chat="group_island" sender="maya" text="it's locked from the outside"
+@choice id="ack_p3_f"
+  @reply text="Maya. step back from the door"
+  @reply text="can you get to the window"
+
 @typing character="maya" duration="2"
 @message id="m111_8" chat="group_island" sender="maya" text="I heard it click. like someone else is controlling it"
 @typing character="beatrice" duration="1"
@@ -28,6 +32,9 @@
 @message id="m111_10" chat="group_island" sender="beatrice" text="You told us these were security badges."
 @typing character="beatrice" duration="2"
 @message id="m111_11" chat="group_island" sender="beatrice" text="You never said the doors would lock."
+@choice id="ack_p3_g"
+  @reply text="Bea is right. nobody told us the doors answer to you"
+
 @typing character="beatrice" duration="2"
 @message id="m111_12" chat="group_island" sender="beatrice" text="Mine just locked too. I'm stuck in here."
 @typing character="beatrice" duration="1"
@@ -105,6 +112,10 @@
 @message id="m117_6" chat="dm_beatrice" sender="beatrice" text="Abi's already shaking. Maya's already crying. I can't add to that."
 @typing character="beatrice" duration="2"
 @message id="m117_7" chat="dm_beatrice" sender="beatrice" text="So I'm telling you first. You decide what to do with it."
+@choice id="ack_p3_h"
+  @reply text="you did the right thing telling me"
+  @reply text="don't put this in the group. not yet"
+
 @typing character="beatrice" duration="3"
 @message id="m117_8" chat="dm_beatrice" sender="beatrice" text="Before dinner I was in Wing A to log inventory. Jessica had left the coolers open."
 @typing character="beatrice" duration="3"
@@ -123,6 +134,9 @@
 @message id="m117_15" chat="dm_beatrice" sender="beatrice" text="I showed my students the safety sheets. Same chemicals."
 @typing character="beatrice" duration="1"
 @message id="m117_16" chat="dm_beatrice" sender="beatrice" text="I hate that I'm scared."
+@choice id="ack_p3_i"
+  @reply text="being scared means you're paying attention. it's allowed"
+
 @typing character="beatrice" duration="3"
 @message id="m117_17" chat="dm_beatrice" sender="beatrice" text="Tell me the truth. Did Jessica say anything strange to you before we left?"
 @typing character="beatrice" duration="2"
@@ -388,6 +402,10 @@
 @message id="m134_7" chat="dm_kai" sender="kai" text="I watched them do it. They didn't even look at me."
 @typing character="kai" duration="3"
 @message id="m134_8" chat="dm_kai" sender="kai" text="That gate is the only way in or out by boat. Now it's locked."
+@choice id="ack_p3_l"
+  @reply text="so they're keeping people in. not out"
+  @reply text="Kai. don't leave the boat for anything"
+
 @typing character="kai" duration="3"
 @message id="m134_9" chat="dm_kai" sender="kai" text="If your friends have to leave in a hurry, they can't use the main dock."
 @typing character="kai" duration="3"
@@ -457,6 +475,9 @@
 @message id="m137_18" chat="group_island" sender="maya" text="Abi, breathe"
 @typing character="maya" duration="1"
 @message id="m137_19" chat="group_island" sender="maya" text="breathe with me"
+@choice id="ack_p3_m"
+  @reply text="you're doing good, Maya. keep her talking"
+
 @typing character="kathy" duration="3"
 @message id="m137_20" chat="group_island" sender="kathy" text="Security logs show her keycard was used at the Sub-Level B elevator ten minutes before the alarm."
 @typing character="kathy" duration="2"

@@ -31,6 +31,10 @@
 @message id="m149_9" chat="group_island" sender="beatrice" text="{player_name}, talk to us."
 @typing character="beatrice" duration="2"
 @message id="m149_10" chat="group_island" sender="beatrice" text="Are you there? We need you."
+@choice id="ack_p4_g"
+  @reply text="I'm here. I'm not going anywhere"
+  @reply text="all three of you. talk to me"
+
 @typing character="maya" duration="3"
 @message id="m149_11" chat="group_island" sender="maya" text="why would Jessica's keycard be logged at Sub-Level B?? I thought she went to sleep hours ago"
 @typing character="maya" duration="2"
@@ -57,6 +61,9 @@
 @message id="m153_2" chat="group_island" sender="abigail" text="are you serious"
 @typing character="abigail" duration="2"
 @message id="m153_3" chat="group_island" sender="abigail" text="that's real money. that's like a house"
+@choice id="ack_p4_h"
+  @reply text="it's also exactly what her mom's treatment costs. right now that's all it is"
+
 @typing character="abigail" duration="2"
 @message id="m153_4" chat="group_island" sender="abigail" text="why would B.H. pay her that much? she's a scientist"
 @typing character="maya" duration="3"
@@ -77,6 +84,9 @@
 @message id="m153_12" chat="group_island" sender="abigail" text="I'm not saying she did it. I'm saying I get why someone would"
 @typing character="abigail" duration="3"
 @message id="m153_13" chat="group_island" sender="abigail" text="if someone offered me 85k to keep my mom alive I'd think about it too"
+@choice id="ack_p4_i"
+  @reply text="you're allowed to say that. it doesn't make you a bad friend"
+
 @typing character="beatrice" duration="2"
 @message id="m153_14" chat="group_island" sender="beatrice" text="I know. But there has to be another explanation."
 @typing character="beatrice" duration="3"
@@ -108,6 +118,9 @@
 @message id="m153_alt_7" chat="group_island" sender="abigail" text="my brain goes straight to the worst"
 @typing character="abigail" duration="2"
 @message id="m153_alt_8" chat="group_island" sender="abigail" text="Jessica's my friend. she's not a villain"
+@choice id="ack_p4_j"
+  @reply text="nobody said villain. we said scared"
+
 @typing character="beatrice" duration="3"
 @message id="m153_alt_9" chat="group_island" sender="beatrice" text="Wait. Look at the member list. Jessica's status just flickered."
 @typing character="beatrice" duration="1"
@@ -316,6 +329,9 @@
 @message id="c028r2_1" chat="group_island" sender="maya" text="please hurry"
 @typing character="maya" duration="1"
 @message id="c028r2_2" chat="group_island" sender="maya" text="please stay on with us"
+@choice id="ack_p4_l"
+  @reply text="I'm here. I'm not closing the app"
+
 @goto ep1_signal_drop
 :: ep1_signal_drop
 @sound file="static_glitch.mp3"
@@ -336,6 +352,9 @@
 @message id="m168_4" chat="group_island" sender="beatrice" text="{player_name}, if anything happens to us, tell your mom I love her."
 @typing character="beatrice" duration="1"
 @message id="m168_5" chat="group_island" sender="beatrice" text="Tell Chloe I'm sorry."
+@choice id="ack_p4_m"
+  @reply text="you tell her yourself. when this is over"
+
 @typing character="maya" duration="2"
 @message id="m168_6" chat="group_island" sender="maya" text="{player_name} please stay"
 @typing character="maya" duration="1"

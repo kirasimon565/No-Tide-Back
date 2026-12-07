@@ -158,6 +158,9 @@
 @message id="m090_1" chat="dm_abigail" sender="abigail" text="wait... a black jacket?"
 @typing character="abigail" duration="2"
 @message id="m090_2" chat="dm_abigail" sender="abigail" text="{player_name}, Jess wore her black lab jacket all evening"
+@choice id="ack_p2_g"
+  @reply text="Abi. stop. you're scaring yourself"
+
 @typing character="abigail" duration="3"
 @message id="m090_3" chat="dm_abigail" sender="abigail" text="she had it on at dinner. then she left. then she came back without it"
 @typing character="abigail" duration="2"
@@ -166,6 +169,9 @@
 @message id="m090_5" chat="dm_abigail" sender="abigail" text="I need to stop. I'm about to accuse my friend of something crazy"
 @typing character="abigail" duration="3"
 @message id="m090_6" chat="dm_abigail" sender="abigail" text="no. no way. Jess is blunt and stressed but she wouldn't be part of whatever sick experiment that was"
+@choice id="ack_p2_h"
+  @reply text="you just talked yourself back down. that's the right instinct"
+
 @typing character="abigail" duration="3"
 @message id="m090_7" chat="dm_abigail" sender="abigail" text="Jess cries when she sees a dog with a broken leg. she wouldn't do this"
 @typing character="abigail" duration="3"
@@ -178,6 +184,9 @@
 @message id="m090_11" chat="dm_abigail" sender="abigail" text="and how badly she needs money for her mom's treatment?"
 @typing character="abigail" duration="2"
 @message id="m090_12" chat="dm_abigail" sender="abigail" text="she said forty thousand. who has forty thousand?"
+@choice id="ack_p2_i"
+  @reply text="stop counting her money. it isn't proof"
+
 @typing character="abigail" duration="3"
 @message id="m090_13" chat="dm_abigail" sender="abigail" text="and she was gone for seventy minutes. she said it was the signal. what if it wasn't"
 @typing character="abigail" duration="2"
@@ -425,6 +434,9 @@
 @message id="m101_8" chat="group_island" sender="maya" text="yes it's locked"
 @typing character="maya" duration="2"
 @message id="m101_9" chat="group_island" sender="maya" text="something is scratching at the metal vents outside my door"
+@choice id="ack_p2_m"
+  @reply text="don't open that door. not for anything"
+
 @typing character="maya" duration="2"
 @message id="m101_10" chat="group_island" sender="maya" text="it stops. then it starts again. like it knows I'm listening"
 @typing character="maya" duration="2"
@@ -499,6 +511,10 @@
 @message id="m108_5" chat="group_island" sender="maya" text="lights are off. I'm in bed under my blanket"
 @typing character="maya" duration="2"
 @message id="m108_6" chat="group_island" sender="maya" text="Kathy what's happening?? someone's screaming downstairs"
+@choice id="ack_p2_n"
+  @reply text="Maya. stay under the blanket. don't move"
+  @reply text="is your door still locked"
+
 @typing character="maya" duration="2"
 @message id="m108_7" chat="group_island" sender="maya" text="that's not an animal. that's a person"
 @typing character="maya" duration="2"
