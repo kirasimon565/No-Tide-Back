@@ -10,6 +10,15 @@ import '../models/ntb_ast_node.dart';
 import '../models/player_profile.dart';
 import 'ntb_expression.dart';
 
+/// Hosts that want to know why the run parked, so the UI can say "she is
+/// waiting for you in the DM" instead of a bare tap-to-continue veil.
+///
+/// Separate from [NtbRuntime] on purpose: a runtime that does not care (a test
+/// driving a scene to its end) must not have to implement it.
+abstract interface class ThreadEntryAware {
+  void onWaitForThreadEntry(String threadId);
+}
+
 /// Everything the interpreter needs from the outside world (UI, audio,
 /// haptics, persistence). Implemented by the Riverpod controller so the engine
 /// stays free of widget code and is unit-testable.
@@ -93,16 +102,7 @@ abstract class NtbRuntime {
   /// `@custom action="database_lookup"`
   void onDatabaseLookup(String query);
 
-  /// Hosts that want to know why the run parked, so the UI can say "she is
-/// waiting for you in the DM" instead of a bare tap-to-continue veil.
-///
-/// Separate from [NtbRuntime] on purpose: a runtime that does not care (a test
-/// driving a scene to its end) must not have to implement it.
-abstract interface class ThreadEntryAware {
-  void onWaitForThreadEntry(String threadId);
-}
-
-/// Coin gate for `@choice_locked`. Returns `true` when the action is
+  /// Coin gate for `@choice_locked`. Returns `true` when the action is
   /// unlocked (Multimedia Package owned — free — or enough coins spent).
   Future<bool?> requestPremiumUnlock({required String choiceId, required int cost, required String text});
 

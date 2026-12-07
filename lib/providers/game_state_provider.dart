@@ -1826,7 +1826,6 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   @override
-  @override
   void onWaitForThreadEntry(String threadId) {
     if (_disposed) return;
     state = state.copyWith(waitingOnThreadId: threadId);
