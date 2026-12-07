@@ -43,8 +43,25 @@ jobs:
           flutter test tool/store_assets/store_capture_test.dart \
             --update-goldens 2>&1 | tee /tmp/render.log
           status=${PIPESTATUS[0]}
-          tail -n 20 /tmp/render.log
+          if [ "$status" -ne 0 ]; then
+            # The test host's failure text sits under its [E] marker. Promote it
+            # to annotations: the raw job log is a redirect to a signed blob
+            # that some clients cannot read, annotations always are.
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=render::${line}"
+            done < <(grep -a -A 12 -E '\[E\]|Expected:|Actual:|Error:|Exception|error:' \
+                       /tmp/render.log | grep -avE '^[[:space:]]*-?[[:space:]]*$' | head -60)
+          fi
           exit "$status"
+
+      - name: Keep the render log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-log
+          path: /tmp/render.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Compose Play-spec assets (icon, feature graphic, 24-bit PNG)
         run: |
