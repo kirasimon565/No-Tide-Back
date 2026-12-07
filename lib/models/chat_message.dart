@@ -37,7 +37,7 @@ enum MessageType {
       'doc' || 'document' => MessageType.attachmentDoc,
       _ => MessageType.text,
     };
-  };
+  }
 }
 
 /// One rendered line in a thread — the local mirror of everything the
