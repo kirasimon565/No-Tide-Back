@@ -49,6 +49,10 @@
 @message id="m001_6" chat="group_island" sender="abigail" text="this is how every horror movie starts and I'm choosing to be fine about it"
 @typing character="abigail" duration="3"
 @message id="m001_7" chat="group_island" sender="abigail" text="I've taken forty photos of the pier already. forty. Bea says that's a problem"
+@choice id="ack_p1_a"
+  @reply text="forty is a lot. Bea is right"
+  @reply text="send me one of them. I want to see the fog"
+
 @comment NEW
 
 @online character="maya"
@@ -139,6 +143,10 @@
 @typing character="maya" duration="2"
 @message id="m006_9" chat="group_island" sender="maya" text="I look like a dandelion that's seen things"
 @image id="m009" chat="group_island" sender="maya" file="img_maya_pier_selfie.jpg" caption="Pier. Grey skies."
+@choice id="ack_p1_b"
+  @reply text="you look like a dandelion that has SEEN things"
+  @reply text="It could be worse. It could be raining."
+
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m009a_1" chat="group_island" sender="abigail" text="ok that is the best description of you I've ever heard"
@@ -155,6 +163,9 @@
 @typing character="abigail" duration="2"
 @message id="m009a_7" chat="group_island" sender="abigail" text="ok everyone stop. look at our ride for the next hour"
 @image id="m011" chat="group_island" sender="abigail" file="img_abigail_boat_harbor.jpg" caption="Our ride for the next hour 🛥️"
+@choice id="ack_p1_c"
+  @reply text="ok looking"
+
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m011a_1" chat="group_island" sender="abigail" text="Kai says we can sit at the front if we don't touch anything"
@@ -271,6 +282,10 @@
 @message id="m019_11" chat="group_island" sender="beatrice" text="Boarding now. The signal might drop once we leave the harbor."
 @typing character="maya" duration="2"
 @message id="m019_12" chat="group_island" sender="maya" text="I'll text you when we dock 💙"
+
+@choice id="ack_p1_d"
+  @reply text="text me the second you dock"
+  @reply text="don't get on anything with an engine and no windows"
 
 @offline character="jessica"
 @offline character="beatrice"
@@ -511,6 +526,9 @@
 @typing character="abigail" duration="1"
 @message id="m038_5" chat="group_island" sender="abigail" text="ok look at this"
 @image id="m039" chat="group_island" sender="abigail" file="img_island_compound_cliff.jpg" caption="Concrete and glass building stuck right into the cliff."
+@choice id="ack_p1_e"
+  @reply text="what am I looking at, Abi"
+
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m039a_1" chat="group_island" sender="abigail" text="ok I'm going to be honest, my hands are shaking"
@@ -720,6 +738,10 @@
 @message id="m054a_8" chat="group_island" sender="maya" text="three screens and a coffee machine. I'm in heaven"
 @typing character="maya" duration="3"
 @message id="m054a_9" chat="group_island" sender="maya" text="I'll send you the mockups later, {player_name}. they want blue and white branding 💙"
+@choice id="ack_p1_f"
+  @reply text="blue and white? bold choice"
+  @reply text="go be brilliant. text me when you surface"
+
 @offline character="kathy"
 @offline character="maya"
 @offline character="jessica"
@@ -799,6 +821,10 @@
 @message id="m060a_15" chat="dm_kai" sender="kai" text="I've been on private islands before. I've never seen that."
 @typing character="kai" duration="2"
 @message id="m060a_16" chat="dm_kai" sender="kai" text="Keep an eye on your friends."
+@choice id="ack_p1_g"
+  @reply text="noted"
+  @reply text="I will. thanks"
+
 @offline character="kai"
 
 @delay seconds="3"
@@ -906,6 +932,10 @@
 @message id="m069_17" chat="group_island" sender="jessica" text="I just need to stop thinking for a bit"
 @typing character="beatrice" duration="2"
 @message id="m069_18" chat="group_island" sender="beatrice" text="Okay. Sleep. I'll check on you in the morning."
+@choice id="ack_p1_h"
+  @reply text="night Bea"
+  @reply text="If anything happens, wake me."
+
 @offline character="jessica"
 @typing character="abigail" duration="1"
 @message id="m075_1" chat="group_island" sender="abigail" text="...ok. that was abrupt"
@@ -1001,6 +1031,10 @@
 @typing character="abigail" duration="2"
 @message id="m079_17" chat="dm_abigail" sender="abigail" text="sending you the damaged clip now"
 @video id="m084" chat="dm_abigail" sender="abigail" file="vid_abigail_corrupted_01.mp4" encrypted="true" caption="[ENCRYPTED / SIGNAL INTERFERENCE - 00:04]"
+@choice id="ack_p1_i"
+  @reply text="send it"
+  @reply text="I'm here. I'm not going anywhere."
+
 @comment NEW
 @typing character="abigail" duration="2"
 @message id="m084a_1" chat="dm_abigail" sender="abigail" text="please fix it. you're good at this stuff"

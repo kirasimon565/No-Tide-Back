@@ -85,6 +85,10 @@
 @message id="m153_16" chat="group_island" sender="beatrice" text="Maybe she didn't know what it was for. We need to ask her."
 @typing character="beatrice" duration="2"
 @message id="m153_17" chat="group_island" sender="beatrice" text="Not accuse her. Ask her. There's a difference."
+@choice id="ack_p4_e"
+  @reply text="she's not answering anyone. that isn't the same as guilty"
+  @reply text="just ask her, Bea. ask her before the group does."
+
 @goto ep1_jessica_ping
 
 :: ep1_group_hold_back
@@ -112,6 +116,10 @@
 @message id="m153_alt_11" chat="group_island" sender="beatrice" text="Offline. Online. Offline. Online."
 @typing character="beatrice" duration="2"
 @message id="m153_alt_12" chat="group_island" sender="beatrice" text="Is she typing? Is anyone else seeing this?"
+@choice id="ack_p4_f"
+  @reply text="I see it"
+  @reply text="Bea, stop refreshing. you're making it worse"
+
 @goto ep1_jessica_ping
 
 :: ep1_jessica_ping
@@ -162,6 +170,10 @@
 @message id="m156_22" chat="group_island" sender="jessica" text="I was in my room. I heard the alarm and came down to check"
 @typing character="jessica" duration="2"
 @message id="m156_23" chat="group_island" sender="jessica" text="someone's coming. I have to go"
+
+@choice id="ack_p4_a"
+  @reply text="Jess?"
+  @reply text="Jess, don't do anything stupid"
 
 @offline character="jessica"
 @vibration pattern="short"
@@ -242,6 +254,10 @@
 @typing character="abigail" duration="1"
 @message id="m163b_10" chat="group_island" sender="abigail" text="don't open"
 
+@choice id="ack_p4_b"
+  @reply text="I'm not opening it"
+  @reply text="nobody opens it"
+
 @stop_music fade_out="1"
 @sound file="glass_shatter_distant.mp3"
 @camera effect="shake" duration="1"
@@ -265,6 +281,10 @@
 @message id="m164_9" chat="group_island" sender="maya" text="he keeps saying 'get out of my head. get out. get out.'"
 
 @audio id="m166" chat="group_island" sender="abigail" file="aud_hallway_scream_01.mp3" duration="00:06" caption="Muffled audio: Heavy pounding on wood, messy sobbing, and a man screaming 'Get out of my head, stop looking at me!'"
+@choice id="ack_p4_c"
+  @reply text="stop replying to him"
+  @reply text="Maya. put the phone down."
+
 @comment NEW
 @typing character="abigail" duration="1"
 @message id="m166a_1" chat="group_island" sender="abigail" text="I recorded that"
@@ -324,6 +344,10 @@
 @message id="m168_8" chat="group_island" sender="maya" text="I can hear him. he's still trying"
 @typing character="maya" duration="2"
 @message id="m168_9" chat="group_island" sender="maya" text="please. please. please. I'm so scared"
+
+@choice id="ack_p4_d"
+  @reply text="I'm still here"
+  @reply text="we are all still here"
 
 @offline character="beatrice"
 @offline character="abigail"

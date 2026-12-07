@@ -78,6 +78,10 @@
 @message id="m116_3" chat="group_island" sender="kathy" text="If you hear boots, don't call out. Text only."
 @typing character="kathy" duration="2"
 @message id="m116_4" chat="group_island" sender="kathy" text="I'll message when I reach her door."
+@choice id="ack_p3_a"
+  @reply text="Kathy. be careful"
+  @reply text="text us the second you are there"
+
 @offline character="kathy"
 
 @delay seconds="2"
@@ -191,6 +195,10 @@
 @message id="m124_3" chat="dm_beatrice" sender="beatrice" text="Lights off. Phone on silent."
 @typing character="beatrice" duration="2"
 @message id="m124_4" chat="dm_beatrice" sender="beatrice" text="If I don't text in five minutes, tell Kathy to check on me."
+@choice id="ack_p3_d"
+  @reply text="five minutes. I'm counting"
+  @reply text="Bea. don't do anything until you hear from me"
+
 @offline character="beatrice"
 
 @delay seconds="2"
@@ -389,6 +397,10 @@
 @typing character="kai" duration="2"
 @message id="m134_12" chat="dm_kai" sender="kai" text="Remember that for when they need it."
 @image id="m134_13" chat="dm_kai" sender="kai" file="doc_kai_inlet_map.jpg" caption="Kai's inlet map - the rocky southwest shore, the dinghy path, and the main gate marked as chained."
+@choice id="ack_p3_b"
+  @reply text="I will remember it"
+  @reply text="thank you. genuinely"
+
 @add_evidence id="ev_southwest_inlet" title="Kai's Extraction Tip" description="Main harbor gate is chained shut. Kai can get the group out via the rocky southwest inlet." image="doc_kai_inlet_map.jpg"
 @offline character="kai"
 
@@ -526,6 +538,10 @@
 @message id="m147_6" chat="dm_kathy" sender="kathy" text="If I go quiet, tell the girls to stay in their rooms. Don't let them follow me."
 @typing character="kathy" duration="2"
 @message id="m147_7" chat="dm_kathy" sender="kathy" text="Going down now. Elevator doors closing."
+@choice id="ack_p3_c"
+  @reply text="Kathy. please"
+  @reply text="I'm here. I'm listening."
+
 @offline character="kathy"
 
 @comment MULTIMEDIA PACKAGE - PART 3 - FIRST TWO FINDS ARE FREE

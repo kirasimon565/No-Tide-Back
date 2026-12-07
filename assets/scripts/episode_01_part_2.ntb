@@ -51,6 +51,10 @@
 @message id="m087b_3" chat="dm_abigail" sender="abigail" text="if Kathy sees that clip she'll think I broke curfew on purpose"
 @typing character="abigail" duration="1"
 @message id="m087b_4" chat="dm_abigail" sender="abigail" text="which, to be fair, I did"
+@choice id="ack_p2_a"
+  @reply text="technically you broke a rule, not the law"
+  @reply text="just get some sleep, Abi"
+
 @offline character="abigail"
 
 @thought text="Four seconds. That's all she got, and their jammer scrambled every one of them."
@@ -220,6 +224,10 @@
 @message id="m094_4" chat="dm_abigail" sender="abigail" text="ok. I'm going to try to sleep. door locked, lights off, phone on silent"
 @typing character="abigail" duration="2"
 @message id="m094_5" chat="dm_abigail" sender="abigail" text="text me in the morning. if I don't answer, raise the alarm"
+@choice id="ack_p2_b"
+  @reply text="if you go quiet I am raising it. I mean it"
+  @reply text="nothing is going to happen to you"
+
 @offline character="abigail"
 
 @delay seconds="2"
@@ -244,6 +252,10 @@
 @message id="m095_6" chat="dm_sister" sender="sister" text="did you get her meds earlier?"
 @typing character="sister" duration="3"
 @message id="m095_7" chat="dm_sister" sender="sister" text="she asked me if you did and I said yes but I actually have no idea"
+@choice id="ack_p2_c"
+  @reply text="I did get them. she asked me too"
+  @reply text="go to sleep, Chloe"
+
 @comment NEW
 
 @choice id="c016"
@@ -424,6 +436,10 @@
 @typing character="maya" duration="2"
 @message id="m101_14" chat="group_island" sender="maya" text="I feel sick. I swear I feel sick"
 
+@choice id="ack_p2_d"
+  @reply text="don't throw up, just breathe"
+  @reply text="Maya. Four in, four out. with me."
+
 @online character="abigail"
 @typing character="abigail" duration="1"
 @message id="m105_1" chat="group_island" sender="abigail" text="I hear it too"
@@ -493,6 +509,10 @@
 @message id="m108_10" chat="group_island" sender="beatrice" text="Do not go downstairs. Maya. Abi. Don't move."
 @typing character="abigail" duration="2"
 @message id="m108_11" chat="group_island" sender="abigail" text="I'm not moving. I don't think my legs work anyway"
+
+@choice id="ack_p2_e"
+  @reply text="Abi, stay where you are"
+  @reply text="I'm not moving either"
 
 @sound file="distant_alarm.mp3"
 @vibration pattern="short"
