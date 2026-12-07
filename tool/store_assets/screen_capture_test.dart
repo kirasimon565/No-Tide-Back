@@ -130,6 +130,14 @@ Future<void> _capture(
       ));
   await tester.pump(const Duration(milliseconds: 120));
 
+  // The chat opens pinned to the newest bubble; without this the capture shows
+  // the top of the history, which is not what a player ever sees.
+  final Finder list = find.byType(Scrollable);
+  if (list.evaluate().isNotEmpty) {
+    await tester.drag(list.first, const Offset(0, 4000));
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+
   if (prepare != null) {
     await tester.runAsync(prepare);
     for (int i = 0; i < 6; i++) {
@@ -179,6 +187,7 @@ ChatMessage _line(
   String? caption,
   String? stamp,
   bool encrypted = false,
+  bool decrypted = false,
   String? overrideName,
 }) {
   _order += 1;
@@ -186,13 +195,16 @@ ChatMessage _line(
     scriptMessageId: 'cap_${_order}_$sender',
     threadId: thread,
     senderId: sender,
-    messageType: media == null ? MessageType.text : MessageType.image,
+    messageType: sender == 'player'
+        ? MessageType.playerReply
+        : (media == null ? MessageType.text : MessageType.image),
     bodyText: text,
     sequenceOrder: _order,
     mediaFile: media,
     mediaCaption: caption,
     inGameTimestamp: stamp ?? _stamp(player: sender == 'player'),
     isEncrypted: encrypted,
+    isDecrypted: decrypted,
     senderNameOverride: overrideName,
   );
 }
@@ -227,6 +239,7 @@ List<ChatMessage> _groupThread() => <ChatMessage>[
         'they have a jammer out there. why would they need a jammer',
         media: 'img_abigail_candid_deck.jpg',
         caption: 'gurney, two figures, Sub-Level B door',
+        decrypted: true,
       ),
       _player("I'm on it. give me a minute"),
       _line('jessica', 'the vents in Wing B are leaking gas'),
