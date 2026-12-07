@@ -177,9 +177,6 @@ class NtbInterpreter {
 
   void _enterThread(String threadId) {
     _currentThread = threadId;
-    // A `@ui open` is the script walking the player in, so the conversation is
-    // no longer unread and later beats in it do not hold.
-    _enteredThreads.add(threadId);
   }
 
   /// The entitlement, read from the economy at launch and at every checkpoint
@@ -364,6 +361,10 @@ class NtbInterpreter {
         if (node.has('open')) {
           _variables['current_chat'] = node.param('open');
           _enterThread(node.param('open'));
+          // `@ui open` is the script walking the player into the conversation,
+          // so it counts as read — unlike a `@message`, which merely writes
+          // into a thread. That distinction is the whole gate.
+          _enteredThreads.add(node.param('open'));
           runtime.onUiOpen(node.param('open'));
         }
         return null;
