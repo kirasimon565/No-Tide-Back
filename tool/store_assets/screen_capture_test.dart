@@ -103,6 +103,15 @@ Widget _host(Widget child) {
   );
 }
 
+/// The last line of each captured conversation, used to open the viewport at
+/// the bottom the way the app does.
+String lastLineOf(Widget screen) => switch (screen) {
+      ChatRoomScreen(threadId: 'group_island') =>
+        'woman standing by the keypad',
+      ChatRoomScreen(threadId: 'dm_kai') => 'never heard an animal make that sound',
+      _ => '',
+    };
+
 Future<void> _capture(
   WidgetTester tester,
   String file,
@@ -130,12 +139,18 @@ Future<void> _capture(
       ));
   await tester.pump(const Duration(milliseconds: 120));
 
-  // The chat opens pinned to the newest bubble; without this the capture shows
-  // the top of the history, which is not what a player ever sees.
-  final Finder list = find.byType(Scrollable);
-  if (list.evaluate().isNotEmpty) {
-    await tester.drag(list.first, const Offset(0, 4000));
-    await tester.pump(const Duration(milliseconds: 200));
+  // Open on the newest line, which is where a conversation actually opens.
+  // scrollUntilVisible drives the real ListView rather than poking at its
+  // controller, and does nothing when the history already fits.
+  final Finder newest = find.textContaining(lastLineOf(screen));
+  if (newest.evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(
+      newest.first,
+      300,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 80,
+    );
+    await tester.pump(const Duration(milliseconds: 150));
   }
 
   if (prepare != null) {

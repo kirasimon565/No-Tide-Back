@@ -23,7 +23,12 @@ enum MessageType {
         'thought' => MessageType.thought,
         'reaction' => MessageType.reaction,
         'doc' || 'document' => MessageType.attachmentDoc,
-        'player_reply' => MessageType.playerReply,
+        // `toJson` writes `playerReply` (the enum's own name), so the persisted
+        // form of a player reply never round-tripped: every save/load turned the
+        // player's own line into a plain text message, which renders as an
+        // incoming bubble labelled "player". Both spellings are accepted, and
+        // the tests pin the round trip.
+        'playerreply' || 'player_reply' => MessageType.playerReply,
         _ => MessageType.text,
       };
 }
