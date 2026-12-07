@@ -871,6 +871,9 @@ class NtbInterpreter {
       await _awaitDelivery(node, threadId);
       runtime.onMessage(message);
       runtime.onThreadUpdate(threadId, message: message);
+      // A photo or voice note is a line too: it is the one thing an unread
+      // conversation receives before the run holds for the player.
+      _noteLineDelivered(threadId);
     }
 
     // A media file also becomes a vault entry when it is a document/scene
@@ -1083,18 +1086,19 @@ class NtbInterpreter {
 
     if (goto != null) return goto;
 
-    // No explicit jump in the chosen option.
+    // No explicit `@goto`: the reply is an acknowledgement and the
+    // conversation simply continues.
     //
-    // Every shipped option carries a `@goto`, so this is a script defect rather
-    // than a supported shape. It used to fall through `blockEnd(_index)`, which
-    // walks forward while the indent is *greater* than the @choice node's — i.e.
-    // straight over every option body — so the branch vanished and the story
-    // carried on with the characters talking. Report it instead of playing a
-    // story that silently dropped the player's choice.
-    runtime.onFault(
-      'CHOICE "$choiceId" OPTION '
-      '"${chosen.param('id', chosen.lineNumber.toString())}" HAS NO @goto',
-    );
+    // This is the shape a chat needs. Most of the player's lines in a messaging
+    // story are a cheap "ok", a "wait, what?" between two question beats — not a
+    // fork. Requiring a label behind every one of them is what pushed the
+    // scripts towards very few, very long choice points: forty bubbles, then one
+    // decision. Allowing the reply to land and carrying on lets a writer put a
+    // turn where a person would actually take one.
+    //
+    // Resuming at `blockEnd` is the whole mechanism: the bodies of the other
+    // options are indented deeper than the `@choice`, so this lands on the next
+    // instruction after the block — the next thing the conversation says.
     return program.blockEnd(_index);
   }
 

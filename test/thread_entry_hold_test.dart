@@ -169,7 +169,7 @@ class _Counting implements NtbRuntime, ThreadEntryAware {
   String interpolate(String text) => text;
 
   @override
-  void onFault(String message) {}
+  void onFault(String message) => faults.add(message);
 
 }
 
@@ -250,6 +250,49 @@ void main() {
 
     expect(runtime.countIn('dm_jessica'), greaterThan(1),
         reason: 'the rest of the conversation should arrive once it is read');
+  });
+
+  test('a reply with no @goto says its piece and the chat continues', () async {
+    // The shape every messaging game uses and this engine refused: a cheap
+    // acknowledgement between two question beats. It used to be reported as a
+    // script fault, which is why the scripts only ever dared to ask the player
+    // something once every few dozen bubbles.
+    const String script = r'''
+:: start
+@message id="a1" chat="dm_maya" sender="maya" text="are you up"
+@choice id="c1"
+  @reply text="yeah, barely"
+  @reply text="what's wrong"
+@message id="a2" chat="dm_maya" sender="maya" text="something is happening at the dock"
+@choice id="c2"
+  @reply text="call me"
+  @reply text="stay where you are"
+@message id="a3" chat="dm_maya" sender="maya" text="too late for that"
+@end_scene
+''';
+    final NtbProgram program = NtbParser().parseSource(script);
+    final _Counting runtime = _Counting();
+    final NtbInterpreter interpreter = NtbInterpreter(
+      program: program,
+      runtime: runtime,
+      paceMultiplier: 10000,
+    );
+    interpreter.activeThread = 'dm_maya';
+
+    await _drive(interpreter);
+
+    final List<String> bodies = runtime.messages
+        .where((ChatMessage m) => m.threadId == 'dm_maya')
+        .map((ChatMessage m) => m.bodyText)
+        .toList();
+    // Both turns happened, both replies landed, and the scene reached its end
+    // instead of parking on a fault.
+    expect(bodies, contains('are you up'));
+    expect(bodies, contains('yeah, barely'));
+    expect(bodies, contains('something is happening at the dock'));
+    expect(bodies, contains('too late for that'));
+    expect(runtime.faults, isEmpty,
+        reason: 'an acknowledgement is not a script defect: ${runtime.faults}');
   });
 
   test('with the gate off, pacing is unchanged', () async {

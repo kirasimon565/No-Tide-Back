@@ -183,6 +183,19 @@ class _DrawerHead extends StatelessWidget {
   }
 }
 
+/// Whether an option leads somewhere different, or just says its piece.
+///
+/// Both are legitimate: a story fork carries `@goto` (or a `choice_locked` /
+/// gated branch), an acknowledgement does not. The drawer shows them
+/// differently so the player can tell a decision from a turn of phrase.
+bool _forks(NtbNode option) {
+  if (option.name == 'choice_locked') return true;
+  if (option.param('goto').isNotEmpty) return true;
+  return option.children.any(
+    (NtbNode c) => c.name == 'goto' || c.name == 'choice_if',
+  );
+}
+
 /// The line under the portrait that says whose answers these are.
 class _SignatureCaption extends StatelessWidget {
   const _SignatureCaption({required this.profile});
@@ -343,6 +356,12 @@ class _ChoiceButton extends StatelessWidget {
 
     final Color accent = locked ? AppColors.accentPremium : AppColors.accentTide;
 
+    // A reply whose only job is to be said — no `@goto`, nothing behind it but
+    // the conversation carrying on — is a beat, not a decision. Drawing both
+    // the same way made every question feel like a plot fork, which is the
+    // opposite of how a messaging story reads.
+    final bool forks = _forks(option);
+
     // The reply is written in the player's hand: this is their line, not the
     // game's chrome. A ruled line, not a card.
     return Material(
@@ -373,9 +392,11 @@ class _ChoiceButton extends StatelessWidget {
                       ? (freeWithPack
                           ? Icons.workspace_premium_rounded
                           : Icons.lock_outline_rounded)
-                      : Icons.chevron_right_rounded,
+                      : forks
+                          ? Icons.chevron_right_rounded
+                          : Icons.subdirectory_arrow_right_rounded,
                   size: 15,
-                  color: accent,
+                  color: accent.withValues(alpha: forks ? 1 : 0.6),
                 ),
               ),
               const SizedBox(width: 9),
