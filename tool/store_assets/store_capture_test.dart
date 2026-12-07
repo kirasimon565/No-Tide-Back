@@ -35,6 +35,10 @@ const Size _logical = Size(360, 640);
 const double _pixelRatio = 3.0;
 const Size _raster = Size(1080, 1920);
 
+/// Height of the pinned conversation viewport: the screen, less the drawn
+/// status bar (24) and the header (10 top pad + 42 card).
+const double _bodyHeight = 640 - 24 - 52;
+
 const String _outDir = 'store_assets/generated';
 
 /// The test host has no fonts: every family falls back to a placeholder that
@@ -169,10 +173,14 @@ class _Screen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
               child: header,
             ),
-          Expanded(
+          // A fixed-height viewport, bottom-anchored like a real thread. The
+          // header is pinned above it rather than scrolling with it: with
+          // reverse:true an Expanded scroll view anchors its content to the BOTTOM
+          // of the screen, which leaves a dead band between the header and the
+          // newest message. A sized box keeps the two together.
+          SizedBox(
+            height: _bodyHeight,
             child: SingleChildScrollView(
-              // A real thread runs past the fold, so the capture shows the
-              // newest messages rather than an overflow error.
               reverse: true,
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               child: Column(
@@ -181,6 +189,7 @@ class _Screen extends StatelessWidget {
               ),
             ),
           ),
+          const Spacer(),
         ],
       ),
     );
@@ -201,7 +210,7 @@ class _StatusBar extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Text(
-            '21:14',
+            '02:44',
             style: AppTypography.scriptCaption.copyWith(
               fontSize: 9,
               color: AppColors.textSecondary,
@@ -356,13 +365,68 @@ class _CheckPainter extends CustomPainter {
 
 /// One incoming bubble, matching MessageBubble's geometry: 3px radius, 0.7px
 /// divider edge, sender name only in group threads, timestamp under the text.
+/// An image attachment: the same bubble, with the episode's own evidence art
+/// above the caption. Rendered from the real asset file, so what the store
+/// shows is what the episode delivers.
+class _Attachment extends StatelessWidget {
+  const _Attachment({
+    required this.sender,
+    required this.file,
+    required this.caption,
+    required this.accent,
+    this.timestamp = '02:43',
+  });
+
+  final String sender;
+  final String file;
+  final String caption;
+  final Color accent;
+  final String timestamp;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Incoming(
+      sender: sender,
+      text: caption,
+      accent: accent,
+      timestamp: timestamp,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: Image.file(
+              File('assets/images/documents/$file'),
+              width: 196,
+              fit: BoxFit.cover,
+              errorBuilder: (BuildContext context, Object error, StackTrace? st) =>
+                  Container(
+                width: 196,
+                height: 110,
+                color: AppColors.surfaceInset,
+                alignment: Alignment.center,
+                child: Text(
+                  file,
+                  style: AppTypography.scriptCaption.copyWith(fontSize: 7),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(caption, style: AppTypography.body),
+        ],
+      ),
+    );
+  }
+}
+
 class _Incoming extends StatelessWidget {
   const _Incoming({
     required this.sender,
     required this.text,
     required this.accent,
     this.showName = true,
-    this.timestamp = '02:41',
+    this.timestamp = '02:43',
     this.child,
   });
 
@@ -429,7 +493,7 @@ class _Incoming extends StatelessWidget {
 
 /// The player's own line: right-aligned, tinted, with read receipt.
 class _Outgoing extends StatelessWidget {
-  const _Outgoing({required this.text, this.timestamp = '02:42'});
+  const _Outgoing({required this.text, this.timestamp = '02:44'});
   final String text;
   final String timestamp;
 
@@ -528,6 +592,25 @@ final List<_Shot> _shots = <_Shot>[
           text: 'the vents in Wing B are leaking gas',
           accent: _jessica,
         ),
+        _Attachment(
+          sender: 'ABIGAIL',
+          file: 'doc_kathy_rules_sheet.jpg',
+          caption: 'this is the rules sheet she handed us. look at the handwritten '
+              'line at the bottom',
+          accent: _abigail,
+        ),
+        _Incoming(
+          sender: 'ABIGAIL',
+          text: "East Wing. she wrote that herself",
+          accent: _abigail,
+        ),
+        _Incoming(
+          sender: 'BEATRICE',
+          text: 'She told me the same thing. In person. She looked at the door '
+              'when she said it.',
+          accent: _beatrice,
+        ),
+        _Outgoing(text: 'keep that sheet. both of you'),
       ])),
 
   _Shot('02_private_dm', () => _Screen(
@@ -566,6 +649,26 @@ final List<_Shot> _shots = <_Shot>[
           sender: 'Abigail',
           showName: false,
           text: 'it looked like a dog. except totally hairless. huge',
+          accent: _abigail,
+        ),
+        _Attachment(
+          sender: 'Abigail',
+          file: 'img_abigail_wristband_red.jpg',
+          caption: "and my wristband just went red. I didn't touch it",
+          accent: _abigail,
+        ),
+        _Outgoing(text: "don't go outside. don't open your door"),
+        _Incoming(
+          sender: 'Abigail',
+          showName: false,
+          text: 'ok. ok. I'm under the desk. the door is locked',
+          accent: _abigail,
+        ),
+        _Outgoing(text: "good. stay on the phone with me"),
+        _Incoming(
+          sender: 'Abigail',
+          showName: false,
+          text: "it's buzzing again",
           accent: _abigail,
         ),
       ])),
@@ -658,7 +761,7 @@ final List<_Shot> _shots = <_Shot>[
   _Shot('05_family', () => _Screen(
         header: const _ThreadHeader(
           title: 'CHLOE',
-          subtitle: 'online · 1:40 AM',
+          subtitle: 'online',
           accent: Color(0xFFD9C27A),
         ),
         children: <Widget>[
@@ -729,6 +832,17 @@ final List<_Shot> _shots = <_Shot>[
           sender: 'BEATRICE',
           text: 'Do not go downstairs. Maya. Abi. Don\'t move.',
           accent: _beatrice,
+        ),
+        _Outgoing(text: 'nobody moves. I mean it'),
+        _Incoming(
+          sender: 'MAYA',
+          text: 'the handle just turned',
+          accent: _maya,
+        ),
+        _Incoming(
+          sender: 'ABIGAIL',
+          text: 'that is not Kathy',
+          accent: _abigail,
         ),
       ])),
 ];
