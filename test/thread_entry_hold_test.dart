@@ -34,14 +34,10 @@ class _Counting implements NtbRuntime, ThreadEntryAware {
   @override
   void onWaitForThreadEntry(String threadId) {
     heldFor.add(threadId);
-    // ignore: avoid_print
-    print('HOLD for $threadId (open=$open alreadySent=$messages)');
   }
 
   @override
   Future<void> waitForPlayerInput(String prompt) {
-    // ignore: avoid_print
-    print('WAIT for $prompt');
     final Completer<void> completer = Completer<void>();
     _waiting.add(completer);
     return completer.future;
@@ -191,6 +187,17 @@ const String _script = r'''
 @end_scene
 ''';
 
+/// Starts the run the way the controller does: fire and forget, because `run()`
+/// parks on player input and awaiting it would hang the test exactly the way
+/// awaiting it in the app would hang the app.
+Future<void> _drive(NtbInterpreter interpreter) async {
+  unawaited(interpreter.run());
+  // Let the microtasks and the collapsed pacing run out.
+  for (int i = 0; i < 40; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
 void main() {
   test('an unread conversation gets one line, then the run waits for you',
       () async {
@@ -205,7 +212,7 @@ void main() {
     // is. Nothing else in this test stands in for the controller.
     interpreter.activeThread = 'group_island';
 
-    await interpreter.run();
+    await _drive(interpreter);
 
     // The group is being read, so it runs. Jessica's DM is not, so one line
     // arrives and the story stops there.
@@ -233,13 +240,13 @@ void main() {
     // is. Nothing else in this test stands in for the controller.
     interpreter.activeThread = 'group_island';
 
-    await interpreter.run();
+    await _drive(interpreter);
     expect(runtime.countIn('dm_jessica'), 1);
 
     interpreter.activeThread = 'dm_jessica';
     interpreter.notePlayerEnteredThread('dm_jessica');
     await runtime.playerOpens('dm_jessica');
-    await interpreter.run();
+    await _drive(interpreter);
 
     expect(runtime.countIn('dm_jessica'), greaterThan(1),
         reason: 'the rest of the conversation should arrive once it is read');
@@ -256,7 +263,7 @@ void main() {
     );
     interpreter.activeThread = 'group_island';
 
-    await interpreter.run();
+    await _drive(interpreter);
     expect(runtime.countIn('dm_jessica'), greaterThan(1),
         reason: 'the gate must be opt-in');
   });
