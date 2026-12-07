@@ -8,6 +8,7 @@
 // Everything here exists to get round one fact of the Flutter test host: async
 // work never completes inside testWidgets. Fonts, image art and rasterisation
 // therefore all run through tester.runAsync.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -383,14 +384,17 @@ Future<void> main() async {
         final BuildContext context = tester.element(find.byType(ChatRoomScreen));
         final ProviderContainer container =
             ProviderScope.containerOf(context, listen: false);
-        await container.read(gameStateProvider.notifier).requestChoice(
+        // Deliberately NOT awaited: requestChoice returns a future that only
+        // completes when the player taps an option, so awaiting it here hangs
+        // the capture until the 10-minute test timeout.
+        unawaited(container.read(gameStateProvider.notifier).requestChoice(
           <NtbNode>[
             _reply(1, "I'm not leaving you out there, Kai"),
             _reply(2, 'how long can you hold that inlet?'),
             _reply(3, "if the guards come back, you go. don't wait for us"),
           ],
           'dm_kai',
-        );
+        ));
       },
     );
   });
