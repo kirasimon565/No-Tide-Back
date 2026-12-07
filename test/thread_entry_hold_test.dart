@@ -190,7 +190,7 @@ const String _script = r'''
 void main() {
   test('an unread conversation gets one line, then the run waits for you',
       () async {
-    final NtbProgram program = NtbParser.parse(_script, sourceName: 'test.ntb');
+    final NtbProgram program = NtbParser().parseSource(_script);
     final _Counting runtime = _Counting();
     final NtbInterpreter interpreter = NtbInterpreter(
       program: program,
@@ -216,7 +216,7 @@ void main() {
 
   test('the held conversation finishes once the player walks into it',
       () async {
-    final NtbProgram program = NtbParser.parse(_script, sourceName: 'test.ntb');
+    final NtbProgram program = NtbParser().parseSource(_script);
     final _Counting runtime = _Counting();
     final NtbInterpreter interpreter = NtbInterpreter(
       program: program,
@@ -238,7 +238,7 @@ void main() {
 
   test('with the gate off, pacing is unchanged', () async {
     // The four-part playthrough drives the run headlessly and relies on this.
-    final NtbProgram program = NtbParser.parse(_script, sourceName: 'test.ntb');
+    final NtbProgram program = NtbParser().parseSource(_script);
     final _Counting runtime = _Counting();
     final NtbInterpreter interpreter = NtbInterpreter(
       program: program,
