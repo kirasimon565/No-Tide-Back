@@ -711,6 +711,22 @@ void main() {
         isTrue,
         reason: 'the bundled cue is spelled typing_indictor.mp3',
       );
+
+      // It is a presence bed, not a click: the script emits a beat every one to
+      // three seconds, so the service must hold it rather than restart it. The
+      // provider must call the bed, not a per-beat blip, and must stop it when
+      // the indicator goes away.
+      final String provider =
+          File('lib/providers/game_state_provider.dart').readAsStringSync();
+      expect(provider, contains('.noteTyping('));
+      expect(provider, contains('.stopTyping('));
+      expect(provider, isNot(contains('playTypingBlip')));
+
+      final String service =
+          File('lib/services/audio_service.dart').readAsStringSync();
+      expect(service, contains('ReleaseMode.loop'),
+          reason: 'an eight-second cue across a chat scene has to loop');
+      expect(service, contains('_typingHold'));
     });
 
     test('every filed find has art the player can see', () {

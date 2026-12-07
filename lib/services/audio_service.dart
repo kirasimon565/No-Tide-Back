@@ -93,6 +93,9 @@ class AudioService {
     if (_silent) return;
     if (value) {
       _music.pause();
+      // The typing bed is the other thing that can outlive a screen; muting must
+      // silence it or the mute button is a lie.
+      stopTyping();
     } else if (_currentMusicFile != null) {
       _music.resume();
     }
@@ -188,37 +191,66 @@ class AudioService {
     }
   }
 
-  /// The sound of someone starting to type in the thread you are reading.
+  /// The sound of someone typing in the thread the player is reading.
   ///
-  /// Deliberately quieter than an alert: it happens before almost every bubble,
-  /// so at full volume it would be a metronome. Rate-limited per thread and
-  /// throttled globally, because a group scene runs several typing beats back
-  /// to back and the point is presence, not percussion.
-  void playTypingBlip({String threadId = ''}) {
+  /// `typing_indictor.mp3` is a presence bed rather than a click — eight seconds
+  /// of someone working — and the script emits a beat every one to three
+  /// seconds, so restarting the cue on each beat would stutter it. It starts
+  /// once, sits under the indicator at a volume that is felt more than heard, and
+  /// stops shortly after the beats stop.
+  ///
+  /// Only the open thread calls this, so a group scene does not murmur while the
+  /// player is reading a DM.
+  void noteTyping({String threadId = ''}) {
     if (_silent || _muted) return;
-    final DateTime now = DateTime.now();
-    if (now.difference(_lastTypingBlip) < const Duration(milliseconds: 700)) {
-      return;
-    }
-    _lastTypingBlip = now;
+    _typingStopTimer?.cancel();
+    _typingStopTimer = Timer(_typingHold, stopTyping);
+    if (_typingPlaying) return;
+
+    _typingPlaying = true;
+    debugPrint('AudioService.noteTyping: bed up in $threadId');
     final AudioPlayer player = _typingPlayer;
     unawaited(() async {
       try {
         _prepareCache(player);
+        await player.setReleaseMode(ReleaseMode.loop);
         await player.stop();
         await player.play(
           AssetSource(AssetCatalog.audio(typingCue)),
           volume: _typingBlipVolume,
         );
       } catch (error) {
-        debugPrint('AudioService.playTypingBlip: $error');
+        _typingPlaying = false;
+        debugPrint('AudioService.noteTyping: $error');
       }
     }());
   }
 
+  /// Ends the typing bed. Safe to call when it is not playing.
+  void stopTyping() {
+    _typingStopTimer?.cancel();
+    _typingStopTimer = null;
+    if (!_typingPlaying) return;
+    _typingPlaying = false;
+    if (_silent) return;
+    unawaited(() async {
+      try {
+        await _typingPlayer.stop();
+      } catch (error) {
+        debugPrint('AudioService.stopTyping: $error');
+      }
+    }());
+  }
+
+  /// How long the bed survives after the last beat. Beats are one to three
+  /// seconds apart, so this must be long enough not to gap and short enough that
+  /// the sound stops when the character does.
+  static const Duration _typingHold = Duration(milliseconds: 1600);
+
   /// Its own player: a typing beat must never cut a cue the script asked for.
   final AudioPlayer _typingPlayer = AudioPlayer(playerId: 'ntb.sfx.typing');
-  DateTime _lastTypingBlip = DateTime.fromMillisecondsSinceEpoch(0);
+  Timer? _typingStopTimer;
+  bool _typingPlaying = false;
   static const double _typingBlipVolume = 0.22;
 
   /// The typing cue. It existed in `assets/audio/sfx/` all along and was never
@@ -227,6 +259,8 @@ class AudioService {
   static const String typingCue = 'typing_indictor.mp3';
 
   Future<void> dispose() async {
+    _typingStopTimer?.cancel();
+    _typingStopTimer = null;
     if (_silent) return;
     await _music.dispose();
     await _typingPlayer.dispose();
