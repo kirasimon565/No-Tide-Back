@@ -81,3 +81,8 @@ install no longer routes through it: `GameStore.buy` tries the Play rail first
 and only falls through when the Play project has no such product. The Play keys
 in `PurchaseConfig` are therefore unused on Play builds — the empty one is what
 used to make a Play build unable to charge at all.
+
+## 3. Store graphics
+
+The screenshots, icon and feature graphic are generated rather than captured —
+see [store-graphics.md](store-graphics.md).
