@@ -10,9 +10,17 @@ A screenshot taken on a modern Android phone is 1080x2400 — 2.22:1 — and Pla
 rejects anything longer than **2:1** at upload. Every store listing that fails
 has usually failed on that, or on a PNG that still has an alpha channel.
 
-So the frames are composed instead: laid out at the app's real 360x640 logical
-size, the way it renders on a 1080p phone, and rasterised at 3x to exactly
-**1080x1920** (9:16). Play's own rules, as they stand:
+So the screens themselves are rendered: `screen_capture_test.dart` mounts the
+real `ChatRoomScreen`, `PhoneInboxScreen`, `EvidenceVaultScreen`,
+`HackingToolScreen` and the `ChoiceDrawer` against a seeded local mirror, lays
+them out at the app's real 360x640 logical size the way a 1080p phone renders
+them, and rasterises at 3x to exactly **1080x1920** (9:16).
+
+Nothing is mocked up. The bubbles are `MessageBubble`, the drawer is the real
+notched sheet with the player's portrait, and the case board is the real one.
+Pushing a change to a screen updates the store listing's imagery with it.
+
+Play's own rules, as they stand:
 
 | Asset | Requirement |
 | --- | --- |
@@ -58,12 +66,22 @@ Alt text (140 characters max each, and worth writing — it is read aloud):
 
 ## Editing the frames
 
-The cast of screenshots is at the bottom of
-`tool/store_assets/store_capture_test.dart`: six `_Shot` entries, each a list of
-bubbles declared **oldest first**. Use real episode lines — the listing must show
-what the episode actually delivers.
+The six captures are listed at the bottom of `main()` in
+`tool/store_assets/screen_capture_test.dart`. The conversation content comes from
+`_groupThread()`, `_kaiThread()`, `_sisterThread()` and `_thread()`, declared
+**oldest first**; the case board is `_evidence()`; the inbox previews are the
+`ChatThread` rows seeded just before `saveEvidence`.
 
-Three Flutter test-host traps are already handled there, and are worth knowing
+Two things to keep in mind when changing the content:
+
+- Seed the **thread row** as well as the messages. The inbox reads its preview
+  from the row, so messages alone leave every conversation saying "Open the
+  relay".
+- Player lines must be `MessageType.playerReply`. As `MessageType.text` they
+  render as an incoming bubble labelled "player" rather than the right-aligned
+  outgoing one.
+
+Four Flutter test-host traps are already handled there, and are worth knowing
 before changing it:
 
 - **Fonts do not exist in the test host.** Every family resolves to a
@@ -73,7 +91,12 @@ before changing it:
 - **Async work never completes** inside `testWidgets`, so `toImage`,
   `FontLoader` and image decoding all run through `tester.runAsync`. Without it
   they hang until the 10-minute timeout and report nothing.
-- **No `Directionality` ancestor** without a `MaterialApp`, so one is supplied
-  explicitly or every `Text` throws.
+- **The icon font is a placeholder too.** Every bit of real chrome is an
+  `Icons.*` glyph, and without the real `MaterialIcons-Regular.otf` copied out of
+  the Flutter SDK, the navigator, the back arrow and the coin badge all render
+  as empty squares. The workflow copies it; the renderer fails loudly without it.
+- **Awaiting a Future that only completes on player input hangs the run.** The
+  choice drawer capture calls `requestChoice`, which resolves when someone taps
+  an option — it must be fire-and-forget, hence `unawaited`.
 
 Also: emoji have no font in this repo, so avoid them in store copy.
