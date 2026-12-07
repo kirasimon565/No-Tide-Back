@@ -197,7 +197,9 @@ void main() {
       runtime: runtime,
       paceMultiplier: 10000,
     )..deliversOnlyWhenRead = true;
-    runtime.open = 'group_island';
+    // What `openThread` does in the app: tell the interpreter where the player
+    // is. Nothing else in this test stands in for the controller.
+    interpreter.activeThread = 'group_island';
 
     await interpreter.run();
 
@@ -223,11 +225,14 @@ void main() {
       runtime: runtime,
       paceMultiplier: 10000,
     )..deliversOnlyWhenRead = true;
-    runtime.open = 'group_island';
+    // What `openThread` does in the app: tell the interpreter where the player
+    // is. Nothing else in this test stands in for the controller.
+    interpreter.activeThread = 'group_island';
 
     await interpreter.run();
     expect(runtime.countIn('dm_jessica'), 1);
 
+    interpreter.activeThread = 'dm_jessica';
     interpreter.notePlayerEnteredThread('dm_jessica');
     await runtime.playerOpens('dm_jessica');
     await interpreter.run();
@@ -245,7 +250,7 @@ void main() {
       runtime: runtime,
       paceMultiplier: 10000,
     );
-    runtime.open = 'group_island';
+    interpreter.activeThread = 'group_island';
 
     await interpreter.run();
     expect(runtime.countIn('dm_jessica'), greaterThan(1),
