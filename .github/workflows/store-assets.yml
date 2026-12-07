@@ -46,13 +46,14 @@ jobs:
             --update-goldens 2>&1 | tee /tmp/render.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            # The test host's failure text sits under its [E] marker. Promote it
-            # to annotations: the raw job log is a redirect to a signed blob
-            # that some clients cannot read, annotations always are.
+            # The raw job log is a redirect to a signed blob that some clients
+            # cannot read at all. Annotations always read back, so on failure
+            # the tail of the log is promoted verbatim - filtered greps miss
+            # whatever wording the framework chose this time.
             while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error title=render::${line}"
-            done < <(grep -a -A 12 -E '\[E\]|Expected:|Actual:|Error:|Exception|error:' \
-                       /tmp/render.log | grep -avE '^[[:space:]]*-?[[:space:]]*$' | head -60)
+              clean=$(printf '%s' "$line" | tr -d '\r' | sed -e 's/::/:/g')
+              [ -n "$clean" ] && echo "::error title=render::${clean}"
+            done < <(tail -n 80 /tmp/render.log)
           fi
           exit "$status"
 
