@@ -661,7 +661,7 @@ final List<_Shot> _shots = <_Shot>[
         _Incoming(
           sender: 'Abigail',
           showName: false,
-          text: 'ok. ok. I'm under the desk. the door is locked',
+          text: "ok. ok. I'm under the desk. the door is locked",
           accent: _abigail,
         ),
         _Outgoing(text: "good. stay on the phone with me"),
