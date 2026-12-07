@@ -625,7 +625,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
       runtime: this,
       initialVariables: fresh.variables,
       paceMultiplier: state.paceMultiplier,
-    );
+    )
+      // A conversation the player is not reading gets one line and waits for
+      // them. Off only in headless consumers, never in the app.
+      ..deliversOnlyWhenRead = true;
 
     unawaited(_drive());
   }
@@ -717,7 +720,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // group thread the old fallback defaulted to.
       initialThread: (save.variables['current_chat'] as String?) ??
           state.openThreadId,
-    );
+    )
+      // Same rule on a resumed run as on a fresh one: one line into a thread
+      // the player is not reading, then wait for them.
+      ..deliversOnlyWhenRead = true;
     state = state.copyWith(
       environmentTime: save.environmentTime,
       environmentLocation: save.environmentLocation,
