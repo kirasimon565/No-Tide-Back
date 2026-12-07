@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:no_tide_back/app.dart' show buildNoTideBackTheme;
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
 import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/app_providers.dart';
@@ -157,13 +158,26 @@ Future<void> _capture(
 
 int _order = 0;
 
+/// Minute offset from 02:00, so every line lands after the one before it. A
+/// fixed timestamp made the thread read backwards: the player's reply showed
+/// 02:44 above an incoming line stamped 02:43.
+int _clock = 0;
+
+String _stamp({bool player = false}) {
+  _clock += player ? 1 : 0;
+  final int total = 2 * 60 + _clock;
+  final int hour = (total ~/ 60) % 24;
+  final int minute = total % 60;
+  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+}
+
 ChatMessage _line(
   String sender,
   String text, {
   String thread = 'group_island',
   String? media,
   String? caption,
-  String stamp = '02:43',
+  String? stamp,
   bool encrypted = false,
   String? overrideName,
 }) {
@@ -177,17 +191,17 @@ ChatMessage _line(
     sequenceOrder: _order,
     mediaFile: media,
     mediaCaption: caption,
-    inGameTimestamp: stamp,
+    inGameTimestamp: stamp ?? _stamp(player: sender == 'player'),
     isEncrypted: encrypted,
     senderNameOverride: overrideName,
   );
 }
 
 ChatMessage _player(String text, {String thread = 'group_island'}) =>
-    _line('player', text, thread: thread, stamp: '02:44');
+    _line('player', text, thread: thread);
 
 ChatMessage _system(String text, {String thread = 'group_island'}) =>
-    _line('system', text, thread: thread, stamp: '02:43');
+    _line('system', text, thread: thread);
 
 /// The first find of part one: Abi's hazmat video, already decrypted, so the
 /// thread reads like a player who is three finds into the episode.
@@ -354,6 +368,16 @@ List<EvidenceItem> _evidence() {
       sourceCharacter: 'kathy',
     ),
     EvidenceItem(
+      evidenceId: 'ev_kathy_rules_hit',
+      episodeNumber: 1,
+      title: 'Kathy Rules Sheet — Handwritten Note',
+      description: 'DO NOT TRUST EAST WING. Written by Kathy herself, at the '
+          'bottom of the sheet she hands every team.',
+      unlockedAt: base.add(const Duration(minutes: 30)),
+      imageAsset: 'doc_kathy_curfew_log.jpg',
+      sourceCharacter: 'kathy',
+    ),
+    EvidenceItem(
       evidenceId: 'ev_chloe_registry',
       episodeNumber: 1,
       title: "Chloe's Registry Screenshot",
@@ -392,6 +416,42 @@ Future<void> main() async {
     for (final MapEntry<String, List<ChatMessage>> entry in history.entries) {
       await isar.saveMessages(entry.key, entry.value);
     }
+    // The inbox reads its preview from the thread ROW, not from the messages
+    // table, so the rows are seeded as well; otherwise every conversation says
+    // "Open the relay" however much history sits behind it.
+    await isar.saveThreads(<ChatThread>[
+      for (final ChatThread thread in ChatThreads.seed)
+        switch (thread.threadId) {
+          'group_island' => thread.copyWith(
+              onlineStatus: ThreadStatus.typing,
+              lastMessagePreview:
+                  'there is a woman standing by the keypad. she is just watching',
+              unreadCount: 2,
+            ),
+          'dm_kai' => thread.copyWith(
+              lastMessagePreview:
+                  'I can get a dinghy in there. It is tight, but I can do it',
+              unreadCount: 1,
+            ),
+          'dm_sister' => thread.copyWith(
+              lastMessagePreview: 'they are scrubbing the site while I watch',
+              unreadCount: 1,
+            ),
+          'dm_abigail' => thread.copyWith(
+              lastMessagePreview: 'she was waiting for something',
+            ),
+          'dm_beatrice' => thread.copyWith(
+              lastMessagePreview: "I'm not putting this in the group yet",
+            ),
+          'dm_maya' => thread.copyWith(
+              lastMessagePreview: "it's slower this time",
+            ),
+          'dm_mom' => thread.copyWith(
+              lastMessagePreview: 'call me when you can',
+            ),
+          _ => thread,
+        },
+    ]);
     await isar.saveEvidence(_evidence());
     await isar.saveProfile(const PlayerProfile(playerName: 'Dana'));
 
