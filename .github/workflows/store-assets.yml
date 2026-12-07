@@ -15,7 +15,9 @@ on:
       - '.github/workflows/store-assets.yml'
 
 permissions:
-  contents: read
+  # Write: the images are published back into the repo, because an Actions
+  # artifact is a signed blob link that some clients cannot download at all.
+  contents: write
 
 jobs:
   render:
@@ -78,3 +80,22 @@ jobs:
           path: store_assets/play/
           if-no-files-found: error
           retention-days: 30
+
+      # The artefact above needs an authenticated download; publishing into the
+      # repo means the images can be checked from anywhere, including a phone.
+      - name: Publish into the repo
+        run: |
+          set -euo pipefail
+          mkdir -p docs/store-graphics
+          rm -f docs/store-graphics/*
+          cp store_assets/play/*.png docs/store-graphics/
+          git config user.name  "store-graphics[bot]"
+          git config user.email "store-graphics@users.noreply.github.com"
+          git add docs/store-graphics
+          if git diff --cached --quiet; then
+            echo "graphics unchanged"
+            exit 0
+          fi
+          git commit -q -m "Play store graphics: rendered from the widgets"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+

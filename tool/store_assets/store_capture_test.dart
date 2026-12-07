@@ -143,8 +143,17 @@ class _Shot {
 /// A phone-shaped canvas in the app's own canvas colour, so the capture has no
 /// alpha channel (Play rejects transparency) and no rounded corners.
 class _Screen extends StatelessWidget {
-  const _Screen({required this.children, this.statusBar = true});
+  const _Screen({
+    required this.children,
+    this.header,
+    this.statusBar = true,
+  });
   final List<Widget> children;
+
+  /// Pinned above the scroll area. A thread runs past the fold, so if the header
+  /// scrolled with the messages it would be off-frame in every capture and the
+  /// store would show bubbles with no app chrome around them.
+  final Widget? header;
   final bool statusBar;
 
   @override
@@ -155,12 +164,17 @@ class _Screen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           if (statusBar) const _StatusBar(),
+          if (header != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+              child: header,
+            ),
           Expanded(
             child: SingleChildScrollView(
               // A real thread runs past the fold, so the capture shows the
               // newest messages rather than an overflow error.
               reverse: true,
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: children.reversed.toList(),
@@ -479,13 +493,14 @@ final Color _kai = AppColors.forCharacter('kai');
 final Color _sister = AppColors.forCharacter('sister');
 
 final List<_Shot> _shots = <_Shot>[
-  _Shot('01_group_thread', () => _Screen(children: <Widget>[
-        const _ThreadHeader(
+  _Shot('01_group_thread', () => _Screen(
+        header: const _ThreadHeader(
           title: 'ISLAND GROUP',
           subtitle: '6 online',
           accent: AppColors.accentTide,
           group: true,
         ),
+        children: <Widget>[
         _Incoming(
           sender: 'ABIGAIL',
           text: "there were two guys in hazmat gear. wheeling a metal gurney "
@@ -515,12 +530,13 @@ final List<_Shot> _shots = <_Shot>[
         ),
       ])),
 
-  _Shot('02_private_dm', () => _Screen(children: <Widget>[
-        const _ThreadHeader(
+  _Shot('02_private_dm', () => _Screen(
+        header: const _ThreadHeader(
           title: 'ABIGAIL',
           subtitle: 'online',
           accent: Color(0xFFD98BA6),
         ),
+        children: <Widget>[
         _Incoming(
           sender: 'Abigail',
           showName: false,
@@ -554,12 +570,13 @@ final List<_Shot> _shots = <_Shot>[
         ),
       ])),
 
-  _Shot('03_captain_kai', () => _Screen(children: <Widget>[
-        const _ThreadHeader(
+  _Shot('03_captain_kai', () => _Screen(
+        header: const _ThreadHeader(
           title: 'CAPTAIN KAI',
           subtitle: 'online · south cove',
           accent: Color(0xFF6FBBAE),
         ),
+        children: <Widget>[
         _Incoming(
           sender: 'Captain Kai',
           showName: false,
@@ -597,12 +614,13 @@ final List<_Shot> _shots = <_Shot>[
         ),
       ])),
 
-  _Shot('04_evidence', () => _Screen(children: <Widget>[
-        const _ThreadHeader(
+  _Shot('04_evidence', () => _Screen(
+        header: const _ThreadHeader(
           title: 'BEATRICE',
           subtitle: 'online',
           accent: Color(0xFF9C8FD6),
         ),
+        children: <Widget>[
         _Incoming(
           sender: 'Beatrice',
           showName: false,
@@ -637,12 +655,13 @@ final List<_Shot> _shots = <_Shot>[
         ),
       ])),
 
-  _Shot('05_family', () => _Screen(children: <Widget>[
-        const _ThreadHeader(
+  _Shot('05_family', () => _Screen(
+        header: const _ThreadHeader(
           title: 'CHLOE',
           subtitle: 'online · 1:40 AM',
           accent: Color(0xFFD9C27A),
         ),
+        children: <Widget>[
         _Incoming(
           sender: 'Chloe',
           showName: false,
@@ -677,13 +696,14 @@ final List<_Shot> _shots = <_Shot>[
         ),
       ])),
 
-  _Shot('06_lockdown', () => _Screen(children: <Widget>[
-        const _ThreadHeader(
+  _Shot('06_lockdown', () => _Screen(
+        header: const _ThreadHeader(
           title: 'ISLAND GROUP',
           subtitle: '6 online · lockdown',
           accent: AppColors.accentCrimson,
           group: true,
         ),
+        children: <Widget>[
         _Incoming(
           sender: 'MAYA',
           text: 'the door just locked!!',
