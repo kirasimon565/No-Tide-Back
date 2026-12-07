@@ -230,13 +230,15 @@ void main() {
       // The rule is narrower now that acknowledgements are legal: if any sibling
       // in the same block jumps, this option was meant to jump too, and the
       // silence is a defect rather than a deliberate beat.
+      // The unfinished option is chosen (the fake runtime picks the first), and
+      // its sibling is what makes the silence a defect.
       final NtbProgram program = NtbParser().parseSource('''
 :: ep1_start
 @choice id="c1"
-  @reply text="jumps somewhere"
-    @goto ep1_after
   @reply text="no jump here"
     @set flag = true
+  @reply text="jumps somewhere"
+    @goto ep1_after
 :: ep1_after
 @message chat="group_island" sender="abigail" text="after"
 ''');
