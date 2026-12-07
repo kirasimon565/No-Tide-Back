@@ -447,6 +447,10 @@
 @message id="m137_15" chat="group_island" sender="abigail" text="she can't just vanish"
 @typing character="abigail" duration="2"
 @message id="m137_16" chat="group_island" sender="abigail" text="she told us she was going to sleep"
+@choice id="ack_p3_e"
+  @reply text="Abi. look at me"
+  @reply text="she didn't run. her bag is still there. something took her."
+
 @typing character="abigail" duration="2"
 @message id="m137_17" chat="group_island" sender="abigail" text="I'm going to cry. I'm actually going to cry"
 @typing character="maya" duration="1"

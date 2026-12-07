@@ -296,6 +296,54 @@ Future<_RecordingRuntime> _play({
 void main() {
   // The read-through exercises ~3,000 instructions in five passes.
   group('Episode 1 playthrough (real scripts)', () {
+    test('no conversation goes quiet for more than 30 bubbles', () async {
+      // Asked for: many small reply moments rather than forty bubbles and then
+      // one decision.
+      //
+      // Measured per thread, not per part. A thread switch is its own pause —
+      // Kai's goodbye running into Kathy's DM is not a silent conversation —
+      // and the paid file drops are deliberately back to back, so counting them
+      // together would report a problem that a player never experiences.
+      const int limit = 30;
+      final List<String> offenders = <String>[];
+
+      for (int part = 1; part <= 4; part++) {
+        final List<String> lines =
+            File('assets/scripts/episode_01_part_$part.ntb')
+                .readAsLinesSync();
+        final Map<String, int> run = <String, int>{};
+        for (final String line in lines) {
+          final String t = line.trim();
+          if (t.isEmpty) continue;
+          if (t.startsWith('@choice ')) {
+            run.clear();
+            continue;
+          }
+          if (t.startsWith('@message') ||
+              t.startsWith('@image') ||
+              t.startsWith('@video') ||
+              t.startsWith('@audio')) {
+            final RegExpMatch? chat = RegExp(r'chat="([^"]+)"').firstMatch(t);
+            if (chat == null) continue;
+            final String thread = chat.group(1)!;
+            final int next = (run[thread] ?? 0) + 1;
+            run[thread] = next;
+            if (next > limit) {
+              offenders.add('part $part, $thread: $next bubbles without a reply');
+              run[thread] = 0;
+            }
+          }
+        }
+      }
+
+      expect(
+        offenders,
+        isEmpty,
+        reason: 'a conversation this long with nobody speaking as the player is '
+            'the thing that was reported: ${offenders.take(5).toList()}',
+      );
+    });
+
     test('parses all four parts into one program', () async {
       final NtbProgram program = await _parseRealEpisode();
       expect(program.partStartIndex.keys, containsAll(<int>[1, 2, 3, 4]));

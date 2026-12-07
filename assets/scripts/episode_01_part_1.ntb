@@ -255,6 +255,10 @@
 @message id="m016_13" chat="group_island" sender="abigail" text="kidding"
 @typing character="abigail" duration="1"
 @message id="m016_14" chat="group_island" sender="abigail" text="kind of"
+@choice id="ack_p1_k"
+  @reply text="nobody is going missing. not on my watch"
+  @reply text="coast guard's already on speed dial. kidding. mostly"
+
 @react_message target="m018" sender="jessica" emoji="👍"
 @react_message target="m018" sender="abigail" emoji="❤️"
 
@@ -564,6 +568,10 @@
 @message id="m039a_16" chat="group_island" sender="beatrice" text="You get mean when you're hungry. There's a granola bar in my bag."
 @typing character="jessica" duration="2"
 @message id="m039a_17" chat="group_island" sender="jessica" text="I have one. in my bag. somewhere"
+@choice id="ack_p1_j"
+  @reply text="Kathy's here. she just walked in"
+  @reply text="everyone be normal. please be normal."
+
 @typing character="kathy" duration="1"
 @message id="m039a_18" chat="group_island" sender="kathy" text="Welcome to Sector Four."
 @typing character="kathy" duration="3"
