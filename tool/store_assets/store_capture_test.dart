@@ -71,7 +71,11 @@ Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('render store screenshots', (WidgetTester tester) async {
-    await _loadFonts();
+    // runAsync is mandatory for anything that resolves on the real event loop.
+    // Inside testWidgets the clock is faked, and an engine future awaited
+    // without it simply never completes - which reads as a 10-minute timeout
+    // with no error at all.
+    await tester.runAsync(_loadFonts);
     tester.view.physicalSize = _raster;
     tester.view.devicePixelRatio = _pixelRatio;
     addTearDown(tester.view.reset);
@@ -107,16 +111,21 @@ Future<void> main() async {
 
       final RenderRepaintBoundary boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final ui.Image image = await boundary.toImage(pixelRatio: _pixelRatio);
-      expect(image.width, 1080, reason: 'Play wants 1080px wide');
-      expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
-      final ByteData? png =
-          await image.toByteData(format: ui.ImageByteFormat.png);
+
+      // The raster has to happen on the real event loop: toImage completes
+      // through the engine, so inside the fake-async zone of testWidgets it
+      // would hang rather than throw.
+      final Uint8List? png = await tester.runAsync(() async {
+        final ui.Image image = await boundary.toImage(pixelRatio: _pixelRatio);
+        expect(image.width, 1080, reason: 'Play wants 1080px wide');
+        expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
+        final ByteData? data =
+            await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        return data?.buffer.asUint8List();
+      });
       expect(png, isNotNull, reason: 'could not encode ${shot.file}');
-      File('$_outDir/${shot.file}.png').writeAsBytesSync(
-        png!.buffer.asUint8List(),
-        flush: true,
-      );
+      File('$_outDir/${shot.file}.png').writeAsBytesSync(png!, flush: true);
     }
   });
 }
