@@ -1235,7 +1235,9 @@ class NtbInterpreter {
       // Told separately from the runtime interface, so a host that drives a
       // scene headlessly (the tests) does not have to answer it.
       final NtbRuntime host = runtime;
-      if (host is ThreadEntryAware) host.onWaitForThreadEntry(threadId);
+      if (host is ThreadEntryAware) {
+        (host as ThreadEntryAware).onWaitForThreadEntry(threadId);
+      }
       await runtime.waitForPlayerInput(threadId);
       _status = InterpreterStatus.running;
     }
