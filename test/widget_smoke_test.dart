@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/providers/app_providers.dart';
+import 'package:no_tide_back/services/audio_service.dart';
 import 'package:no_tide_back/services/game_store.dart';
 import 'package:no_tide_back/services/store_channel.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
@@ -27,6 +28,7 @@ import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
 import 'package:no_tide_back/models/cast_member.dart';
+import 'package:no_tide_back/core/constants/asset_catalog.dart';
 import 'package:no_tide_back/core/constants/cast_directory.dart';
 import 'package:no_tide_back/core/constants/character_dossier.dart';
 import 'package:no_tide_back/core/util/story_clock.dart';
@@ -608,6 +610,107 @@ void main() {
           reason: 'the denominator is the board itself');
       expect(numbered.any((EvidenceItem e) => e.caseNumber == 0), isFalse,
           reason: 'nothing may print as "exhibit 00"');
+    });
+
+    test('every audio cue in all four parts points at a file that exists', () {
+      // Asked: the four parts name their audio by bare filename
+      // ("hack_success.mp3"), not by a path, so does anything break?
+      //
+      // The scripts are right to be bare — a writer should not have to know
+      // which folder a cue lives in — but that only works if the resolver puts
+      // the file back together correctly. This walks the same mapping the app
+      // uses and asserts every cue lands on a real file, for all four parts.
+      final RegExp cue = RegExp(
+        r'@(sound|music|audio)\b[^\n]*?file="([^"]+)"',
+      );
+      final List<File> parts = <File>[
+        for (int i = 1; i <= 4; i++)
+          File('assets/scripts/episode_01_part_$i.ntb'),
+      ];
+
+      int seen = 0;
+      for (final File part in parts) {
+        expect(part.existsSync(), isTrue, reason: '${part.path} is missing');
+        for (final RegExpMatch match
+            in cue.allMatches(part.readAsStringSync())) {
+          final String reference = match.group(2)!;
+          final String resolved = AssetCatalog.audio(reference);
+          seen++;
+          expect(
+            File(resolved).existsSync(),
+            isTrue,
+            reason: '@${match.group(1)} file="$reference" in '
+                '${part.path.split('/').last} resolves to $resolved, '
+                'which does not exist',
+          );
+        }
+      }
+      expect(seen, greaterThanOrEqualTo(20),
+          reason: 'the four parts should carry their cues');
+    });
+
+    test('a cue with a path is left alone, and a stray name still resolves', () {
+      // Two halves of the same rule. A script may name a bundle-absolute path
+      // and must not have a folder pasted in front of it; a script may also
+      // name a bare file and must land in a folder that exists.
+      expect(AssetCatalog.audio('assets/audio/sfx/hack_fail.mp3'),
+          'assets/audio/sfx/hack_fail.mp3');
+      expect(AssetCatalog.audio('hack_fail.mp3'),
+          'assets/audio/sfx/hack_fail.mp3');
+      // The prefix trap: the routing above is only correct if the players stop
+      // audioplayers from adding its own `assets/` in front, and the typing
+      // player was the one left out of that list — so every typing blip asked
+      // for `assets/assets/audio/sfx/...` and was silently dropped.
+      final String source =
+          File('lib/services/audio_service.dart').readAsStringSync();
+      final RegExpMatch? covered = RegExp(
+        r'List<AudioPlayer> get _everyPlayer => <AudioPlayer>\[(.*?)\]',
+        dotAll: true,
+      ).firstMatch(source);
+      expect(covered, isNotNull,
+          reason: 'the players must be listed in one place');
+
+      // Every player the class holds must be in that list. This is the whole
+      // guard: a new player that is not covered requests assets/assets/... and
+      // is silently silent, which is exactly how the typing blip was lost.
+      final Set<String> declared = <String>{
+        for (final RegExpMatch m in RegExp(r'AudioPlayer (_\w+)\s*=')
+            .allMatches(source))
+          m.group(1)!,
+        for (final RegExpMatch m in RegExp(r'List<AudioPlayer> (_\w+)\s*=')
+            .allMatches(source))
+          m.group(1)!,
+      };
+      expect(declared, isNotEmpty);
+      final String coveredFields = covered!.group(1)!;
+      for (final String field in declared) {
+        // `_sfxPool` is spread rather than named; naming it directly is the
+        // same statement as `..._sfxPool`.
+        expect(
+          coveredFields.contains(field) || coveredFields.contains('...$field'),
+          isTrue,
+          reason: '$field is not covered by _everyPlayer, so it will request '
+              'assets/assets/... and stay silent',
+        );
+      }
+    });
+
+    test('the typing indicator is the typing cue, not a scene sound', () {
+      // Asked for by name. The blip had been borrowing `static_glitch.mp3`,
+      // which the script also plays on purpose, so the same sound meant two
+      // different things.
+      expect(AudioService.typingCue, 'typing_indictor.mp3');
+      expect(File(AssetCatalog.audio(AudioService.typingCue)).existsSync(),
+          isTrue,
+          reason: '${AssetCatalog.audio(AudioService.typingCue)} is not bundled');
+
+      // The file the game ships is spelled with a typo; a "fix" to the asset
+      // name would silently un-wire this, so pin the shipped name.
+      expect(
+        File('assets/audio/sfx/typing_indictor.mp3').existsSync(),
+        isTrue,
+        reason: 'the bundled cue is spelled typing_indictor.mp3',
+      );
     });
 
     test('every filed find has art the player can see', () {

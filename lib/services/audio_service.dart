@@ -67,12 +67,26 @@ class AudioService {
 
   Future<void> init() async {
     if (_silent) return;
-    _prepareCache(_music);
-    for (final AudioPlayer player in _sfxPool) {
+    for (final AudioPlayer player in _everyPlayer) {
       _prepareCache(player);
     }
     await _music.setVolume(_musicVolume);
   }
+
+  /// Every player this service owns.
+  ///
+  /// The typing blip used to be missing from this set, so its player kept
+  /// `audioplayers`' default `assets/` prefix and asked for
+  /// `assets/assets/audio/sfx/...` — a file that does not exist. The failure was
+  /// swallowed like every other cue, so the blip was simply never audible. One
+  /// list means a new player cannot repeat that.
+  List<AudioPlayer> get _everyPlayer => <AudioPlayer>[
+        _music,
+        _typingPlayer,
+        ..._sfxPool,
+      ];
+
+
 
   void setMuted(bool value) {
     _muted = value;
@@ -190,9 +204,10 @@ class AudioService {
     final AudioPlayer player = _typingPlayer;
     unawaited(() async {
       try {
+        _prepareCache(player);
         await player.stop();
         await player.play(
-          AssetSource(AssetCatalog.audio('static_glitch.mp3')),
+          AssetSource(AssetCatalog.audio(typingCue)),
           volume: _typingBlipVolume,
         );
       } catch (error) {
@@ -205,6 +220,11 @@ class AudioService {
   final AudioPlayer _typingPlayer = AudioPlayer(playerId: 'ntb.sfx.typing');
   DateTime _lastTypingBlip = DateTime.fromMillisecondsSinceEpoch(0);
   static const double _typingBlipVolume = 0.22;
+
+  /// The typing cue. It existed in `assets/audio/sfx/` all along and was never
+  /// used: the blip borrowed `static_glitch.mp3`, which is a scene sound the
+  /// script also plays deliberately, so the two meanings collided.
+  static const String typingCue = 'typing_indictor.mp3';
 
   Future<void> dispose() async {
     if (_silent) return;
