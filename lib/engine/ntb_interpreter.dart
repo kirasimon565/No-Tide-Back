@@ -781,6 +781,7 @@ class NtbInterpreter {
     await _awaitDelivery(node, threadId, typingCharacter: sender);
     runtime.onMessage(message);
     runtime.onThreadUpdate(threadId, message: message);
+    _noteLineDelivered(threadId);
 
     await _wait(node.doubleParam('wait', 0.15));
   }
@@ -1221,8 +1222,10 @@ class NtbInterpreter {
     // and holding here would leave the phone empty on resume.
     if (open == null || open.isEmpty) return true;
     if (open == threadId) return true;
-    // Busy in one conversation while the script writes another: this line
-    // lands and the rest waits until the player walks in.
+    // The one line has already gone into this thread. Everything after it waits
+    // for the player to walk in — otherwise the "one message" rule would mean
+    // zero messages and an empty conversation.
+    if (!_oneLineDelivered.contains(threadId)) return true;
 
     _status = InterpreterStatus.awaitingInput;
     runtime.onCheckpoint(
@@ -1241,6 +1244,21 @@ class NtbInterpreter {
     return true;
   }
 
+  /// Remembers that a thread the player is not reading has had its one line.
+  ///
+  /// Only the first line counts: the set is a flag per thread, and the next
+  /// message into it is the one that waits.
+  void _noteLineDelivered(String threadId) {
+    if (!_deliversOnlyWhenRead) return;
+    final String? open = _activeThreadOverride;
+    if (open == null || open.isEmpty || open == threadId) return;
+    _oneLineDelivered.add(threadId);
+  }
+
+  /// Threads that have received their single unread line. Cleared when the
+  /// player opens the thread, which is what lifts the hold.
+  final Set<String> _oneLineDelivered = <String>{};
+
   /// Conversations the player has walked into this run.
   final Set<String> _enteredThreads = <String>{};
 
@@ -1248,6 +1266,8 @@ class NtbInterpreter {
   void notePlayerEnteredThread(String? threadId) {
     if (threadId == null || threadId.isEmpty) return;
     _enteredThreads.add(threadId);
+    // Walking in is what lifts a hold: the rest of the conversation may run.
+    _oneLineDelivered.remove(threadId);
   }
 
   /// Whether the player has ever opened [threadId] this run.
