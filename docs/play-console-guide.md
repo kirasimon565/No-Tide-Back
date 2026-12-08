@@ -591,11 +591,21 @@ a `github.io` URL that looks like a different outfit. Any of these work:
   `game.php` / `games.php` pattern.
 * `https://eyeswatching-games.pp.ua/privacy-policy.html` — static file.
 
-Then one more page is worth having while you are there: **account deletion**.
-Play's Data safety form asks for a deletion route, and a page at
-`/delete-account` that says *"open the game → dossier → Delete my account, or
-email us"* makes the answer unarguable. The in-app route is what earns "yes,
-in-app"; the page is what covers the person who has already uninstalled.
+**One page containing both is fine — but the deletion route has to exist as its
+own URL.** A policy page that mentions deletion in a section does not satisfy
+Play's *account deletion* requirement; the Data safety form has a **separate
+field for a deletion URL**, and reviewers click it. A section anchor
+(`privacy-policy.php#deletion`) may be accepted or may be rejected depending on
+the reviewer, so the reliable option is a second PHP file that reuses the
+policy's header and footer and contains only the deletion instructions.
+
+If a second page is genuinely not possible, the anchor is worth trying — but
+treat it as a coin flip, and know that a rejection there costs a review cycle,
+not just an edit.
+
+The in-app route is what earns "yes, in-app" on the form. The URL is what covers
+the person who has already uninstalled, which is the case the form is really
+probing.
 
 Whatever you publish, open the URL in a private window before pasting it into
 Console. A page behind a sign-in is the most common reason this field is
