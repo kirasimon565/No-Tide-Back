@@ -2027,17 +2027,24 @@ void main() {
       // must survive layout at phone width, in the same written voice the
       // dossiers use.
       expect(find.text(EpisodeWaitConfig.relayBanner), findsOneWidget);
-      expect(find.text('While you wait'), findsOneWidget);
-      // The status bar took the top ~54dp of the page, so the index now starts
-      // further down; scroll to it rather than pretending a phone shows the
-      // whole page at once.
-      await tester.scrollUntilVisible(
-        find.text('Review chat logs'),
-        300,
-        scrollable: find.byType(ListView).first,
-      );
-      expect(find.text('Review chat logs'), findsOneWidget);
-      expect(find.text('Replay episode 1'), findsOneWidget);
+      expect(find.text('Where everyone is'), findsOneWidget);
+      // The status bar took the top ~54dp of the page, so everything below the
+      // banner now starts further down. Scroll to each heading rather than
+      // pretending a phone shows the whole page at once — and in the order they
+      // appear, since scrolling past a heading takes it out of the tree.
+      for (final String heading in <String>[
+        'While you wait',
+        'Review chat logs',
+        'Replay episode 1',
+      ]) {
+        await tester.scrollUntilVisible(
+          find.text(heading),
+          240,
+          scrollable: find.byType(ListView).first,
+        );
+        expect(find.text(heading), findsOneWidget,
+            reason: 'the index lost "$heading" at 400dp');
+      }
       // The bar sits outside the list, so scrolling must not move it off.
       expect(find.byType(NtbStatusBar), findsOneWidget);
 
