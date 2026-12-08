@@ -2028,8 +2028,18 @@ void main() {
       // dossiers use.
       expect(find.text(EpisodeWaitConfig.relayBanner), findsOneWidget);
       expect(find.text('While you wait'), findsOneWidget);
+      // The status bar took the top ~54dp of the page, so the index now starts
+      // further down; scroll to it rather than pretending a phone shows the
+      // whole page at once.
+      await tester.scrollUntilVisible(
+        find.text('Review chat logs'),
+        300,
+        scrollable: find.byType(ListView).first,
+      );
       expect(find.text('Review chat logs'), findsOneWidget);
       expect(find.text('Replay episode 1'), findsOneWidget);
+      // The bar sits outside the list, so scrolling must not move it off.
+      expect(find.byType(NtbStatusBar), findsOneWidget);
 
       // And the whole page must lay out at the narrowest phone, not just the
       // first screenful: the status strip and the index are the risky parts.
