@@ -1444,9 +1444,13 @@ void main() {
     testWidgets('a new line lights the card and shows what was sent',
         (WidgetTester tester) async {
       // The whole point of the card: an unread conversation glows red, and if
-      // what arrived was a photograph the board shows the photograph. Written
-      // through the screen's own container so this exercises the real path —
-      // message in, unread count up, card redrawn — not a hand-built widget.
+      // what arrived was a photograph the board shows the photograph.
+      //
+      // The message goes through the same door the interpreter uses — a direct
+      // @message leaves `onMessage` and deliberately does no inbox bookkeeping
+      // (the script follows it with @thread_update), so `onMessage` alone would
+      // test a state the game never renders. Both calls here mirror what part
+      // one actually emits for an image line.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1468,21 +1472,25 @@ void main() {
       // Nothing has written to this fresh mirror yet: no card may glow.
       expect(glowingCards(), 0);
 
+      final ChatMessage flowers = ChatMessage(
+        scriptMessageId: 'board_flowers',
+        threadId: 'dm_abigail',
+        senderId: 'abigail',
+        messageType: MessageType.image,
+        bodyText: '',
+        sequenceOrder: 9001,
+        mediaFile: 'img_abigail_red_flowers.jpg',
+        mediaCaption: 'wound through the fence by the pier',
+        inGameTimestamp: '09:14 PM',
+      );
       final ProviderContainer container = ProviderScope.containerOf(
         tester.element(find.byType(PhoneInboxScreen)),
       );
-      container.read(gameStateProvider.notifier).onMessage(
-            ChatMessage(
-              scriptMessageId: 'board_flowers',
-              threadId: 'dm_abigail',
-              senderId: 'abigail',
-              messageType: MessageType.image,
-              bodyText: '',
-              sequenceOrder: 9001,
-              mediaFile: 'img_abigail_red_flowers.jpg',
-              mediaCaption: 'found these on the deck',
-              inGameTimestamp: '09:14 PM',
-            ),
+      container.read(gameStateProvider.notifier).onMessage(flowers);
+      container.read(gameStateProvider.notifier).onThreadUpdate(
+            'dm_abigail',
+            status: ThreadStatus.online,
+            message: flowers,
           );
       await tester.pump(const Duration(milliseconds: 200));
 
