@@ -1535,7 +1535,7 @@ void main() {
       // says *which* row, and neither a test log nor a CI annotation gives you
       // the creator chain. Printing the detail here does: the framework's own
       // report names the widget and the file it came from.
-      final FlutterExceptionHandler? previous = FlutterError.onError;
+      final void Function(FlutterErrorDetails)? previous = FlutterError.onError;
       FlutterError.onError = (FlutterErrorDetails details) {
         if (details.exceptionAsString().contains('overflowed')) {
           debugPrint('--- OVERFLOW DETAIL ---\n${details.toString()}');
