@@ -114,7 +114,7 @@ jobs:
         env:
           NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          tool/build.sh aab \
+          tool/build_aab.sh \
             --dart-define=NTB_STORE=googleplay \
             --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
           cp build/app/outputs/bundle/release/app-release.aab dist/no-tide-back-${{ steps.version.outputs.name }}.aab

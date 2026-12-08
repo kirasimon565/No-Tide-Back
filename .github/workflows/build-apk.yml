@@ -278,7 +278,9 @@ jobs:
           NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
           set +e
-          tool/build.sh aab \
+          # tool/build_aab.sh wraps `flutter build appbundle` and knows about the
+          # known symbol-check failure that happens after a valid bundle is made.
+          tool/build_aab.sh \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
             --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
             2>&1 | tee /tmp/build-aab.log
