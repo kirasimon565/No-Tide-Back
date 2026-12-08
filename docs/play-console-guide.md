@@ -152,10 +152,25 @@ revenue to justify it, not before.
 ### Asking Google instead of assuming
 
 The documented rule is clear enough that guessing is unnecessary, and Google can
-be asked directly — Play Console → **Help** (bottom of the left sidebar) → start a
-chat. It is free, it answers in the same session, and it does not touch the
-account, unlike trying the account in the payout form and seeing whether the
-deposit fails.
+be asked directly. It is free and it does not touch the account, unlike trying the
+account in the payout form and seeing whether the deposit fails.
+
+**Where:** Play Console → **Help** in the left sidebar → **Get help from our
+support team → Create support ticket**. In this console all three boxes on that
+page are: Help Center (documentation), Play Academy (courses), and the support
+ticket. There is no chat button, so the ticket is the route; the reply arrives by
+email.
+
+That changes the wording, not just the channel: **a ticket gets one reply, not a
+conversation.** Support answers what is in the first message and closes. So put
+the whole situation and every question in the first message — a polite follow-up
+is a new ticket and a new queue. Do not open with a one-line question and plan to
+elaborate later.
+
+**Category:** choose **Other** → **General Play Console questions** if the form
+offers it. Payments and payout forms route to payments support, which is the right
+team for this, but "other/general" avoids a form that asks for an account you do
+not have yet.
 
 Ask these four, in this order, because the first three decide whether the fourth
 matters:
@@ -177,9 +192,9 @@ matters:
 
 #### The message to send
 
-Paste this as one message. It states the situation, asks the single question, and
-asks for the fallback in the same breath so a "no" does not cost another round
-trip:
+Paste this as the ticket body, in one go. It states the situation, asks the
+single question, and asks for the fallback in the same breath so a "no" does not
+cost another ticket:
 
 > Hello. I have a personal developer account registered in Egypt and I sell
 > in-app products through Google Play Billing.
@@ -213,7 +228,8 @@ Why it is written that way:
   add an unverifiable method — the thing that triggers removal.
 
 Do not attach bank details to the message. They are not needed to answer the
-question, and there is no reason to put account numbers in a support chat.
+question, and there is no reason to put account numbers into a support system.
+Screenshots of the payout form are fine and often help; account numbers are not.
 
 Two things not to say: do not offer to enter details that are not accurate, and do
 not ask for an exception to the country match. Support cannot grant one, and the
