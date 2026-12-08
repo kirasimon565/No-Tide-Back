@@ -372,6 +372,22 @@ Map<String, List<ChatMessage>> _allHistory() => <String, List<ChatMessage>>{
             overrideName: 'Maya'),
         _line(
           'maya',
+          'this is from the pier, before the shift change',
+          thread: 'dm_maya',
+          overrideName: 'Maya',
+          media: 'img_maya_pier_selfie.jpg',
+          caption: 'Pier, 22:10.',
+        ),
+        _line(
+          'maya',
+          'I took this from the west fence. the clouds came in after',
+          thread: 'dm_maya',
+          overrideName: 'Maya',
+          media: 'img_island_compound_cliff.jpg',
+          caption: 'West fence, 23:40.',
+        ),
+        _line(
+          'maya',
           'this is where it comes out. I counted the doors',
           thread: 'dm_maya',
           overrideName: 'Maya',
@@ -593,6 +609,15 @@ Future<void> main() async {
     // 6. The inbox. The screen the player lives in: the cliff behind it, the
     //    relays pinned to a slab of glass over the fog.
     await _capture(tester, 'phone-6', const PhoneInboxScreen());
+
+    // 7. A dossier. Not in the upload list — the listing is capped at six — but
+    //    captured so the page can be reviewed as a screen rather than as code,
+    //    and kept current for whenever the cap allows a seventh.
+    await _capture(
+      tester,
+      'phone-7',
+      const CharacterProfileScreen(characterId: 'maya'),
+    );
   });
 }
 
