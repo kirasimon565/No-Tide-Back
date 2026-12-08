@@ -88,12 +88,28 @@ case "$ARTIFACT" in
     SUBJECT=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate DN: //p' | head -n 1)
     SHA256=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
     SHA1=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | head -n 1)
+    # apksigner verified it but printed no certificate: some build-tools
+    # release ignores --print-certs. The APK is also JAR-signed (v1) unless it
+    # was built v2-only, so keytool can answer for it. Not reached in the normal
+    # case — but the alternative is a red build that says "could not read a
+    # signer" about an artifact that is signed correctly.
+    if [ -z "$SUBJECT" ] && [ -n "$KEYTOOL" ] && [ -x "$KEYTOOL" ]; then
+      JAR_CERTS=$("$KEYTOOL" -printcert -jarfile "$ARTIFACT" 2>&1)
+      if [ $? -eq 0 ]; then
+        CERTS=$(printf '%s\n%s' "$CERTS" "$JAR_CERTS")
+        SUBJECT=$(echo "$JAR_CERTS" | sed -n 's/^Owner: //p' | head -n 1)
+        SHA256=$(echo "$JAR_CERTS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1)
+        SHA1=$(echo "$JAR_CERTS" | sed -n 's/^[[:space:]]*SHA1: //p' | head -n 1)
+      fi
+    fi
     ;;
 esac
 
 if [ -z "$SUBJECT" ]; then
   echo "$CERTS" >&2
-  echo "::error::could not read a signer from $(basename "$ARTIFACT")." >&2
+  # One line, because this is what a workflows annotation shows.
+  detail=$(echo "$CERTS" | grep -a . | head -n 2 | tr '\n' ' ' | sed -e 's/%/%25/g')
+  echo "::error::could not read a signer from $(basename "$ARTIFACT") (said: ${detail:-nothing})" >&2
   exit 2
 fi
 
