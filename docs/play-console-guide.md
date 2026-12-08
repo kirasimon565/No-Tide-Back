@@ -161,8 +161,10 @@ payments profile, so this does not fail quietly — it fails by freezing the pay
 and putting the developer account under review, after you have already sold
 copies.
 
-What to do instead: **launch free, add payments later.** §6 has the order that
-works without an account, and *Launching without payments* has the consequences.
+What to do instead: **sell now, get paid later.** A product can be active and
+purchasable with no bank account on the profile; the balance simply sits there
+until one is attached and verified. §6 has the order, and *Launching without
+payments* has the limits of that arrangement.
 
 Money still owed to you does not evaporate immediately — Google holds the
 balance on the profile, and adding a valid account later releases it. But this is
@@ -484,14 +486,23 @@ payout route is still being sorted.
 If the account is not ready when the game is, publish anyway — but publish
 **free**, and understand what "free" demands of the build.
 
-There is no half-open store. If a product is active and a player can tap buy,
-they can be charged, and then Google owes you money you cannot receive. Meanwhile
-`CanIUse`-style reachability of the paid branches is decided in the code, not in
-the Console: with no coins and no `multimediaUnlocked`, the 10-coin choices on
-the chat and hacking screens stay locked.
+**Selling is not the same gate as being paid.** A product that is active can be
+bought with no payout method anywhere on the account: Google takes the money and
+owes it to you on the profile. What the missing bank account blocks is the money
+leaving Google, not the player being charged and not the purchase granting coins.
 
-So a paid launch is blocked by the payout route, not by the products page. The
-two honest options are:
+So in-app purchase **can ship before the $50 exists**, and the whole purchase
+path can be proved for free with a licence tester (below) — a test purchase is
+not charged, needs no payout method, and exercises the same code a real one does.
+
+What it does not stay free of: Play requires a merchant developer to hold a
+*verified* payment method, and it chases that. The failure to avoid is not "an
+empty payout section", it is "a payout section with an account that cannot be
+verified" — see *The one thing that puts the listing at risk*. An empty section
+is an unfinished task; a rejected account is a removal trigger. Treat the empty
+section as a deadline measured in months, and clear it before Play escalates.
+
+The two honest options for a launch where nothing can be sold yet are:
 
 * **Launch free and keep it free** until the USD account exists. Episode 1 is
   complete without purchases; the premium branches are the part that stays shut.
@@ -504,9 +515,30 @@ What it costs: the Multimedia Package and coin packs earn nothing until then.
 What it does not cost: the listing, the review, the 14-day test, or a re-upload
 later.
 
-### What "free" does to the episode itself
+### Proving the purchase path for nothing
 
-Three nodes in the shipped scripts are coin-gated, and nothing else is:
+Before trusting any of the above, spend zero and find out. A licence tester's
+purchase is not charged, so this whole sequence costs nothing and needs no payout
+method:
+
+1. Payments profile created, bank section empty.
+2. Build uploaded to a track (internal is enough).
+3. Four products created and **activated**.
+4. Licensing key copied into `NTB_PLAY_LICENSING_KEY`, rebuilt. Without it the
+   app refuses every purchase by design — that is the one genuinely required
+   free step, and it is a clipboard, not a purchase.
+5. Your account added under **Settings → License testing**.
+6. Install from the opt-in link, tap a coin pack. The sheet should show a price,
+   complete as a **test order**, and the coins should arrive.
+
+If step 6 completes with no bank account attached — which it should — then
+"in-app purchase without $50" is settled for your account, and the only thing
+left on the money side is collecting it later.
+
+### What a launch with nothing for sale does to the episode
+
+If instead you ship with no active products, three nodes are coin-gated and
+nothing else is, and the store has nothing to sell:
 
 | Script | Node | Cost |
 | --- | --- | --- |
