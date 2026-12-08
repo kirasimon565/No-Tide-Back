@@ -1530,6 +1530,20 @@ void main() {
       // The group relay is always on the board, which gives a card to squeeze.
       await tester.binding.setSurfaceSize(const Size(320, 700));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // A layout fault's one-line summary ("overflowed by 8.5 pixels") never
+      // says *which* row, and neither a test log nor a CI annotation gives you
+      // the creator chain. Printing the detail here does: the framework's own
+      // report names the widget and the file it came from.
+      final FlutterExceptionHandler? previous = FlutterError.onError;
+      FlutterError.onError = (FlutterErrorDetails details) {
+        if (details.exceptionAsString().contains('overflowed')) {
+          debugPrint('--- OVERFLOW DETAIL ---\n${details.toString()}');
+        }
+        previous?.call(details);
+      };
+      addTearDown(() => FlutterError.onError = previous);
+
       await tester.pumpWidget(
         _host(const PhoneInboxScreen(), store: offlineStore),
       );
