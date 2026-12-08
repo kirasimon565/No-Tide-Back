@@ -219,7 +219,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                         // Wider margins than the first pass: at 14dp the slab
                         // sat almost edge to edge and read as the screen again
                         // rather than as an object held in front of one.
-                        padding: const EdgeInsets.fromLTRB(22, 6, 22, 12),
+                        padding: const EdgeInsets.fromLTRB(26, 6, 26, 12),
                         child: _RelayPanel(
                           key: const Key('relay_board_panel'),
                           tab: _tab,
@@ -707,6 +707,29 @@ class _InboxBackdropState extends State<InboxBackdrop>
                   Color(0x33000000),
                 ],
                 stops: <double>[0.0, 0.30, 1.0],
+              ),
+            ),
+          ),
+          // The fog bank the phone is hanging in. A soft pool of cold light
+          // behind the slab's centre: without it the plate reads as a flat dark
+          // rectangle and the glass has nothing to lift, so the panel looks
+          // pasted on instead of hovering. This is the one light in the scene
+          // that is not the moon.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.0, -0.12),
+                radius: 0.78,
+                colors: <Color>[Color(0x1A9FC0D8), Color(0x00000000)],
+              ),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(-0.35, 0.55),
+                radius: 0.7,
+                colors: <Color>[Color(0x108FB4CC), Color(0x00000000)],
               ),
             ),
           ),
