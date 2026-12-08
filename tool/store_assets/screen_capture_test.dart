@@ -108,7 +108,10 @@ Widget _host(Widget child) {
 String lastLineOf(Widget screen) => switch (screen) {
       ChatRoomScreen(threadId: 'group_island') =>
         'woman standing by the keypad',
-      ChatRoomScreen(threadId: 'dm_kai') => 'never heard an animal make that sound',
+      // The newest line is now the photograph's caption-less message; the
+      // picture itself is the bottom of the thread.
+      ChatRoomScreen(threadId: 'dm_kai') =>
+        'that is the inlet. you can just see the gap in the rock',
       _ => '',
     };
 
@@ -315,6 +318,15 @@ List<ChatMessage> _kaiThread() => <ChatMessage>[
         thread: 'dm_kai',
         overrideName: 'Captain Kai',
       ),
+      // One photograph, so the thread shows what the gallery is filled from.
+      _line(
+        'kai',
+        'that is the inlet. you can just see the gap in the rock',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+        media: 'img_kai_binocular_red_lights.jpg',
+        caption: 'Through the binoculars, 02:06.',
+      ),
     ];
 
 List<ChatMessage> _sisterThread() => <ChatMessage>[
@@ -507,7 +519,7 @@ Future<void> main() async {
             ),
           'dm_kai' => thread.copyWith(
               lastMessagePreview:
-                  'I can get a dinghy in there. It is tight, but I can do it',
+                  'that is the inlet. you can just see the gap in the rock',
               lastUpdatedInGameTime: '02:36 AM',
               unreadCount: 1,
             ),
