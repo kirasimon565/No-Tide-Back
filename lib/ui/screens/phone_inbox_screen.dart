@@ -656,16 +656,28 @@ class _InboxBackdropState extends State<InboxBackdrop>
               // Blurred to within an inch of abstraction: no detail on the
               // cliff is allowed to compete with the panel in front of it.
               imageFilter: ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5),
-              child: Image.asset(
-                AssetCatalog.titleBackground,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-                errorBuilder: (
-                  BuildContext context,
-                  Object error,
-                  StackTrace? stack,
-                ) =>
-                    const ColoredBox(color: AppColors.bootBlack),
+              // The plate is a moonlit night scene, which is the right art and
+              // far too dark to survive being covered by a slab. Lifted here,
+              // once, rather than by shipping a second brighter asset: fog you
+              // can see is the whole point of the backdrop.
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.matrix(<double>[
+                  1.55, 0, 0, 0, 16,
+                  0, 1.55, 0, 0, 22,
+                  0, 0, 1.62, 0, 32,
+                  0, 0, 0, 1, 0,
+                ]),
+                child: Image.asset(
+                  AssetCatalog.titleBackground,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (
+                    BuildContext context,
+                    Object error,
+                    StackTrace? stack,
+                  ) =>
+                      const ColoredBox(color: AppColors.bootBlack),
+                ),
               ),
             ),
           ),
@@ -980,8 +992,11 @@ class _RelayCard extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: fresh
                   ? <Color>[
-                      AppColors.accentCrimson.withValues(alpha: 0.16),
-                      Colors.white.withValues(alpha: 0.035),
+                      // Deliberately faint: the rim and the glow say "new".
+                      // A red card reads as an alarm; a glass card with heat
+                      // around its edge reads as something waiting.
+                      AppColors.accentCrimson.withValues(alpha: 0.055),
+                      Colors.white.withValues(alpha: 0.030),
                     ]
                   : <Color>[
                       Colors.white.withValues(alpha: 0.075),
@@ -990,9 +1005,9 @@ class _RelayCard extends StatelessWidget {
             ),
             border: Border.all(
               color: fresh
-                  ? AppColors.accentCrimson.withValues(alpha: 0.62)
+                  ? AppColors.accentCrimson.withValues(alpha: 0.70)
                   : Colors.white.withValues(alpha: 0.13),
-              width: 0.9,
+              width: fresh ? 1.1 : 0.9,
             ),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -1217,11 +1232,11 @@ class _CardText extends StatelessWidget {
         // caption.
         Text(
           thread.displayName,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.sectionTitle.copyWith(
-            fontSize: 16,
-            height: 1.15,
+            fontSize: 15.5,
+            height: 1.18,
             color: AppColors.textPrimary,
           ),
         ),
