@@ -175,6 +175,46 @@ matters:
    account in another country?"* — the only documented exception is EEA merchants
    and SEPA, so expect "no", but ask.
 
+#### The message to send
+
+Paste this as one message. It states the situation, asks the single question, and
+asks for the fallback in the same breath so a "no" does not cost another round
+trip:
+
+> Hello. I have a personal developer account registered in Egypt and I sell
+> in-app products through Google Play Billing.
+>
+> My payments profile is registered in Egypt. I do not have an Egyptian bank
+> account that can hold US dollars. I do have a WorldFirst World Account, which
+> gives me USD receiving details — a US account number and ABA routing number —
+> issued by WorldFirst, a payments institution rather than an Egyptian bank.
+>
+> Can I add those WorldFirst US account details as my payout method on an
+> Egypt-registered payments profile, without changing the merchant country? Your
+> help page says the bank account must be in the same country or region as the
+> merchant account, so I would like to confirm whether this account is acceptable
+> before I enter anything.
+>
+> If the answer is no, what are my options for receiving payouts? Is there any
+> mechanism for an Egypt-registered merchant to be paid into an account in
+> another country, and if not, would changing the merchant country of the profile
+> be the only route?
+
+Why it is written that way:
+
+* It **quotes the rule back to them** and asks whether their rule permits this
+  case. That is a question support can answer, unlike "is this okay?".
+* It **never claims the account is an Egyptian account** and never asks for an
+  exception. It asks what the rules allow, which is the only thing support can
+  speak to.
+* It asks for the **fallback in the same message**, so one reply settles the
+  question instead of three.
+* It says **"before I enter anything"**, which puts on record that you did not
+  add an unverifiable method — the thing that triggers removal.
+
+Do not attach bank details to the message. They are not needed to answer the
+question, and there is no reason to put account numbers in a support chat.
+
 Two things not to say: do not offer to enter details that are not accurate, and do
 not ask for an exception to the country match. Support cannot grant one, and the
 question you want answered is about the *process*, not a waiver.
