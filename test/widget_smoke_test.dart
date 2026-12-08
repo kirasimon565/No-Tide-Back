@@ -2126,7 +2126,10 @@ void main() {
 
     testWidgets('the player profile renders and every dossier opens',
         (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 900));
+      // Tall: a dossier is masthead, status bar, data points, the locked line
+      // and then the gallery and the quote. A lazy ListView never builds what
+      // is below the fold, and an unbuilt widget is not an absent one.
+      await tester.binding.setSurfaceSize(const Size(400, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(_host(const PlayerProfileScreen(), store: offlineStore));
@@ -2162,13 +2165,6 @@ void main() {
         final String firstLine = member.bio.split(RegExp(r'\n+')).first.trim();
         expect(find.text(firstLine), findsNothing,
             reason: '${member.id} dossier printed its biography again');
-        // The data points sit below the masthead and the status bar, past the
-        // lazy ListView's first screenful, so bring them in before asserting.
-        await tester.scrollUntilVisible(
-          find.text('Data points'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
         for (final String label in <String>['STATUS', 'LAST SEEN']) {
           expect(find.text(label), findsWidgets,
               reason: '${member.id} dossier lost the $label data point');
