@@ -1587,14 +1587,15 @@ void main() {
             c.method == 'SystemChrome.setEnabledSystemUIMode'),
         isNotEmpty,
       );
-      // immersiveSticky, not the default. `SystemUiMode.immersive` shows the
-      // bars on the first touch, which in this game is every choice.
+      // immersiveSticky, not the default: `SystemUiMode.immersive` brings the
+      // bars back on the first touch, and in this game the player's first touch
+      // is a choice. The engine receives the enum's own name.
       expect(
         chrome
             .lastWhere((MethodCall c) =>
                 c.method == 'SystemChrome.setEnabledSystemUIMode')
             .arguments,
-        SystemUiMode.immersiveSticky.index,
+        'SystemUiMode.immersiveSticky',
       );
 
       NtbSystemChrome.watchLifecycle();
