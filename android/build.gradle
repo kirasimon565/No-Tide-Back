@@ -7,9 +7,24 @@ allprojects {
 
 rootProject.layout.buildDirectory.value(rootProject.layout.projectDirectory.dir("../build"))
 
-subprojects {
-    project.layout.buildDirectory.value(
-        rootProject.layout.buildDirectory.dir(project.name).get()
+// Build directories are redirected so every module's output lands under the
+// repository's build/ folder instead of scattering per-plugin.
+//
+// The redirect must stay LAZY. With `.value(... .get())` the path is resolved
+// while Gradle is still configuring plugins, and `evaluationDependsOn(":app")`
+// below can then evaluate :app before that resolution is consistent - the
+// Flutter Gradle plugin's jniLibs srcDir and its copy destination end up
+// disagreeing, libapp.so is silently dropped from the merged native libraries,
+// and the AAB build dies at the very end with:
+//
+//   Release app bundle failed to strip debug symbols from native libraries
+//
+// The APK path survived it, so only the artifact that actually goes to Play was
+// broken. `set(provider)` defers resolution to the same point for both sides.
+// Upstream: flutter/flutter#187388 (regression from #181275).
+subprojects { subproject ->
+    subproject.layout.buildDirectory.set(
+        rootProject.layout.buildDirectory.dir(subproject.name)
     )
 }
 subprojects {
