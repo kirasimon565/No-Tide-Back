@@ -7,7 +7,6 @@ import '../../core/constants/character_dossier.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/cast_member.dart';
-import '../../models/chat_message.dart';
 import '../../models/chat_thread.dart';
 import '../../models/character_gallery.dart';
 import '../../providers/game_state_provider.dart';

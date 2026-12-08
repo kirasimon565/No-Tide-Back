@@ -15,6 +15,7 @@ import '../../providers/game_state_provider.dart';
 import '../widgets/choice_drawer.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
 import '../widgets/typing_indicator_bubble.dart';
 import 'character_profile_screen.dart';
