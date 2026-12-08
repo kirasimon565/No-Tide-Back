@@ -146,10 +146,10 @@ Future<void> _capture(
   // strip can be looked at with real artwork in it.
   if (file == 'phoneshot-7') {
     await tester.scrollUntilVisible(
-      find.textContaining('photograph'),
-      300,
+      find.text('What they sent'),
+      200,
       scrollable: find.byType(Scrollable).first,
-      maxScrolls: 80,
+      maxScrolls: 120,
     );
     await tester.pump(const Duration(milliseconds: 200));
   }
