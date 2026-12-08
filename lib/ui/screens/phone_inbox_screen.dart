@@ -1510,6 +1510,7 @@ class _DockItem extends StatelessWidget {
         child: Column(
           children: <Widget>[
             AnimatedContainer(
+              key: active ? const Key('dock_active_ribbon') : null,
               duration: const Duration(milliseconds: 150),
               height: 1.5,
               width: active ? 22 : 0,
