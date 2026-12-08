@@ -815,19 +815,27 @@ class _PanelHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              for (final _InboxTab option in _InboxTab.values)
-                _FilterTab(
-                  label: switch (option) {
-                    _InboxTab.all => 'all',
-                    _InboxTab.island => 'island',
-                    _InboxTab.home => 'home',
-                  },
-                  selected: tab == option,
-                  onTap: () => onTab(option),
-                ),
-            ],
+          // Scrollable rather than a bare Row: three chips at 9.5pt with 1.4
+          // letter-spacing need ~234dp, and the panel's own margins have
+          // already spent most of a 320dp phone. A Row that cannot fit is a
+          // layout fault on the narrowest devices; a row that can scroll is
+          // not, and at normal widths it looks identical.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: <Widget>[
+                for (final _InboxTab option in _InboxTab.values)
+                  _FilterTab(
+                    label: switch (option) {
+                      _InboxTab.all => 'all',
+                      _InboxTab.island => 'island',
+                      _InboxTab.home => 'home',
+                    },
+                    selected: tab == option,
+                    onTap: () => onTab(option),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
