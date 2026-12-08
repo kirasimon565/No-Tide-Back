@@ -118,6 +118,7 @@ class GlassChrome extends StatelessWidget {
     this.bottomBorder = true,
     this.topBorder = false,
     this.tint,
+    this.opacity = 0.92,
     super.key,
   });
 
@@ -125,6 +126,11 @@ class GlassChrome extends StatelessWidget {
   final bool bottomBorder;
   final bool topBorder;
   final Color? tint;
+
+  /// How much of [tint] is laid over the blur. The default suits a bar sitting
+  /// on the app canvas; a bar floating over artwork needs much less of it, or
+  /// the blur behind it has nothing to show.
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +143,7 @@ class GlassChrome extends StatelessWidget {
         ),
         child: Container(
           decoration: BoxDecoration(
-            color: (tint ?? AppColors.surfacePhone).withValues(alpha: 0.92),
+            color: (tint ?? AppColors.surfacePhone).withValues(alpha: opacity),
             border: Border(
               bottom: bottomBorder
                   ? BorderSide(color: AppColors.divider.withValues(alpha: 0.8), width: 0.7)

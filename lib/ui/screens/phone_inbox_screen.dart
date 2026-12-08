@@ -405,6 +405,11 @@ class _StatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool interfering = game.signalStrength <= 2;
     return GlassChrome(
+      // The chrome used to sit on a solid slate header, where 92% slate was
+      // invisible. Over the cliff it is a flat grey band across the top of a
+      // cinematic screen, so the tint is thin enough for the fog to pass.
+      tint: const Color(0xFF0B1116),
+      opacity: 0.55,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 6, 12, 8),
         child: Row(
