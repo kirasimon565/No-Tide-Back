@@ -191,17 +191,17 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                 // header, so it carries its own wash: a hairline scrim behind
                 // the clock and the battery, fading into the scene.
                 DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: <Color>[
-                        Colors.black.withValues(alpha: 0.55),
-                        Colors.black.withValues(alpha: 0.0),
+                        Color(0x8C000000),
+                        Color(0x00000000),
                       ],
                     ),
                   ),
-                  child: _StatusBar(
+                  child: NtbStatusBar(
                     game: game,
                     coins: economy.coins,
                     onStore: () => showStoreModalSheet(context),
@@ -374,6 +374,12 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
 
 /// The bar: back, the in-game clock, the coin balance.
 ///
+/// Public, and used by every screen that has a back arrow, because it is the
+/// game's status bar rather than the inbox's: the same clock in the same place
+/// on the same glass, whichever screen the player is on. It is hidden with the
+/// phone's own bars, so without it a player has no idea what time it is in the
+/// story — and the environment clock is a story fact (`@environment` moves it).
+///
 /// It used to carry the location ("Home - Bedroom"), the network state and a
 /// phone-shaped signal meter and battery. Three of those were the *simulated
 /// phone's* hardware, and with the real system bar hidden they read as the
@@ -385,16 +391,22 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
 /// form: `@network response="TIMEOUT_504_JAMMER_ACTIVE"` drops the signal to 1
 /// mid-scene, and the jammer is a story beat. When the relay is down the bar
 /// says so; when it is up, there is nothing to say.
-class _StatusBar extends StatelessWidget {
-  const _StatusBar({
+class NtbStatusBar extends StatelessWidget {
+  const NtbStatusBar({
     required this.game,
     required this.coins,
     required this.onStore,
     required this.onClose,
+    this.subtitle,
   });
 
   final GameScreenState game;
   final int coins;
+
+  /// The screen's own one-line state, under the clock: "maya is typing",
+  /// "archive", "missing". Optional, because the inbox has nothing to add and
+  /// a conversation has someone to name.
+  final String? subtitle;
 
   /// The coins pill opens the store: that is the only place the balance and
   /// the Multimedia Package can actually be changed.
@@ -434,17 +446,33 @@ class _StatusBar extends StatelessWidget {
             // a flex factor reserves its share of the free space even when the
             // text does not need it, which left the pill floating mid-header.
             Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  game.environmentTime,
-                  maxLines: 1,
-                  style: AppTypography.scriptCaption.copyWith(
-                    fontSize: 16,
-                    color: AppColors.textPrimary,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      game.environmentTime,
+                      maxLines: 1,
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 16,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                   ),
-                ),
+                  if (subtitle != null && subtitle!.isNotEmpty)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                ],
               ),
             ),
             if (interfering) ...<Widget>[

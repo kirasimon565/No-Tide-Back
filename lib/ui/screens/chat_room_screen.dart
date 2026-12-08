@@ -506,173 +506,98 @@ class _ChatHeader extends ConsumerWidget {
               typingName == null ? 'typing back' : '${typingName!} is typing',
           };
 
-    return GlassChrome(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 10, 8),
-        child: Row(
-          children: <Widget>[
-            InkResponse(
-              onTap: () => Navigator.of(context).pop(),
-              radius: 22,
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 15,
-                  color: AppColors.textSecondary,
+    // The console bar, the same one the inbox draws: clock and balance in the
+    // same place on every screen that has a back arrow. The conversation's own
+    // state — who is typing, whether the relay is live — rides under the clock,
+    // and the who-am-I-talking-to block sits beside it.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        NtbStatusBar(
+          game: ref.watch(gameStateProvider),
+          coins: economy.coins,
+          subtitle: status,
+          onStore: () => showStoreModalSheet(
+            context,
+            focusMultimedia: !economy.multimediaUnlocked,
+          ),
+          onClose: () => Navigator.of(context).pop(),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 12, 8),
+          child: Row(
+            children: <Widget>[
+              GestureDetector(
+                onTap: dossierId == null
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (BuildContext _) =>
+                                CharacterProfileScreen(characterId: dossierId!),
+                          ),
+                        ),
+                child: CharacterAvatar(
+                  assetPath: thread.avatarPath,
+                  label: thread.displayName,
+                  isGroup: thread.isGroup,
+                  icon: thread.threadId == 'system'
+                      ? Icons.article_outlined
+                      : null,
+                  size: 30,
+                  accent: accent,
                 ),
               ),
-            ),
-            GestureDetector(
-              onTap: dossierId == null
-                  ? null
-                  : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (BuildContext _) =>
-                              CharacterProfileScreen(characterId: dossierId!),
-                        ),
-                      ),
-              child: CharacterAvatar(
-                assetPath: thread.avatarPath,
-                label: thread.displayName,
-                isGroup: thread.isGroup,
-                icon: thread.threadId == 'system'
-                    ? Icons.article_outlined
-                    : null,
-                size: 34,
-                accent: accent,
-              ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  GestureDetector(
-                    onTap: dossierId == null
-                        ? null
-                        : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (BuildContext _) =>
-                                    CharacterProfileScreen(characterId: dossierId!),
-                              ),
-                            ),
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            thread.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.sectionTitle.copyWith(
-                              fontSize: 14.5,
-                              color: AppColors.textPrimary,
+              const SizedBox(width: 10),
+              Expanded(
+                child: GestureDetector(
+                  onTap: dossierId == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext _) =>
+                                  CharacterProfileScreen(characterId: dossierId!),
                             ),
                           ),
-                        ),
-                        if (dossierId != null) ...<Widget>[
-                          const SizedBox(width: 5),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            size: 15,
-                            color: AppColors.textMuted.withValues(alpha: 0.8),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
+                  behavior: HitTestBehavior.opaque,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Container(
-                        width: 4,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: records ||
-                                  thread.onlineStatus == ThreadStatus.offline
-                              ? AppColors.textMuted
-                              : (typing
-                                  ? AppColors.accentTide
-                                  : AppColors.accentSuccess),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          status,
+                          thread.displayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.scriptCaption.copyWith(
-                            fontSize: 13,
-                            color: typing
-                                ? AppColors.accentTide
-                                : AppColors.textMuted,
+                          style: AppTypography.sectionTitle.copyWith(
+                            fontSize: 14.5,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        records
-                            ? 'public records'
-                            : (thread.isGroup ? 'group relay' : 'private relay'),
-                        style: AppTypography.scriptCaption.copyWith(
-                          fontSize: 13,
+                      if (dossierId != null) ...<Widget>[
+                        const SizedBox(width: 5),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 15,
+                          color: AppColors.textMuted.withValues(alpha: 0.8),
                         ),
-                      ),
+                      ],
                     ],
                   ),
-                ],
-              ),
-            ),
-            GestureDetector(
-              onTap: () => showStoreModalSheet(
-                context,
-                focusMultimedia: !economy.multimediaUnlocked,
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: AppColors.accentPremium.withValues(alpha: 0.4),
-                    width: 0.7,
-                  ),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      economy.multimediaUnlocked
-                          ? Icons.workspace_premium_rounded
-                          : Icons.monetization_on_outlined,
-                      size: 12,
-                      color: AppColors.accentPremium,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      economy.multimediaUnlocked ? 'PACK' : '${economy.coins}',
-                      style: AppTypography.label.copyWith(
-                        fontSize: 8.5,
-                        color: AppColors.accentPremium,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                  ],
                 ),
               ),
-            ),
-          ],
+              Text(
+                records
+                    ? 'public records'
+                    : (thread.isGroup ? 'group relay' : 'private relay'),
+                style: AppTypography.scriptCaption.copyWith(fontSize: 13),
+              ),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
-
 /// Shown in place of the composer while the run waits for the player to walk
 /// into a conversation.
 ///

@@ -872,6 +872,19 @@ class GameStateNotifier extends Notifier<GameScreenState>
         _messages[threadId] ?? const <ChatMessage>[],
       );
 
+  /// Every conversation the player has received, by thread.
+  ///
+  /// Read-only, and only what has already arrived: this is what the character
+  /// dossiers read to build a gallery of what someone has sent. Unmodifiable
+  /// lists over a copy of the map, so a caller cannot reach into the notifier's
+  /// own buckets.
+  Map<String, List<ChatMessage>> get receivedMessages =>
+      <String, List<ChatMessage>>{
+        for (final MapEntry<String, List<ChatMessage>> entry in _messages.entries)
+          if (entry.value.isNotEmpty)
+            entry.key: List<ChatMessage>.unmodifiable(entry.value),
+      };
+
   /// The newest line in a thread, for the inbox card.
   ///
   /// The thread's `lastMessagePreview` is a string, which is enough for a row

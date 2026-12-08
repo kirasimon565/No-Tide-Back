@@ -7,8 +7,12 @@ import '../../core/constants/character_dossier.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/cast_member.dart';
+import '../../models/chat_message.dart';
+import '../../models/chat_thread.dart';
+import '../../models/character_gallery.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/media_viewer_overlay.dart';
 import '../widgets/dossier_header.dart';
 
 /// One character's dossier — the page the player keeps on someone.
@@ -18,9 +22,16 @@ import '../widgets/dossier_header.dart';
 ///  * **how they are connected to you.** Nothing said Beatrice was your cousin
 ///    or Maya your oldest friend, and those are the relationships the later
 ///    betrayals are built on.
-///  * **two lines of them, then "read more".** The bio used to arrive as a wall
-///    of text; the best line in it ("jokes first, understands second") is now
-///    the first thing on the card, and the rest is one tap away.
+///  * **data points, not a biography.** Status, connection and last seen: three
+///    facts, read in a glance. The bio paragraph was the longest text on any
+///    screen in the game and the least read — a dossier tells you what is on
+///    file, it does not write an essay about a person. The prose still exists
+///    in `cast_directory.dart`; it is no longer printed here.
+///  * **what they have sent you.** Every photograph that arrives in a
+///    conversation is saved to that person's gallery (see [CharacterGallery]),
+///    so the page fills up as the story does.
+///  * **their own words, last.** The one line that is theirs stays at the foot
+///    of the page, under the pictures.
 ///  * **a trust word.** The game already tracks `trust_*` for every choice; a
 ///    profile that never mentions it makes those choices feel cosmetic.
 ///  * **what you know.** The clues already filed that point at this person, so
@@ -45,7 +56,6 @@ class CharacterProfileScreen extends ConsumerStatefulWidget {
 
 class _CharacterProfileScreenState
     extends ConsumerState<CharacterProfileScreen> {
-  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +76,15 @@ class _CharacterProfileScreenState
     final Color accent = AppColors.forCharacter(member.id);
     final String opening = _openingLine(member);
     final List<CastField> extras = _extras(member);
+    // Everything this person has sent, photos first: their messages, then any
+    // filed exhibit they are the source of.
+    final List<GalleryShot> gallery = <GalleryShot>[
+      ...CharacterGallery.forCharacter(
+        member.id,
+        threads: ref.read(gameStateProvider.notifier).receivedMessages,
+      ),
+      ...CharacterGallery.exhibitsFor(member.id, evidence: game.evidence),
+    ];
 
     return Scaffold(
       backgroundColor: AppColors.bgVoid,
@@ -110,31 +129,9 @@ class _CharacterProfileScreenState
                       const SizedBox(height: 10),
                     ],
 
-                    // Who they are to *you*, under the name — the thing the
-                    // betrayals depend on a new player already knowing.
-                    if (dossier.relation.isNotEmpty)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          const Icon(
-                            Icons.link_rounded,
-                            size: 14,
-                            color: AppColors.accentTide,
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              dossier.relation,
-                              style: AppTypography.scriptCaption.copyWith(
-                                fontSize: 16,
-                                height: 1.35,
-                                color: AppColors.accentTide,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    const SizedBox(height: 18),
+                    // Who they are to *you* used to sit here as its own row;
+                    // it is the CONNECTION data point now, and printing both
+                    // would be the wall of text by another route.
 
                     // Role and age, written as a line rather than a row of
                     // small caps labels.
@@ -147,28 +144,17 @@ class _CharacterProfileScreenState
                       ),
                     ),
 
-                    // Last seen / wristband: the two facts that make a dossier
-                    // a dossier rather than a bio.
-                    if (dossier.lastSeen.isNotEmpty || dossier.wristband.isNotEmpty)
-                      ...<Widget>[
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 18,
-                          runSpacing: 6,
-                          children: <Widget>[
-                            if (dossier.lastSeen.isNotEmpty)
-                              _Margin(
-                                icon: Icons.place_outlined,
-                                text: 'last seen ${dossier.lastSeen}',
-                              ),
-                            if (dossier.wristband.isNotEmpty)
-                              _Margin(
-                                icon: Icons.circle_outlined,
-                                text: 'wristband ${dossier.wristband}',
-                              ),
-                          ],
-                        ),
-                      ],
+                    // The wristband stays a margin note rather than a fourth
+                    // data point: it is the one fact of the three that is not
+                    // already a labelled row, and its colour is what Jessica's
+                    // disappearance turns on. Last seen moved into the grid.
+                    if (dossier.wristband.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 12),
+                      _Margin(
+                        icon: Icons.circle_outlined,
+                        text: 'wristband ${dossier.wristband}',
+                      ),
+                    ],
 
                     // The trust the story has been keeping all along, said as a
                     // word rather than a stat.
@@ -188,29 +174,36 @@ class _CharacterProfileScreenState
                     ),
                     const SizedBox(height: 20),
 
-                    // Two lines, then the rest on request.
-                    Text(dossier.visibleBio, style: AppTypography.scriptBody),
-                    if (dossier.moreBio.isNotEmpty) ...<Widget>[
-                      if (_expanded) ...<Widget>[
-                        const SizedBox(height: 14),
-                        Text(dossier.moreBio, style: AppTypography.scriptBody),
-                      ],
-                      const SizedBox(height: 6),
-                      GestureDetector(
-                        onTap: () => setState(() => _expanded = !_expanded),
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            _expanded ? 'read less' : 'read more',
-                            style: AppTypography.scriptCaption.copyWith(
-                              fontSize: 16,
-                              color: AppColors.accentTide,
-                            ),
-                          ),
-                        ),
+                    // The biography is gone. Three facts replace a paragraph:
+                    // the wireframe's data points, and all three are already on
+                    // file in the dossier — nothing new is invented for them.
+                    const _SectionHeading(
+                      heading: 'Data points',
+                      kicker: 'on file',
+                    ),
+                    const SizedBox(height: 12),
+                    _DataPoint(
+                      label: 'status',
+                      value: _statusFor(member, dossier),
+                      icon: Icons.podcasts_rounded,
+                      accent: accent,
+                    ),
+                    if (dossier.relation.isNotEmpty)
+                      _DataPoint(
+                        label: 'connection',
+                        value: dossier.relation,
+                        icon: Icons.link_rounded,
+                        accent: accent,
                       ),
-                    ],
+                    _DataPoint(
+                      label: 'last seen',
+                      value: dossier.lastSeen.isEmpty
+                          ? 'no sighting on file'
+                          : dossier.lastSeen,
+                      icon: Icons.place_outlined,
+                      accent: accent,
+                    ),
+                    const SizedBox(height: 6),
 
                     if (extras.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 26),
@@ -233,6 +226,13 @@ class _CharacterProfileScreenState
                     if (dossier.secretPrompt.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 26),
                       _LockedLine(dossier: dossier, accent: accent),
+                    ],
+
+                    // Directly above the quote, which is where it was asked
+                    // to sit: the pictures they sent, then the way they talk.
+                    if (gallery.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 26),
+                      _GalleryStrip(shots: gallery, accent: accent),
                     ],
 
                     if (member.voice != null && member.voice!.isNotEmpty) ...<Widget>[
@@ -288,6 +288,25 @@ class _CharacterProfileScreenState
     );
   }
 
+  /// Whether the story has this person reachable, gone, or silent.
+  ///
+  /// Read from the state the game already keeps rather than a new field: the
+  /// thread's own presence, and the one disappearance the story performs.
+  /// Jessica is the case this has to get right — the page has to stop saying
+  /// "online" once she is not.
+  String _statusFor(CastMember member, CharacterDossier dossier) {
+    final String seen = dossier.lastSeen.toLowerCase();
+    if (member.id == 'jessica' && seen.contains('missing')) return 'missing';
+    final ChatThread? thread = ref
+        .read(gameStateProvider)
+        .thread('dm_${member.id}');
+    if (thread == null) return 'no relay open';
+    return switch (thread.onlineStatus) {
+      ThreadStatus.online || ThreadStatus.typing => 'reachable',
+      ThreadStatus.offline => 'not replying',
+    };
+  }
+
   /// `scientist, 27. Lab lead, contract hire. Based in Wing A, third bench.`
   ///
   /// The role arrives already capitalised (`Scientist`), so it is lowered to sit
@@ -336,6 +355,178 @@ class _CharacterProfileScreenState
     if (trimmed.isEmpty) return trimmed;
     const String ends = '.!?';
     return ends.contains(trimmed[trimmed.length - 1]) ? trimmed : '$trimmed.';
+  }
+}
+
+/// One labelled fact: STATUS / CONNECTION / LAST SEEN.
+///
+/// A row rather than a paragraph. The three lines this replaces were prose
+/// sentences that happened to contain facts; a label in small caps and a value
+/// beside it is faster to read and does not pretend to be a voice.
+class _DataPoint extends StatelessWidget {
+  const _DataPoint({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accent,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 92,
+            child: Text(
+              label.toUpperCase(),
+              style: AppTypography.labelDim.copyWith(
+                fontSize: 8.5,
+                letterSpacing: 1.6,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ),
+          Icon(icon, size: 12, color: accent.withValues(alpha: 0.8)),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              value,
+              style: AppTypography.scriptCaption.copyWith(
+                fontSize: 16,
+                height: 1.3,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The photographs this person has sent, as a horizontal strip.
+///
+/// Square, scrolled sideways, and a tap opens the same full-size viewer the
+/// conversation uses — one viewer for attachments, so the picture in the
+/// dossier and the picture in the thread are the same artefact rather than two
+/// lookalikes. The sender's caption becomes the viewer's title.
+class _GalleryStrip extends StatelessWidget {
+  const _GalleryStrip({required this.shots, required this.accent});
+
+  final List<GalleryShot> shots;
+  final Color accent;
+
+  static const double _side = 96;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        _SectionHeading(
+          heading: 'What they sent',
+          kicker: shots.length == 1 ? '1 photograph' : '${shots.length} photographs',
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: _side,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            // The page's own ListView is vertical, so this one is free to
+            // scroll sideways without fighting it.
+            padding: EdgeInsets.zero,
+            itemCount: shots.length,
+            separatorBuilder: (BuildContext context, int index) =>
+                const SizedBox(width: 8),
+            itemBuilder: (BuildContext context, int index) {
+              final GalleryShot shot = shots[index];
+              return GestureDetector(
+                onTap: () => showMediaViewer(
+                  context,
+                  imagePath: shot.assetPath,
+                  fileName: shot.fileName,
+                  title: shot.caption.isEmpty ? 'Attachment' : shot.caption,
+                  description:
+                      shot.caption.isEmpty ? null : shot.caption,
+                  tag: 'SENT',
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    width: _side,
+                    height: _side,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        Image.asset(
+                          shot.assetPath,
+                          fit: BoxFit.cover,
+                          cacheWidth: (_side * 3).round(),
+                          errorBuilder: (
+                            BuildContext context,
+                            Object error,
+                            StackTrace? stack,
+                          ) =>
+                              ColoredBox(
+                            color: AppColors.surfaceElevated,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              size: 18,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              width: 0.8,
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.42),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // A hairline of their colour along the foot: the one
+                        // cue that these are hers and not the case file's.
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            height: 2,
+                            color: accent.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (shots.isEmpty)
+          Text(
+            'nothing sent yet',
+            style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+          ),
+      ],
+    );
   }
 }
 
