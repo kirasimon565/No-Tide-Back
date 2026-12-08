@@ -59,10 +59,10 @@ Alt text (140 characters max each, and worth writing — it is read aloud):
 | --- | --- | --- |
 | phone-1 | The choice drawer (opener) | A conversation with Captain Kai, with the player's three replies offered in their own handwriting |
 | phone-2 | The group relay | The island group chat, where Abigail describes a woman standing by the keypad, just watching |
-| phone-3 | The case board | The evidence vault: four exhibits, led by the damaged frame from Sub-Level B |
+| phone-3 | The evidence board | The evidence vault: four exhibits, led by the damaged frame from Sub-Level B |
 | phone-4 | The decryption tool | The relay tool, aligning a carrier wave against a lit band to repair a corrupted frame |
 | phone-5 | A private relay | Captain Kai, anchored offshore, describing the pier gate being chained |
-| phone-6 | The inbox | The phone itself: nine conversations with the island team and home |
+| phone-6 | The inbox | The relay board: the island at night, with the team's conversations pinned over it as cards, two of them carrying a photograph |
 
 ## Editing the frames
 
@@ -76,7 +76,15 @@ Two things to keep in mind when changing the content:
 
 - Seed the **thread row** as well as the messages. The inbox reads its preview
   from the row, so messages alone leave every conversation saying "Open the
-  relay".
+  relay". The row also carries the in-game time the card shows: without it a
+  card full of traffic reads "no signal yet".
+- Seed **`saveInboxLastMedia`** for any conversation whose last line is a
+  photograph. That record is what the card's thumbnail is drawn from on a
+  launch where the conversation itself is not in memory; skip it and the card
+  shows its text with no picture beside it.
+- Keep each row's preview and that record in agreement: the card puts the two
+  next to each other, and a photograph that does not match the sentence reads
+  as a broken screen in a store listing.
 - Player lines must be `MessageType.playerReply`. As `MessageType.text` they
   render as an incoming bubble labelled "player" rather than the right-aligned
   outgoing one.
