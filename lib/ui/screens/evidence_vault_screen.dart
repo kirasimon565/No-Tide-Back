@@ -75,6 +75,7 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                   initials: '${all.length}',
                   avatarSize: 76,
                   bandHeight: 120,
+                  compact: true,
                   // Nothing is ever "incomplete" against the player's own
                   // board, so the accent marks the finds, not a deficit.
                   accent: all.isEmpty

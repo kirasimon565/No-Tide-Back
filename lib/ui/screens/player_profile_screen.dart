@@ -297,6 +297,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       ? '?'
                       : profile.playerName.substring(0, 1).toUpperCase(),
                   onAvatarTap: _openPhotoSheet,
+                  compact: true,
                   // The status bar above carries the back arrow; the page does
                   // not need a second way out.
                 ),

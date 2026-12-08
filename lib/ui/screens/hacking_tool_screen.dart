@@ -360,6 +360,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                     initials: 'BH',
                     avatarSize: 68,
                     bandHeight: 104,
+                    compact: true,
                     accent: _succeeded
                         ? AppColors.accentSuccess
                         : AppColors.accentTide,

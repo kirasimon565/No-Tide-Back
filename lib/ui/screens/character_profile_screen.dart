@@ -115,6 +115,7 @@ class _CharacterProfileScreenState
                   pronouns: member.pronouns,
                   avatarAsset: AssetCatalog.avatar(member.id),
                   accent: accent,
+                  compact: true,
                   // The status bar above carries the back arrow now.
                 ),
               ),

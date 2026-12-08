@@ -33,7 +33,16 @@ class DossierHeader extends StatelessWidget {
     this.trailing,
     this.onAvatarTap,
     this.avatarCacheKey,
+    this.compact = false,
   });
+
+  /// Tighter for pages that sit under the game's status bar.
+  ///
+  /// The band was sized for a full-bleed masthead. With the bar above it the
+  /// band and the portrait are pure decoration competing for the same 60 dp,
+  /// and the dotted band reads as a grey stripe between two pieces of chrome.
+  /// Compact halves it: the name and the pronouns are what the masthead is for.
+  final bool compact;
 
   /// Display name, e.g. `Chloe`.
   final String name;
@@ -76,8 +85,9 @@ class DossierHeader extends StatelessWidget {
     // a tablet must not render the same 118px disc with a clipped name.
     final double width = MediaQuery.sizeOf(context).width;
     final double scale = (width / 390).clamp(0.78, 1.15);
-    final double avatar = (avatarSize * scale).clamp(72.0, 132.0);
-    final double band = bandHeight * scale;
+    final double avatar = ((compact ? avatarSize * 0.72 : avatarSize) * scale)
+        .clamp(compact ? 56.0 : 72.0, compact ? 92.0 : 132.0);
+    final double band = (compact ? bandHeight * 0.34 : bandHeight) * scale;
     final double nameSize = (34 * scale).clamp(24.0, 38.0);
     final double pronounSize = (20 * scale).clamp(15.0, 22.0);
 
