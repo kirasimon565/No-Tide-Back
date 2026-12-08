@@ -18,8 +18,14 @@ abstract final class AppColors {
   /// App canvas. Deep slate, not black — the whole point of the redesign.
   static const Color bgVoid = slateBackground;
 
-  /// Boot screen: near-black so the studio logo dissolves cleanly.
-  static const Color bootBlack = Color(0xFF12171B);
+  /// Boot screen only: #000000, and the one place in the app allowed to use it.
+  ///
+  /// The palette everywhere else is slate "never pure black", which is right for
+  /// a phone screen you read for an hour. The studio intro is not that: it is a
+  /// dark room with a red eye opening in it, and the teal-tinted slate it used to
+  /// sit on made the boot look like a piece of medical software. On OLED a true
+  /// black field is the pixels being off, which is exactly the effect wanted.
+  static const Color bootBlack = Color(0xFF000000);
 
   /// Phone chrome / status bar / dock.
   static const Color surfacePhone = slateHeader;

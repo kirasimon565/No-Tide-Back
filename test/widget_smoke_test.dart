@@ -115,6 +115,61 @@ void main() {
       await tester.pump(const Duration(seconds: 8));
     });
 
+    testWidgets('studio intro opens on a black field, not the teal backdrop',
+        (WidgetTester tester) async {
+      // The boot used OceanBackdrop, which tints the frame teal at 18% - the
+      // exact opposite of what a horror studio mark wants behind it. A red eye
+      // emerging from the dark needs the dark to be black.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+          _host(StudioIntroScreen(onFinished: () {}, firebaseReady: false),
+              store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(OceanBackdrop), findsNothing,
+          reason: 'the boot is back on the teal water backdrop');
+      expect(AppColors.bootBlack, const Color(0xFF000000),
+          reason: 'the boot field must be true black');
+      final Iterable<ColoredBox> boxes =
+          tester.widgetList<ColoredBox>(find.byType(ColoredBox));
+      expect(
+        boxes.any((ColoredBox b) => b.color == const Color(0xFF000000)),
+        isTrue,
+        reason: 'no #000000 surface under the logo',
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('studio intro logo takes two seconds to arrive',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+          _host(StudioIntroScreen(onFinished: () {}, firebaseReady: false),
+              store: offlineStore));
+
+      double logoOpacity() {
+        final Iterable<Opacity> opacities =
+            tester.widgetList<Opacity>(find.byType(Opacity));
+        // The logo's Opacity is the one wrapping an Image; the footer's wraps a
+        // Column. Take the largest opacity that is still mid-reveal.
+        return opacities.isEmpty ? 0 : opacities.first.opacity;
+      }
+
+      await tester.pump(const Duration(milliseconds: 500));
+      final double early = logoOpacity();
+      await tester.pump(const Duration(milliseconds: 1600));
+      final double late = logoOpacity();
+      expect(late, greaterThan(early),
+          reason: 'the reveal should still be climbing at 2.1s');
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 8));
+    });
+
     testWidgets('title screen renders the plate, studio and version',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));

@@ -155,6 +155,24 @@ void main() {
         reason: 'the splash theme is missing from ${AssetCatalog.bgmDir}');
   });
 
+  test('the boot heartbeat exists and is a real audio file', () {
+    // The studio intro plays this by bare name from Dart rather than from a
+    // script, so the script walk above never sees it. If it goes missing the
+    // reveal is silent with nothing but a swallowed error - which is how the
+    // splash theme was silent for a release.
+    final File beat = File('assets/audio/sfx/heartbeat_slow.mp3');
+    expect(beat.existsSync(), isTrue,
+        reason: 'the studio intro heartbeat is missing');
+    final List<int> head = beat.readAsBytesSync().take(3).toList();
+    expect(
+      head[0] == 0xFF && (head[1] & 0xE0) == 0xE0,
+      isTrue,
+      reason: 'heartbeat_slow.mp3 is not an MP3 frame (first bytes: $head)',
+    );
+    expect(beat.lengthSync(), greaterThan(5000),
+        reason: 'the heartbeat is too small to be a two-beat cue');
+  });
+
   test('branding art the splash names is present', () {
     for (final String path in <String>[
       AssetCatalog.titleBackground,
