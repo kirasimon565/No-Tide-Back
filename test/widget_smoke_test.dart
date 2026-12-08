@@ -1397,6 +1397,129 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('the inbox is a case board: cliff behind, glass panel, cards',
+        (WidgetTester tester) async {
+      // The screen stopped being the phone. Three things have to stay true or
+      // it silently reverts to a messaging app: the cliff is behind it, the
+      // conversation list sits inside a panel that does not reach the edges,
+      // and the list is cards rather than a bare full-bleed list.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const PhoneInboxScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // 1. The scene behind: the title screen's plate, reused as the cliff.
+      expect(find.byType(InboxBackdrop), findsOneWidget);
+      expect(
+        tester
+            .widgetList<Image>(find.byType(Image))
+            .any((Image image) =>
+                image.image is AssetImage &&
+                (image.image as AssetImage).assetName ==
+                    AssetCatalog.titleBackground),
+        isTrue,
+        reason: 'the cliff plate is not in the tree',
+      );
+
+      // 2. The panel: inset, so the fog stays visible on both sides, and titled
+      //    so the cards read as evidence rather than as a message list.
+      expect(find.text('CASE BOARD'), findsOneWidget);
+      final Rect panel = tester.getRect(find.byKey(const Key('case_board_panel')));
+      expect(panel.left, greaterThan(8));
+      expect(panel.right, lessThan(392));
+
+      // 3. The filters survived the redesign; they are now chips in the panel
+      //    header rather than a strip across the top of the phone.
+      for (final String label in <String>['all', 'island', 'home']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a new line lights the card and shows what was sent',
+        (WidgetTester tester) async {
+      // The whole point of the card: an unread conversation glows red, and if
+      // what arrived was a photograph the board shows the photograph. Written
+      // through the screen's own container so this exercises the real path —
+      // message in, unread count up, card redrawn — not a hand-built widget.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const PhoneInboxScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      int glowingCards() => tester
+          .widgetList<Container>(find.byType(Container))
+          .where((Container c) {
+            final Decoration? d = c.decoration;
+            return d is BoxDecoration &&
+                (d.boxShadow ?? const <BoxShadow>[]).any((BoxShadow s) =>
+                    s.color == AppColors.accentCrimson.withValues(alpha: 0.30));
+          })
+          .length;
+
+      // Nothing has written to this fresh mirror yet: no card may glow.
+      expect(glowingCards(), 0);
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(PhoneInboxScreen)),
+      );
+      container.read(gameStateProvider.notifier).onMessage(
+            ChatMessage(
+              scriptMessageId: 'board_flowers',
+              threadId: 'dm_abigail',
+              senderId: 'abigail',
+              messageType: MessageType.image,
+              bodyText: '',
+              sequenceOrder: 9001,
+              mediaFile: 'img_abigail_red_flowers.jpg',
+              mediaCaption: 'found these on the deck',
+              inGameTimestamp: '09:14 PM',
+            ),
+          );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // The card exists, is lit, and carries the photograph by asset — not a
+      // grey "[media]" tag, which was the old row's only option.
+      expect(find.text('Abigail'), findsOneWidget);
+      expect(glowingCards(), 1);
+      expect(
+        tester
+            .widgetList<Image>(find.byType(Image))
+            .any((Image image) =>
+                image.image is AssetImage &&
+                (image.image as AssetImage)
+                    .assetName
+                    .endsWith('img_abigail_red_flowers.jpg')),
+        isTrue,
+        reason: 'the unread card does not show the photograph that arrived',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the board fits a narrow phone without overflowing',
+        (WidgetTester tester) async {
+      // The card is a four-part row (portrait, name, preview, photograph) and
+      // the panel is inset, so the narrow case is the one that breaks first.
+      // The group relay is always on the board, which gives a card to squeeze.
+      await tester.binding.setSurfaceSize(const Size(320, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _host(const PhoneInboxScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(InboxBackdrop), findsOneWidget);
+      expect(find.text('CASE BOARD'), findsOneWidget);
+      expect(find.text('Sector Four / Island Group'), findsOneWidget);
+      expect(find.text('no active relays'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('chat room opens a seeded thread', (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       await tester.pumpWidget(_host(const ChatRoomScreen(threadId: 'group_island'), store: offlineStore));

@@ -1,9 +1,13 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/asset_catalog.dart';
 import '../../core/constants/cast_directory.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../models/chat_message.dart';
 import '../../models/chat_thread.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
@@ -16,10 +20,13 @@ import 'evidence_vault_screen.dart';
 import 'hacking_tool_screen.dart';
 import 'player_profile_screen.dart';
 
-/// Screen 4 — Simulated phone inbox.
+/// Screen 4 — Simulated phone inbox, laid out as a case board.
 ///
-/// The always-on chrome for the game: status bar, thread list and the bottom
-/// dock (Messages / Evidence / Hacking Tool / Cloud Save).
+/// The screen is no longer the phone. It is the cliff at night, and the phone
+/// is an object in it: a frosted panel hovering over the fog with the player's
+/// conversations pinned to it as cards. That distance is the whole point —
+/// a full-bleed list reads as a messaging app, a lit panel over dark water
+/// reads as evidence you are standing in front of.
 enum _InboxTab { all, island, home }
 
 class PhoneInboxScreen extends ConsumerStatefulWidget {
@@ -158,68 +165,74 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
       });
     }
 
+    // The cliff, then the water, then the glass. Everything above the backdrop
+    // is laid out by hand rather than by a Column, because the panel has to sit
+    // *in* the scene: the status bar floats over the fog at the top, the dock
+    // over it at the bottom, and the panel is the only opaque thing on screen.
     return Scaffold(
-      backgroundColor: AppColors.bgVoid,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: <Widget>[
-            _StatusBar(
-              game: game,
-              coins: economy.coins,
-              onStore: () => showStoreModalSheet(context),
-              onClose: () {
-                // The phone sits on the title screen, which is the route it was
-                // opened from. Popping to `isFirst` is therefore always correct:
-                // it closes whatever the phone opened (evidence, hacking, store)
-                // and lands back on the splash, where CONTINUE now appears.
-                final NavigatorState nav = Navigator.of(context);
-                nav.popUntil((Route<dynamic> route) => route.isFirst);
-              },
-            ),
-            _TabStrip(
-              current: _tab,
-              unreadTotal: game.unreadTotal,
-              onChanged: (_InboxTab tab) => setState(() => _tab = tab),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                color: AppColors.accentTide,
-                backgroundColor: AppColors.surfaceCard,
-                onRefresh: () => ref.read(economyProvider.notifier).refresh(),
-                child: threads.isEmpty
-                    ? ListView(
-                        children: <Widget>[
-                          const SizedBox(height: 120),
-                          Center(
-                            child: Text(
-                              'no active relays',
-                              style: AppTypography.scriptCaption.copyWith(fontSize: 16),
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 24),
-                        itemCount: threads.length,
-                        separatorBuilder: (BuildContext context, int index) =>
-                            const NtbDivider(indent: 78),
-                        itemBuilder: (BuildContext context, int index) {
-                          final ChatThread thread = threads[index];
-                          return _ThreadTile(
-                            thread: thread,
-                            unread: game.unreadByThread[thread.threadId] ?? 0,
-                            typingName: ref
-                                .read(gameStateProvider.notifier)
-                                .typingNameFor(thread.threadId),
-                            onTap: () => _openThread(thread),
-                          );
-                        },
+      backgroundColor: AppColors.bootBlack,
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          const InboxBackdrop(),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: <Widget>[
+                _StatusBar(
+                  game: game,
+                  coins: economy.coins,
+                  onStore: () => showStoreModalSheet(context),
+                  onClose: () {
+                    // The phone sits on the title screen, which is the route it
+                    // was opened from. Popping to `isFirst` is therefore always
+                    // correct: it closes whatever the phone opened (evidence,
+                    // hacking, store) and lands back on the splash, where
+                    // CONTINUE now appears.
+                    final NavigatorState nav = Navigator.of(context);
+                    nav.popUntil((Route<dynamic> route) => route.isFirst);
+                  },
+                ),
+                // The panel takes the middle of the frame but never the whole
+                // width: the fog has to stay visible on both sides or the phone
+                // stops reading as an object in a place.
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+                        child: _CasePanel(
+                          key: const Key('case_board_panel'),
+                          tab: _tab,
+                          unreadTotal: game.unreadTotal,
+                          onTab: (_InboxTab tab) => setState(() => _tab = tab),
+                          onRefresh: () =>
+                              ref.read(economyProvider.notifier).refresh(),
+                          children: <Widget>[
+                            for (final ChatThread thread in threads)
+                              _CaseCard(
+                                thread: thread,
+                                unread: game.unreadByThread[thread.threadId] ?? 0,
+                                lastMessage: ref
+                                    .read(gameStateProvider.notifier)
+                                    .lastMessageFor(thread.threadId),
+                                typingName: ref
+                                    .read(gameStateProvider.notifier)
+                                    .typingNameFor(thread.threadId),
+                                onTap: () => _openThread(thread),
+                              ),
+                            if (threads.isEmpty) const _EmptyBoard(),
+                          ],
+                        ),
                       ),
-              ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
       bottomNavigationBar: _BottomDock(
         unreadTotal: game.unreadTotal,
@@ -553,84 +566,354 @@ class _Battery extends StatelessWidget {
   }
 }
 
-class _TabStrip extends StatelessWidget {
-  const _TabStrip({
-    required this.current,
-    required this.onChanged,
-    required this.unreadTotal,
-  });
+/// The scene behind the phone: the cliff at night, the water under it, and a
+/// fog bank that drifts.
+///
+/// The art is the title screen's plate, reused rather than redrawn — it is the
+/// same island, and the player has already been taught to read it as "the
+/// place". Two things make it a background instead of a picture: it is dimmed
+/// and blurred to within an inch of abstraction, so no detail competes with
+/// the panel, and a slow parallax drift keeps it moving. A still photograph
+/// behind a still panel looks like a screenshot; something moving behind glass
+/// looks like a window.
+class InboxBackdrop extends StatefulWidget {
+  const InboxBackdrop({super.key});
 
-  final _InboxTab current;
-  final ValueChanged<_InboxTab> onChanged;
-  final int unreadTotal;
+  @override
+  State<InboxBackdrop> createState() => _InboxBackdropState();
+}
+
+class _InboxBackdropState extends State<InboxBackdrop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 26),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The drift is decoration; anyone who has told the OS to stop animating
+    // things gets the still frame rather than a slower one. Decided here and
+    // not in build, because starting and stopping a ticker is a side effect.
+    if (MediaQuery.of(context).disableAnimations) {
+      if (_drift.isAnimating) _drift.stop();
+    } else if (!_drift.isAnimating) {
+      _drift.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _drift.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Row(
+    return RepaintBoundary(
+      child: Stack(
+        fit: StackFit.expand,
         children: <Widget>[
-          for (final _InboxTab tab in _InboxTab.values)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(tab),
-                behavior: HitTestBehavior.opaque,
-                child: Column(
-                  children: <Widget>[
-                    Text(
-                      switch (tab) {
-                        _InboxTab.all => 'all',
-                        _InboxTab.island => 'island',
-                        _InboxTab.home => 'home',
-                      },
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 16,
-                        color: current == tab
-                            ? AppColors.accentTide
-                            : AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      height: 1.5,
-                      color: current == tab ? AppColors.accentTide : Colors.transparent,
-                    ),
-                  ],
+          const ColoredBox(color: AppColors.bootBlack),
+          AnimatedBuilder(
+            animation: _drift,
+            builder: (BuildContext context, Widget? child) {
+              final double t = _drift.value;
+              return Transform.scale(
+                // 1.14 -> 1.02: the plate is oversized so the drift can never
+                // uncover an edge, and the scale *is* the parallax.
+                scale: 1.14 - 0.06 * t,
+                child: Transform.translate(
+                  offset: Offset(0, 10 - 20 * t),
+                  child: child,
                 ),
+              );
+            },
+            child: ImageFiltered(
+              // Blurred to within an inch of abstraction: no detail on the
+              // cliff is allowed to compete with the panel in front of it.
+              imageFilter: ImageFilter.blur(sigmaX: 2.2, sigmaY: 2.2),
+              child: Image.asset(
+                AssetCatalog.titleBackground,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+                errorBuilder: (
+                  BuildContext context,
+                  Object error,
+                  StackTrace? stack,
+                ) =>
+                    const ColoredBox(color: AppColors.bootBlack),
               ),
             ),
-          const SizedBox(width: 10),
-          if (unreadTotal > 0)
-            StatusPill('$unreadTotal NEW', filled: true)
-          else
-            Text(
-              _label,
-              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+          ),
+          // Mood: darken toward the edges and the top so the panel is the
+          // brightest thing in the frame and the eye lands on it.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                radius: 0.95,
+                colors: <Color>[Color(0x24000000), Color(0xF2000000)],
+                stops: <double>[0.15, 1.0],
+              ),
             ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[
+                  Color(0xB3000000),
+                  Color(0x00000000),
+                  Color(0x99000000),
+                ],
+                stops: <double>[0.0, 0.35, 1.0],
+              ),
+            ),
+          ),
+          // One red source high and off-centre: the tower's warning lights,
+          // smeared by fog. Faint, and it is what keeps the frame from being
+          // monochrome blue.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0.45, -0.35),
+                radius: 0.55,
+                colors: <Color>[
+                  AppColors.accentCrimson.withValues(alpha: 0.12),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+          const SlateNoise(opacity: 0.05, spacing: 3),
         ],
       ),
     );
   }
-
-  String get _label => switch (current) {
-        _InboxTab.all => 'all relays',
-        _InboxTab.island => 'island',
-        _InboxTab.home => 'home',
-      };
 }
 
-class _ThreadTile extends StatelessWidget {
-  const _ThreadTile({
+/// The phone as an object: a frosted slab with the conversations pinned inside.
+///
+/// The blur behind the fill is what makes it read as glass — the fog on the
+/// panel is the fog behind it, smeared, not a grey rectangle. The hairline edge
+/// and the drop shadow do the rest: one light-catching top edge and a shadow
+/// deep enough to lift the slab off the scene.
+class _CasePanel extends StatelessWidget {
+  const _CasePanel({
+    super.key,
+    required this.tab,
+    required this.unreadTotal,
+    required this.onTab,
+    required this.onRefresh,
+    required this.children,
+  });
+
+  final _InboxTab tab;
+  final int unreadTotal;
+  final ValueChanged<_InboxTab> onTab;
+  final Future<void> Function() onRefresh;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.72),
+            blurRadius: 34,
+            spreadRadius: 2,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: reduceMotion ? 10 : 18,
+            sigmaY: reduceMotion ? 10 : 18,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              // Cold, almost opaque: the fog is visible as a *presence* behind
+              // the panel, not as a texture competing with the text.
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[
+                  const Color(0xFF1B242C).withValues(alpha: 0.90),
+                  const Color(0xFF121A20).withValues(alpha: 0.94),
+                ],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.10),
+                width: 0.8,
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              children: <Widget>[
+                _PanelHeader(tab: tab, unreadTotal: unreadTotal, onTab: onTab),
+                Expanded(
+                  child: RefreshIndicator(
+                    color: AppColors.accentCrimson,
+                    backgroundColor: const Color(0xFF1B242C),
+                    onRefresh: onRefresh,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: children,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Panel title, the three filters, and the unread count.
+///
+/// The title is the one piece of console voice on the screen, and it is doing
+/// work: "case board" says what the cards are, so they do not have to.
+class _PanelHeader extends StatelessWidget {
+  const _PanelHeader({
+    required this.tab,
+    required this.unreadTotal,
+    required this.onTab,
+  });
+
+  final _InboxTab tab;
+  final int unreadTotal;
+  final ValueChanged<_InboxTab> onTab;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(width: 3, height: 14, color: AppColors.accentCrimson),
+              const SizedBox(width: 9),
+              Text(
+                'CASE BOARD',
+                style: AppTypography.label.copyWith(
+                  fontSize: 11,
+                  letterSpacing: 2.4,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const Spacer(),
+              if (unreadTotal > 0)
+                StatusPill('$unreadTotal NEW', color: AppColors.accentCrimson, filled: true)
+              else
+                Text(
+                  'no new traffic',
+                  style: AppTypography.labelDim.copyWith(
+                    fontSize: 9,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              for (final _InboxTab option in _InboxTab.values)
+                _FilterTab(
+                  label: switch (option) {
+                    _InboxTab.all => 'all',
+                    _InboxTab.island => 'island',
+                    _InboxTab.home => 'home',
+                  },
+                  selected: tab == option,
+                  onTap: () => onTab(option),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterTab extends StatelessWidget {
+  const _FilterTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = selected ? AppColors.textPrimary : AppColors.textMuted;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 6, bottom: 2),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected
+                ? Colors.white.withValues(alpha: 0.09)
+                : Colors.transparent,
+            border: Border.all(
+              color: selected
+                  ? Colors.white.withValues(alpha: 0.22)
+                  : Colors.white.withValues(alpha: 0.08),
+              width: 0.7,
+            ),
+            borderRadius: BorderRadius.circular(3),
+          ),
+          child: Text(
+            label,
+            style: AppTypography.label.copyWith(
+              fontSize: 9.5,
+              letterSpacing: 1.4,
+              color: color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One conversation, as evidence.
+///
+/// Left to right: who, what they last said, and a photograph of it if the last
+/// thing they sent was one. The thumbnail is the reason the card exists — the
+/// inbox used to say `[media]` in grey, which is a filing decision, not a
+/// story beat. Being able to see the red flowers from the board is the beat.
+class _CaseCard extends StatelessWidget {
+  const _CaseCard({
     required this.thread,
     required this.unread,
     required this.onTap,
+    this.lastMessage,
     this.typingName,
   });
 
   final ChatThread thread;
   final int unread;
   final VoidCallback onTap;
+  final ChatMessage? lastMessage;
 
   /// Who is typing, resolved by the notifier, so a group thread names the
   /// sender instead of saying "someone".
@@ -638,132 +921,458 @@ class _ThreadTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = AppColors.forCharacter(
-      thread.threadId.startsWith('dm_') ? thread.threadId.substring(3) : thread.threadId,
-    );
+    final String characterId = ChatThreads.characterForThread(thread.threadId);
+    final Color accent = AppColors.forCharacter(characterId);
     final bool typing = thread.onlineStatus == ThreadStatus.typing;
+    final bool fresh = unread > 0;
+    final ChatMessage? media =
+        (lastMessage != null && lastMessage!.isImage) ? lastMessage : null;
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 13, 16, 13),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            // A direct message's avatar opens that person's dossier; the group
-            // relay has no single person behind it, so it just opens the
-            // thread like the rest of the row.
-            GestureDetector(
-              onTap: thread.isGroup
-                  ? null
-                  : () {
-                      final String id =
-                          ChatThreads.characterForThread(thread.threadId);
-                      if (CastDirectory.byId(id) == null) return;
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (BuildContext _) =>
-                              CharacterProfileScreen(characterId: id),
-                        ),
-                      );
-                    },
-              child: CharacterAvatar(
-                assetPath: thread.avatarPath,
-                label: thread.displayName,
-                isGroup: thread.isGroup,
-                // The records line has no owner: a document glyph, and no
-                // presence dot (nobody is online).
-                icon: thread.threadId == 'system'
-                    ? Icons.article_outlined
-                    : null,
-                size: 48,
-                accent: accent,
-                showStatus: !thread.isGroup && thread.threadId != 'system',
-                isOnline: thread.onlineStatus != ThreadStatus.offline,
-              ),
+    // An unread card is lit from its left edge and carries a red rim; a read one
+    // is plain glass. The glow is a soft outer shadow rather than a thicker
+    // border, so "new" reads as heat rather than as an outline.
+    final Widget card = ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Material(
+        color: Colors.transparent,
+        // Ink under the InkWell, not inside it: the ripple paints on the
+        // Material, so a decorated child would cover every splash.
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: fresh
+                  ? <Color>[
+                      AppColors.accentCrimson.withValues(alpha: 0.16),
+                      Colors.white.withValues(alpha: 0.035),
+                    ]
+                  : <Color>[
+                      Colors.white.withValues(alpha: 0.075),
+                      Colors.white.withValues(alpha: 0.028),
+                    ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
+            border: Border.all(
+              color: fresh
+                  ? AppColors.accentCrimson.withValues(alpha: 0.62)
+                  : Colors.white.withValues(alpha: 0.13),
+              width: 0.9,
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            splashColor: accent.withValues(alpha: 0.10),
+            highlightColor: Colors.white.withValues(alpha: 0.03),
+            child: Stack(
+              children: <Widget>[
+                // The lit left edge of an unread card.
+                if (fresh)
+                  Positioned(
+                    left: 0,
+                    top: 10,
+                    bottom: 10,
+                    child: Container(
+                      width: 2,
+                      color: AppColors.accentCrimson.withValues(alpha: 0.9),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          thread.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.sectionTitle.copyWith(
-                            fontSize: 14.5,
-                            color: AppColors.textPrimary,
-                          ),
+                      _CardAvatar(
+                        thread: thread,
+                        accent: accent,
+                        onTap: () => _openDossier(context),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _CardText(
+                          thread: thread,
+                          unread: unread,
+                          typing: typing,
+                          typingName: typingName,
                         ),
                       ),
-                      if (thread.badge != null) ...<Widget>[
-                        const SizedBox(width: 7),
-                        StatusPill(thread.badge!, color: accent, filled: false),
+                      if (media != null) ...<Widget>[
+                        const SizedBox(width: 10),
+                        _CardThumbnail(message: media),
+                      ] else if (unread > 0) ...<Widget>[
+                        const SizedBox(width: 8),
+                        _UnreadBadge(count: unread),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    typing
-                        ? '${(typingName ?? 'someone').toLowerCase()} is typing...'
-                        : (thread.lastMessagePreview.isEmpty
-                            ? 'Open the relay'
-                            : thread.lastMessagePreview),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySmall.copyWith(
-                      fontSize: 12.5,
-                      color: typing
-                          ? AppColors.accentTide
-                          : (unread > 0 ? AppColors.textPrimary : AppColors.textMuted),
-                      fontStyle: typing ? FontStyle.italic : FontStyle.normal,
-                    ),
-                  ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: fresh
+            ? <BoxShadow>[
+                BoxShadow(
+                  color: AppColors.accentCrimson.withValues(alpha: 0.30),
+                  blurRadius: 16,
+                  spreadRadius: -2,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
+      ),
+      child: card,
+    );
+  }
+
+  /// A direct message's portrait opens that person's dossier; the group relay
+  /// has no single person behind it, so the tap falls through to the card.
+  void _openDossier(BuildContext context) {
+    if (thread.isGroup) {
+      onTap();
+      return;
+    }
+    final String id = ChatThreads.characterForThread(thread.threadId);
+    if (CastDirectory.byId(id) == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => CharacterProfileScreen(characterId: id),
+      ),
+    );
+  }
+}
+
+/// The portrait, squared off rather than circled.
+///
+/// Round avatars are a chat app. A square plate with a hairline border is a
+/// photograph pinned to a board, which is the thing this screen is imitating.
+class _CardAvatar extends StatelessWidget {
+  const _CardAvatar({
+    required this.thread,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final ChatThread thread;
+  final Color accent;
+  final VoidCallback onTap;
+
+  static const double _size = 54;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool typing = thread.onlineStatus == ThreadStatus.typing;
+    final bool online = thread.onlineStatus == ThreadStatus.online || typing;
+    final String id = ChatThreads.characterForThread(thread.threadId);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: _size,
+        height: _size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: accent.withValues(alpha: 0.45), width: 0.8),
+                color: AppColors.surfaceElevated,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(7),
+                child: thread.avatarPath.isEmpty || thread.isGroup
+                    ? Center(
+                        child: Icon(
+                          thread.threadId == 'system'
+                              ? Icons.article_outlined
+                              : Icons.groups_2_outlined,
+                          size: 24,
+                          color: accent,
+                        ),
+                      )
+                    : Image.asset(
+                        thread.avatarPath,
+                        width: _size,
+                        height: _size,
+                        fit: BoxFit.cover,
+                        cacheWidth: (_size * 3).round(),
+                        errorBuilder: (BuildContext context, Object error,
+                                StackTrace? stack) =>
+                            Center(
+                          child: Text(
+                            id.isEmpty ? '?' : id[0].toUpperCase(),
+                            style: AppTypography.label.copyWith(color: accent),
+                          ),
+                        ),
+                      ),
               ),
             ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                Text(
-                  thread.lastUpdatedInGameTime,
-                  style: AppTypography.scriptCaption.copyWith(fontSize: 14),
-                ),
-                const SizedBox(height: 6),
-                if (unread > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentTide,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Text(
-                      '$unread',
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 13,
-                        color: AppColors.bgVoid,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  )
-                else if (typing)
-                  const SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.4,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.accentTide),
-                    ),
+            if (online)
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: typing ? AppColors.accentTide : AppColors.accentSuccess,
+                    border: Border.all(color: const Color(0xFF141C22), width: 2),
                   ),
-              ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CardText extends StatelessWidget {
+  const _CardText({
+    required this.thread,
+    required this.unread,
+    required this.typing,
+    required this.typingName,
+  });
+
+  final ChatThread thread;
+  final int unread;
+  final bool typing;
+  final String? typingName;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Flexible(
+              child: Text(
+                thread.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.sectionTitle.copyWith(
+                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            if (thread.badge != null) ...<Widget>[
+              const SizedBox(width: 7),
+              StatusPill(thread.badge!, color: accent, filled: false),
+            ],
+          ],
+        ),
+        const SizedBox(height: 5),
+        if (typing)
+          Row(
+            children: <Widget>[
+              TypingDots(color: AppColors.accentTide, size: 3, gap: 3),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  '${(typingName ?? 'someone').toLowerCase()} is typing',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(
+                    fontSize: 12.5,
+                    color: AppColors.accentTide,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ],
+          )
+        else
+          Text(
+            thread.lastMessagePreview.isEmpty
+                ? 'Open the relay'
+                : thread.lastMessagePreview,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySmall.copyWith(
+              fontSize: 12.5,
+              height: 1.35,
+              color: unread > 0 ? AppColors.textSecondary : AppColors.textMuted,
+            ),
+          ),
+        const SizedBox(height: 7),
+        Row(
+          children: <Widget>[
+            Text(
+              thread.lastUpdatedInGameTime.isEmpty
+                  ? 'no signal yet'
+                  : thread.lastUpdatedInGameTime,
+              style: AppTypography.labelDim.copyWith(
+                fontSize: 8.5,
+                letterSpacing: 1.1,
+                color: AppColors.textMuted.withValues(alpha: 0.9),
+              ),
+            ),
+            if (thread.isLockedOrLost) ...<Widget>[
+              const SizedBox(width: 8),
+              Text(
+                'RELAY LOST',
+                style: AppTypography.labelDim.copyWith(
+                  fontSize: 8.5,
+                  letterSpacing: 1.1,
+                  color: AppColors.accentCrimson,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The photograph, if the last thing they sent was one.
+///
+/// Small, washed in the card's colour, and dimmed behind a scrim so it reads as
+/// a glimpse stuck to the board rather than a picture to look at here — the
+/// full image opens in the conversation.
+class _CardThumbnail extends StatelessWidget {
+  const _CardThumbnail({required this.message});
+
+  final ChatMessage message;
+
+  static const double _side = 54;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? path = message.mediaPath;
+    final bool hidden = path == null || path.isEmpty || message.needsDecryption;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(7),
+      child: SizedBox(
+        width: _side,
+        height: _side,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            if (hidden)
+              ColoredBox(
+                color: AppColors.surfaceElevated,
+                child: Icon(
+                  message.needsDecryption
+                      ? Icons.lock_outline_rounded
+                      : Icons.image_not_supported_outlined,
+                  size: 18,
+                  color: AppColors.textMuted,
+                ),
+              )
+            else
+              Image.asset(
+                path,
+                fit: BoxFit.cover,
+                cacheWidth: (_side * 3).round(),
+                errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+                    const ColoredBox(color: AppColors.surfaceElevated),
+              ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  width: 0.8,
+                ),
+                borderRadius: BorderRadius.circular(7),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.35),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UnreadBadge extends StatelessWidget {
+  const _UnreadBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.accentCrimson,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.accentCrimson.withValues(alpha: 0.45),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: AppTypography.label.copyWith(
+          fontSize: 10,
+          color: Colors.white,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+}
+
+/// Nothing has written to the player yet.
+class _EmptyBoard extends StatelessWidget {
+  const _EmptyBoard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 70, 8, 8),
+      child: Column(
+        children: <Widget>[
+          Icon(
+            Icons.forum_outlined,
+            size: 26,
+            color: AppColors.textMuted.withValues(alpha: 0.55),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'no active relays',
+            style: AppTypography.label.copyWith(
+              fontSize: 10,
+              letterSpacing: 2,
+              color: AppColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'the island has not written to you yet',
+            textAlign: TextAlign.center,
+            style: AppTypography.bodySmall.copyWith(
+              fontSize: 12.5,
+              color: AppColors.textMuted.withValues(alpha: 0.8),
+            ),
+          ),
+        ],
       ),
     );
   }

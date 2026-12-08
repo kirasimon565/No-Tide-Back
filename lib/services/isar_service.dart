@@ -106,6 +106,12 @@ class IsarService {
 
   Future<void> clearMessages() => _store.clearAllMessages();
 
+  /// Last media line per thread, written by the game state on autosave.
+  Map<String, dynamic> loadInboxLastMedia() => _store.readInboxLastMedia();
+
+  Future<void> saveInboxLastMedia(Map<String, dynamic> byThread) =>
+      _store.writeInboxLastMedia(byThread);
+
   // ----------------------------------------------------------------- evidence
   List<EvidenceItem> loadEvidence() {
     final List<EvidenceItem> items =

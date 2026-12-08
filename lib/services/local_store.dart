@@ -32,6 +32,10 @@ class LocalStore {
   static const String _messagesPrefix = 'ntb.messages.v1.';
   static const String _savePrefix = 'ntb.save.v1.';
 
+  /// Last media line per thread, kept beside the threads so the inbox board can
+  /// draw its thumbnails before any conversation has been opened.
+  static const String _inboxMediaKey = 'ntb.inboxmedia.v1';
+
   static LocalStore? _instance;
 
   static bool get isReady => _instance != null;
@@ -125,6 +129,12 @@ class LocalStore {
 
   Future<void> writeEvidence(List<Map<String, dynamic>> items) =>
       _writeList(_evidenceKey, items);
+
+  Map<String, dynamic> readInboxLastMedia() =>
+      _readMap(_inboxMediaKey) ?? <String, dynamic>{};
+
+  Future<void> writeInboxLastMedia(Map<String, dynamic> byThread) =>
+      _writeMap(_inboxMediaKey, byThread);
 
   // -------------------------------------------------------------------- saves
   Map<String, dynamic>? readSave(String slotId) =>

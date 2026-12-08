@@ -482,6 +482,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
     _startedThreads.addAll(_decodeStarted(save?.variables['started_threads']));
     _startedThreads.add('group_island');
+    // After the buckets, so a real conversation is never replaced by a
+    // one-line record.
+    _restoreLastMedia(service.loadInboxLastMedia());
 
     return GameScreenState(
       profile: _profile,
@@ -862,6 +865,30 @@ class GameStateNotifier extends Notifier<GameScreenState>
         _messages[threadId] ?? const <ChatMessage>[],
       );
 
+  /// The newest line in a thread, for the inbox card.
+  ///
+  /// The thread's `lastMessagePreview` is a string, which is enough for a row
+  /// but not for a card that has to show the photograph itself: `[media]` is a
+  /// filing decision, and the red flowers are a story beat. The card needs the
+  /// message, so it asks for it.
+  ///
+  /// When the conversation is not in memory — a restart, where the mirror only
+  /// holds lines for chats that have been opened — the one-line record kept by
+  /// [_persistLastMedia] answers instead. That record is deliberately *not*
+  /// written into `_messages`: a synthetic line there would render as a stray
+  /// bubble in the chat room.
+  ChatMessage? lastMessageFor(String threadId) {
+    final List<ChatMessage>? lines = _messages[threadId];
+    if (lines != null && lines.isNotEmpty) {
+      return lines.reduce((ChatMessage a, ChatMessage b) =>
+          a.sequenceOrder >= b.sequenceOrder ? a : b);
+    }
+    return _thumbnailFallback[threadId];
+  }
+
+  /// Media-only stand-ins restored from the mirror, keyed by thread.
+  final Map<String, ChatMessage> _thumbnailFallback = <String, ChatMessage>{};
+
   // The single definition lives with the ping queue, further down.
 
   /// Auto-dismiss the in-app banner after its display window.
@@ -946,6 +973,62 @@ class GameStateNotifier extends Notifier<GameScreenState>
       await db.saveMessages(entry.key, entry.value);
     }
     await db.saveEvidence(state.evidence);
+    await _persistLastMedia();
+  }
+
+  /// Last image per thread, mirrored so the case board can draw its thumbnail
+  /// on the next launch.
+  ///
+  /// Message buckets are only re-read for threads the mirror already knows, so
+  /// before this the board had a thread's text preview but no message at all —
+  /// and every photograph it should have shown was grey until the player opened
+  /// the conversation.
+  Future<void> _persistLastMedia() async {
+    final Map<String, dynamic> out = <String, dynamic>{};
+    for (final ChatThread thread in state.threads) {
+      final ChatMessage? last = lastMessageFor(thread.threadId);
+      if (last == null || !last.isImage) continue;
+      out[thread.threadId] = <String, dynamic>{
+        'senderId': last.senderId,
+        'messageType': last.messageType.name,
+        'mediaFile': last.mediaFile,
+        'mediaCaption': last.mediaCaption,
+        'isEncrypted': last.isEncrypted,
+        'isDecrypted': last.isDecrypted,
+        'sequenceOrder': last.sequenceOrder,
+      };
+    }
+    await db.saveInboxLastMedia(out);
+  }
+
+  /// Rebuilds [_thumbnailFallback] from the mirror. A real feed always wins;
+  /// the card only falls back to these when the thread has no lines in memory.
+  void _restoreLastMedia(Map<String, dynamic> stored) {
+    _thumbnailFallback.clear();
+    for (final MapEntry<String, dynamic> entry in stored.entries) {
+      // The record exists because the conversation is not in memory, so the
+      // started-set has to be told: it is what decides whether the DM is on the
+      // board at all after a restart.
+      _startedThreads.add(entry.key);
+      if ((_messages[entry.key] ?? const <ChatMessage>[]).isNotEmpty) continue;
+      final Object? raw = entry.value;
+      if (raw is! Map) continue;
+      final String? file = raw['mediaFile'] as String?;
+      if (file == null || file.isEmpty) continue;
+      final String id = entry.key;
+      _thumbnailFallback[id] = ChatMessage(
+        scriptMessageId: 'inbox_thumb_$id',
+        threadId: id,
+        senderId: (raw['senderId'] as String?) ?? 'system',
+        messageType: MessageType.fromId(raw['messageType'] as String?),
+        bodyText: '',
+        sequenceOrder: (raw['sequenceOrder'] as num?)?.toInt() ?? 0,
+        mediaFile: file,
+        mediaCaption: raw['mediaCaption'] as String?,
+        isEncrypted: (raw['isEncrypted'] as bool?) ?? false,
+        isDecrypted: (raw['isDecrypted'] as bool?) ?? true,
+      );
+    }
   }
 
   /// Number of lines already mirrored per thread, so a checkpoint does not
@@ -989,6 +1072,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _restoredFromCloud = _messages.values.any(
       (List<ChatMessage> lines) => lines.isNotEmpty,
     );
+    // Same rule as the first hydrate: fill thumbnails only where the restored
+    // feed has no lines.
+    _restoreLastMedia(service.loadInboxLastMedia());
     final GameSaveState? save = service.activeSave;
     state = state.copyWith(
       profile: _profile,
