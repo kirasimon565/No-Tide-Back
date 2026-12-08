@@ -1397,7 +1397,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the inbox is a case board: cliff behind, glass panel, cards',
+    testWidgets('the inbox is a board of cards: cliff behind, glass panel',
         (WidgetTester tester) async {
       // The screen stopped being the phone. Three things have to stay true or
       // it silently reverts to a messaging app: the cliff is behind it, the
@@ -1425,9 +1425,11 @@ void main() {
       );
 
       // 2. The panel: inset, so the fog stays visible on both sides, and titled
-      //    so the cards read as evidence rather than as a message list.
-      expect(find.text('CASE BOARD'), findsOneWidget);
-      final Rect panel = tester.getRect(find.byKey(const Key('case_board_panel')));
+      //    in the fiction's own word for a conversation rather than as a
+      //    message app. ("Case board" is the evidence vault's name, not this
+      //    screen's.)
+      expect(find.text('RELAY TRAFFIC'), findsOneWidget);
+      final Rect panel = tester.getRect(find.byKey(const Key('relay_board_panel')));
       expect(panel.left, greaterThan(8));
       expect(panel.right, lessThan(392));
 
@@ -1514,7 +1516,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(InboxBackdrop), findsOneWidget);
-      expect(find.text('CASE BOARD'), findsOneWidget);
+      expect(find.text('RELAY TRAFFIC'), findsOneWidget);
       expect(find.text('Sector Four / Island Group'), findsOneWidget);
       expect(find.text('no active relays'), findsNothing);
       expect(tester.takeException(), isNull);

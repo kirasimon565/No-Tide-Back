@@ -20,7 +20,7 @@ import 'evidence_vault_screen.dart';
 import 'hacking_tool_screen.dart';
 import 'player_profile_screen.dart';
 
-/// Screen 4 — Simulated phone inbox, laid out as a case board.
+/// Screen 4 — Simulated phone inbox, laid out as a wall of pinned records.
 ///
 /// The screen is no longer the phone. It is the cliff at night, and the phone
 /// is an object in it: a frosted panel hovering over the fog with the player's
@@ -202,8 +202,8 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-                        child: _CasePanel(
-                          key: const Key('case_board_panel'),
+                        child: _RelayPanel(
+                          key: const Key('relay_board_panel'),
                           tab: _tab,
                           unreadTotal: game.unreadTotal,
                           onTab: (_InboxTab tab) => setState(() => _tab = tab),
@@ -211,7 +211,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                               ref.read(economyProvider.notifier).refresh(),
                           children: <Widget>[
                             for (final ChatThread thread in threads)
-                              _CaseCard(
+                              _RelayCard(
                                 thread: thread,
                                 unread: game.unreadByThread[thread.threadId] ?? 0,
                                 lastMessage: ref
@@ -700,8 +700,8 @@ class _InboxBackdropState extends State<InboxBackdrop>
 /// panel is the fog behind it, smeared, not a grey rectangle. The hairline edge
 /// and the drop shadow do the rest: one light-catching top edge and a shadow
 /// deep enough to lift the slab off the scene.
-class _CasePanel extends StatelessWidget {
-  const _CasePanel({
+class _RelayPanel extends StatelessWidget {
+  const _RelayPanel({
     super.key,
     required this.tab,
     required this.unreadTotal,
@@ -783,7 +783,12 @@ class _CasePanel extends StatelessWidget {
 /// Panel title, the three filters, and the unread count.
 ///
 /// The title is the one piece of console voice on the screen, and it is doing
-/// work: "case board" says what the cards are, so they do not have to.
+/// work: it says what the cards are, so they do not have to.
+///
+/// It is deliberately *not* called the case board: that name already belongs to
+/// the evidence vault (`episode_waiting_screen.dart` names it, and so does the
+/// store copy), and one game cannot have two of them. "Relay" is the fiction's
+/// own word for a conversation, so the inbox names its traffic.
 class _PanelHeader extends StatelessWidget {
   const _PanelHeader({
     required this.tab,
@@ -807,7 +812,7 @@ class _PanelHeader extends StatelessWidget {
               Container(width: 3, height: 14, color: AppColors.accentCrimson),
               const SizedBox(width: 9),
               Text(
-                'CASE BOARD',
+                'RELAY TRAFFIC',
                 style: AppTypography.label.copyWith(
                   fontSize: 11,
                   letterSpacing: 2.4,
@@ -901,8 +906,8 @@ class _FilterTab extends StatelessWidget {
 /// thing they sent was one. The thumbnail is the reason the card exists — the
 /// inbox used to say `[media]` in grey, which is a filing decision, not a
 /// story beat. Being able to see the red flowers from the board is the beat.
-class _CaseCard extends StatelessWidget {
-  const _CaseCard({
+class _RelayCard extends StatelessWidget {
+  const _RelayCard({
     required this.thread,
     required this.unread,
     required this.onTap,
@@ -994,6 +999,7 @@ class _CaseCard extends StatelessWidget {
                           unread: unread,
                           typing: typing,
                           typingName: typingName,
+                          accent: accent,
                         ),
                       ),
                       if (media != null) ...<Widget>[
@@ -1142,12 +1148,18 @@ class _CardText extends StatelessWidget {
     required this.unread,
     required this.typing,
     required this.typingName,
+    required this.accent,
   });
 
   final ChatThread thread;
   final int unread;
   final bool typing;
   final String? typingName;
+
+  /// The sender's own colour, worn by the role badge. Not decoration: in a
+  /// group thread two cards can share a role, and the tint is what tells them
+  /// apart at a glance.
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {

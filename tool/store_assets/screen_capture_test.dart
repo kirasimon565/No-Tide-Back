@@ -343,21 +343,42 @@ Map<String, List<ChatMessage>> _allHistory() => <String, List<ChatMessage>>{
       'group_island': _groupThread(),
       'dm_kai': _kaiThread(),
       'dm_sister': _sisterThread(),
-      'dm_abigail': _thread('dm_abigail', 'Abigail', <String>[
-        'you there?',
-        'I keep thinking about the woman by the keypad',
-        "she wasn't running. she was waiting for something",
-      ]),
+      'dm_abigail': <ChatMessage>[
+        _line('abigail', 'you there?', thread: 'dm_abigail',
+            overrideName: 'Abigail'),
+        _line('abigail', 'I keep thinking about the woman by the keypad',
+            thread: 'dm_abigail', overrideName: 'Abigail'),
+        _line('abigail', "she wasn't running. she was waiting for something",
+            thread: 'dm_abigail', overrideName: 'Abigail'),
+        _line(
+          'abigail',
+          'and these were wound through the fence by the pier',
+          thread: 'dm_abigail',
+          overrideName: 'Abigail',
+          media: 'img_abigail_red_flowers.jpg',
+          caption: 'Red flowers tangled around a rusty fence.',
+        ),
+      ],
       'dm_beatrice': _thread('dm_beatrice', 'Beatrice', <String>[
         'I logged the inventory before dinner',
         'the labels said biohazard. not sample',
         "I'm not putting this in the group yet",
       ]),
-      'dm_maya': _thread('dm_maya', 'Maya', <String>[
-        'are you awake',
-        "I can hear something in the vents again",
-        "it's slower this time",
-      ]),
+      'dm_maya': <ChatMessage>[
+        _line('maya', 'are you awake', thread: 'dm_maya', overrideName: 'Maya'),
+        _line('maya', 'I can hear something in the vents again',
+            thread: 'dm_maya', overrideName: 'Maya'),
+        _line('maya', "it's slower this time", thread: 'dm_maya',
+            overrideName: 'Maya'),
+        _line(
+          'maya',
+          'this is where it comes out. I counted the doors',
+          thread: 'dm_maya',
+          overrideName: 'Maya',
+          media: 'img_maya_vent_hallway.jpg',
+          caption: 'Vent access, Wing B.',
+        ),
+      ],
       'dm_mom': _thread('dm_mom', 'Mom', <String>[
         'did you eat something, honey',
         'call me when you can',
@@ -465,14 +486,20 @@ Future<void> main() async {
               lastMessagePreview: 'they are scrubbing the site while I watch',
               unreadCount: 1,
             ),
+          // The row's preview must be the same line the thumbnail belongs to:
+          // the card pairs the two, and mismatched copy reads as a broken
+          // screen in a store screenshot.
           'dm_abigail' => thread.copyWith(
-              lastMessagePreview: 'she was waiting for something',
+              lastMessagePreview:
+                  'and these were wound through the fence by the pier',
+              unreadCount: 2,
             ),
           'dm_beatrice' => thread.copyWith(
               lastMessagePreview: "I'm not putting this in the group yet",
             ),
           'dm_maya' => thread.copyWith(
-              lastMessagePreview: "it's slower this time",
+              lastMessagePreview: 'this is where it comes out',
+              unreadCount: 1,
             ),
           'dm_mom' => thread.copyWith(
               lastMessagePreview: 'call me when you can',
@@ -480,6 +507,23 @@ Future<void> main() async {
           _ => thread,
         },
     ]);
+    // The board draws its thumbnails from the last image per thread, which is
+    // the record the game's own autosave writes. Without it the two DMs above
+    // would show their text and no photograph, and the screenshot would sell
+    // the wrong screen.
+    await isar.saveInboxLastMedia(<String, dynamic>{
+      for (final MapEntry<String, List<ChatMessage>> entry in history.entries)
+        if (entry.value.last.mediaFile != null)
+          entry.key: <String, dynamic>{
+            'senderId': entry.value.last.senderId,
+            'messageType': entry.value.last.messageType.name,
+            'mediaFile': entry.value.last.mediaFile,
+            'mediaCaption': entry.value.last.mediaCaption,
+            'isEncrypted': entry.value.last.isEncrypted,
+            'isDecrypted': true,
+            'sequenceOrder': entry.value.last.sequenceOrder,
+          },
+    });
     await isar.saveEvidence(_evidence());
     await isar.saveProfile(const PlayerProfile(playerName: 'Dana'));
 
@@ -521,7 +565,7 @@ Future<void> main() async {
       const ChatRoomScreen(threadId: 'group_island'),
     );
 
-    // 3. The case board.
+    // 3. The evidence board.
     await _capture(tester, 'phone-3', const EvidenceVaultScreen());
 
     // 4. The decryption tool.
@@ -539,7 +583,8 @@ Future<void> main() async {
     // 5. A one-to-one relay.
     await _capture(tester, 'phone-5', const ChatRoomScreen(threadId: 'dm_kai'));
 
-    // 6. The inbox: the whole phone, at a glance.
+    // 6. The inbox. The screen the player lives in: the cliff behind it, the
+    //    relays pinned to a slab of glass over the fog.
     await _capture(tester, 'phone-6', const PhoneInboxScreen());
   });
 }
