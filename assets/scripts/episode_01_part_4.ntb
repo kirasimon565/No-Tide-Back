@@ -172,13 +172,9 @@
 @typing character="abigail" duration="2"
 @message id="m156_17" chat="group_island" sender="abigail" text="Jess. answer. please. we need to know"
 @typing character="jessica" duration="1"
-@message id="m156_18" chat="group_island" sender="jessica" text="I didn't..."
-@typing character="jessica" duration="1"
-@message id="m156_19" chat="group_island" sender="jessica" text="somebody cloned my"
+@message id="m156_18" chat="group_island" sender="jessica" text="I didn't even"
 @typing character="jessica" duration="3"
 @message id="m156_20" chat="group_island" sender="jessica" text="wait. Kathy's radio just went off in the hallway. someone's coming"
-@typing character="jessica" duration="1"
-@message id="m156_21" chat="group_island" sender="jessica" text="I didn't use my card"
 @typing character="jessica" duration="2"
 @message id="m156_22" chat="group_island" sender="jessica" text="I was in my room. I heard the alarm and came down to check"
 @typing character="jessica" duration="2"
@@ -454,19 +450,15 @@
 
 @autosave slot="ep1_complete"
 @unlock_achievement id="ach_ep1_clear" title="The Contract" description="Completed Episode 1: The Contract."
-@fade_out duration="3"
-
-@comment COMING SOON STINGER
-@stop_music fade_out="2"
-@music file="bgm_to_be_continued.mp3" loop="false" volume="0.6"
-
-@fade_in duration="2"
-@show_text text="NO TIDE BACK." duration="3"
-@show_text text="EPISODE 2: SIDE EFFECTS." duration="3"
-@show_text text="Episode 2 is on its way." duration="4"
-@fade_out duration="2"
 
 @comment MULTIMEDIA PACKAGE - PART 4 - FIRST TWO FINDS ARE FREE
+@comment This block used to run before the finale. Five file notes and six
+@comment private DMs landed on top of Kathy walking into Sub-Level B, so the
+@comment scariest beat of the episode sat behind forty messages of reading.
+@comment It runs once the episode has resolved and the achievement has landed,
+@comment but before the fade and the cards: the same screens the player is
+@comment already in, with the answer in hand, instead of a shop between them
+@comment and the ending.
   @comment NEW FILE NOTE 1 - JESSICA KEYCARD LOG
   @ui open="dm_kathy"
   @typing character="kathy" duration="3"
@@ -510,7 +502,7 @@
   @ui open="dm_kathy"
   @online character="kathy"
   @typing character="kathy" duration="3"
-  @message id="mm_p4_kathy_01_1" chat="dm_kathy" sender="kathy" text="I'm in Sub-Level B. I found something. I can't say it in the group."
+  @message id="mm_p4_kathy_01_1" chat="dm_kathy" sender="kathy" text="I'm in Sub-Level B. There are cells down here."
   @typing character="kathy" duration="2"
   @message id="mm_p4_kathy_01_2" chat="dm_kathy" sender="kathy" text="The cells are real. I saw them. I saw the doors."
   @typing character="kathy" duration="2"
@@ -571,5 +563,19 @@
   @message id="mm_p4_kai_01_4" chat="dm_kai" sender="kai" text="Southwest inlet. Dinghy ready. If they get out, I'll be there."
   @set trust_kai +1
 @endif
+
+@comment The fade belongs after the files, not before them: a purchase notice and
+@comment six private chats opened on a black screen while the episode ended.
+@fade_out duration="3"
+
+@comment COMING SOON STINGER
+@stop_music fade_out="2"
+@music file="bgm_to_be_continued.mp3" loop="false" volume="0.6"
+
+@fade_in duration="2"
+@show_text text="NO TIDE BACK." duration="3"
+@show_text text="EPISODE 2: SIDE EFFECTS." duration="3"
+@show_text text="Episode 2 is on its way." duration="4"
+@fade_out duration="2"
 
 @end_scene title="END OF EPISODE 1: THE CONTRACT" next_episode="episode_02_part_1.ntb"

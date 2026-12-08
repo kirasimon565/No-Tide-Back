@@ -68,19 +68,9 @@
 
 @online character="beatrice"
 @typing character="beatrice" duration="1"
-@message id="m004_1" chat="group_island" sender="beatrice" text="Terns."
-@typing character="maya" duration="1"
-@message id="m004_2" chat="group_island" sender="maya" text="what?"
-@typing character="beatrice" duration="3"
-@message id="m004_3" chat="group_island" sender="beatrice" text="The birds you called seagulls. They were terns. White foreheads. Forked tails."
+@message id="m004_1" chat="group_island" sender="beatrice" text="Terns, by the way. You wrote seagull. Publicly."
 @typing character="abigail" duration="1"
-@message id="m004_4" chat="group_island" sender="abigail" text="nobody asked, Bea"
-@typing character="beatrice" duration="2"
-@message id="m004_5" chat="group_island" sender="beatrice" text="You wrote 'seagull' in your story. Publicly."
-@typing character="abigail" duration="2"
 @message id="m004_6" chat="group_island" sender="abigail" text="it was an aesthetic choice"
-@typing character="maya" duration="2"
-@message id="m004_7" chat="group_island" sender="maya" text="whatever they were, they were so loud 😭"
 @typing character="beatrice" duration="2"
 @message id="m004_8" chat="group_island" sender="beatrice" text="Can we board before Jessica makes a spreadsheet about this?"
 
@@ -294,7 +284,7 @@
 @typing character="abigail" duration="3"
 @message id="m019_8" chat="group_island" sender="abigail" text="I know. it's easier to laugh if I pretend this is American Horror Story"
 @typing character="abigail" duration="3"
-@message id="m019_9" chat="group_island" sender="abigail" text="I need the fantasy to get through this boat ride. have you seen the water? it's so black"
+@message id="m019_9" chat="group_island" sender="abigail" text="have you seen the water, though? it's so black"
 @typing character="beatrice" duration="2"
 @message id="m019_10" chat="group_island" sender="beatrice" text="It's deep. Water that deep always looks black."
 @typing character="beatrice" duration="3"
@@ -316,15 +306,9 @@
 @notification chat="dm_sister" sender="Chloe (Sister)" text="hey are you listening to Mom downstairs??"
 @ui open="dm_sister"
 @typing character="sister" duration="1"
-@message id="m023_1" chat="dm_sister" sender="sister" text="hey"
-@typing character="sister" duration="2"
-@message id="m023_2" chat="dm_sister" sender="sister" text="are you listening to Mom downstairs"
-@typing character="sister" duration="2"
-@message id="m023_3" chat="dm_sister" sender="sister" text="she's making pancakes and asking where you are"
+@message id="m023_3" chat="dm_sister" sender="sister" text="Mom's making pancakes and yelling your name"
 @typing character="sister" duration="2"
 @message id="m023_4" chat="dm_sister" sender="sister" text="she says if you don't come down she's eating your share"
-@typing character="sister" duration="2"
-@message id="m023_5" chat="dm_sister" sender="sister" text="she's been yelling your name for like five minutes"
 @comment NEW
 
 @choice id="c003"
@@ -349,21 +333,11 @@
 @goto ep1_sister_chat
 :: ep1_sister_chat
 @typing character="sister" duration="2"
-@message id="m025_1" chat="dm_sister" sender="sister" text="she needs you to pick up her prescription before noon"
-@typing character="sister" duration="1"
-@message id="m025_2" chat="dm_sister" sender="sister" text="and milk. we're out"
+@message id="m025_1" chat="dm_sister" sender="sister" text="she needs her prescription before noon"
 @typing character="sister" duration="3"
-@message id="m025_3" chat="dm_sister" sender="sister" text="and honestly? I'm still annoyed Beatrice and Maya got invited to some private island gig and we didn't"
-@typing character="sister" duration="3"
-@message id="m025_4" chat="dm_sister" sender="sister" text="not jealous. just saying. a private island sounds better than my 9am"
-@typing character="sister" duration="1"
-@message id="m025_5" chat="dm_sister" sender="sister" text="wait, what even is B.H."
-@typing character="sister" duration="3"
-@message id="m025_6" chat="dm_sister" sender="sister" text="I looked them up last night and got nothing. no address. no phone number"
+@message id="m025_3" chat="dm_sister" sender="sister" text="also what even is B.H. I looked them up last night and got nothing"
 @typing character="sister" duration="2"
-@message id="m025_7" chat="dm_sister" sender="sister" text="no website. not even a bad one"
-@typing character="sister" duration="3"
-@message id="m025_8" chat="dm_sister" sender="sister" text="even sketchy companies have a bad website. that's weird, right"
+@message id="m025_8" chat="dm_sister" sender="sister" text="no address, no number, not even a bad website. that's weird, right"
 
 @choice id="c004"
   @reply text="it's just a private biotech thing, Chloe. drop it and go study"
@@ -411,17 +385,13 @@
 @message id="m029_3" chat="dm_mom" sender="mom" text="Has Beatrice texted you yet? I want to know she got on the boat. You know how I get when she's near water."
 @typing character="mom" duration="3"
 @message id="m029_4" chat="dm_mom" sender="mom" text="She gets seasick, you know. Tell her to sit in the middle of the boat."
-@typing character="mom" duration="4"
-@message id="m029_5" chat="dm_mom" sender="mom" text="Oh, and could you check the freezer? Your sister ate the last pizza and I really don't want to go to the store today."
 @typing character="mom" duration="3"
-@message id="m029_6" chat="dm_mom" sender="mom" text="And tell Maya I said hello. I still have her blue scarf from last winter. I washed it."
-@typing character="mom" duration="3"
-@message id="m029_7" chat="dm_mom" sender="mom" text="She left it here when she stayed over. I keep forgetting to give it back."
+@message id="m029_5" chat="dm_mom" sender="mom" text="Oh, and tell Maya I still have her blue scarf. I keep forgetting to give it back."
 
 @choice id="c005"
-  @reply text="she just boarded with Jess, Abi and Maya. everyone's fine, Mom"
+  @reply text="she just boarded. everyone's fine, Mom"
     @goto c005_r1
-  @reply text="Beatrice is fine. and yes, I'll get the prescription in a bit, I promise"
+  @reply text="Bea's fine. she's the one who'll notice if something's wrong"
     @goto c005_r2
 
 
@@ -436,7 +406,7 @@
 @typing character="mom" duration="3"
 @message id="c005r2_1" chat="dm_mom" sender="mom" text="Thank you. I'll leave the prescription on the kitchen counter so you don't forget."
 @typing character="mom" duration="2"
-@message id="c005r2_2" chat="dm_mom" sender="mom" text="And the milk! Don't forget the milk."
+@message id="c005r2_2" chat="dm_mom" sender="mom" text="She is. That's what worries me. She doesn't stop noticing."
 @goto ep1_mom_end
 :: ep1_mom_end
 @typing character="mom" duration="3"
@@ -479,7 +449,6 @@
 
 @choice id="c006"
   @choice_locked id="c006_prem" cost="15" text="[PREMIUM - 15 Coins] Ask Abigail to snap sneaky pics of everyone on deck right now."
-    @set maya_photo_clue = true
     @set trust_abigail +2
     @goto ep1_abigail_prem_photo
   @reply text="enjoy the ride Abi! take tons of photos once you land"
@@ -504,13 +473,13 @@
 @message id="m036a_2" chat="dm_abigail" sender="abigail" text="and Jess and Bea are actually talking like normal for once"
 @typing character="abigail" duration="2"
 @message id="m036a_3" chat="dm_abigail" sender="abigail" text="I caught everyone off guard. I feel like a spy"
-@typing character="abigail" duration="2"
-@message id="m036a_4" chat="dm_abigail" sender="abigail" text="wait. do you see it too? the second phone?"
-@typing character="abigail" duration="2"
-@message id="m036a_5" chat="dm_abigail" sender="abigail" text="tell me I'm not imagining that"
-@thought text="Zoom in on the corner. Maya's holding a second phone, not her usual one with the blue case. Why would she have two phones?"
-@add_evidence id="ev_maya_burner" title="Candid Deck Photo" description="Maya texting on a second phone she doesn't normally use, facing away from the group."
-@set evidence_count +1
+@thought text="Maya's turned away from the group in this one. Not looking at her phone. At something else."
+@set maya_photo_clue = true
+@comment The dossier's hidden line unlocks on this flag now. It used to hang off
+@comment an evidence card titled "Candid Deck Photo" whose description told the
+@comment player Maya had a second phone - the vault was solving the mystery for
+@comment them, one hour in. The photo is a thing you noticed, not a charge.
+@set ev_maya_burner = true
 @goto ep1_abigail_wrap
 
 :: ep1_abigail_normal
@@ -838,15 +807,13 @@
 @typing character="kai" duration="3"
 @message id="m060a_8" chat="dm_kai" sender="kai" text="My wife thinks I'm crazy for taking it. She's probably right."
 @typing character="kai" duration="4"
-@message id="m060a_9" chat="dm_kai" sender="kai" text="My youngest, Leo, is obsessed with boats. I promised I'd take him out on this one when the contract is done. He'll lose his mind."
+@message id="m060a_9" chat="dm_kai" sender="kai" text="My youngest is six. Leo. He wants me to take him out on this boat when the contract is done."
 @choice id="ack_p1_t"
-  @reply text="then you take him out on the water. five days. that's the deal"
+  @reply text="then take him out. five days, and you're both on the water"
   @reply text="I'll hold you to it"
 
 @typing character="kai" duration="3"
-@message id="m060a_10" chat="dm_kai" sender="kai" text="He keeps asking when I'll be home. I told him five days. Maybe six."
-@typing character="kai" duration="2"
-@message id="m060a_11" chat="dm_kai" sender="kai" text="I don't break promises to my kids."
+@message id="m060a_10" chat="dm_kai" sender="kai" text="He asks when I'm coming home. I told him five days. Maybe six."
 @typing character="kai" duration="2"
 @message id="m060a_12" chat="dm_kai" sender="kai" text="But I'll say one thing, {player_name}."
 @typing character="kai" duration="2"
@@ -1081,7 +1048,7 @@
 @message id="m084a_2" chat="dm_abigail" sender="abigail" text="I'm going to sleep with the door locked and a chair under the handle"
 @typing character="abigail" duration="2"
 @message id="m084a_3" chat="dm_abigail" sender="abigail" text="text me the second you see it"
-@system_message chat="dm_abigail" text="⚠️ File corrupted by B.H. jammer. Use the Decryption Tool to fix the frame."
+@system_message chat="dm_abigail" text="⚠️ File corrupted. Use the Decryption Tool to fix the frame."
 
 @comment MULTIMEDIA PACKAGE - PART 1 - FIRST TWO FINDS ARE FREE
   @comment NEW FILE NOTE 1
@@ -1097,7 +1064,7 @@
   @message id="mm_p1_f2_msg_1" chat="dm_abigail" sender="abigail" text="extra boat pictures, check the EXIF on the last one"
   @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" caption="Boat deck, 08:12 AM, EXIF: device A, location 50 miles offshore, Maya in background." document="true"
   @typing character="abigail" duration="3"
-  @message id="mm_p1_f2_msg2_1" chat="dm_abigail" sender="abigail" text="Maya's in the back again. same second phone. I wasn't imagining it"
+  @message id="mm_p1_f2_msg2_1" chat="dm_abigail" sender="abigail" text="Maya's in the back again in this one. I keep almost asking her about it"
 @package_notice part="1"
 @comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
 @if multimedia_package_owned == true
@@ -1129,7 +1096,7 @@
   @ui open="dm_kathy"
   @online character="kathy"
   @typing character="kathy" duration="3"
-  @message id="mm_p1_kathy_01_1" chat="dm_kathy" sender="kathy" text="Can I be honest for a minute? Not as your manager. As Kathy."
+  @message id="mm_p1_kathy_01_1" chat="dm_kathy" sender="kathy" text="Not as your manager. As Kathy."
   @typing character="kathy" duration="2"
   @message id="mm_p1_kathy_01_2" chat="dm_kathy" sender="kathy" text="I run a tight site for a reason."
   @typing character="kathy" duration="3"
@@ -1148,11 +1115,11 @@
   @ui open="dm_jessica"
   @online character="jessica"
   @typing character="jessica" duration="2"
-  @message id="mm_p1_jess_01_1" chat="dm_jessica" sender="jessica" text="can I tell you something I didn't say in the group?"
+  @message id="mm_p1_jess_01_1" chat="dm_jessica" sender="jessica" text="I snapped at Bea tonight. I've been thinking about it since"
   @typing character="jessica" duration="3"
   @message id="mm_p1_jess_01_2" chat="dm_jessica" sender="jessica" text="mom's new treatment is forty thousand. my old lab owes me money and won't pay"
   @typing character="jessica" duration="3"
-  @message id="mm_p1_jess_01_3" chat="dm_jessica" sender="jessica" text="I snapped at Beatrice today because I'm scared. not because she did anything wrong"
+  @message id="mm_p1_jess_01_3" chat="dm_jessica" sender="jessica" text="so I took it out on Beatrice over a vial from six months ago. she didn't deserve that"
   @typing character="jessica" duration="2"
   @message id="mm_p1_jess_01_4" chat="dm_jessica" sender="jessica" text="I love her. she's basically family"
   @typing character="jessica" duration="3"
@@ -1166,19 +1133,15 @@
   @typing character="abigail" duration="2"
   @message id="mm_p1_abi_01_2" chat="dm_abigail" sender="abigail" text="my dad did. he used to say photos don't lie"
   @typing character="abigail" duration="3"
-  @message id="mm_p1_abi_01_3" chat="dm_abigail" sender="abigail" text="I watch American Horror Story and I've read Crime and Punishment four times and everyone thinks it's a phase"
+  @message id="mm_p1_abi_01_3" chat="dm_abigail" sender="abigail" text="everyone thinks the horror thing is a phase. it isn't. I'm not scared of monsters"
   @typing character="abigail" duration="3"
-  @message id="mm_p1_abi_01_4" chat="dm_abigail" sender="abigail" text="it's not. I'm obsessed with guilt. what it does to people. the strange things it makes them do"
-  @typing character="abigail" duration="2"
-  @message id="mm_p1_abi_01_5" chat="dm_abigail" sender="abigail" text="that's why tonight scared me so much"
-  @typing character="abigail" duration="2"
-  @message id="mm_p1_abi_01_6" chat="dm_abigail" sender="abigail" text="I saw something real and I have no idea what to do with it"
+  @message id="mm_p1_abi_01_6" chat="dm_abigail" sender="abigail" text="I'm scared of what people do and then have to live in. I saw something real tonight and I don't know where to put it"
   @set trust_abigail +1
   @comment NEW PRIVATE DM MAYA
   @ui open="dm_maya"
   @online character="maya"
   @typing character="maya" duration="2"
-  @message id="mm_p1_maya_01_1" chat="dm_maya" sender="maya" text="hey... can I tell you something? just you. not the group"
+  @message id="mm_p1_maya_01_1" chat="dm_maya" sender="maya" text="don't tell the others this. I mean it"
   @typing character="maya" duration="2"
   @message id="mm_p1_maya_01_2" chat="dm_maya" sender="maya" text="I lost my parents when I was fifteen. you know that"
   @typing character="maya" duration="2"
@@ -1198,13 +1161,11 @@
   @ui open="dm_kai"
   @online character="kai"
   @typing character="kai" duration="3"
-  @message id="mm_p1_kai_01_1" chat="dm_kai" sender="kai" text="You asked about my family earlier. I'll tell you a bit more."
+  @message id="mm_p1_kai_01_1" chat="dm_kai" sender="kai" text="My wife thinks I'm an idiot for taking this job."
   @typing character="kai" duration="3"
   @message id="mm_p1_kai_01_2" chat="dm_kai" sender="kai" text="My wife is a teacher. She hates this job. She says pay this good is never clean."
   @typing character="kai" duration="3"
-  @message id="mm_p1_kai_01_3" chat="dm_kai" sender="kai" text="My oldest is nine. My youngest, Leo, is six. Leo draws boats all day. He wants to be a captain like me."
-  @typing character="kai" duration="2"
-  @message id="mm_p1_kai_01_4" chat="dm_kai" sender="kai" text="I told them I'd be home in five days."
+  @message id="mm_p1_kai_01_3" chat="dm_kai" sender="kai" text="My oldest asked me why I keep going back out. I didn't have an answer he'd like."
   @typing character="kai" duration="3"
   @message id="mm_p1_kai_01_5" chat="dm_kai" sender="kai" text="I keep my promises. So I'll be here when your friends need me."
   @set kai_trust_up = true
