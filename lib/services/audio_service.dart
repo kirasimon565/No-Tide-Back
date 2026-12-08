@@ -208,7 +208,12 @@ class AudioService {
     if (_typingPlaying) return;
 
     _typingPlaying = true;
-    debugPrint('AudioService.noteTyping: bed up in $threadId');
+    // debugPrint is compiled to a no-op in release, so this costs nothing
+    // shipped and everything when the typing bed is the thing that broke.
+    assert(() {
+      debugPrint('AudioService.noteTyping: bed up in $threadId');
+      return true;
+    }());
     final AudioPlayer player = _typingPlayer;
     unawaited(() async {
       try {

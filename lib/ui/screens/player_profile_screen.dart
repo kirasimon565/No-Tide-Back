@@ -14,6 +14,7 @@ import '../../providers/game_state_provider.dart';
 import '../../services/profile_photo.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
+import '../../core/util/report.dart';
 
 /// The player's own dossier.
 ///
@@ -112,7 +113,12 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
         SnackBar(
           backgroundColor: AppColors.surfaceCard,
           content: Text(
-            'Could not read that image: $error',
+            Report.fault(
+              'PlayerProfileScreen.photo',
+              error,
+              playerMessage: 'That image could not be read. Try a different '
+                  'photo.',
+            ),
             style: AppTypography.bodySmall,
           ),
         ),

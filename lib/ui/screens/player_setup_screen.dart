@@ -12,6 +12,7 @@ import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
 import 'phone_inbox_screen.dart';
+import '../../core/util/report.dart';
 
 /// Screen 3 — Device registration.
 ///
@@ -104,10 +105,16 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
       });
       _goToPhone();
     } on TimeoutException {
-      _fail('The relay did not answer. Check that the episode scripts are '
-          'bundled, then retry.');
+      _fail('The relay did not answer. Try again in a moment.');
     } catch (error) {
-      _fail('$error');
+      // Was `_fail('$error')`: the registration plate printed the raw Dart
+      // exception, stack type and all, in the middle of a horror game.
+      _fail(Report.fault(
+        'PlayerSetupScreen.register',
+        error,
+        playerMessage: 'This device could not register. Try again - if it '
+            'keeps happening, reopen the app.',
+      ));
     }
   }
 

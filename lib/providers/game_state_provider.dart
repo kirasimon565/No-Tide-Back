@@ -19,6 +19,7 @@ import '../services/isar_service.dart';
 import '../services/profile_photo.dart';
 import 'app_providers.dart';
 import 'auth_store_provider.dart';
+import '../core/util/report.dart';
 
 /// Immutable view of the simulated phone (Screen 4 / 5 chrome).
 class GameScreenState {
@@ -644,7 +645,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
       await interpreter.run();
     } catch (error, stack) {
       state = state.copyWith(
-        bootError: 'RELAY FAULT: $error',
+        // The player gets a sentence, the log gets the exception. This string
+        // used to be 'RELAY FAULT: <raw exception>' and nothing displayed it.
+        bootError: Report.fault(
+          'GameStateNotifier._drive',
+          error,
+          playerMessage: 'The relay dropped. Your progress is saved - try '
+              'again from the last message.',
+        ),
         bootStatus: null,
         interpreterStatus: InterpreterStatus.paused,
         isRunning: false,
@@ -695,7 +703,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
         // say so rather than silently replaying the episode.
         state = state.copyWith(
           isRunning: false,
-          bootError: 'EPISODE COULD NOT LOAD - your save is untouched.',
+          bootError: 'This episode could not open. Your save is untouched - '
+            'you can retry, or close and reopen the app.',
         );
         return;
       }
@@ -921,7 +930,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     } catch (error) {
       // Offline is fine: the local mirror already has the checkpoint.
       // ignore: avoid_print
-      print('GameStateNotifier.autosaveNow: $error');
+      debugPrint('GameStateNotifier.autosaveNow: $error');
     } finally {
       _syncing = false;
     }
@@ -1808,10 +1817,15 @@ class GameStateNotifier extends Notifier<GameScreenState>
   void onFault(String message) {
     if (_disposed) return;
     debugPrint('GameStateNotifier: script fault: $message');
-    // `showTextBanner` is the transient on-screen line (ntb_overlay_host), so a
-    // fault appears where the player is rather than in the boot readout they
-    // have already passed.
-    state = state.copyWith(showTextBanner: 'SCRIPT FAULT: $message');
+    lastFaultContext = message;
+    // `showTextBanner` is the episode-card surface (ntb_overlay_host) - it is
+    // laid out in the game's display face at 30px. Putting the interpreter's
+    // own diagnosis in there (choice id, line number, "REACHED TWICE") handed
+    // the player a debug readout in the middle of a horror episode. The detail
+    // goes to the log; the screen says what happened in the game's voice.
+    state = state.copyWith(
+      showTextBanner: 'the relay dropped. your progress is saved.',
+    );
   }
 
   @override

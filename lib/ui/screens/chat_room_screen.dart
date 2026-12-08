@@ -336,6 +336,17 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                   avatarCacheKey: game.profile.photoPath,
                   onSelected: _onChoiceSelected,
                 )
+              else if (game.bootError != null)
+                // An interpreter fault used to leave this screen simply
+                // stopped: `bootError` was written and read by no widget, so
+                // there was no message, no retry and no way to tell a fault
+                // from a quiet scene. It has a plate of its own now.
+                _FaultPlate(
+                  message: game.bootError!,
+                  onRetry: () => ref
+                      .read(gameStateProvider.notifier)
+                      .resume(),
+                )
               else if (game.interpreterStatus ==
                   InterpreterStatus.awaitingChoice)
                 // A choice is waiting, but it belongs to another conversation.
@@ -1136,4 +1147,74 @@ String? _dossierIdFor(ChatThread thread) {
   if (thread.isGroup) return null;
   final String id = ChatThreads.characterForThread(thread.threadId);
   return CastDirectory.byId(id) == null ? null : id;
+}
+
+/// What the player sees when the run stops on a fault.
+///
+/// The message is already written for a person (see `core/util/report.dart`);
+/// this only has to be calm, legible, and offer one thing to do.
+class _FaultPlate extends StatelessWidget {
+  const _FaultPlate({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: AppColors.surfacePhone,
+          border: Border(
+            top: BorderSide(
+              color: AppColors.accentCrimson.withValues(alpha: 0.55),
+              width: 0.8,
+            ),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Container(width: 12, height: 1, color: AppColors.accentCrimson),
+                const SizedBox(width: 8),
+                Text(
+                  'the relay dropped',
+                  style: AppTypography.scriptCaption.copyWith(
+                    fontSize: 14,
+                    color: AppColors.accentCrimson,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(message, style: AppTypography.bodySmall),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: onRetry,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.accentTide, width: 0.9),
+                ),
+                child: Text(
+                  'TRY AGAIN',
+                  style: AppTypography.label.copyWith(
+                    fontSize: 11,
+                    color: AppColors.accentTide,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
