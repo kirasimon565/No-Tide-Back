@@ -580,19 +580,27 @@ Notion page set to public, a Google Doc published to the web. It must name the
 studio, say what is collected, say how to delete it, and give a contact address.
 
 **The text is written: [`privacy-policy.md`](privacy-policy.md).** Two blanks to
-fill before publishing — the date and a support email — then publish it:
+fill before publishing — the date and a support email.
 
-* **GitHub Pages** (free, no account juggling): repository **Settings → Pages**,
-  source *Deploy from a branch*, branch `main`, folder `/docs`. The page then
-  lives at `https://<user>.github.io/No-Tide-Back/privacy-policy.html` — note
-  `.html`, because Pages renders markdown. Paste that URL into Play Console →
-  **Policy → App content → Privacy policy**.
-* **Or a Gist**: paste the content, mark it public, use the raw URL. Less tidy,
-  but it works and takes a minute.
+**Publish it on the studio site, not GitHub Pages.** `eyeswatching-games.pp.ua`
+already exists and is already in the store listing as the developer website, so
+putting the policy on the same domain means one consistent identity rather than
+a `github.io` URL that looks like a different outfit. Any of these work:
 
-Whatever you choose, open the URL in a private window before pasting it into
-Console. A page that requires a sign-in is the most common reason this field is
-rejected.
+* `https://eyeswatching-games.pp.ua/privacy.php` — matches the existing
+  `game.php` / `games.php` pattern.
+* `https://eyeswatching-games.pp.ua/privacy-policy.html` — static file.
+
+Then one more page is worth having while you are there: **account deletion**.
+Play's Data safety form asks for a deletion route, and a page at
+`/delete-account` that says *"open the game → dossier → Delete my account, or
+email us"* makes the answer unarguable. The in-app route is what earns "yes,
+in-app"; the page is what covers the person who has already uninstalled.
+
+Whatever you publish, open the URL in a private window before pasting it into
+Console. A page behind a sign-in is the most common reason this field is
+rejected — and check it over `https`, since the site must serve the policy over a
+secure connection for Play to link it.
 
 ### Google sign-in: the SHA-1 that has to match
 

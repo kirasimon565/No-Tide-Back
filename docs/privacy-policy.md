@@ -2,12 +2,17 @@
 
 **Last updated:** <!-- fill in the date you publish this -->
 
+**This policy covers the Android app only.** The studio website at
+eyeswatching-games.pp.ua is a separate thing with no sign-in, no cookies for
+tracking, and no data collection beyond its server's ordinary request logs.
+
 EyesWatching Games ("we") publishes the Android game **No Tide Back**
 (`com.eyeswatchinggames.no_tide_back`). This page says what the game collects,
 why, where it goes, and how to get rid of it.
 
-Contact: <!-- your support email --> — this is also the address to use for any
-request in this document.
+Site: <https://eyeswatching-games.pp.ua> — Contact:
+<!-- your support email --> — this is also the address to use for any request in
+this document.
 
 ---
 
@@ -106,4 +111,4 @@ you accept the updated policy.
 ## Contact
 
 <!-- your support email -->
-EyesWatching Games
+EyesWatching Games — <https://eyeswatching-games.pp.ua>
