@@ -504,6 +504,37 @@ What it costs: the Multimedia Package and coin packs earn nothing until then.
 What it does not cost: the listing, the review, the 14-day test, or a re-upload
 later.
 
+### What "free" does to the episode itself
+
+Three nodes in the shipped scripts are coin-gated, and nothing else is:
+
+| Script | Node | Cost |
+| --- | --- | --- |
+| `episode_01_part_1.ntb` | `c006_prem` | 15 coins |
+| `episode_01_part_2.ntb` | `c013_boost` | 10 coins |
+| `episode_01_part_3.ntb` | `c024_prem` | 20 coins |
+
+With no purchases possible, `canUnlockChoice` is false for all three and the
+player is shown the store sheet when they pick one. The episode still finishes —
+`test/episode_playthrough_test.dart` asserts a free run completes, files the
+Multimedia sample, and is told the rest is locked — but those three branches are
+dead ends for every player, forever.
+
+**The thing to fix before shipping free:** do not advertise a catalogue that will
+never exist. In a build with no licensing key the sheet already refuses to charge
+and says so (`store_modal_sheet.dart`, the "this build cannot confirm a purchase"
+notice), but the locked-choice notice still says *"needs N more coins"* and
+*"owning the Multimedia Package makes every premium choice free"* — a pitch for
+something nobody can buy. Pick one and make the copy match:
+
+* **Keep it paid, later** — hide the store entry points and reword the locked
+  notice to say the choice is unavailable in this version. Nothing is promised,
+  nothing dangles.
+* **Open it up** — treat the episode as free-to-play: the player already owns
+  `multimediaUnlocked`, the three branches play, and there is nothing to sell
+  until Episode 2. Decide this deliberately, because content given away once
+  cannot be sold later.
+
 ---
 
 ## 7. When something is wrong
