@@ -50,19 +50,46 @@ if [ -z "$KEYTOOL" ]; then
   fi
 fi
 
-# apksigner verifies both APKs and AABs; `--print-certs` prints the signer.
-CERTS=$("$APKSIGNER" verify --print-certs "$ARTIFACT" 2>&1)
-STATUS=$?
-if [ $STATUS -ne 0 ]; then
-  echo "$CERTS" >&2
-  echo "::error::$(basename "$ARTIFACT") is NOT signed ($(echo "$CERTS" | head -n 1))." >&2
-  echo "If this was a release build: the keystore secrets are absent or wrong." >&2
-  exit 1
-fi
-
-SUBJECT=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate DN: //p' | head -n 1)
-SHA256=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
-SHA1=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | head -n 1)
+# APKs and AABs carry their signature in different places, so they need
+# different tools. This is the reason AABs were never actually verified here
+# before: apksigner reads a zip whose AndroidManifest.xml is at the ROOT, and an
+# AAB keeps its manifest at base/manifest/ — so `apksigner verify` on a bundle
+# fails with "Missing AndroidManifest.xml" no matter how well it is signed.
+case "$ARTIFACT" in
+  *.aab)
+    if [ -z "$KEYTOOL" ] || [ ! -x "$KEYTOOL" ]; then
+      echo "::error::keytool not found, cannot verify an AAB. Set KEYTOOL or JAVA_HOME." >&2
+      exit 2
+    fi
+    # An AAB is a signed JAR. -printcert -jarfile both verifies the signature
+    # and prints the certificate, and unlike `jarsigner -verify` it fails loudly
+    # on a tampered or unsigned archive.
+    CERTS=$("$KEYTOOL" -printcert -jarfile "$ARTIFACT" 2>&1)
+    STATUS=$?
+    if [ $STATUS -ne 0 ]; then
+      echo "$CERTS" >&2
+      echo "::error::$(basename "$ARTIFACT") is NOT signed ($(echo "$CERTS" | head -n 1))." >&2
+      echo "If this was a release build: the keystore secrets are absent or wrong." >&2
+      exit 1
+    fi
+    SUBJECT=$(echo "$CERTS" | sed -n 's/^Owner: //p' | head -n 1)
+    SHA256=$(echo "$CERTS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1)
+    SHA1=$(echo "$CERTS" | sed -n 's/^[[:space:]]*SHA1: //p' | head -n 1)
+    ;;
+  *)
+    CERTS=$("$APKSIGNER" verify --print-certs "$ARTIFACT" 2>&1)
+    STATUS=$?
+    if [ $STATUS -ne 0 ]; then
+      echo "$CERTS" >&2
+      echo "::error::$(basename "$ARTIFACT") is NOT signed ($(echo "$CERTS" | head -n 1))." >&2
+      echo "If this was a release build: the keystore secrets are absent or wrong." >&2
+      exit 1
+    fi
+    SUBJECT=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate DN: //p' | head -n 1)
+    SHA256=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
+    SHA1=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | head -n 1)
+    ;;
+esac
 
 if [ -z "$SUBJECT" ]; then
   echo "$CERTS" >&2
