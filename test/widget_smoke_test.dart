@@ -1650,10 +1650,12 @@ void main() {
       expect(dockIcons, hasLength(1));
       expect(dockIcons.first.color, AppColors.accentEye);
 
-      // The underline under the active tab.
-      final Iterable<Container> ribbons = tester
-          .widgetList<Container>(find.byType(Container))
-          .where((Container c) => c.color == AppColors.accentEye);
+      // The underline under the active tab. It is an AnimatedContainer — an
+      // implicit animation, so the colour lives on that widget and not on the
+      // plain Container it builds internally.
+      final Iterable<AnimatedContainer> ribbons = tester
+          .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+          .where((AnimatedContainer c) => c.color == AppColors.accentEye);
       expect(ribbons, isNotEmpty, reason: 'no active-tab underline in red');
 
       // Nothing in the dock is still teal.
