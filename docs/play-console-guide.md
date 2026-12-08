@@ -149,6 +149,39 @@ Console-to-profile link happens once — a new developer account, another
 registration fee, and an app transfer. That is a decision for when there is
 revenue to justify it, not before.
 
+### Asking Google instead of assuming
+
+The documented rule is clear enough that guessing is unnecessary, and Google can
+be asked directly — Play Console → **Help** (bottom of the left sidebar) → start a
+chat. It is free, it answers in the same session, and it does not touch the
+account, unlike trying the account in the payout form and seeing whether the
+deposit fails.
+
+Ask these four, in this order, because the first three decide whether the fourth
+matters:
+
+1. *"My payments profile is registered in Egypt. Can I add a USD bank account
+   located in the United States, issued by WorldFirst, without changing my
+   merchant country?"* — the documented answer is no, because the account must be
+   in the same country as the merchant account. Worth having them say it.
+2. *"If my business is genuinely registered in the US through an entity, what is
+   the process to move a payments profile from Egypt to the US, and does that
+   require a new developer account and an app transfer?"* — they can confirm the
+   one-way link and the transfer path.
+3. *"If I start selling now with no payout method attached, will my app be
+   removed for an unverified bank account before I am able to add one?"* — the
+   answer defines the size of the window described above.
+4. *"Is there any mechanism for an Egypt-registered merchant to be paid into an
+   account in another country?"* — the only documented exception is EEA merchants
+   and SEPA, so expect "no", but ask.
+
+Two things not to say: do not offer to enter details that are not accurate, and do
+not ask for an exception to the country match. Support cannot grant one, and the
+question you want answered is about the *process*, not a waiver.
+
+Keep the answer. If they say yes to something the help pages say no to, the chat
+transcript is the only thing that protects you at payout time.
+
 ### If you cannot open a USD account
 
 There is no third option here. Google pays Egyptian merchants by USD wire only;
