@@ -579,6 +579,37 @@ A URL that opens **without signing in**. It can be a page on GitHub Pages, a
 Notion page set to public, a Google Doc published to the web. It must name the
 studio, say what is collected, say how to delete it, and give a contact address.
 
+### Google sign-in: the SHA-1 that has to match
+
+The item most likely to be missed, because **nothing in the build fails when it is
+wrong**. Sign-in fails on the device with a `PlatformException` and looks like a
+bug in the game.
+
+`android/app/google-services.json` contains exactly **one** Android OAuth client,
+bound to a single certificate fingerprint — currently `8aa5d6c6…`. Play only lets
+an app sign in if the SHA-1 presented by the *installed* app matches a client in
+the Firebase project. With Play App Signing, Google re-signs every install with
+**Play's** key, so the certificate on a tester's phone is the Play app-signing
+certificate, not the upload key in `ANDROID_KEYSTORE_BASE64`. If the config only
+knows your upload key, the testers' sign-in fails.
+
+The order that avoids it — the fingerprint cannot be copied until a bundle exists
+in Console:
+
+1. Create the app in Play Console with package `com.eyeswatchinggames.no_tide_back`
+   and upload one bundle, so Play generates its app-signing key.
+2. **Setup → App signing** → copy the **SHA-1 certificate fingerprint**.
+3. Firebase console → project `no-tide-back` → Project settings → Your apps →
+   the Android app → **Add fingerprint**. Add the upload-key SHA-1 too, so
+   internal builds and Play-signed builds both work.
+4. Download the refreshed `google-services.json` and replace
+   `android/app/google-services.json`. **Commit it** — it is not a secret.
+5. Rebuild. The Firebase plugin reads this file at build time, so the running app
+   does not change until a new bundle is uploaded.
+
+If you enable Play App Signing, the app-signing key cannot be changed later
+without a support request — copy the fingerprint, do not guess it.
+
 ### The rest
 
 * **Content rating** — horror themes, threat, no sexual content, no gambling.
