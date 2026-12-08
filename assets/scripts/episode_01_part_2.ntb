@@ -130,6 +130,7 @@
       @goto ep1_abigail_reaction
 
 :: ep1_abigail_reaction
+@music file="bgm_hacking.mp3"
 @if hack_1_success == false
   @typing character="abigail" duration="3"
   @message id="m090a_1" chat="dm_abigail" sender="abigail" text="ugh. of course it's messed up. I can't see anything on my end either"

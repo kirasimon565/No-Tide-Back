@@ -16,11 +16,14 @@ abstract final class AppConfig {
     defaultValue: '1.0.0',
   );
 
-  /// The season. Five episodes ship, so nothing in the UI may hardcode a
-  /// single episode's title or number: everything reads from this table.
+  /// The season as planned. One episode ships today; the rest are titles the
+  /// story is heading for, and `currentEpisode` below is the only one the UI may
+  /// treat as playable.
   ///
-  /// A shipped episode has a `title`; a future one has `null` and renders as
-  /// "IN DEVELOPMENT" wherever the UI needs it.
+  /// Nothing in the UI may hardcode a single episode's title or number -
+  /// everything reads from this table - but nothing may claim an unshipped
+  /// chapter is available either. Announcing five and delivering one is the kind
+  /// of thing a store reviewer reads as an incomplete app.
   static const List<EpisodeInfo> season = <EpisodeInfo>[
     EpisodeInfo(number: 1, title: 'The Contract', achievementId: 'ach_ep1_clear'),
     EpisodeInfo(number: 2, title: 'Side Effects'),

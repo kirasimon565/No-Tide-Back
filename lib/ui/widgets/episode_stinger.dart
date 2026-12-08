@@ -32,9 +32,12 @@ class StingerCard {
 const List<StingerCard> defaultStingerCards = <StingerCard>[
   StingerCard(text: 'NO TIDE BACK', duration: 3),
   StingerCard(text: 'EPISODE 2: SIDE EFFECTS', duration: 3),
-  StingerCard(text: 'IN DEVELOPMENT', duration: 3),
+  // "IN DEVELOPMENT" used to sit here. A shipped build that tells the player a
+  // chapter is unfinished reads as an unfinished release, and Play reviewers can
+  // reasonably treat it as an incomplete app. The date is not promised; the next
+  // episode is.
   StingerCard(
-    text: 'hang in there until the next episode.',
+    text: 'Episode 2 is on its way.',
     duration: 4,
     isItalic: true,
     color: AppColors.textSecondary,

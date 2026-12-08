@@ -463,8 +463,7 @@
 @fade_in duration="2"
 @show_text text="NO TIDE BACK." duration="3"
 @show_text text="EPISODE 2: SIDE EFFECTS." duration="3"
-@show_text text="IN DEVELOPMENT." duration="3"
-@show_text text="Hang in there until the next episode." duration="4"
+@show_text text="Episode 2 is on its way." duration="4"
 @fade_out duration="2"
 
 @comment MULTIMEDIA PACKAGE - PART 4 - FIRST TWO FINDS ARE FREE
