@@ -4,6 +4,12 @@ What has to be true before this app goes to Play, split into what the code
 already guarantees and what only a person can do in the Play Console. The
 second table is the one that blocks a release.
 
+**The critical path is item 13 in the Play Console list, not the code.** A
+personal developer account cannot publish publicly until a closed test has had 12
+testers opted in for 14 continuous days and a production application is
+approved. That is roughly three weeks of calendar time; the build itself is not
+what holds the release.
+
 ## In the code
 
 | Check | Where |
@@ -76,6 +82,14 @@ seen from CI: no emulator, no camera, no hardware video decoder, no lock screen.
    the account sign-in should be described.
 12. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
    `phone-1` first, which is the choice drawer.
+13. **CLOSED TEST, 12 testers × 14 continuous days — start this first.** The
+    account is personal, so production stays closed until this is done and an
+    application is approved. It is the longest step by far and every other item
+    on this list can run while it counts down: finish app setup, upload the AAB
+    to **closed testing**, recruit 12 real testers who actually opt in, wait 14
+    days, ship one update mid-test, then **Apply for production** on the
+    Dashboard. Recruit more than 12. Details and the timeline:
+    [play-console-guide.md](play-console-guide.md#the-12-tester-rule--this-is-the-gate).
 
 ## The first week after release
 

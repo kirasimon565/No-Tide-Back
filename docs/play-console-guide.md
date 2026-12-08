@@ -359,32 +359,58 @@ studio, say what is collected, say how to delete it, and give a contact address.
 * **Say it is episodic** in the short description. Episode 1 is the whole of what
   ships; that is the format.
 
-### The 12-tester rule
+### The 12-tester rule — this is the gate
 
-If your account is a **personal** account created after 13 November 2023, Play
-will not let you publish to production until you have run a **closed test with
-12 testers opted in for 14 continuous days**, then applied for production access
-and been approved. Production stays greyed out until then.
+The account is **personal**, so this applies: Play will not publish the game
+publicly until a **closed test has had 12 testers opted in for 14 continuous
+days**, and a production application has been approved. There is no setting, no
+track, and no console option that bypasses it. Production simply stays closed.
 
-It does not apply to an **organization** account, or to a personal account made
-on or before 13 November 2023. Check the account type before planning around it.
+Do not try to solve it by converting to an organization account. That needs a
+registered company, a D-U-N-S number, and a business account in the company's
+name — none of which exist here — and it means a new payments profile and fresh
+verification, so it is slower than 14 days, not faster.
 
-The details that catch people:
+**The only check worth doing first:** in Play Console, open **Dashboard**. If
+there is no **Apply for production** button, the rule applies and is unmet. If
+the button is there with the criteria met, the account predates the rule and the
+gate is already open.
+
+#### The 14 days are waiting, not work
+
+| When | What happens |
+| --- | --- |
+| Day 0 | Finish app setup (data safety, privacy policy, content rating, screenshots, app access). A closed test cannot start before this. |
+| Day 0 | Upload the release AAB to **closed testing**, publish, share the opt-in link. |
+| Day 0–14 | Testers opt in, install from Play, open the game. 14 days are counted per tester, continuously. |
+| Day ~7 | Ship a **version-code bump** with one real fix. The application asks what you changed, and "nothing" is a weak answer. |
+| Day 14 | Everyone still opted in? Apply for production on the Dashboard. |
+| +≤7 days | Google reviews the application and emails the account owner. |
+
+So the fastest realistic path is **about three weeks**, most of it calendar time.
+Nothing in the payments setup needs to wait for it — §2, §3 and §4 are all
+independent of production access, so do them during the 14 days.
+
+#### What counts, and what does not
 
 * **Opted in, not invited.** Being on the tester email list does nothing. Each
-  person has to open the opt-in link and enrol.
+  person opens the opt-in link and enrols. This is why "I told twelve people"
+  fails and "twelve people clicked" passes.
 * **Internal testers do not count.** Someone opted into internal testing is not
-  eligible for a closed test at all until they opt out. Do not put the same
-  people on both.
-* **Continuous, and counted when you apply.** Twelve people who joined on day
-  one and left on day ten fail. Someone who opts out and back in restarts their
-  own 14 days.
+  eligible for a closed test until they opt out. Do not put the same people on
+  both tracks.
+* **Continuous, and measured when you apply.** Twelve who joined on day one and
+  left on day ten fail. Someone who opts out and back in restarts their own 14
+  days.
 * **Engagement is reviewed.** "Testers were not engaged" is a named reason for
-  refusal, so the testers need to actually open the game.
+  refusal. Testers need to actually open the game, not just install it.
+* **Real accounts, real devices.** Not emulators, not newly made accounts that
+  exist only for this.
 
-Recruit more than 12 — one dropout on day 13 empties that slot. This applies once
-per app, not per update. And it gates *production only*: internal and closed
-tracks, the products, and test purchases all work without it.
+Recruit **more than 12** — one dropout on day 13 empties that slot. The rule
+applies once per app, not per update. And it gates *production only*: the closed
+track itself, the four products, and licence-tester purchases all work without
+it, so the game can be fully exercised before the gate opens.
 
 ---
 
@@ -405,7 +431,10 @@ payout route is still being sorted.
 6. Firestore rules: `firebase deploy --only firestore:rules`. Without this,
    account deletion fails with `permission-denied`.
 7. Data safety, privacy policy, content rating, screenshots (§5).
-8. Closed test, 14 days, 12 testers, apply for production.
+8. Closed test: publish to **closed testing**, 12+ testers opted in, 14
+   continuous days, ship one update mid-test (§5). Apply for production on day
+   14; review usually answers within a week. This is the long pole — start the
+   clock as early as the listing allows, and do steps 2–6 while it runs.
 9. **The USD bank account**, whenever it exists. Add it, verify it, and payouts
    start with the next monthly cycle. Nothing already published has to change.
 
