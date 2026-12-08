@@ -69,6 +69,26 @@ If the app is already published, a mismatched key is rejected with *"the
 certificate does not match the one used to sign the previous version"* — better
 to discover that here than after a build.
 
+## The bundle build itself
+
+`tool/build_aab.sh` wraps `flutter build appbundle`, because on the current
+Flutter + AGP 9 combination the build **always** exits non-zero at the end with
+*"Release app bundle failed to strip debug symbols from native libraries"* —
+even though Gradle printed `BUILD SUCCESSFUL` and wrote a valid, signed bundle.
+It is a bug in Flutter's post-build symbol check
+(flutter/flutter#186810, #187388), not in this app.
+
+The wrapper only tolerates that one failure, and only after proving the bundle
+is real: a valid zip over 5 MB containing `libapp.so`, carrying this app's
+package name, and signed by a non-debug certificate. Every other failure still
+fails the build. A `::warning` names the upstream issue, so it can be deleted
+when Flutter fixes the check.
+
+Consequence worth knowing: **native** crash stack traces may arrive
+unsymbolicated in Play until that upstream fix lands. Dart stack traces —
+which is what Crashlytics reports and what most crashes here are — are
+unaffected.
+
 ## Verified builds
 
 ```bash
