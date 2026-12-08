@@ -85,9 +85,20 @@ case "$ARTIFACT" in
       echo "If this was a release build: the keystore secrets are absent or wrong." >&2
       exit 1
     fi
-    SUBJECT=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate DN: //p' | head -n 1)
-    SHA256=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)
-    SHA1=$(echo "$CERTS" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | head -n 1)
+    # Three spellings in the wild, depending on the build-tools release and on
+    # whether the APK is signed v1, v2 or both:
+    #   Signer #1 certificate DN: ...
+    #   V2 Signer: certificate DN: ...
+    #   V3 Signer: certificate DN: ...
+    # The prefix is stripped before matching, so a new scheme number does not
+    # silently turn into "could not read a signer" on a signed artifact.
+    NORMALISED=$(echo "$CERTS" | sed -e 's/^V[0-9] Signer: //')
+    SUBJECT=$(echo "$NORMALISED" | sed -n 's/^Signer #[0-9]* certificate DN: //p' | head -n 1)
+    [ -n "$SUBJECT" ] || SUBJECT=$(echo "$NORMALISED" | sed -n 's/^certificate DN: //p' | head -n 1)
+    SHA256=$(echo "$NORMALISED" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' | head -n 1)
+    [ -n "$SHA256" ] || SHA256=$(echo "$NORMALISED" | sed -n 's/^certificate SHA-256 digest: //p' | head -n 1)
+    SHA1=$(echo "$NORMALISED" | sed -n 's/^Signer #[0-9]* certificate SHA-1 digest: //p' | head -n 1)
+    [ -n "$SHA1" ] || SHA1=$(echo "$NORMALISED" | sed -n 's/^certificate SHA-1 digest: //p' | head -n 1)
     # apksigner verified it but printed no certificate: some build-tools
     # release ignores --print-certs. The APK is also JAR-signed (v1) unless it
     # was built v2-only, so keytool can answer for it. Not reached in the normal
