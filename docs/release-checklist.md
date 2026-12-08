@@ -37,13 +37,18 @@ second table is the one that blocks a release.
      there must be a deletion-request URL, or the listing fails review.
 5. **Privacy policy URL.** Required, and it must be reachable without signing in.
    It is not in the app; it does not have to be, but the console needs one.
-6. **Content rating questionnaire.** Horror themes, threat, bloodless violence,
+6. **Say it's episodic.** Episode 1 is the whole of what ships, and episode 2 is
+   in development - that is the format, not an apology. Use a short description
+   that says so plainly ("an episodic thriller; episode 1 out now") so nobody
+   downloads it expecting five chapters tonight. Reviewers accept episodic
+   releases; what stalls a review is a listing that hides the scope.
+7. **Content rating questionnaire.** Horror themes, threat, bloodless violence,
    no sexual content, no gambling. Expect Teen/PEGI 12 — the questionnaire
    decides, not this file.
-7. **Target API level.** Play requires a recent `targetSdk`; check
+8. **Target API level.** Play requires a recent `targetSdk`; check
    `android/app/build.gradle` against Play's current floor before uploading.
-8. **App access instructions.** The listing must explain how a reviewer gets into
+9. **App access instructions.** The listing must explain how a reviewer gets into
    the app if anything is gated. Nothing here is gated by an invite in-app, but
    the account sign-in should be described.
-9. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
+10. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
    `phone-1` first, which is the choice drawer.

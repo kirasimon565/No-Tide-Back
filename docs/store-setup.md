@@ -90,4 +90,4 @@ see [store-graphics.md](store-graphics.md).
 ## 4. Before you publish
 
 See [release-checklist.md](release-checklist.md): the checks the code already
-enforces, and the nine things only a person can do in the Play Console.
+enforces, and the ten things only a person can do in the Play Console.

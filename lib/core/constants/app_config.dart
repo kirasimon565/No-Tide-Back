@@ -16,14 +16,16 @@ abstract final class AppConfig {
     defaultValue: '1.0.0',
   );
 
-  /// The season as planned. One episode ships today; the rest are titles the
-  /// story is heading for, and `currentEpisode` below is the only one the UI may
-  /// treat as playable.
+  /// The season. This is an episodic game: five episodes are the format, not a
+  /// backlog, and each one is a finished chapter that ends on its own turn.
   ///
-  /// Nothing in the UI may hardcode a single episode's title or number -
-  /// everything reads from this table - but nothing may claim an unshipped
-  /// chapter is available either. Announcing five and delivering one is the kind
-  /// of thing a store reviewer reads as an incomplete app.
+  /// Episode 1 ships today and the rest arrive as updates. Titles for episodes
+  /// 2-5 live here so the UI can name what is coming next; `currentEpisode`
+  /// below is the only one the UI may treat as playable, and nothing may offer
+  /// a chapter that is not installed yet as if it were.
+  ///
+  /// Nothing in the UI hardcodes a single episode's title or number: everything
+  /// reads from this table.
   static const List<EpisodeInfo> season = <EpisodeInfo>[
     EpisodeInfo(number: 1, title: 'The Contract', achievementId: 'ach_ep1_clear'),
     EpisodeInfo(number: 2, title: 'Side Effects'),

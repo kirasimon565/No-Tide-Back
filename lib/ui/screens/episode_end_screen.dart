@@ -120,8 +120,9 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
 ///   `@fade_out duration="3"`             → fade to #000000
 ///   `@stop_music fade_out="2"`           → crossfade
 ///   `@music bgm_to_be_continued.mp3`
-///   `@fade_in` + `@show_text` × 3        → NO TIDE BACK → EPISODE 2 … → on the way
-///                                          → "hang in there until the next episode."
+///   `@fade_in` + `@show_text` × 3        → NO TIDE BACK → EPISODE 2 … → "on its
+///                                          way", then "hang in there until the
+///                                          next episode."
 ///   `@fade_out duration="2"`             → hand off to the waiting screen
 ///
 /// The cards are the ones the interpreter captured from the script (see
