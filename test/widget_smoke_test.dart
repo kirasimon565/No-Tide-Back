@@ -2036,12 +2036,15 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(320, 640));
       await tester.pump();
       _drainLayout(tester, 'at 320dp');
+      // The exit is the status bar's back arrow now, not a line at the foot of
+      // the index; scrolling the whole page is still the risky part at 320 dp.
       await tester.scrollUntilVisible(
-        find.text('back to the title screen'),
+        find.text('Review chat logs'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('back to the title screen'), findsOneWidget);
+      expect(find.text('Review chat logs'), findsOneWidget);
+      expect(find.byType(NtbStatusBar), findsOneWidget);
       _drainLayout(tester, 'while scrolling the index');
 
       await tester.pumpWidget(const SizedBox());
