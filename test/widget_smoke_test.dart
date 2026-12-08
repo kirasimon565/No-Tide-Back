@@ -2037,11 +2037,16 @@ void main() {
         'Review chat logs',
         'Replay episode 1',
       ]) {
-        await tester.scrollUntilVisible(
-          find.text(heading),
-          240,
-          scrollable: find.byType(ListView).first,
-        );
+        // TEMP-DIAG: say exactly where the walk stopped.
+        try {
+          await tester.scrollUntilVisible(
+            find.text(heading),
+            240,
+            scrollable: find.byType(ListView).first,
+          );
+        } catch (e) {
+          fail('DIAG: could not reach "$heading" at 400dp — ${e.toString().split('\n').take(3).join(' / ')}');
+        }
         expect(find.text(heading), findsOneWidget,
             reason: 'the index lost "$heading" at 400dp');
       }
