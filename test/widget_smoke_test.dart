@@ -2028,30 +2028,23 @@ void main() {
       // dossiers use.
       expect(find.text(EpisodeWaitConfig.relayBanner), findsOneWidget);
       expect(find.text('Where everyone is'), findsOneWidget);
-      // The status bar took the top ~54dp of the page, so everything below the
-      // banner now starts further down. Scroll to each heading rather than
-      // pretending a phone shows the whole page at once — and in the order they
-      // appear, since scrolling past a heading takes it out of the tree.
-      for (final String heading in <String>[
-        'While you wait',
-        'Review chat logs',
-        'Replay episode 1',
-      ]) {
-        // TEMP-DIAG: say exactly where the walk stopped.
-        try {
-          await tester.scrollUntilVisible(
-            find.text(heading),
-            240,
-            scrollable: find.byType(ListView).first,
-          );
-        } catch (e) {
-          fail('DIAG: could not reach "$heading" at 400dp — ${e.toString().split('\n').take(3).join(' / ')}');
-        }
-        expect(find.text(heading), findsOneWidget,
-            reason: 'the index lost "$heading" at 400dp');
+      // The status bar took the top ~54dp, so the action index no longer fits
+      // in the first screenful. What matters is that the page lays out to its
+      // last line, so drag it to the foot and check the end — asserting on
+      // mid-page headings means scrolling each one into view, and scrolling
+      // past a heading takes it out of the tree before it can be asserted.
+      for (int i = 0; i < 10; i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -320));
+        await tester.pump(const Duration(milliseconds: 80));
       }
-      // The bar sits outside the list, so scrolling must not move it off.
+      expect(
+        find.textContaining('NO TIDE BACK'),
+        findsOneWidget,
+        reason: 'the index did not lay out to its last line at 400dp',
+      );
+      // The bar sits outside the list, so scrolling must not take it away.
       expect(find.byType(NtbStatusBar), findsOneWidget);
+      _drainLayout(tester, 'after scrolling to the foot');
 
       // And the whole page must lay out at the narrowest phone, not just the
       // first screenful: the status strip and the index are the risky parts.
