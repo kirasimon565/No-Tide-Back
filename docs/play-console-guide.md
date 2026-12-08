@@ -31,6 +31,11 @@ starts asking for one, you are in the wrong place — back out.
 This is the step people skip, and then wonder why "Create product" is greyed
 out. A developer account is not a merchant account; you need both.
 
+But notice what the profile actually needs to be *finished*: a name, an address,
+tax details, a support email. The bank section is the last tab, and it does not
+have to be filled in for the billing pages to open. Create the profile, save it,
+leave "How you get paid" empty for now, and go on to the products.
+
 1. Play Console → **Settings** (the gear, bottom of the left sidebar).
 2. **Payments profile** (older consoles say *Payments settings*; newer ones keep
    it under **Manage account → Play apps settings → Monetisation settings →
@@ -46,14 +51,18 @@ out. A developer account is not a merchant account; you need both.
 
 ### Your bank account
 
-Egypt is on Google's merchant list, so this works — but the account is a
-specific kind, and this is where people get stuck.
+Egypt is on Google's merchant list — but the account is a specific kind, and this
+is the part that has no shortcut.
 
 The screen says it plainly: *"Bank account must be located in Egypt and in US
-Dollar currency."* Not an ordinary EGP account. A **USD-denominated account at an
-Egyptian bank** — most Egyptian banks open foreign-currency accounts for
-individuals; you need your national ID, a proof of address, and usually a
-minimum opening deposit.
+Dollar currency."* Not the ordinary EGP account. A **USD-denominated account at
+an Egyptian bank**. A plain savings or current account in pounds will be
+rejected, so asking your bank for "a USD account" rather than "an account" is
+the whole difference.
+
+If you do not have one, that is a real constraint and not something this guide
+can talk you out of — see *If you cannot open a USD account* below. It does not
+block anything except getting paid.
 
 1. Play Console → **Settings → Payments settings → How you get paid → Add
    payment method**.
@@ -97,7 +106,8 @@ payments profile, so this does not fail quietly — it fails by freezing the pay
 and putting the developer account under review, after you have already sold
 copies.
 
-What to do instead: **launch free, add payments later.** See below.
+What to do instead: **launch free, add payments later.** §6 has the order that
+works without an account, and *Launching without payments* has the consequences.
 
 ### You do not need the bank account yet
 
@@ -134,6 +144,22 @@ are compiled into the app.
 | `coins_1500` | Deep Water Pack | 1500 coins |
 | `multimedia_pack` | The Multimedia Package | every premium choice free, permanently |
 
+### What actually unlocks product creation
+
+Two things, and neither is the bank account:
+
+1. **A payments profile** — name, address, tax. Legal identity only. The "How you
+   get paid" / bank section can stay empty and unfinished.
+2. **One build uploaded to a track** — internal testing counts. It has to contain
+   the Billing library, because Play inspects the bundle before it turns on the
+   billing pages. This app declares `com.android.vending.BILLING` and compiles
+   `com.android.billingclient:billing:8.0.0`, so it qualifies.
+
+Nothing else. Not production access, not the 12-tester rule, not a verified bank
+account. If you are chasing production access because you believe products need
+it, that is the trap: production is gated *behind* the testing requirement you
+do not want to run, and the products were never gated behind production.
+
 ### Creating them
 
 1. Play Console → **Monetise with Play → Products**. Newer consoles show **→
@@ -159,6 +185,11 @@ Play will not serve products until a build has been uploaded to a track. So the
 order is: upload a build (§4), *then* the catalogue appears. The store sheet says
 "this build has no products on Google Play yet" until then, which is honest
 rather than broken.
+
+If the catalogue is still empty with a build uploaded and all four products
+active, the usual causes are: a product left in draft instead of active, an id
+that does not match the app's string exactly, or the uploading account not being
+a licence tester. The payments profile's bank section is *not* one of them.
 
 ---
 
@@ -292,14 +323,30 @@ studio, say what is collected, say how to delete it, and give a contact address.
 
 ### The 12-tester rule
 
-If your account is a personal account created after 13 November 2023, Play will
-not let you publish to production until you have run a **closed test with 12
-testers opted in for 14 continuous days**, and then applied for production
-access. Production stays greyed out until then. Internal testing does not count
-towards it.
+If your account is a **personal** account created after 13 November 2023, Play
+will not let you publish to production until you have run a **closed test with
+12 testers opted in for 14 continuous days**, then applied for production access
+and been approved. Production stays greyed out until then.
 
-Recruit more than 12. Someone who opts out on day 13 puts that slot back to zero.
-This applies once per app, not per update.
+It does not apply to an **organization** account, or to a personal account made
+on or before 13 November 2023. Check the account type before planning around it.
+
+The details that catch people:
+
+* **Opted in, not invited.** Being on the tester email list does nothing. Each
+  person has to open the opt-in link and enrol.
+* **Internal testers do not count.** Someone opted into internal testing is not
+  eligible for a closed test at all until they opt out. Do not put the same
+  people on both.
+* **Continuous, and counted when you apply.** Twelve people who joined on day
+  one and left on day ten fail. Someone who opts out and back in restarts their
+  own 14 days.
+* **Engagement is reviewed.** "Testers were not engaged" is a named reason for
+  refusal, so the testers need to actually open the game.
+
+Recruit more than 12 — one dropout on day 13 empties that slot. This applies once
+per app, not per update. And it gates *production only*: internal and closed
+tracks, the products, and test purchases all work without it.
 
 ---
 
