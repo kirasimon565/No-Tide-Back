@@ -303,11 +303,14 @@ class _CharacterProfileScreenState
   /// Jessica is the case this has to get right — the page has to stop saying
   /// "online" once she is not.
   String _statusFor(CastMember member, CharacterDossier dossier) {
-    final String seen = dossier.lastSeen.toLowerCase();
-    if (member.id == 'jessica' && seen.contains('missing')) return 'missing';
-    final ChatThread? thread = ref
-        .read(gameStateProvider)
-        .thread('dm_${member.id}');
+    final GameScreenState game = ref.read(gameStateProvider);
+    // The story's own flag first: once Jessica has been framed in public, the
+    // run has said she is gone and the page must not say "not replying".
+    if (member.id == 'jessica' &&
+        (game.save?.variables['jessica_framed_public'] as bool? ?? false)) {
+      return 'gone — the run has her in custody';
+    }
+    final ChatThread? thread = game.thread('dm_${member.id}');
     if (thread == null) return 'no relay open';
     return switch (thread.onlineStatus) {
       ThreadStatus.online || ThreadStatus.typing => 'reachable',
