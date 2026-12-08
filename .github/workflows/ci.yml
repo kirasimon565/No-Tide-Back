@@ -83,8 +83,10 @@ jobs:
             # short window shows the test name and nothing about why it failed.
             while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=test::${line}"
-            done < <(grep -a -B 4 -A 30 -E '\[E\]|Expected:|Actual:' /tmp/test.log \
-                       | grep -avE '^[[:space:]]*-?[[:space:]]*$' | head -140)
+            # tail, not head: the progress lines come first and a single
+            # failing test's reason is at the end of its block.
+            done < <(grep -a -B 6 -A 34 -E '\[E\]|Expected:|Actual:' /tmp/test.log \
+                       | grep -avE '^[[:space:]]*-?[[:space:]]*$' | tail -70)
             exit "$status"
           fi
 
