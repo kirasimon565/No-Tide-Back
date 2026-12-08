@@ -591,6 +591,15 @@ a `github.io` URL that looks like a different outfit. Any of these work:
   `game.php` / `games.php` pattern.
 * `https://eyeswatching-games.pp.ua/privacy-policy.html` — static file.
 
+**Status: both pages are live.** `privacy-policy.php` and `delete-account.php`
+were deployed and verified reachable over HTTPS without sign-in. Paste:
+
+* Privacy policy URL → `https://eyeswatching-games.pp.ua/privacy-policy.php`
+* Deletion URL → `https://eyeswatching-games.pp.ua/delete-account.php`
+
+The files that produced them live in `site/`. If the live pages ever drift from
+`site/`, the live pages win — update `site/` from them, not the other way round.
+
 **One page containing both is fine — but the deletion route has to exist as its
 own URL.** A policy page that mentions deletion in a section does not satisfy
 Play's *account deletion* requirement; the Data safety form has a **separate
