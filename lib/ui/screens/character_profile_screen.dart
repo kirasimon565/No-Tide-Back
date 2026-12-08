@@ -205,13 +205,13 @@ class _CharacterProfileScreenState
                     const SizedBox(height: 6),
 
                     if (extras.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 18),
                       _FieldNotes(fields: extras, accent: accent),
                     ],
 
                     // What the player has actually learned about this person.
                     if (dossier.known.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 22),
                       _SectionHeading(
                         heading: 'What you know',
                         kicker: 'from the case file',
@@ -230,7 +230,7 @@ class _CharacterProfileScreenState
                     // Directly above the quote, which is where it was asked
                     // to sit: the pictures they sent, then the way they talk.
                     if (gallery.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 24),
                       _GalleryStrip(shots: gallery, accent: accent),
                     ],
 
@@ -382,13 +382,17 @@ class _DataPoint extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // Wide enough for "CONNECTION" at this tracking, and never allowed to
+          // wrap: a label broken across two lines reads as a rendering fault.
           SizedBox(
-            width: 92,
+            width: 104,
             child: Text(
               label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.labelDim.copyWith(
                 fontSize: 8.5,
-                letterSpacing: 1.6,
+                letterSpacing: 1.2,
                 color: AppColors.textMuted,
               ),
             ),
@@ -839,13 +843,12 @@ class _FieldNotes extends StatelessWidget {
               children: <Widget>[
                 // The label sits in the margin, the way a note is annotated.
                 SizedBox(
-                  width: 62,
+                  width: 74,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       field.label.toLowerCase(),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.scriptCaption.copyWith(
                         fontSize: 14,
                         color: accent.withValues(alpha: 0.85),
