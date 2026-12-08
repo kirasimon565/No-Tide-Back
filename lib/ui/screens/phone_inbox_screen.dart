@@ -427,12 +427,13 @@ class _StatusBar extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 2),
-            // The clock, and the only thing on this row allowed to shrink: the
-            // back button and the balance have fixed jobs, and a truncated time
-            // still reads as a time.
-            Flexible(
-              flex: 2,
+            const SizedBox(width: 4),
+            // The clock takes whatever is left and scales down inside it: the
+            // back button and the balance have fixed jobs on the row's two
+            // edges. Expanded rather than Flexible on purpose — a Flexible with
+            // a flex factor reserves its share of the free space even when the
+            // text does not need it, which left the pill floating mid-header.
+            Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -449,7 +450,6 @@ class _StatusBar extends StatelessWidget {
             if (interfering) ...<Widget>[
               const SizedBox(width: 6),
               Flexible(
-                flex: 2,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -462,7 +462,7 @@ class _StatusBar extends StatelessWidget {
                 ),
               ),
             ],
-            const Spacer(),
+            const SizedBox(width: 8),
             _CoinsPill(coins: coins, onTap: onStore),
           ],
         ),
@@ -1204,8 +1204,8 @@ class _CardText extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.labelDim.copyWith(
-              fontSize: 9,
-              letterSpacing: 1.4,
+              fontSize: 8.5,
+              letterSpacing: 1.1,
               color: accent.withValues(alpha: 0.9),
             ),
           ),
