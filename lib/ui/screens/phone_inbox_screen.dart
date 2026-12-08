@@ -386,11 +386,15 @@ class _StatusBar extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Text(
-                      game.environmentTime,
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 14,
-                        color: AppColors.textPrimary,
+                    Flexible(
+                      child: Text(
+                        game.environmentTime,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 14,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -811,25 +815,38 @@ class _PanelHeader extends StatelessWidget {
             children: <Widget>[
               Container(width: 3, height: 14, color: AppColors.accentCrimson),
               const SizedBox(width: 9),
-              Text(
-                'RELAY TRAFFIC',
-                style: AppTypography.label.copyWith(
-                  fontSize: 11,
-                  letterSpacing: 2.4,
-                  color: AppColors.textPrimary,
+              // Wide letter-spacing on a 320dp phone is the first thing to
+              // overflow, and a header is not worth a layout warning: the
+              // title yields, the status scales down.
+              Flexible(
+                child: Text(
+                  'RELAY TRAFFIC',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.label.copyWith(
+                    fontSize: 11,
+                    letterSpacing: 2.4,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               const Spacer(),
-              if (unreadTotal > 0)
-                StatusPill('$unreadTotal NEW', color: AppColors.accentCrimson, filled: true)
-              else
-                Text(
-                  'no new traffic',
-                  style: AppTypography.labelDim.copyWith(
-                    fontSize: 9,
-                    letterSpacing: 1.2,
-                  ),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: unreadTotal > 0
+                      ? StatusPill('$unreadTotal NEW',
+                          color: AppColors.accentCrimson, filled: true)
+                      : Text(
+                          'no new traffic',
+                          style: AppTypography.labelDim.copyWith(
+                            fontSize: 9,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
                 ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
