@@ -2162,6 +2162,13 @@ void main() {
         final String firstLine = member.bio.split(RegExp(r'\n+')).first.trim();
         expect(find.text(firstLine), findsNothing,
             reason: '${member.id} dossier printed its biography again');
+        // The data points sit below the masthead and the status bar, past the
+        // lazy ListView's first screenful, so bring them in before asserting.
+        await tester.scrollUntilVisible(
+          find.text('Data points'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         for (final String label in <String>['STATUS', 'LAST SEEN']) {
           expect(find.text(label), findsWidgets,
               reason: '${member.id} dossier lost the $label data point');
