@@ -64,6 +64,13 @@ android {
         applicationId "com.eyeswatchinggames.no_tide_back"
         minSdk 24
         targetSdk 36
+        // Pin the NDK to the one Flutter's own symbol-stripping step expects.
+        // Unset, AGP picks its own default (r28c here) while flutter_tools looks
+        // for the NDK under a different revision, fails to find llvm-strip, and
+        // kills the release bundle with "failed to strip debug symbols" - after
+        // six minutes of building. The APK path happened to survive it; the AAB
+        // path never did.
+        ndkVersion flutter.ndkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
