@@ -475,15 +475,18 @@ Future<void> main() async {
               onlineStatus: ThreadStatus.typing,
               lastMessagePreview:
                   'there is a woman standing by the keypad. she is just watching',
+              lastUpdatedInGameTime: '02:48 AM',
               unreadCount: 2,
             ),
           'dm_kai' => thread.copyWith(
               lastMessagePreview:
                   'I can get a dinghy in there. It is tight, but I can do it',
+              lastUpdatedInGameTime: '02:36 AM',
               unreadCount: 1,
             ),
           'dm_sister' => thread.copyWith(
               lastMessagePreview: 'they are scrubbing the site while I watch',
+              lastUpdatedInGameTime: '02:52 AM',
               unreadCount: 1,
             ),
           // The row's preview must be the same line the thumbnail belongs to:
@@ -492,17 +495,21 @@ Future<void> main() async {
           'dm_abigail' => thread.copyWith(
               lastMessagePreview:
                   'and these were wound through the fence by the pier',
+              lastUpdatedInGameTime: '02:41 AM',
               unreadCount: 2,
             ),
           'dm_beatrice' => thread.copyWith(
               lastMessagePreview: "I'm not putting this in the group yet",
+              lastUpdatedInGameTime: '01:58 AM',
             ),
           'dm_maya' => thread.copyWith(
               lastMessagePreview: 'this is where it comes out',
+              lastUpdatedInGameTime: '02:44 AM',
               unreadCount: 1,
             ),
           'dm_mom' => thread.copyWith(
               lastMessagePreview: 'call me when you can',
+              lastUpdatedInGameTime: '11:31 PM',
             ),
           _ => thread,
         },

@@ -199,9 +199,12 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                 Expanded(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 520),
+                      constraints: const BoxConstraints(maxWidth: 430),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+                        // Wider margins than the first pass: at 14dp the slab
+                        // sat almost edge to edge and read as the screen again
+                        // rather than as an object held in front of one.
+                        padding: const EdgeInsets.fromLTRB(22, 6, 22, 12),
                         child: _RelayPanel(
                           key: const Key('relay_board_panel'),
                           tab: _tab,
@@ -637,7 +640,7 @@ class _InboxBackdropState extends State<InboxBackdrop>
             child: ImageFiltered(
               // Blurred to within an inch of abstraction: no detail on the
               // cliff is allowed to compete with the panel in front of it.
-              imageFilter: ImageFilter.blur(sigmaX: 2.2, sigmaY: 2.2),
+              imageFilter: ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5),
               child: Image.asset(
                 AssetCatalog.titleBackground,
                 fit: BoxFit.cover,
@@ -651,14 +654,17 @@ class _InboxBackdropState extends State<InboxBackdrop>
               ),
             ),
           ),
-          // Mood: darken toward the edges and the top so the panel is the
-          // brightest thing in the frame and the eye lands on it.
+          // Mood: darken toward the edges so the panel is the brightest thing
+          // in the frame — but only enough to steer the eye. The first pass
+          // stacked three heavy layers over an already-dark plate and crushed
+          // the cliff to black: the scene has to be legible, or the screen is
+          // just a phone on a black rectangle.
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 radius: 0.95,
-                colors: <Color>[Color(0x24000000), Color(0xF2000000)],
-                stops: <double>[0.15, 1.0],
+                colors: <Color>[Color(0x0D000000), Color(0xB8000000)],
+                stops: <double>[0.10, 1.0],
               ),
             ),
           ),
@@ -668,11 +674,12 @@ class _InboxBackdropState extends State<InboxBackdrop>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: <Color>[
-                  Color(0xB3000000),
+                  // Behind the status bar only: it is read against the sky.
+                  Color(0x8C000000),
                   Color(0x00000000),
-                  Color(0x99000000),
+                  Color(0x66000000),
                 ],
-                stops: <double>[0.0, 0.35, 1.0],
+                stops: <double>[0.0, 0.30, 1.0],
               ),
             ),
           ),
@@ -750,13 +757,13 @@ class _RelayPanel extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: <Color>[
-                  const Color(0xFF1B242C).withValues(alpha: 0.90),
-                  const Color(0xFF121A20).withValues(alpha: 0.94),
+                  const Color(0xFF1B242C).withValues(alpha: 0.74),
+                  const Color(0xFF121A20).withValues(alpha: 0.86),
                 ],
               ),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.10),
-                width: 0.8,
+                color: Colors.white.withValues(alpha: 0.16),
+                width: 0.9,
               ),
               borderRadius: BorderRadius.circular(20),
             ),
@@ -1017,6 +1024,7 @@ class _RelayCard extends StatelessWidget {
                           typing: typing,
                           typingName: typingName,
                           accent: accent,
+                          lastMessage: lastMessage,
                         ),
                       ),
                       if (media != null) ...<Widget>[
@@ -1166,6 +1174,7 @@ class _CardText extends StatelessWidget {
     required this.typing,
     required this.typingName,
     required this.accent,
+    this.lastMessage,
   });
 
   final ChatThread thread;
@@ -1173,10 +1182,21 @@ class _CardText extends StatelessWidget {
   final bool typing;
   final String? typingName;
 
-  /// The sender's own colour, worn by the role badge. Not decoration: in a
+  /// The sender's own colour, worn by the role line. Not decoration: in a
   /// group thread two cards can share a role, and the tint is what tells them
   /// apart at a glance.
   final Color accent;
+
+  /// The newest line, for its stamp when the thread row has none.
+  final ChatMessage? lastMessage;
+
+  String get _stampFor {
+    if (thread.lastUpdatedInGameTime.isNotEmpty) {
+      return thread.lastUpdatedInGameTime;
+    }
+    final String stamp = lastMessage?.inGameTimestamp ?? '';
+    return stamp.isEmpty ? 'no signal yet' : stamp;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1184,25 +1204,32 @@ class _CardText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Flexible(
-              child: Text(
-                thread.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.sectionTitle.copyWith(
-                  fontSize: 15,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            if (thread.badge != null) ...<Widget>[
-              const SizedBox(width: 7),
-              StatusPill(thread.badge!, color: accent, filled: false),
-            ],
-          ],
+        // The name gets the line to itself. Side by side with its own badge it
+        // ellipsised to "Sector Fo..." while a SECTOR FOUR plate took the
+        // room — the one word that identifies the conversation, lost to its
+        // caption.
+        Text(
+          thread.displayName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.sectionTitle.copyWith(
+            fontSize: 15,
+            color: AppColors.textPrimary,
+          ),
         ),
+        if (thread.badge != null) ...<Widget>[
+          const SizedBox(height: 4),
+          Text(
+            thread.badge!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelDim.copyWith(
+              fontSize: 8,
+              letterSpacing: 1.5,
+              color: accent.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
         const SizedBox(height: 5),
         if (typing)
           Row(
@@ -1240,9 +1267,11 @@ class _CardText extends StatelessWidget {
         Row(
           children: <Widget>[
             Text(
-              thread.lastUpdatedInGameTime.isEmpty
-                  ? 'no signal yet'
-                  : thread.lastUpdatedInGameTime,
+              // The row's own stamp, then the message's: a conversation
+              // restored from the mirror has messages before it has a row
+              // time, and "no signal yet" on a card full of traffic is a lie
+              // the player can see.
+              _stampFor,
               style: AppTypography.labelDim.copyWith(
                 fontSize: 8.5,
                 letterSpacing: 1.1,
