@@ -60,9 +60,30 @@ an Egyptian bank**. A plain savings or current account in pounds will be
 rejected, so asking your bank for "a USD account" rather than "an account" is
 the whole difference.
 
-If you do not have one, that is a real constraint and not something this guide
-can talk you out of — see *A dollar account that is not in Egypt* and *If you
-cannot open a USD account* below. It does not block anything except getting paid.
+If you do not have one, that is a real constraint — see *A dollar account that is
+not in Egypt* and *If you cannot open a USD account* below. It does not block
+anything except getting paid.
+
+#### What it costs to close that gap
+
+Worth knowing before deciding it is out of reach, using Banque Misr's published
+terms as an example (verify current figures at a branch, terms move):
+
+| Account | Minimum to open | Documents |
+| --- | --- | --- |
+| Foreign-currency savings (USD) | **USD 50** | national ID only; no proof of profession required |
+| *Hewalty* USD remittance account | **none** | national ID, age 21+; built for incoming transfers from abroad |
+| Foreign-currency current | 100 units | national ID |
+
+So a USD account for payouts is roughly **$0–$100 and one branch visit**, not a
+wealth requirement. It is a real national-ID-and-paperwork errand, not an
+impossible one.
+
+Two things to ask the branch, because they decide whether a merchant payout will
+land: (1) does this account accept an **incoming commercial wire from a US
+company** — a remittance account may be intended for personal transfers only;
+(2) what are the **correspondent bank** details for receiving USD from the US.
+Google's form has fields for exactly those, and they are not on a statement.
 
 1. Play Console → **Settings → Payments settings → How you get paid → Add
    payment method**.
@@ -143,9 +164,29 @@ copies.
 What to do instead: **launch free, add payments later.** §6 has the order that
 works without an account, and *Launching without payments* has the consequences.
 
-Money still owed to you does not evaporate while you sort this out. Google holds
-the balance on the profile; adding a valid account later releases it in the next
-payout cycle. So launching before the account exists costs time, not revenue.
+Money still owed to you does not evaporate immediately — Google holds the
+balance on the profile, and adding a valid account later releases it. But this is
+not a free loan: Google treats a long-dormant balance as abandoned property and
+escheats it to a US state (Delaware, for non-US merchants), after which the only
+way to recover it is a claim with that state's unclaimed-property office. So a
+short gap is survivable. Parking revenue there for a year is not.
+
+### The one thing that puts the listing at risk
+
+Adding a payout method you cannot verify. Google's rule is that any developer
+who **makes money** through Play must have a **verified** payment method, and the
+penalty is explicit: *"Developers with unverified bank accounts will have their
+developer presence and apps removed from Google Play."* In practice that arrives
+as a red banner with a removal date while the account sits in review.
+
+Note what triggers it: *"As soon as you add a form of payment to your developer
+account to receive your earnings, you must verify it."* Before you add anything,
+there is nothing to verify and nothing to remove. So the safe posture is
+precisely the honest one — **do not add the US account to get it out of the way.**
+An empty "How you get paid" section is safe; a rejected one is not.
+
+If it does happen, it is recoverable: apps are reinstated once verification
+passes, and a removal for this reason is not a ban.
 
 ### You do not need the bank account yet
 
@@ -440,18 +481,28 @@ payout route is still being sorted.
 
 ### Launching without payments
 
-If the account is not ready when the game is, publish anyway:
+If the account is not ready when the game is, publish anyway — but publish
+**free**, and understand what "free" demands of the build.
 
-* the store sheet already says the game is playable without buying anything, and
-  no player is charged for a product that does not exist;
-* the premium choices stay locked, which is what the free tier already is —
-  Episode 1 finishes either way.
+There is no half-open store. If a product is active and a player can tap buy,
+they can be charged, and then Google owes you money you cannot receive. Meanwhile
+`CanIUse`-style reachability of the paid branches is decided in the code, not in
+the Console: with no coins and no `multimediaUnlocked`, the 10-coin choices on
+the chat and hacking screens stay locked.
 
-What it costs: the Multimedia Package and coin packs earn nothing until an
-account is attached, and the store looks closed to players. What it does not
-cost: the listing, the review, the 14-day test, or a re-upload later. Products
-can be activated on an app that is already live, and the app asks Play for its
-catalogue every time the sheet opens.
+So a paid launch is blocked by the payout route, not by the products page. The
+two honest options are:
+
+* **Launch free and keep it free** until the USD account exists. Episode 1 is
+  complete without purchases; the premium branches are the part that stays shut.
+* **Launch free, then switch on the products** the day the account verifies.
+  Products can be activated on an app that is already live, and the app asks
+  Play for its catalogue every time the store sheet opens. Nothing needs
+  re-uploading.
+
+What it costs: the Multimedia Package and coin packs earn nothing until then.
+What it does not cost: the listing, the review, the 14-day test, or a re-upload
+later.
 
 ---
 
