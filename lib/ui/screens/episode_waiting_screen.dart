@@ -16,6 +16,7 @@ import '../../providers/episode_wait_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/chat_room_screen_route.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'evidence_vault_screen.dart';
 import 'phone_inbox_screen.dart';
@@ -171,127 +172,117 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
           ),
           const Positioned.fill(child: ScanlineOverlay(opacity: 0.04)),
           SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(0, 10, 0, 34),
+            child: Column(
               children: <Widget>[
-                if (widget.fromStinger) _JustFinishedStrip(wait: wait),
-                _RelayBanner(wait: wait),
-                const SizedBox(height: 16),
-                _EpisodeProgressCard(wait: wait),
-                const SizedBox(height: 20),
-                _SectionLabel(
-                  kicker: 'last known status · ${wait.lastKnownTime}',
-                  title: 'Where everyone is',
+                // The game's status bar on the page the player sits on between
+                // episodes, and the way out: the only exit used to be a quiet
+                // line at the very bottom, under everything else.
+                NtbStatusBar(
+                  game: ref.watch(gameStateProvider),
+                  coins: economy.coins,
+                  onStore: () => showStoreModalSheet(
+                    context,
+                    focusMultimedia: !economy.multimediaUnlocked,
+                  ),
+                  onClose: _backToHub,
                 ),
-                const SizedBox(height: 10),
-                _StatusCarousel(
-                  statuses: EpisodeWaitConfig.lastKnownStatus,
-                  onOpenThread: _openThread,
-                ),
-                const SizedBox(height: 22),
-                _SectionLabel(
-                  kicker: 'signal dead · nothing new is coming in',
-                  title: 'While you wait',
-                ),
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 26),
-                  child: Column(
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(0, 10, 0, 34),
                     children: <Widget>[
-                      _ActionTile(
-                        icon: Icons.forum_rounded,
-                        label: 'Review chat logs',
-                        detail: 'read-only phone · $threadCount threads',
-                        onTap: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (BuildContext _) => const PhoneInboxScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                      _ActionTile(
-                        icon: Icons.inventory_2_rounded,
-                        label: 'Open evidence vault',
-                        detail: '${wait.evidenceLabel.toLowerCase()} · the case board',
-                        accent: AppColors.accentTide,
-                        onTap: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (BuildContext _) => const EvidenceVaultScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                      _ActionTile(
-                        icon: Icons.restart_alt_rounded,
-                        label: _replaying
-                            ? 'Starting the broadcast…'
-                            : 'Replay episode ${AppConfig.currentEpisode}',
-                        detail: 'keeps ${economy.coins} coins'
-                            '${economy.multimediaUnlocked ? ' + the pack' : ''}',
-                        accent: AppColors.accentPremium,
-                        onTap: _replaying ? null : _replay,
-                      ),
-                      _ActionTile(
-                        icon: Icons.podcasts_rounded,
-                        label: 'Follow EyesWatching Games',
-                        detail: 'episode 2 release alerts',
-                        accent: AppColors.accentSuccess,
-                        trailing: Icons.content_copy_rounded,
-                        onTap: () => _copyFollowLink(context),
-                      ),
-                      if (!economy.multimediaUnlocked)
-                        _ActionTile(
-                          icon: Icons.workspace_premium_rounded,
-                          label: 'Bonus files & private DMs',
-                          detail: 'the multimedia package',
-                          accent: AppColors.accentPremium,
-                          onTap: () => showStoreModalSheet(
-                            context,
-                            focusMultimedia: true,
+                    if (widget.fromStinger) _JustFinishedStrip(wait: wait),
+                    _RelayBanner(wait: wait),
+                    const SizedBox(height: 16),
+                    _EpisodeProgressCard(wait: wait),
+                    const SizedBox(height: 20),
+                    _SectionLabel(
+                      kicker: 'last known status · ${wait.lastKnownTime}',
+                      title: 'Where everyone is',
+                    ),
+                    const SizedBox(height: 10),
+                    _StatusCarousel(
+                      statuses: EpisodeWaitConfig.lastKnownStatus,
+                      onOpenThread: _openThread,
+                    ),
+                    const SizedBox(height: 22),
+                    _SectionLabel(
+                      kicker: 'signal dead · nothing new is coming in',
+                      title: 'While you wait',
+                    ),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 26),
+                      child: Column(
+                        children: <Widget>[
+                          _ActionTile(
+                            icon: Icons.forum_rounded,
+                            label: 'Review chat logs',
+                            detail: 'read-only phone · $threadCount threads',
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (BuildContext _) => const PhoneInboxScreen(),
+                                ),
+                              );
+                            },
                           ),
+                          _ActionTile(
+                            icon: Icons.inventory_2_rounded,
+                            label: 'Open evidence vault',
+                            detail: '${wait.evidenceLabel.toLowerCase()} · the case board',
+                            accent: AppColors.accentTide,
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (BuildContext _) => const EvidenceVaultScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          _ActionTile(
+                            icon: Icons.restart_alt_rounded,
+                            label: _replaying
+                                ? 'Starting the broadcast…'
+                                : 'Replay episode ${AppConfig.currentEpisode}',
+                            detail: 'keeps ${economy.coins} coins'
+                                '${economy.multimediaUnlocked ? ' + the pack' : ''}',
+                            accent: AppColors.accentPremium,
+                            onTap: _replaying ? null : _replay,
+                          ),
+                          _ActionTile(
+                            icon: Icons.podcasts_rounded,
+                            label: 'Follow EyesWatching Games',
+                            detail: 'episode 2 release alerts',
+                            accent: AppColors.accentSuccess,
+                            trailing: Icons.content_copy_rounded,
+                            onTap: () => _copyFollowLink(context),
+                          ),
+                          if (!economy.multimediaUnlocked)
+                            _ActionTile(
+                              icon: Icons.workspace_premium_rounded,
+                              label: 'Bonus files & private DMs',
+                              detail: 'the multimedia package',
+                              accent: AppColors.accentPremium,
+                              onTap: () => showStoreModalSheet(
+                                context,
+                                focusMultimedia: true,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    // The exit is the status bar's back arrow now.
+                    const SizedBox(height: 22),
+                    Center(
+                      child: Text(
+                        'NO TIDE BACK · ${AppConfig.studioName}',
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 14,
+                          color: AppColors.textMuted,
                         ),
+                      ),
+                    ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 26),
-                  child: GestureDetector(
-                    onTap: _backToHub,
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      children: <Widget>[
-                        const Icon(
-                          Icons.arrow_back_rounded,
-                          size: 15,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'back to the title screen',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.scriptBody.copyWith(
-                              fontSize: 18,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Center(
-                  child: Text(
-                    'NO TIDE BACK · ${AppConfig.studioName}',
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 14,
-                      color: AppColors.textMuted,
-                    ),
                   ),
                 ),
               ],

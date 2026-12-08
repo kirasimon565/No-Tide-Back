@@ -13,6 +13,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/notification_banner.dart' show rootNavigatorKey;
 import '../widgets/dossier_header.dart';
 import '../widgets/episode_stinger.dart';
+import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
 
@@ -227,6 +228,15 @@ class EpisodeEndSummary extends ConsumerWidget {
           bottom: false,
           child: Column(
             children: <Widget>[
+              NtbStatusBar(
+                game: ref.watch(gameStateProvider),
+                coins: ref.watch(economyProvider).coins,
+                onStore: () => showStoreModalSheet(
+                  context,
+                  focusMultimedia: !ref.read(economyProvider).multimediaUnlocked,
+                ),
+                onClose: () => Navigator.of(context).maybePop(),
+              ),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -237,14 +247,8 @@ class EpisodeEndSummary extends ConsumerWidget {
                   avatarSize: 76,
                   bandHeight: 120,
                   accent: AppColors.accentSuccess,
-                  trailing: IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  compact: true,
+                  // The status bar above carries the back arrow now.
                 ),
               ),
               Expanded(
