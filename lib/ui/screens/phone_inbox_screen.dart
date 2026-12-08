@@ -423,24 +423,38 @@ class _StatusBar extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 2),
+            // The clock, and the only thing on this row allowed to shrink: the
+            // back button and the balance have fixed jobs, and a truncated time
+            // still reads as a time.
             Flexible(
-              child: Text(
-                game.environmentTime,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 16,
-                  color: AppColors.textPrimary,
+              flex: 2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  game.environmentTime,
+                  maxLines: 1,
+                  style: AppTypography.scriptCaption.copyWith(
+                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
             if (interfering) ...<Widget>[
-              const SizedBox(width: 10),
-              StatusPill(
-                'relay down',
-                color: AppColors.accentCrimson,
-                filled: true,
-                icon: Icons.wifi_off_rounded,
+              const SizedBox(width: 6),
+              Flexible(
+                flex: 2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: StatusPill(
+                    'relay down',
+                    color: AppColors.accentCrimson,
+                    filled: true,
+                    icon: Icons.wifi_off_rounded,
+                  ),
+                ),
               ),
             ],
             const Spacer(),
