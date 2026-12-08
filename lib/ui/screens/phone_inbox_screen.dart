@@ -175,8 +175,16 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
         fit: StackFit.expand,
         children: <Widget>[
           const InboxBackdrop(),
+          // The notch. SafeArea already carries the device's real inset, but
+          // with the system bars hidden a device that reports a shallow or
+          // zero cutout would leave the clock tucked under the camera, so a
+          // floor is enforced as well: whichever is larger wins. The backdrop
+          // is *outside* this, so the art still runs to the physical edge —
+          // only the game's own chrome is kept out of the cutout.
           SafeArea(
+            top: true,
             bottom: false,
+            minimum: const EdgeInsets.only(top: 10, left: 4, right: 4),
             child: Column(
               children: <Widget>[
                 // The bar floats over the sky now instead of sitting on a solid
@@ -364,6 +372,19 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
       );
 }
 
+/// The bar: back, the in-game clock, the coin balance.
+///
+/// It used to carry the location ("Home - Bedroom"), the network state and a
+/// phone-shaped signal meter and battery. Three of those were the *simulated
+/// phone's* hardware, and with the real system bar hidden they read as the
+/// game drawing a second, wrong device. The location went too: it truncates to
+/// "Home - Be..." at any real width, and every conversation already says where
+/// the player is.
+///
+/// One piece of that readout is not decoration, so it is kept in a smaller
+/// form: `@network response="TIMEOUT_504_JAMMER_ACTIVE"` drops the signal to 1
+/// mid-scene, and the jammer is a story beat. When the relay is down the bar
+/// says so; when it is up, there is nothing to say.
 class _StatusBar extends StatelessWidget {
   const _StatusBar({
     required this.game,
@@ -385,7 +406,7 @@ class _StatusBar extends StatelessWidget {
     final bool interfering = game.signalStrength <= 2;
     return GlassChrome(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(6, 4, 12, 8),
+        padding: const EdgeInsets.fromLTRB(4, 6, 12, 8),
         child: Row(
           children: <Widget>[
             InkResponse(
@@ -394,79 +415,36 @@ class _StatusBar extends StatelessWidget {
               child: const SizedBox(
                 width: 40,
                 height: 40,
-                child: Icon(Icons.arrow_back_ios_new_rounded, size: 15, color: AppColors.textSecondary),
+                child: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 15,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
-            Expanded(
-              child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        game.environmentTime,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.scriptCaption.copyWith(
-                          fontSize: 14,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(width: 1, height: 9, color: AppColors.divider),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        game.environmentLocation,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.scriptCaption.copyWith(fontSize: 13),
-                      ),
-                    ),
-                  ],
+            const SizedBox(width: 2),
+            Flexible(
+              child: Text(
+                game.environmentTime,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 16,
+                  color: AppColors.textPrimary,
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 4,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: interfering ? AppColors.accentCrimson : AppColors.accentSuccess,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        interfering ? 'relay interference' : game.networkStatus,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.scriptCaption.copyWith(
-                          fontSize: 13,
-                          color: interfering
-                              ? AppColors.accentCrimson
-                              : AppColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
               ),
             ),
-            // Coins and the pack are one control: the single icon opens the
-            // store, and the balance reads as part of it rather than as a
-            // second, separate tap target.
-            const SizedBox(width: 8),
+            if (interfering) ...<Widget>[
+              const SizedBox(width: 10),
+              StatusPill(
+                'relay down',
+                color: AppColors.accentCrimson,
+                filled: true,
+                icon: Icons.wifi_off_rounded,
+              ),
+            ],
+            const Spacer(),
             _CoinsPill(coins: coins, onTap: onStore),
-            const SizedBox(width: 12),
-            _SignalBars(strength: game.signalStrength),
-            const SizedBox(width: 8),
-            _Battery(level: game.batteryLevel),
           ],
         ),
       ),
@@ -522,82 +500,6 @@ class _CoinsPill extends StatelessWidget {
   }
 }
 
-class _SignalBars extends StatelessWidget {
-  const _SignalBars({required this.strength});
-
-  final int strength;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        for (int i = 0; i < 4; i++)
-          Container(
-            width: 2.6,
-            height: 4.0 + i * 3.0,
-            margin: const EdgeInsets.only(left: 1.6),
-            decoration: BoxDecoration(
-              color: i < strength ? AppColors.accentTide : AppColors.textMuted.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(1),
-            ),
-          ),
-        if (strength >= 3) ...<Widget>[
-          const SizedBox(width: 4),
-          Text('5G', style: AppTypography.monoCaption.copyWith(fontSize: 8)),
-        ],
-      ],
-    );
-  }
-}
-
-class _Battery extends StatelessWidget {
-  const _Battery({required this.level});
-
-  final int level;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Container(
-          width: 18,
-          height: 9,
-          padding: const EdgeInsets.all(1),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.textSecondary, width: 1),
-            borderRadius: BorderRadius.circular(2),
-          ),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: (level / 100).clamp(0.05, 1.0).toDouble(),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: level < 20 ? AppColors.accentCrimson : AppColors.textSecondary,
-                  borderRadius: BorderRadius.circular(1),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text('$level%', style: AppTypography.monoCaption.copyWith(fontSize: 7.5)),
-      ],
-    );
-  }
-}
-
-/// The scene behind the phone: the cliff at night, the water under it, and a
-/// fog bank that drifts.
-///
-/// The art is the title screen's plate, reused rather than redrawn — it is the
-/// same island, and the player has already been taught to read it as "the
-/// place". Two things make it a background instead of a picture: it is dimmed
-/// and blurred to within an inch of abstraction, so no detail competes with
-/// the panel, and a slow parallax drift keeps it moving. A still photograph
-/// behind a still panel looks like a screenshot; something moving behind glass
-/// looks like a window.
 class InboxBackdrop extends StatefulWidget {
   const InboxBackdrop({super.key});
 
@@ -932,23 +834,25 @@ class _FilterTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = selected ? AppColors.textPrimary : AppColors.textMuted;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.only(right: 6, bottom: 2),
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
+            // Same red as the dock: an active filter and an active tab are the
+            // same statement — this is where you are.
             color: selected
-                ? Colors.white.withValues(alpha: 0.09)
+                ? AppColors.accentEye.withValues(alpha: 0.16)
                 : Colors.transparent,
             border: Border.all(
               color: selected
-                  ? Colors.white.withValues(alpha: 0.22)
+                  ? AppColors.accentEye.withValues(alpha: 0.75)
                   : Colors.white.withValues(alpha: 0.08),
-              width: 0.7,
+              width: selected ? 1.0 : 0.7,
             ),
             borderRadius: BorderRadius.circular(3),
           ),
@@ -957,7 +861,7 @@ class _FilterTab extends StatelessWidget {
             style: AppTypography.label.copyWith(
               fontSize: 9.5,
               letterSpacing: 1.4,
-              color: color,
+              color: selected ? Colors.white : AppColors.textMuted,
             ),
           ),
         ),
@@ -1574,7 +1478,10 @@ class _DockItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = active ? AppColors.accentTide : AppColors.textMuted;
+    // Active state is the studio's red, not the interactive cyan: the dock is
+    // not telling the player what they can touch, it is telling them which room
+    // they are standing in.
+    final Color color = active ? AppColors.accentEye : AppColors.textMuted;
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -1584,7 +1491,7 @@ class _DockItem extends StatelessWidget {
               duration: const Duration(milliseconds: 150),
               height: 1.5,
               width: active ? 22 : 0,
-              color: AppColors.accentTide,
+              color: AppColors.accentEye,
             ),
             const Spacer(),
             Stack(

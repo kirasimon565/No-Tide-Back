@@ -51,8 +51,19 @@ abstract final class AppColors {
   /// Interactive accent: rules, borders, selected states, primary buttons.
   static const Color accentTide = Color(0xFF00ACC1);
 
-  /// Danger: biometric alerts, signal lost, redacted tags, horror beats.
+  /// Danger: biometric alerts, signal lost, redacted tags, horror beats, and
+  /// the active state anywhere the player is being told where they are.
   static const Color accentCrimson = Color(0xFFB71C1C);
+
+  /// The Eye: the red the studio mark is actually made of.
+  ///
+  /// Sampled from `assets/images/branding/studio_logo.png` rather than picked
+  /// by eye — the mark's core averages #D30605, its brightest decile #FB160E,
+  /// and this sits between them. [accentCrimson] is #B71C1C, a dark brick that
+  /// disappears against the slate chrome; that is right for a warning label and
+  /// wrong for the one thing on screen the player is meant to look at. This is
+  /// the colour for active state, and nothing else.
+  static const Color accentEye = Color(0xFFE01414);
 
   /// Coins, locked premium content, caution tape.
   static const Color accentPremium = Color(0xFFFBC02D);

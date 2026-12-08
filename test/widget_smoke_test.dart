@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +12,7 @@ import 'package:no_tide_back/services/audio_service.dart';
 import 'package:no_tide_back/services/game_store.dart';
 import 'package:no_tide_back/services/store_channel.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
+import 'package:no_tide_back/core/util/system_chrome.dart';
 import 'package:no_tide_back/core/theme/app_colors.dart';
 import 'package:no_tide_back/core/theme/app_typography.dart';
 import 'package:no_tide_back/ui/widgets/common_widgets.dart';
@@ -1536,6 +1538,149 @@ void main() {
       expect(find.text('RELAY TRAFFIC'), findsOneWidget);
       expect(find.text('Sector Four / Island Group'), findsOneWidget);
       expect(find.text('no active relays'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the shell is full-screen and re-applies on resume',
+        (WidgetTester tester) async {
+      // The phone's own status bar sat on top of the game's, so there were two
+      // batteries and two clocks. Immersive mode is the fix, and the part that
+      // actually breaks in the field is the resume: Android puts the bars back
+      // after a call or a notification. Both are asserted, because "it works
+      // until you switch apps" is not a bug a widget test would otherwise see.
+      final List<MethodCall> chrome = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (MethodCall call) async {
+          if (call.method.startsWith('SystemChrome')) chrome.add(call);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      // `handleAppLifecycleStateChanged` lives on the concrete binding, not
+      // on the WidgetTester.
+      final TestWidgetsFlutterBinding fakeLifecycle = tester.binding;
+      final int before = NtbSystemChrome.applied;
+      await NtbSystemChrome.enterImmersive();
+      expect(NtbSystemChrome.immersive, isTrue);
+      expect(NtbSystemChrome.applied, before + 1);
+      expect(
+        chrome.where((MethodCall c) =>
+            c.method == 'SystemChrome.setEnabledSystemUIMode'),
+        isNotEmpty,
+      );
+      // immersiveSticky, not the default. `SystemUiMode.immersive` shows the
+      // bars on the first touch, which in this game is every choice.
+      expect(
+        chrome
+            .lastWhere((MethodCall c) =>
+                c.method == 'SystemChrome.setEnabledSystemUIMode')
+            .arguments,
+        SystemUiMode.immersiveSticky.index,
+      );
+
+      NtbSystemChrome.watchLifecycle();
+      // Drive the observer the way the engine does.
+      fakeLifecycle.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      fakeLifecycle.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(NtbSystemChrome.applied, before + 2,
+          reason: 'the bars are not re-hidden after a resume');
+    });
+
+    testWidgets('the inbox header is the clock and the coins, nothing else',
+        (WidgetTester tester) async {
+      // The location readout truncated to "Home - Be..." and sat on top of a
+      // simulated signal meter and battery — a second phone drawn inside the
+      // first one. What is left must be the console: back, time, coins.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const PhoneInboxScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('07:42 AM'), findsOneWidget);
+      expect(find.byIcon(Icons.toll_rounded), findsOneWidget);
+      // The old hardware readout is gone.
+      expect(find.text('Home - Bedroom'), findsNothing);
+      expect(find.text('ONLINE'), findsNothing);
+      expect(find.text('5G'), findsNothing);
+      // And no second battery percentage anywhere on the chrome.
+      expect(find.textContaining('82%'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the active dock tab wears the studio red, not the teal',
+        (WidgetTester tester) async {
+      // Cyan is the interactive accent everywhere else in the game; the dock
+      // was the one place it doubled as "you are here", and the player asked
+      // for the logo's red instead. Asserted on the pixels the widget actually
+      // paints, so re-tinting the icon but not the underline fails here.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const PhoneInboxScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final Iterable<Icon> dockIcons = tester
+          .widgetList<Icon>(find.byIcon(Icons.chat_bubble_outline_rounded));
+      expect(dockIcons, hasLength(1));
+      expect(dockIcons.first.color, AppColors.accentEye);
+
+      // The underline under the active tab.
+      final Iterable<Container> ribbons = tester
+          .widgetList<Container>(find.byType(Container))
+          .where((Container c) => c.color == AppColors.accentEye);
+      expect(ribbons, isNotEmpty, reason: 'no active-tab underline in red');
+
+      // Nothing in the dock is still teal.
+      expect(
+        tester
+            .widgetList<Icon>(find.byType(Icon))
+            .where((Icon i) => i.color == AppColors.accentTide)
+            .where((Icon i) =>
+                i.icon == Icons.folder_copy_outlined ||
+                i.icon == Icons.terminal_rounded ||
+                i.icon == Icons.cloud_queue_rounded ||
+                i.icon == Icons.person_outline_rounded),
+        isEmpty,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the notch: the header clears the top inset and the art does not',
+        (WidgetTester tester) async {
+      // Two promises at once. The game's chrome has to stay out of the camera
+      // cutout, and the cliff has to run to the physical edge — a backdrop that
+      // also respected the inset would leave a black band at the top of a
+      // full-screen game.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const PhoneInboxScreen(), store: offlineStore),
+      );
+      // A deep cutout, as a modern phone reports it: 54 logical pixels, in
+      // physical pixels at the test's 1.0 ratio.
+      tester.view.padding = const FakeViewPadding(top: 54);
+      tester.view.viewPadding = const FakeViewPadding(top: 54);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(tester.getRect(find.byType(InboxBackdrop)).top, 0,
+          reason: 'the cliff does not reach the top of the screen');
+      expect(
+        tester.getRect(find.text('07:42 AM')).top,
+        greaterThan(54),
+        reason: 'the clock is under the camera cutout',
+      );
       expect(tester.takeException(), isNull);
     });
 

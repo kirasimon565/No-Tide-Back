@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/util/crash.dart';
+import 'core/util/system_chrome.dart';
 import 'core/util/report.dart';
 import 'services/audio_service.dart';
 import 'providers/app_providers.dart';
@@ -25,14 +26,12 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFF070B0E),
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
+  // Full screen: no status bar, no navigation bar, no gesture pill. The phone's
+  // own clock and battery sitting on top of the game's is not a cosmetic
+  // problem — the game draws a phone, and two battery icons read as a bug.
+  // Re-applied on resume, because Android puts the bars back.
+  await NtbSystemChrome.enterImmersive();
+  NtbSystemChrome.watchLifecycle();
 
   bool firebaseReady = false;
   try {
