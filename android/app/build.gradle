@@ -45,9 +45,6 @@ if (hasReleaseKeystore) {
 // which is never what CI does.
 def allowDebugSigning =
     (System.getenv('NTB_ALLOW_DEBUG_SIGNING') ?: 'false').toLowerCase() == 'true'
-def releaseSigningConfig = hasReleaseKeystore
-    ? signingConfigs.release
-    : (allowDebugSigning ? signingConfigs.debug : null)
 
 android {
     namespace "com.eyeswatchinggames.no_tide_back"
@@ -101,10 +98,16 @@ android {
             signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
         release {
-            // Deliberately null when no keystore is supplied: see
-            // `releaseSigningConfig` above. An unsigned release build fails the
-            // signature check instead of shipping under the debug certificate.
-            signingConfig releaseSigningConfig
+            // `signingConfigs` only resolves inside this block, which is why the
+            // decision lives here rather than at file scope. Leaving it unset
+            // produces an UNSIGNED artifact - deliberate: an unsigned build fails
+            // tool/verify_release_signature.sh instead of quietly shipping under
+            // the throwaway debug certificate, which Play rejects.
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            } else if (allowDebugSigning) {
+                signingConfig signingConfigs.debug
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
