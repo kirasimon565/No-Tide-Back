@@ -26,30 +26,45 @@ deadline was 31 August 2026, the extension closed 1 November 2026). This build i
 on `com.android.billingclient:billing:8.0.0`. The next deadline in that cycle is
 31 August 2027, for Billing 8 itself.
 
-## 2. The verification function
+## 2. Verification happens on the phone
 
-A purchase token is only proof of payment when Play says so, and asking needs a
-service account with Play Console financial access — a credential that must never
-be inside an APK. So the check runs on a server:
+There is no function to deploy, and no Firebase plan to upgrade.
+
+Play signs every purchase with the app's **licensing key**. The app ships the
+*public* half of that key and checks the signature itself
+(`lib/services/play_signature.dart`), so a receipt that was edited after Google
+issued it — a `coins_500` order rewritten to claim `coins_1500` — is rejected
+before anything is granted.
+
+The key comes from Play Console → **Monetise with Play → Monetisation setup →
+Licensing**, and is passed into the build:
 
 ```
-cd functions
-npm install
-firebase functions:secrets:set PLAY_SERVICE_ACCOUNT   # paste the key JSON
-firebase deploy --only functions
+export NTB_PLAY_LICENSING_KEY='<the key>'
+tool/build.sh aab
 ```
 
-`PLAY_SERVICE_ACCOUNT` is the content of a Google Cloud service-account key for a
-user granted access in Play Console → **Users and permissions**. "View financial
-data" is enough; nothing else is read.
+In CI it is the repository **variable** `NTB_PLAY_LICENSING_KEY`
+(Settings → Secrets and variables → Actions → Variables). A variable, not a
+secret: it is a public key, and publishing it lets someone check a purchase, not
+forge one.
 
-Grant that user nothing else. The function only ever calls
-`purchases.products.get` for a product id in its own allow-list, and returns
-`{valid: false, reason}` rather than failing open.
+**Without it, release builds refuse every purchase.** The store sheet notices
+(`PlayVerifier.isConfigured`), closes itself, and says nothing will be charged.
+That is the safe direction — but it also means a build without the key cannot
+sell anything, which is why the build summary in CI prints whether the key was
+found.
 
-The app is pointed at it at boot (`PlayVerifier.configure`, project id from the
-Firebase options, region `europe-west1` — keep it in step with
-`functions/src/index.ts`).
+### What this does not catch, on purpose
+
+Verifying against Play's Developer API would also catch refunds, chargebacks and
+cancelled orders, because it reads the live state of the purchase. This check
+reads the receipt Google signed, so it catches forgery but not a later refund.
+
+That trade was made for one reason: the Developer API needs a service account
+and a Cloud Function, Cloud Functions need the Blaze plan, and Blaze needs a
+billing card. The full reasoning, and what it would take to change the decision
+later, is in [payments.md](payments.md).
 
 ## The order, which is load-bearing
 
@@ -76,9 +91,9 @@ and any unconsumed coins, with no third party in between.
 ## There is no billing SDK
 
 Google Play is the only rail and the app talks to it directly: `PlayBilling.kt`
-holds the `BillingClient`, `play_verifier.dart` checks each token with Play's API,
-and `GameStore` owns the order of operations above. `purchases_flutter` was
-removed along with RevenueCat. A build installed from the Galaxy Store or the
+holds the `BillingClient`, `play_signature.dart` verifies the signature Google
+puts on every receipt, and `GameStore` owns the order of operations above.
+`purchases_flutter` was removed along with RevenueCat. A build installed from the Galaxy Store or the
 Amazon Appstore recognises itself and says purchases are Play-only, rather than
 offering a payment sheet that could never complete.
 

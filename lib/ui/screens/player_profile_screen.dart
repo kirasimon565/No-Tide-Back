@@ -11,6 +11,7 @@ import '../../models/player_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
+import '../../services/account_deletion.dart';
 import '../../services/profile_photo.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
@@ -249,6 +250,83 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
   }
 
+  /// Deletes the account.
+  ///
+  /// Two gates, because this cannot be undone and it takes paid coins with it:
+  /// a dialog that says exactly what is lost, then a typed word. A second "are
+  /// you sure" button is the kind of thing people tap through; typing is not.
+  ///
+  /// The order is remote-then-local (see [GameStore.deleteAccount]), so a
+  /// network failure leaves the player's game exactly as it was and the dialog
+  /// says so rather than showing a success the server never confirmed.
+  Future<void> _confirmDeleteAccount() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    bool deleted = false;
+    try {
+      final bool? typed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialog) => const _DeleteAccountDialog(),
+      );
+      if (typed != true || !mounted) return;
+
+      // Cancel the debounce rather than flushing it: the write would target an
+      // account that is about to stop existing.
+      _saveDebounce?.cancel();
+
+      await ref.read(economyProvider.notifier).deleteAccount();
+      deleted = true;
+      if (!mounted) return;
+      // Root, not the previous route: the dossier belongs to an account that is
+      // gone, and every screen behind it is showing that account's story.
+      Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
+    } on AccountDeletionException catch (error) {
+      Report.log('deleteAccount: ${error.message}');
+      if (mounted) await _showDeleteFailed(error.message);
+    } catch (error) {
+      Report.log('deleteAccount: $error');
+      if (mounted) {
+        await _showDeleteFailed(
+          'The account was not deleted. Check your connection and try again.',
+        );
+      }
+    } finally {
+      // On success the screen is already gone, so only reset after a failure —
+      // otherwise the button stays dead behind the popped route.
+      if (mounted && !deleted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _showDeleteFailed(String message) async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialog) => AlertDialog(
+        backgroundColor: AppColors.surfacePhone,
+        shape: const RoundedRectangleBorder(),
+        title: Text(
+          'Nothing was deleted',
+          style: AppTypography.scriptHeading.copyWith(fontSize: 24),
+        ),
+        content: Text(
+          message,
+          style: AppTypography.scriptBody.copyWith(fontSize: 19),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: Text(
+              'close',
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 19,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Watch the state object so a save from elsewhere is reflected here.
@@ -433,6 +511,22 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                             'Sign out',
                             style: AppTypography.scriptCaption.copyWith(
                               fontSize: 16,
+                              color: AppColors.textMuted,
+                              decoration: TextDecoration.underline,
+                              decorationColor: AppColors.divider,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Inside the signed-in block above: there is always an
+                      // account here to delete.
+                      Center(
+                        child: TextButton(
+                          onPressed: _confirmDeleteAccount,
+                          child: Text(
+                            'Delete my account',
+                            style: AppTypography.scriptCaption.copyWith(
+                              fontSize: 15,
                               color: AppColors.textMuted,
                               decoration: TextDecoration.underline,
                               decorationColor: AppColors.divider,
@@ -680,6 +774,155 @@ class _SheetRow extends StatelessWidget {
         style: AppTypography.scriptBody.copyWith(fontSize: 20, color: color),
       ),
       onTap: onTap,
+    );
+  }
+}
+
+/// The last gate before an account is deleted.
+///
+/// Everything this app sells is a coin balance or an unlock, and both live on
+/// the account — so the dialog has to name them out loud rather than saying
+/// "your data". The typed word is deliberate: a destructive action behind a
+/// single tap gets tapped by accident, and there is no undo here.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({super.key});
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  /// Lower-case on purpose: the check is case-insensitive, so nobody fails it
+  /// because their keyboard capitalised the first letter.
+  static const String _word = 'delete';
+
+  final TextEditingController _controller = TextEditingController();
+  bool _understood = false;
+
+  bool get _canDelete => _understood && _controller.text.trim().toLowerCase() == _word;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surfacePhone,
+      shape: const RoundedRectangleBorder(),
+      title: Text(
+        'Delete this account?',
+        style: AppTypography.scriptHeading.copyWith(fontSize: 24),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              'Everything on this account is erased, on the phone and on the '
+              'server:',
+              style: AppTypography.scriptBody.copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 10),
+            for (final String line in const <String>[
+              'your coins and the Multimedia Package',
+              'your saves, so every episode starts again',
+              'the conversations you have opened',
+              'your dossier and the portrait on it',
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  '·  $line',
+                  style: AppTypography.scriptBody.copyWith(
+                    fontSize: 17,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 12),
+            Text(
+              'Purchases are not refunded, and this cannot be undone. Google '
+              'Play keeps its own record of what you paid — ask Play support '
+              'about a refund.',
+              style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+            ),
+            const SizedBox(height: 14),
+            // Unticking this is possible on purpose: the point is that the
+            // person read the list, not that they navigated a checkbox.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Checkbox(
+                  value: _understood,
+                  onChanged: (bool? value) =>
+                      setState(() => _understood = value ?? false),
+                  side: const BorderSide(color: AppColors.divider),
+                  activeColor: AppColors.accentCrimson,
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'I understand this deletes my progress and cannot be '
+                      'undone.',
+                      style: AppTypography.scriptBody.copyWith(fontSize: 16),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _controller,
+              onChanged: (_) => setState(() {}),
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: TextCapitalization.none,
+              style: AppTypography.scriptBody.copyWith(fontSize: 18),
+              decoration: InputDecoration(
+                hintText: 'Type "$_word" to confirm',
+                hintStyle: AppTypography.scriptCaption.copyWith(fontSize: 16),
+                enabledBorder: const UnderlineInputBorder(
+                  borderSide: BorderSide(color: AppColors.divider),
+                ),
+                focusedBorder: const UnderlineInputBorder(
+                  borderSide: BorderSide(color: AppColors.accentCrimson),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(
+            'keep it',
+            style: AppTypography.scriptBody.copyWith(
+              fontSize: 19,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: _canDelete ? () => Navigator.of(context).pop(true) : null,
+          child: Text(
+            'delete everything',
+            style: AppTypography.scriptBody.copyWith(
+              fontSize: 19,
+              color: _canDelete
+                  ? AppColors.accentCrimson
+                  : AppColors.textMuted.withValues(alpha: 0.5),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

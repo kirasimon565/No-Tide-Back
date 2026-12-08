@@ -11,7 +11,6 @@ import 'core/util/report.dart';
 import 'services/audio_service.dart';
 import 'providers/app_providers.dart';
 import 'services/game_store.dart';
-import 'services/play_verifier.dart';
 import 'services/isar_service.dart';
 
 /// Entry point.
@@ -58,18 +57,9 @@ Future<void> main() async {
   try {
     await bootstrap.read(gameStoreProvider).resolveStoreType();
 
-    // Google Play verification is a server call: point it at this project's
-    // callable before anything can buy. Without this the rail refuses to grant
-    // in release, which is the safe direction but a broken store.
-    if (firebaseReady) {
-      try {
-        PlayVerifier.configure(
-          projectId: Firebase.app().options.projectId,
-        );
-      } catch (error) {
-        Report.log('PlayVerifier.configure failed: $error');
-      }
-    }
+    // Nothing further to configure for the store: receipts are checked on the
+    // device against Play's licensing key, and account deletion runs against
+    // Firestore directly. There is no endpoint and no deployed function.
   } catch (error) {
     Report.log('Store rail resolve failed, keeping build default: $error');
   } finally {

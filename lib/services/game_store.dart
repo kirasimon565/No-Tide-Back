@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'account_deletion.dart';
+import 'isar_service.dart';
+import 'local_store.dart';
 import 'play_billing.dart';
 import 'play_verifier.dart';
 
@@ -61,6 +64,15 @@ class _LocalPlayerCache {
   bool multimediaUnlocked = false;
   Map<String, dynamic>? profile;
   final Set<String> purchases = <String>{};
+
+  /// Forgets the cached profile. Called when the account behind it is deleted,
+  /// so nothing can resurrect a deleted player from memory.
+  void clear() {
+    coins = 0;
+    multimediaUnlocked = false;
+    profile = null;
+    purchases.clear();
+  }
 }
 
 /// Raised when a payment succeeded but the entitlement could not be persisted to
@@ -267,6 +279,52 @@ class GameStore {
       await GoogleSignIn().signOut();
     } catch (_) {}
     await _auth.signOut();
+  }
+
+  /// Deletes the account and everything stored for it — remote and local.
+  ///
+  /// Order matters, and it is the opposite of what feels natural:
+  ///
+  ///   1. [AccountDeletion] removes the receipts, the subcollections, the
+  ///      account document and the login. That step is the only one that can
+  ///      fail on the network.
+  ///   2. Only then do we wipe the phone's copy.
+  ///
+  /// Wiping first would leave a player who lost signal mid-way with an empty
+  /// game and an account still holding their coins and their story — the worst
+  /// of both. If step 1 throws, nothing local has changed and the screen can say
+  /// so truthfully.
+  ///
+  /// The ledger rows under `players/{uid}/purchases` are removed by
+  /// [AccountDeletion] as part of step 1, not here: Firestore rules make them
+  /// append-only while the account is alive, so they can only be cleared in the
+  /// window before `players/{uid}` itself is deleted.
+  Future<void> deleteAccount({AccountDeletion? deletion}) async {
+    final AccountDeletion service = deletion ?? AccountDeletion();
+
+    // Remote first. Any failure here is rethrown with the store untouched, so a
+    // player who lost signal still has their game.
+    await service.deleteAccount();
+
+    // The account is gone, so every read of it is now meaningless. Forget the
+    // in-memory cache and end the session before touching storage, or a pending
+    // snapshot could write the deleted profile back to disk.
+    _local.clear();
+    await signOut();
+
+    // Local mirror. Both singletons are nullable before `open()` (tests, very
+    // early frames) and none of this can fail in a way the player can act on, so
+    // a failure is logged rather than thrown: the account is already deleted.
+    try {
+      await IsarService.available?.wipe();
+    } catch (error) {
+      debugPrint('GameStore.deleteAccount: isar wipe failed: $error');
+    }
+    try {
+      await LocalStore.wipeIfReady();
+    } catch (error) {
+      debugPrint('GameStore.deleteAccount: local wipe failed: $error');
+    }
   }
 
   // ------------------------------------------------------------------ firestore
@@ -523,6 +581,17 @@ class GameStore {
       return PurchaseResult.failure(
         'This copy came from the ${storeType.label}, where purchases are not '
             'available. Install No Tide Back from Google Play to buy coins.',
+      );
+    }
+
+    // Without a licensing key a receipt cannot be verified, so a purchase would
+    // be charged and then refused. Refuse before Play's sheet opens instead: the
+    // player keeps their money and gets a sentence they can act on.
+    if (!PlayVerifier.isConfigured && !kDebugMode) {
+      return PurchaseResult.failure(
+        'This build cannot confirm a purchase yet, so the store is closed. '
+        'Nothing was charged. Please update the game when a fixed version is '
+        'available.',
       );
     }
 

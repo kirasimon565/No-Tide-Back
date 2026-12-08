@@ -164,6 +164,26 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     state = const PlayerEconomyState();
   }
 
+  /// Deletes the account, then clears every trace of it in memory.
+  ///
+  /// [GameStore.deleteAccount] does the remote deletion and the disk wipe; this
+  /// adds the two pieces the screen cannot reach: cancelling the Firestore
+  /// listener (or a snapshot already in flight would put the deleted coins back
+  /// into the pills) and resetting the game state to a first-launch one, so the
+  /// player's name and conversations do not linger on screen after their
+  /// account is gone.
+  ///
+  /// Throws an [AccountDeletionException] when the server did not confirm the
+  /// deletion. Nothing is cleared locally in that case — see the order note in
+  /// [GameStore.deleteAccount].
+  Future<void> deleteAccount() async {
+    await _sub?.cancel();
+    _sub = null;
+    await _store.deleteAccount();
+    state = const PlayerEconomyState();
+    ref.read(gameStateProvider.notifier).clearForDeletedAccount();
+  }
+
   /// Refresh from Firestore after a purchase round-trip or a manual sync.
   Future<void> refresh() async {
     state = state.copyWith(isSyncing: true);

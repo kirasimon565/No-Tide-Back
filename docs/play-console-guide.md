@@ -1,0 +1,283 @@
+# Getting paid: the Play Console walkthrough
+
+For a first Play Console account, on the free Firebase plan, in Egypt. It is
+written to be followed in order, and every menu path is spelled out because
+Google moves them.
+
+> **The short version.** Nothing in this app needs a server you pay for. The two
+> things that used to need one — checking a purchase with Google, and deleting an
+> account — are done inside the app now. The only account you need is the Play
+> Console one you already have, and Egypt is a supported merchant country.
+
+---
+
+## 0. What you are setting up, and why it is two separate accounts
+
+Two different Google accounts get confused constantly, so before anything:
+
+| Account | What it is for | Do you have it |
+| --- | --- | --- |
+| **Play Console** (developer account) | Selling the app. Products, prices, payouts, review. | Yes — verified |
+| **Firebase** (the free Spark plan) | The game's saves and coins in Firestore. | Yes — free plan, fine |
+| **Google Cloud billing** (Blaze) | Would be for running server code. | **Not needed. Not used.** |
+
+Nothing below asks you for a credit card for Google Cloud. If a page you reach
+starts asking for one, you are in the wrong place — back out.
+
+---
+
+## 1. The payments profile — where your money lands
+
+This is the step people skip, and then wonder why "Create product" is greyed
+out. A developer account is not a merchant account; you need both.
+
+1. Play Console → **Settings** (the gear, bottom of the left sidebar).
+2. **Payments profile** (older consoles say *Payments settings*; newer ones keep
+   it under **Manage account → Play apps settings → Monetisation settings →
+   Payments profile**).
+3. **Create payments profile**.
+4. Legal name and address. Use the name and address on your official documents.
+   A PO box is refused. This name appears on customers' receipts.
+5. Primary contact: an email you actually read, and a phone number.
+6. Public business information: a support email, and the name that appears on
+   customers' card statements. Pick something a buyer will recognise, not a
+   stranger's name — an unrecognised charge is a chargeback.
+7. Submit.
+
+### Your bank account
+
+Egypt is on Google's merchant list, so this works — but the details matter:
+
+1. Play Console → **Settings → Payments settings → How you get paid → Add
+   payment method**.
+2. Account holder name **exactly** as it appears on the bank statement. Not a
+   shortened form, not a trading name.
+3. Account type: **checking**, savings, or business — whichever your bank calls
+   it.
+4. Enter **SWIFT/BIC** and **IBAN**. Egypt has no EGP payout rail: Google pays
+   Egyptian merchants by **wire transfer in US dollars**, so the account must be
+   able to receive one.
+
+**Payout threshold.** Google pays out when your balance passes a minimum, and
+then monthly. You will not see anything for the first few sales; a small balance
+sits there until it crosses the threshold. That is normal, not a failure.
+
+**Tax.** Google asks for tax information in the same settings area. Egypt has no
+tax treaty with the US for Play, so expect US withholding on US sales. Answer
+honestly; it is a form, not a trap.
+
+---
+
+## 2. The four products
+
+The game asks Play for four product ids. They must match **exactly** — the ids
+are compiled into the app.
+
+| Product id | What it is | What the player gets |
+| --- | --- | --- |
+| `coins_100` | Starter Pack | 100 coins |
+| `coins_500` | Relay Pack | 500 coins |
+| `coins_1500` | Deep Water Pack | 1500 coins |
+| `multimedia_pack` | The Multimedia Package | every premium choice free, permanently |
+
+### Creating them
+
+1. Play Console → **Monetise with Play → Products**. Newer consoles show **→
+   Products → One-time products**; older ones say **→ In-app products**. Both
+   are the same page.
+2. **Create product** (or **Create one-time product**).
+3. **Product ID**: paste the id from the table. Lower-case, underscores. It
+   cannot be changed or reused after this, ever.
+4. Title and description — what the player sees. Keep the title short: "Starter
+   Pack", not "100 Coins for No Tide Back".
+5. Price. Set one price and let Play convert the rest, or price per region.
+6. On the new-product screen there is a **purchase option** (Buy, not Rent) and
+   a **digital content or service** choice. Choose *digital content*.
+7. **Activate.** This is the step that matters. A saved-but-not-active product
+   is invisible to the app, and the store sheet will say there is nothing to buy.
+
+Repeat for all four. `multimedia_pack` is the one people forget, and without it
+the best-selling item in the game cannot be bought.
+
+### Why the app may still say there is nothing to buy
+
+Play will not serve products until a build has been uploaded to a track. So the
+order is: upload a build (§4), *then* the catalogue appears. The store sheet says
+"this build has no products on Google Play yet" until then, which is honest
+rather than broken.
+
+---
+
+## 3. The licensing key — the one thing you copy into the build
+
+Play signs every purchase. The app checks that signature to know the receipt is
+genuine. For that it needs your app's **licensing key**.
+
+1. Play Console → **Monetise with Play → Monetisation setup**.
+2. Scroll to **Licensing**.
+3. Copy the key. It looks like a long line of letters and numbers, sometimes
+   with `-----BEGIN PUBLIC KEY-----` around it. Both forms work.
+
+Then put it where the build can see it, in one of two places:
+
+**On GitHub (for the CI builds):** repository → **Settings → Secrets and
+variables → Actions → Variables → New repository variable**, name
+`NTB_PLAY_LICENSING_KEY`, paste the key.
+
+It is a *variable*, not a secret, deliberately: it is a public key. Publishing it
+lets someone verify a purchase, not forge one. Treating it as a secret would make
+the builds harder to read for no gain.
+
+**On your own machine:**
+
+```bash
+export NTB_PLAY_LICENSING_KEY='<the key>'
+tool/build.sh aab
+```
+
+**If it is missing, the store closes itself.** Release builds will not grant a
+purchase they cannot verify, so the sheet says nothing will be charged rather
+than taking money for a pack it must then refuse. That is on purpose — but it
+also means a build without the key cannot sell anything. The CI build summary
+prints whether the key was found; check it.
+
+---
+
+## 4. The first build, and the free way to test a payment
+
+Never test a payment in a build you uploaded to production. Use licence testing.
+
+### Upload to internal testing
+
+1. Build the AAB: **Actions → Build Android APK → Run workflow**, `build_type:
+   aab`. (Or `tool/build.sh aab` locally.)
+2. It must be **signed with your release keystore** — Play refuses debug-signed
+   bundles. The workflow prints `Signing: DEBUG` in its summary when the keystore
+   secrets are missing; if you see that, fix the secrets first
+   ([release-signing.md](release-signing.md)).
+3. Play Console → **Test and release → Testing → Internal testing → Create new
+   release**.
+4. Upload the `.aab`, write a one-line release note, save, **review**, **roll
+   out**.
+
+### Add yourself as a licence tester
+
+1. Play Console → **Settings → License testing**.
+2. Add the Google account on your test phone. Your developer account is added
+   automatically, but a *different* account on a second device is not.
+3. Choose the response for test purchases: *Licensed* is the normal choice.
+
+### Install and buy
+
+1. On the internal testing page, copy the **opt-in link**, open it on the phone,
+   accept, then install from Play.
+2. Sign in with Google in the game — purchases are tied to the account.
+3. Open the store. Prices should appear, and they should be Play's prices.
+4. Buy a pack. The sheet will say it is a test purchase.
+
+### What "success" looks like
+
+Coins appear in the counter within a second or two, the balance survives closing
+and reopening the game, and the store stops offering the Multimedia Package once
+owned. If coins do not arrive, the purchase was **not** granted — the app leaves
+the transaction unfinished on purpose and Play re-delivers it on the next
+launch, so a retry does not charge twice.
+
+---
+
+## 5. The rest of the listing (not payments, but it blocks release)
+
+Payments work and the app still cannot be published without these.
+
+### Data safety — the form that needs a deletion route
+
+Play Console → **Policy → App content → Data safety**. What this app actually
+does:
+
+| Data | Collected | Purpose | Shared |
+| --- | --- | --- | --- |
+| Name (Google display name) | Yes | Account management | No |
+| Email address | Yes | Account management | No |
+| Purchase history | Yes | App functionality | No |
+| App activity — game progress | Yes | App functionality | No |
+
+* Encrypted in transit: **yes**.
+* Users can request deletion: **yes, in-app**. The path is in the player's own
+  dossier, at the foot of the page: **Delete my account** → tick the box → type
+  `delete`. It removes the saves, the chat, the coins, the purchase records, the
+  profile and the Google sign-in itself.
+* Crash reports carry a scene key and a thread id — never a name, an email or an
+  account id. Worth saying so if the form asks what is in diagnostics.
+
+### Privacy policy
+
+A URL that opens **without signing in**. It can be a page on GitHub Pages, a
+Notion page set to public, a Google Doc published to the web. It must name the
+studio, say what is collected, say how to delete it, and give a contact address.
+
+### The rest
+
+* **Content rating** — horror themes, threat, no sexual content, no gambling.
+* **App access** — the game needs a Google sign-in; say so and why.
+* **Target audience** — the rating follows the questionnaire, so answer it as the
+  game actually is, not as you would like it to be rated.
+* **Screenshots** — `docs/store-graphics/`, `phone-1` first.
+* **Say it is episodic** in the short description. Episode 1 is the whole of what
+  ships; that is the format.
+
+### The 12-tester rule
+
+If your account is a personal account created after 13 November 2023, Play will
+not let you publish to production until you have run a **closed test with 12
+testers opted in for 14 continuous days**, and then applied for production
+access. Production stays greyed out until then. Internal testing does not count
+towards it.
+
+Recruit more than 12. Someone who opts out on day 13 puts that slot back to zero.
+This applies once per app, not per update.
+
+---
+
+## 6. The order to do all of it
+
+1. Payments profile + bank account (§1).
+2. Release keystore secrets, then build and upload an AAB to internal testing
+   (§4). Products cannot be created before a build exists.
+3. Create and **activate** the four products (§2).
+4. Copy the licensing key into the GitHub variable, rebuild (§3).
+5. Licence testing + install from the opt-in link + one real test purchase (§4).
+6. Firestore rules: `firebase deploy --only firestore:rules`. Without this,
+   account deletion fails with `permission-denied`.
+7. Data safety, privacy policy, content rating, screenshots (§5).
+8. Closed test, 14 days, 12 testers, apply for production.
+
+Steps 1–5 are payments. Step 6 is the one that is easy to forget and only shows
+up when a player tries to delete their account.
+
+---
+
+## 7. When something is wrong
+
+| What you see | What it means |
+| --- | --- |
+| Store says "no products on Google Play yet" | No build has been uploaded to a track yet, or the products are not **Activated**. |
+| Prices show, but every buy button is disabled | The build has no licensing key. Rebuild with `NTB_PLAY_LICENSING_KEY` (§3). |
+| "This copy came from … where purchases are not available" | The APK was sideloaded or installed from a store that is not Play. Install from the Play opt-in link. |
+| Purchase sheet opens, payment completes, no coins | The receipt did not verify. Check the licensing key came from *this* app's Play entry, and check `logcat` for `PlayVerifier: refusing`. |
+| "This copy has no catalogue" in the store header | Play has not returned the product catalogue. Products inactive, or the app version being tested is older than the products. |
+| Account deletion says the server refused | Firestore rules are not deployed. Run step 6. |
+| Account deletion asks you to sign in again | Google requires a recent sign-in to delete an account. Sign in, then delete again. |
+
+## 8. If you later want server-side verification
+
+Selling nothing that a forged receipt could hurt? Then the current setup is
+enough, and this section can be ignored.
+
+If sales become large enough that a cracked APK matters, the fix is to check
+purchase tokens against Play's Developer API instead of the local signature. That
+needs a Cloud Function, which needs the Firebase Blaze plan, which needs a card
+that can take recurring USD charges from an Egyptian bank — not a prepaid or
+virtual card, both of which Google refuses. The reasoning is written out in
+[payments.md](payments.md). Nothing in the current code has to be thrown away to
+do it later: the purchase object already carries the token, the raw JSON and the
+signature a server would need.

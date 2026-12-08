@@ -44,6 +44,15 @@ COMMON=(
   --dart-define=NTB_VERSION="$VERSION"
 )
 
+# The Play licensing key, if the caller has it in the environment. It is a
+# public key, so it is not a secret — but it does not exist until the app exists
+# in Play Console, which is why it is optional here and required before selling.
+# Without it a release build refuses every purchase rather than granting one it
+# cannot verify, and the store sheet says so.
+if [ -n "${NTB_PLAY_LICENSING_KEY:-}" ]; then
+  COMMON+=(--dart-define=NTB_PLAY_LICENSING_KEY="$NTB_PLAY_LICENSING_KEY")
+fi
+
 echo "No Tide Back $VERSION (build $BUILD_NUMBER) -> $TARGET"
 
 case "$TARGET" in

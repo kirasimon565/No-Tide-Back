@@ -176,6 +176,29 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "No Tide Back ${version} (run ${{ github.run_number }})"
 
+      # The Play licensing key, as Play Console shows it. Read from a
+      # repository *variable* rather than a secret because it is a public key:
+      # it verifies receipts, and publishing it lets anyone check one, not forge
+      # one. Absent, the build still compiles and the store sheet closes itself
+      # with an explanation instead of charging for something it cannot grant.
+      - name: Read licensing key
+        id: licensing
+        run: |
+          key='${{ vars.NTB_PLAY_LICENSING_KEY }}'
+          if [ -z "$key" ]; then
+            echo "### Licensing key: not set — purchases will be refused" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Set the repository variable NTB_PLAY_LICENSING_KEY to the licence key" >> "$GITHUB_STEP_SUMMARY"
+            echo "from Play Console (Monetise with Play → Monetisation setup → Licensing)." >> "$GITHUB_STEP_SUMMARY"
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+          else
+            # A key with a newline breaks --dart-define; flatten it to one line.
+            flat=$(printf '%s' "$key" | tr -d '\n\r')
+            echo "### Licensing key: set (${#flat} characters)" >> "$GITHUB_STEP_SUMMARY"
+            echo "value=$flat" >> "$GITHUB_OUTPUT"
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build APK
         if: ${{ inputs.build_type == '' || inputs.build_type == 'apk' || inputs.build_type == 'both' }}
         env:
@@ -186,6 +209,7 @@ jobs:
           # deliverable is the AAB below (Play generates the split APKs).
           tool/build.sh apk -v \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
+            --dart-define=NTB_PLAY_LICENSING_KEY='${{ steps.licensing.outputs.value }}' \
             2>&1 | tee /tmp/build-apk.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
@@ -239,7 +263,9 @@ jobs:
           set -o pipefail
           set +e
           tool/build.sh debug -v \
-            --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} 2>&1 | tee /tmp/build-apk.log
+            --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
+            --dart-define=NTB_PLAY_LICENSING_KEY='${{ steps.licensing.outputs.value }}' \
+            2>&1 | tee /tmp/build-apk.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             echo "--- apk outputs ---"
@@ -274,6 +300,7 @@ jobs:
           # known symbol-check failure that happens after a valid bundle is made.
           tool/build_aab.sh \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
+            --dart-define=NTB_PLAY_LICENSING_KEY='${{ steps.licensing.outputs.value }}' \
             2>&1 | tee /tmp/build-aab.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then

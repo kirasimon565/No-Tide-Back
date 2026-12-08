@@ -53,8 +53,10 @@ otherwise derived from the version (`major*10000 + minor*100 + patch`).
 **One billing rail: Google Play, billed directly.** No RevenueCat, no hosted
 checkout, no second payment provider and no server component of ours in the path.
 The app asks Play for its catalogue (`PlayBilling.kt`), opens Play's own sheet,
-and `play_verifier.dart` verifies the purchase token with Play's API before a
-single coin is granted.
+and `play_signature.dart` verifies Google's signature over the receipt — with the
+app's licensing key — before a single coin is granted. There is no Cloud Function
+and no Firebase Blaze plan: [payments.md](docs/payments.md) explains why, and what
+that choice does and does not protect against.
 
 ```bash
 flutter build apk --release --dart-define=NTB_STORE=googleplay   # default, and the only one that charges
@@ -76,7 +78,7 @@ payment window that could never complete.
 
 | build | what a BUY does |
 | --- | --- |
-| Play install | Opens Play's own purchase sheet, verifies with Play, then writes the grant to Firestore |
+| Play install | Opens Play's own purchase sheet, verifies Play's signature over the receipt, then writes the grant to Firestore |
 | Galaxy / Amazon install | Says purchases are Play-only — before it takes a tap |
 | debug, no Play catalogue | Simulated grant, flagged in the sheet as sandbox |
 
@@ -129,8 +131,9 @@ costs nothing, and it can be refunded or cancelled from the console. The product
 must be **active**, and the build must carry a version code Play has seen.
 
 That is the whole path — `PlayBilling.kt` → `launchBillingFlow` → Play's sheet →
-`play_verifier.dart` checking the token with Play's API → `applyPurchase` → Firestore
-→ `play.finish` (consume for coins, acknowledge for the pack). Nothing else sits in it.
+`play_verifier.dart` verifying Google's signature over the receipt →
+`applyPurchase` → Firestore → `play.finish` (consume for coins, acknowledge for
+the pack). Nothing else sits in it, and it needs no server.
 
 ### Where a purchase is stored
 

@@ -11,6 +11,7 @@ import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../services/game_store.dart';
 import '../../services/play_billing.dart';
+import '../../services/play_verifier.dart';
 import 'common_widgets.dart';
 
 /// Screen 8 — the relay store.
@@ -77,6 +78,11 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
     super.initState();
     unawaited(_loadPrices());
   }
+
+  /// False when this build has no licensing key, which means a receipt could
+  /// not be verified and a purchase must not be offered. One predicate for the
+  /// notice and for every buy button, so they can never disagree.
+  bool get _canVerifyReceipts => PlayVerifier.isConfigured;
 
   Future<void> _loadPrices() async {
     final GameStore store = ref.read(gameStoreProvider);
@@ -257,11 +263,23 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 const _Notice(
                   tone: _Tone.danger,
                   text: 'This build has no products on Google Play yet, so nothing '
-                      'can be bought. The listing is created in Play Console → '
-                      'Monetise → Products; until then the game stays playable and '
-                      'the Multimedia Package is not needed to finish it.',
+                      'can be bought. The game is fully playable without them: the '
+                      'Multimedia Package is not needed to finish the episode.',
                 ),
               ],
+              // Products are listed but this build cannot verify a receipt.
+              // Showing the prices and letting a payment through would take
+              // money for something the app must refuse to grant, so it is said
+              // plainly and the buy buttons are disabled below.
+              if (_catalogueChecked && _prices.isNotEmpty && !PlayVerifier.isConfigured)
+                const SizedBox(height: 12),
+              if (_catalogueChecked && _prices.isNotEmpty && !PlayVerifier.isConfigured)
+                const _Notice(
+                  tone: _Tone.danger,
+                  text: 'This build cannot confirm a purchase yet, so the store is '
+                      'closed. Nothing will be charged. Please update the game when '
+                      'a fixed version is available.',
+                ),
               if (widget.missingCoins != null) ...<Widget>[
                 const SizedBox(height: 12),
                 _Notice(
@@ -276,7 +294,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               _PackagePanel(
                 owned: economy.multimediaUnlocked,
                 busy: _busySku == StoreSkus.multimediaPack,
-                disabled: _busySku != null || !signedIn,
+                disabled: _busySku != null || !signedIn || !_canVerifyReceipts,
                 onBuy: () => _buy(StoreSkus.multimediaPack),
                 priceLabel: _prices[StoreSkus.multimediaPack]?.price,
               ),
@@ -289,7 +307,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   child: _CoinPackCard(
                     pack: pack,
                     busy: _busySku == pack.sku,
-                    disabled: _busySku != null || !signedIn,
+                    disabled: _busySku != null || !signedIn || !_canVerifyReceipts,
                     onBuy: () => _buy(pack.sku),
                     priceLabel: _prices[pack.sku]?.price,
                   ),

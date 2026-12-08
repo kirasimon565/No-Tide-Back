@@ -11,6 +11,8 @@ service cloud.firestore {
     // players/{uid}/achievements/{id}      unlocked achievements
     // players/{uid}/messages/{threadId}    chat history the player has seen
     // players/{uid}/purchases/{orderId}    idempotent purchase ledger
+    // `write` includes delete, which is what account deletion needs: removing
+    // this document is the step that unlocks the ledger teardown below.
     match /players/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
 
@@ -29,12 +31,28 @@ service cloud.firestore {
         allow read, write: if request.auth != null && request.auth.uid == uid;
       }
 
-      // The ledger is append-only from the client; entries cannot be edited or
-      // deleted after they are written.
+      // The ledger is append-only while it matters: an entry cannot be edited,
+      // and cannot be deleted on its own. Deleting a receipt would let a player
+      // re-buy the same pack for free, so `update, delete: if false` was the
+      // original rule here.
+      //
+      // Account deletion needs one exception, and it is a narrow one:
+      //   * `delete` is allowed *only* while there is no parent document, i.e.
+      //     during the teardown that runs after `players/{uid}` itself has been
+      //     removed. There is nothing left to enrich by replaying a receipt, so
+      //     a stale row is worthless to the player and is not a way to keep
+      //     buying.
+      //   * `create` is refused once the parent is gone, so the teardown cannot
+      //     be interrupted by a write that resurrects the account.
+      //
+      // Nothing here lets a client remove a receipt from a live account.
       match /purchases/{orderId} {
         allow read: if request.auth != null && request.auth.uid == uid;
-        allow create: if request.auth != null && request.auth.uid == uid;
-        allow update, delete: if false;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/players/$(uid));
+        allow update: if false;
+        allow delete: if request.auth != null && request.auth.uid == uid
+          && !exists(/databases/$(database)/documents/players/$(uid));
       }
     }
   }

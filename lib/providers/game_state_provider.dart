@@ -911,6 +911,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   // The single definition lives with the ping queue, further down.
 
+  /// Set when the account behind this run was deleted. Every write path checks
+  /// it; the only way back is a restart, which is exactly the intent.
+  bool _accountDeleted = false;
+
   /// Auto-dismiss the in-app banner after its display window.
   void scheduleNotificationDismissal(Duration after) {
     Timer(after, () {
@@ -920,7 +924,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   // ------------------------------------------------------------ save handling
   Future<void> autosaveNow({String? slotId, bool force = false}) async {
-    if (_disposed) return;
+    if (_disposed || _accountDeleted) return;
     if (_syncing) return;
     _syncing = true;
     final bool forceSync = force;
@@ -1124,6 +1128,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// Firestore. Losing a local write because a cloud push was in flight is
   /// exactly the failure this is here to prevent.
   Future<void> persistNow() async {
+    if (_accountDeleted) return;
     final IsarService? service = _db;
     if (service == null) return;
     final NtbInterpreter? interpreter = _interpreter;
@@ -1194,6 +1199,31 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   Future<void> saveToSlot(String slotId) => autosaveNow(slotId: slotId, force: true);
+
+  /// Forgets the whole run in memory after the account behind it was deleted.
+  ///
+  /// Mirrors what the [initState] hydrate does for a player who has never
+  /// played: the seed thread list, no profile of their own, nothing restored
+  /// from a cloud. Without this the deleted player's name and conversations
+  /// would sit in memory and repaint the moment the next screen was built,
+  /// even though the mirror on disk had been wiped.
+  void clearForDeletedAccount() {
+    // Nothing may be written again. A save that fires after this point would
+    // rebuild the mirror the deletion just removed, and a cloud push would
+    // recreate `players/{uid}` for an account that no longer has an owner.
+    _accountDeleted = true;
+    _profile = const PlayerProfile();
+    _profileSet = false;
+    _messages.clear();
+    _startedThreads
+      ..clear()
+      ..add('group_island');
+    _mirroredCount.clear();
+    _restoredFromCloud = false;
+    _interpreter = null;
+    _program = null;
+    state = const GameScreenState(threads: ChatThreads.seed);
+  }
 
   Future<void> resetProgress() async {
     await db.clearMessages();

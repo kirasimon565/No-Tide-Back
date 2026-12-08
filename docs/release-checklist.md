@@ -12,6 +12,7 @@ second table is the one that blocks a release.
 | A release build is **unsigned** rather than debug-signed when no keystore is present | `build.gradle` refuses the debug fallback |
 | The `.aab` is checked against the production certificate before publishing | `tool/verify_release_signature.sh`, run by both release workflows |
 | Crashes and non-fatal faults reach Crashlytics, tagged with scene and thread | `lib/core/util/crash.dart` |
+| A purchase is only granted if Play's signature over the receipt verifies | `lib/services/play_signature.dart`, golden vectors in `test/play_signature_test.dart` |
 | `debuggable=false`, `allowBackup=false`, no cleartext traffic | `AndroidManifest.xml` |
 | No raw exceptions, stack traces or script diagnostics on screen | `lib/core/util/report.dart` — the log gets the detail, the player gets a sentence |
 | No test-store key or billing-rail overlay in a release build | `game_store.dart` refuses a `test_` key when `kReleaseMode`; the rail line is debug-only |
@@ -20,6 +21,7 @@ second table is the one that blocks a release.
 | Player replies and filed documents survive save/reload | `test/chat_message_roundtrip_test.dart` |
 | The episode plays start to finish and ends | `test/episode_playthrough_test.dart` |
 | Store graphics meet Play's exact dimensions and alpha rules | *Store graphics* workflow, `verify_play_assets.py` |
+| In-app account deletion exists, and wipes the server before the phone | `lib/services/account_deletion.dart` |
 
 ## On a real phone, before upload
 
@@ -35,32 +37,44 @@ seen from CI: no emulator, no camera, no hardware video decoder, no lock screen.
    `NTB_EXPECTED_SHA256` so the check is an exact match, not just "not debug".
 2. **Products.** The four one-time products must exist and be *active*:
    `coins_100`, `coins_500`, `coins_1500`, `multimedia_pack`.
-3. **Billing library deadline.** Play refuses new builds on Billing 7 or lower
+3. **The licensing key.** Play Console → **Monetise with Play → Monetisation
+   setup → Licensing** → copy the key into the repository variable
+   `NTB_PLAY_LICENSING_KEY`. This is what lets the app verify a receipt; without
+   it a release build refuses every purchase rather than granting one it cannot
+   check. There is no function to deploy and no Firebase plan to upgrade — see
+   [payments.md](payments.md).
+4. **Firestore rules.** `firebase deploy --only firestore:rules`. Account
+   deletion depends on the rules in `firestore.rules`: it can only clear the
+   receipt ledger during the window when the account document is gone. Deploy
+   them, or deletion fails with `permission-denied` and says so.
+5. **Billing library deadline.** Play refuses new builds on Billing 7 or lower
    (deadline passed 31 Aug 2026). This build is on Billing 8.0.0. The next
    deadline in that cycle is 31 Aug 2027.
-4. **Data safety form.** The app signs in with Google and stores a display name,
+6. **Data safety form.** The app signs in with Google and stores a display name,
    email address, player profile and purchase history in Firestore. Declare:
    * collected — name, email, purchase history, app activity (game progress);
    * purpose — app functionality and account management;
    * encrypted in transit — yes;
-   * deletable — **the console must say how**. If there is no in-app deletion,
-     there must be a deletion-request URL, or the listing fails review.
-5. **Privacy policy URL.** Required, and it must be reachable without signing in.
+   * deletable — **say "yes, in-app"**. The path is the player's own dossier:
+     account controls at the foot of the page → *Delete my account* → tick the
+     box, type `delete`. It erases `players/{uid}`, its four subcollections, the
+     phone's mirror, and the Google sign-in itself.
+7. **Privacy policy URL.** Required, and it must be reachable without signing in.
    It is not in the app; it does not have to be, but the console needs one.
-6. **Say it's episodic.** Episode 1 is the whole of what ships, and episode 2 is
+8. **Say it's episodic.** Episode 1 is the whole of what ships, and episode 2 is
    in development - that is the format, not an apology. Use a short description
    that says so plainly ("an episodic thriller; episode 1 out now") so nobody
    downloads it expecting five chapters tonight. Reviewers accept episodic
    releases; what stalls a review is a listing that hides the scope.
-7. **Content rating questionnaire.** Horror themes, threat, bloodless violence,
+9. **Content rating questionnaire.** Horror themes, threat, bloodless violence,
    no sexual content, no gambling. Expect Teen/PEGI 12 — the questionnaire
    decides, not this file.
-8. **Target API level.** Play requires a recent `targetSdk`; check
+10. **Target API level.** Play requires a recent `targetSdk`; check
    `android/app/build.gradle` against Play's current floor before uploading.
-9. **App access instructions.** The listing must explain how a reviewer gets into
+11. **App access instructions.** The listing must explain how a reviewer gets into
    the app if anything is gated. Nothing here is gated by an invite in-app, but
    the account sign-in should be described.
-10. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
+12. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
    `phone-1` first, which is the choice drawer.
 
 ## The first week after release

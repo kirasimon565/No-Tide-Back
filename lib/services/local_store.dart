@@ -179,6 +179,14 @@ class LocalStore {
     }
   }
 
+  /// [wipe] that does nothing when the store was never opened, so account
+  /// deletion can call it unconditionally.
+  static Future<void> wipeIfReady() async {
+    final LocalStore? store = _instance;
+    if (store == null) return;
+    await store.wipe();
+  }
+
   /// Remaining local flags (used by the settings sheet for diagnostics).
   Map<String, dynamic> debugSnapshot() => <String, dynamic>{
         'threads': readThreads().length,
