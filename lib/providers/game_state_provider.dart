@@ -372,10 +372,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// The tool answer the interpreter is parked on.
   ///
   /// The request itself lives in the state, but the interpreter is parked on
-  /// this future, so keeping it here lets the answer be traced (and lets a
-  /// teardown reason about it) without reading `state` in a lifecycle hook.
-  /// It is cleared whenever it is answered.
-  Completer<String>? _puzzleCompleter;
+  /// this future, so keeping it here lets a teardown reason about it without
+  /// reading `state` in a lifecycle hook. It is cleared whenever it is answered.
+  ///
+  /// Read by the teardown path only, through [_releasePuzzle], which is why the
+  /// analyzer cannot see a use at the assignment sites.
+  @visibleForTesting
+  Completer<String>? puzzleCompleterForTest;
   bool _syncing = false;
 
   /// Set when the container goes away.
@@ -1620,10 +1623,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
       ),
       puzzleRequestSeq: state.puzzleRequestSeq + 1,
     );
-    _puzzleCompleter = completer;
+    puzzleCompleterForTest = completer;
     unawaited(autosaveNow());
     final String result = await completer.future;
-    _puzzleCompleter = null;
+    puzzleCompleterForTest = null;
     if (_disposed) return result;
     state = state.copyWith(clearPuzzle: true);
     return result;
@@ -1721,7 +1724,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   void setPuzzleRequestForTest(HackingRequest request) {
     // Bump the generation: the host opens the tool on a generation it has not
     // served, so a request placed without one would never be shown.
-    _puzzleCompleter = request.completer;
+    puzzleCompleterForTest = request.completer;
     state = state.copyWith(
       puzzleRequest: request,
       puzzleRequestSeq: state.puzzleRequestSeq + 1,
@@ -1737,7 +1740,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       _decryptAttachment(request.puzzleId, request.targetFile);
       _fileDecryptedFrame(request.targetFile);
     }
-    _puzzleCompleter = null;
+    puzzleCompleterForTest = null;
     state = state.copyWith(clearPuzzle: true);
     request.completer.complete(result);
     unawaited(_runAfterPuzzle());
