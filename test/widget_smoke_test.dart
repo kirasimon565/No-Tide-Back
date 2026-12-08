@@ -2040,11 +2040,19 @@ void main() {
       // the index. Dragging a fixed distance is deterministic where
       // scrollUntilVisible has to guess which of the page's scrollables it is
       // driving — the status carousel inside the list is one of them.
-      for (int i = 0; i < 6; i++) {
+      // Drag to the very foot of the index: the studio line is the last thing
+      // on the page, so reaching it means everything above it laid out.
+      for (int i = 0; i < 8; i++) {
         await tester.drag(find.byType(ListView).first, const Offset(0, -320));
         await tester.pump(const Duration(milliseconds: 80));
       }
-      expect(find.text('Review chat logs'), findsOneWidget);
+      expect(
+        find.textContaining('NO TIDE BACK'),
+        findsOneWidget,
+        reason: 'the index did not lay out to its last line at 320dp',
+      );
+      // The bar is pinned above the index and must still be there once the
+      // index has been dragged right to the bottom.
       expect(find.byType(NtbStatusBar), findsOneWidget);
       _drainLayout(tester, 'while scrolling the index');
 
