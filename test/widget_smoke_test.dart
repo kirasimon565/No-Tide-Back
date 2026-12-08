@@ -19,6 +19,7 @@ import 'package:no_tide_back/ui/widgets/common_widgets.dart';
 import 'package:no_tide_back/ui/widgets/notification_banner.dart'
     show NotificationBannerHost, rootNavigatorKey;
 import 'package:no_tide_back/ui/widgets/ntb_overlay_host.dart';
+import 'package:no_tide_back/ui/widgets/ntb_status_bar.dart';
 import 'package:no_tide_back/ui/widgets/episode_stinger.dart';
 import 'package:no_tide_back/ui/screens/episode_end_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
@@ -203,6 +204,92 @@ void main() {
       ));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Captain Kai'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a dossier galleries every photograph its character sent',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const CharacterProfileScreen(characterId: 'maya'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Nothing has arrived yet, so there is no gallery — a slot that shows
+      // nothing is worse than no section at all.
+      expect(find.text('What they sent'), findsNothing);
+
+      // Maya sends two pictures and somebody else sends one. The gallery is the
+      // ledger filtered by sender, so only hers appear.
+      final GameStateNotifier notifier = ProviderScope.containerOf(
+        tester.element(find.byType(CharacterProfileScreen)),
+        listen: false,
+      ).read(gameStateProvider.notifier);
+      for (final ChatMessage message in <ChatMessage>[
+        ChatMessage(
+          scriptMessageId: 'gm1',
+          threadId: 'dm_maya',
+          senderId: 'maya',
+          bodyText: 'the pier, before the shift change',
+          messageType: MessageType.image,
+          mediaFile: 'img_maya_pier_selfie.jpg',
+          mediaCaption: 'Pier, 22:10.',
+          sequenceOrder: 9001,
+        ),
+        ChatMessage(
+          scriptMessageId: 'gm2',
+          threadId: 'dm_maya',
+          senderId: 'maya',
+          bodyText: 'and the vent',
+          messageType: MessageType.image,
+          mediaFile: 'img_maya_vent_hallway.jpg',
+          sequenceOrder: 9002,
+        ),
+        ChatMessage(
+          scriptMessageId: 'gm3',
+          threadId: 'dm_maya',
+          senderId: 'abigail',
+          bodyText: 'this is mine, not maya',
+          messageType: MessageType.image,
+          mediaFile: 'img_abigail_red_flowers.jpg',
+          sequenceOrder: 9003,
+        ),
+      ]) {
+        notifier.onMessage(message);
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('What they sent'), findsOneWidget);
+      expect(find.text('2 photographs'), findsOneWidget);
+      // The gallery sits above the quote, which is the order asked for.
+      await tester.scrollUntilVisible(
+        find.text('How they talk'),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final double galleryY = tester.getTopLeft(find.text('What they sent')).dy;
+      final double quoteY = tester.getTopLeft(find.text('How they talk')).dy;
+      expect(galleryY, lessThan(quoteY));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the console bar rides on a conversation, not just the inbox',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'dm_kai'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      // The clock and the balance are the game's status bar; a conversation
+      // used to draw neither, so the time of day vanished on the screen the
+      // player spends the most time on.
+      expect(find.byType(NtbStatusBar), findsOneWidget);
+      expect(find.byIcon(Icons.toll_rounded), findsWidgets);
+      expect(find.text('private relay'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

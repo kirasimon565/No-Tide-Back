@@ -145,17 +145,6 @@ Future<void> _capture(
   // Open on the newest line, which is where a conversation actually opens.
   // scrollUntilVisible drives the real ListView rather than poking at its
   // controller, and does nothing when the history already fits.
-  // TEMP-REVIEW: phoneshot-7 is the dossier scrolled to its gallery, so the
-  // strip can be looked at with real artwork in it.
-  if (file == 'phoneshot-7') {
-    // A fixed drag rather than scrollUntilVisible: the dossier is one long
-    // ListView and a fixed offset is deterministic.
-    for (int i = 0; i < 3; i++) {
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -420));
-      await tester.pump(const Duration(milliseconds: 120));
-    }
-  }
-
   final Finder newest = find.textContaining(lastLineOf(screen));
   if (newest.evaluate().isNotEmpty) {
     await tester.scrollUntilVisible(
@@ -639,11 +628,6 @@ Future<void> main() async {
     await _capture(
       tester,
       'phone-7',
-      const CharacterProfileScreen(characterId: 'maya'),
-    );
-    await _capture(
-      tester,
-      'phoneshot-7',
       const CharacterProfileScreen(characterId: 'maya'),
     );
 
