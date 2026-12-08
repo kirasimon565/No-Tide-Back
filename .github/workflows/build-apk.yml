@@ -277,9 +277,25 @@ jobs:
         env:
           NTB_BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          set +e
           tool/build.sh aab \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
+            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }} \
+            2>&1 | tee /tmp/build-aab.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # Run logs are not retrievable from every context, so surface the
+            # failure as annotations on the commit - same reason the APK step
+            # does it.
+            diag=$(grep -aE 'e: file:|error:|FAILURE|What went wrong|Could not|Missing class|R8|^\* |^\+ |Caused by' /tmp/build-aab.log \
+              | grep -av 'Expected stack map table' | head -n 40 | tr -d '\r')
+            if [ -z "$diag" ]; then
+              diag=$(tail -n 30 /tmp/build-aab.log | tr -d '\r')
+            fi
+            msg=$(echo "$diag" | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
+            echo "::error title=build aab::${msg}"
+            exit "$status"
+          fi
 
       # An APK built here is a sideload/QA artifact, but it is also what a human
       # tests with. Refuse to produce one that is unsigned or carrying the
