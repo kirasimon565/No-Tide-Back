@@ -39,9 +39,8 @@ class GalleryShot {
 abstract final class CharacterGallery {
   /// Photographs [characterId] sent.
   ///
-  /// [threads] maps thread id to everything received in it. Direct messages
-  /// belong to the person they are named after; the island group belongs to
-  /// everyone who spoke in it, so its pictures are matched by sender instead.
+  /// [threads] maps thread id to everything received in it. The thread does not
+  /// matter; the sender of each picture does.
   static List<GalleryShot> forCharacter(
     String characterId, {
     required Map<String, List<ChatMessage>> threads,
@@ -51,12 +50,13 @@ abstract final class CharacterGallery {
     final List<GalleryShot> shots = <GalleryShot>[];
 
     for (final MapEntry<String, List<ChatMessage>> entry in threads.entries) {
-      final bool ownThread = entry.key == 'dm_$id' || entry.key == id;
       for (final ChatMessage message in entry.value) {
         if (!_isPhoto(message)) continue;
-        // A direct message's picture is theirs whether or not the sender id
-        // matches: the script occasionally writes a DM from a helper id.
-        if (!ownThread && message.senderId.toLowerCase() != id) continue;
+        // The sender decides, in every kind of thread. It is the only rule that
+        // works for both a direct message and the island group — a picture
+        // Abigail posts into the group is Abigail's — and it is the rule the
+        // player would state themselves: "photos I've been sent by her".
+        if (message.senderId.toLowerCase() != id) continue;
         final String? path = message.mediaPath;
         if (path == null || path.isEmpty) continue;
         shots.add(
