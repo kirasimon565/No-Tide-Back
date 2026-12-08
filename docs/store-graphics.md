@@ -49,7 +49,7 @@ python3 tool/store_assets/verify_play_assets.py
 Play Console → **Grow users → Store presence → Main store listing → Graphics**,
 then the phone section. Drag in:
 
-- `phone-1.png` … `phone-6.png`
+- `phone-1.png` … `phone-7.png`
 - `icon-512.png` under **App icon**
 - `feature-graphic.png` under **Feature graphic**
 
@@ -63,10 +63,11 @@ Alt text (140 characters max each, and worth writing — it is read aloud):
 | phone-4 | The decryption tool | The relay tool, aligning a carrier wave against a lit band to repair a corrupted frame |
 | phone-5 | A private relay | Captain Kai, anchored offshore, describing the pier gate being chained |
 | phone-6 | The inbox | The relay board: the island at night, with the team's conversations pinned over it as cards, two of them carrying a photograph |
+| phone-7 | A character dossier | Maya's file: three facts on record, the photographs she has sent, and the way she talks |
 
 ## Editing the frames
 
-The six captures are listed at the bottom of `main()` in
+The seven captures are listed at the bottom of `main()` in
 `tool/store_assets/screen_capture_test.dart`. The conversation content comes from
 `_groupThread()`, `_kaiThread()`, `_sisterThread()` and `_thread()`, declared
 **oldest first**; the case board is `_evidence()`; the inbox previews are the
