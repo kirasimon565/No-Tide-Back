@@ -314,12 +314,25 @@ jobs:
                           build/app/outputs/bundle/release/app-release.aab; do
             [ -f "$artifact" ] || continue
             found=1
-            tool/verify_release_signature.sh "$artifact"
+            tool/verify_release_signature.sh "$artifact" | tee -a /tmp/signing.txt
           done
           if [ "$found" -eq 0 ]; then
             echo "::error::no release artifact found to verify"
             exit 1
           fi
+          {
+            echo "### Signing certificate"
+            echo '```'
+            cat /tmp/signing.txt
+            echo '```'
+            if [ -n "${NTB_EXPECTED_SHA256:-}" ]; then
+              echo "Pinned to NTB_EXPECTED_SHA256: matches."
+            else
+              echo "> NTB_EXPECTED_SHA256 is **not set**, so this proves the artifact"
+              echo "> is not debug-signed — not that it is *your* key. Set the secret"
+              echo "> to make it an exact match."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Collect artifacts
         if: ${{ inputs.build_type != 'debug' }}
