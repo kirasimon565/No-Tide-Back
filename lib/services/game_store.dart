@@ -10,6 +10,7 @@ import 'isar_service.dart';
 import 'local_store.dart';
 import 'play_billing.dart';
 import 'play_verifier.dart';
+import 'profile_photo.dart';
 
 import '../core/constants/app_config.dart';
 import 'store_channel.dart';
@@ -325,6 +326,13 @@ class GameStore {
     } catch (error) {
       debugPrint('GameStore.deleteAccount: local wipe failed: $error');
     }
+
+    // The avatar is a file in the support directory — not a SharedPreferences
+    // key and not an Isar row — so it survives the two wipes above. Deleting it
+    // is what makes "this removes everything" true rather than approximately
+    // true: otherwise the player's own photo outlives the account it belonged
+    // to, and a fresh sign-in inherits a file it never asked for.
+    await ProfilePhoto.purge();
   }
 
   // ------------------------------------------------------------------ firestore

@@ -53,6 +53,35 @@ abstract final class ProfilePhoto {
     }
   }
 
+  /// Deletes every stored avatar.
+  ///
+  /// The photo lives as a file in the app's support directory, which is neither
+  /// SharedPreferences nor Isar, so account deletion would otherwise leave the
+  /// player's chosen image on disk with no account behind it. Wiping the whole
+  /// directory rather than one path also clears avatars left by earlier picks.
+  ///
+  /// Best effort on purpose: a failure here must never fail the account
+  /// deletion, which has already happened by the time this runs.
+  static Future<void> purge() async {
+    try {
+      final Directory dir = await getApplicationSupportDirectory();
+      await purgeDirectory(Directory('${dir.path}/avatars'));
+    } catch (error) {
+      debugPrint('ProfilePhoto.purge: $error');
+    }
+  }
+
+  /// [purge] with the directory supplied, so the deletion itself can be tested
+  /// without a plugin-backed path or a real device.
+  @visibleForTesting
+  static Future<void> purgeDirectory(Directory avatars) async {
+    try {
+      if (avatars.existsSync()) await avatars.delete(recursive: true);
+    } catch (error) {
+      debugPrint('ProfilePhoto.purgeDirectory: $error');
+    }
+  }
+
   /// True when the path still points at a readable file. Guards the UI against
   /// a photo that was removed from outside the app.
   static bool exists(String? path) {
