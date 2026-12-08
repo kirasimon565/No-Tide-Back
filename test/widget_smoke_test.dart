@@ -29,6 +29,7 @@ import 'package:no_tide_back/providers/chat_threads_provider.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/character_gallery.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
 import 'package:no_tide_back/models/cast_member.dart';
 import 'package:no_tide_back/core/constants/asset_catalog.dart';
@@ -218,15 +219,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       // Nothing has arrived yet, so there is no gallery — a slot that shows
-      // nothing is worse than no section at all.
-      expect(find.text('What they sent'), findsNothing);
-
-      // Maya sends two pictures and somebody else sends one. The gallery is the
-      // ledger filtered by sender, so only hers appear.
+      // nothing is worse than no section at all. Asserted on the model, not on
+      // the widget: the page is a lazy ListView, so an absent section and a
+      // section too far down to have been built look identical to a finder.
       final GameStateNotifier notifier = ProviderScope.containerOf(
         tester.element(find.byType(CharacterProfileScreen)),
         listen: false,
       ).read(gameStateProvider.notifier);
+      expect(
+        CharacterGallery.forCharacter('maya', threads: notifier.receivedMessages),
+        isEmpty,
+      );
+
+      // Maya sends two pictures and somebody else sends one. The gallery is the
+      // ledger filtered by sender, so only hers appear.
       for (final ChatMessage message in <ChatMessage>[
         ChatMessage(
           scriptMessageId: 'gm1',
@@ -261,14 +267,16 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('What they sent'), findsOneWidget);
-      expect(find.text('2 photographs'), findsOneWidget);
-      // The gallery sits above the quote, which is the order asked for.
+      // Scroll to the quote: the gallery is directly above it, so this builds
+      // both and proves the order the player asked for in one gesture.
       await tester.scrollUntilVisible(
         find.text('How they talk'),
         240,
         scrollable: find.byType(Scrollable).first,
       );
+      expect(find.text('What they sent'), findsOneWidget);
+      // Two of hers, not the third one, which Abigail sent into the same relay.
+      expect(find.text('2 photographs'), findsOneWidget);
       final double galleryY = tester.getTopLeft(find.text('What they sent')).dy;
       final double quoteY = tester.getTopLeft(find.text('How they talk')).dy;
       expect(galleryY, lessThan(quoteY));
