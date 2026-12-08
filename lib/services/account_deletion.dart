@@ -123,12 +123,8 @@ class AccountDeletion {
     try {
       await user.delete();
     } on FirebaseAuthException catch (error) {
-      if (error.code == 'requires-recent-login') {
-        // The data is gone but the login is not. Signing out now would leave
-        // the player with an unusable uid and no way to retry; keep them signed
-        // in and tell them what to do.
-        throw const AccountDeletionException(_staleSession);
-      }
+      // `readableAuthError` decides the wording for every case, including
+      // `requires-recent-login`: one place to look, one place to test.
       final String message = readableAuthError(error);
       if (message.isEmpty) return; // already deleted: that was the goal
       throw AccountDeletionException(message);
@@ -182,6 +178,11 @@ class AccountDeletion {
   @visibleForTesting
   static String readableAuthError(FirebaseAuthException error) {
     switch (error.code) {
+      case 'requires-recent-login':
+        // The data is gone but the login is not. Signing out here would leave
+        // the player with a stranded session and no way to finish, so they stay
+        // signed in and are told exactly what to do.
+        return _staleSession;
       case 'network-request-failed':
         return 'The login could not be removed because the server was '
             'unreachable. Your data is gone; sign out and back in, then try '
