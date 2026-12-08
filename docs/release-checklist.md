@@ -9,6 +9,9 @@ second table is the one that blocks a release.
 | Check | Where |
 | --- | --- |
 | Release build is minified, resources shrunk, symbols off | `android/app/build.gradle` |
+| A release build is **unsigned** rather than debug-signed when no keystore is present | `build.gradle` refuses the debug fallback |
+| The `.aab` is checked against the production certificate before publishing | `tool/verify_release_signature.sh`, run by both release workflows |
+| Crashes and non-fatal faults reach Crashlytics, tagged with scene and thread | `lib/core/util/crash.dart` |
 | `debuggable=false`, `allowBackup=false`, no cleartext traffic | `AndroidManifest.xml` |
 | No raw exceptions, stack traces or script diagnostics on screen | `lib/core/util/report.dart` — the log gets the detail, the player gets a sentence |
 | No test-store key or billing-rail overlay in a release build | `game_store.dart` refuses a `test_` key when `kReleaseMode`; the rail line is debug-only |
@@ -18,11 +21,18 @@ second table is the one that blocks a release.
 | The episode plays start to finish and ends | `test/episode_playthrough_test.dart` |
 | Store graphics meet Play's exact dimensions and alpha rules | *Store graphics* workflow, `verify_play_assets.py` |
 
+## On a real phone, before upload
+
+`tool/qa_device.sh` prints the full pass (airplane mode, lock screen, calls,
+font size, purchases, the ending). It exists because none of the above can be
+seen from CI: no emulator, no camera, no hardware video decoder, no lock screen.
+
 ## In the Play Console (a person must do these)
 
-1. **Signing key.** The release APK is only store-ready if a keystore was
-   supplied to CI; without one it falls back to debug signing, which Play
-   rejects. See `store-setup.md`.
+1. **Signing key.** Follow [release-signing.md](release-signing.md) once:
+   `tool/setup_signing.sh` installs the keystore, prints the secrets, and both
+   workflows now refuse to publish anything unsigned or debug-signed. Set
+   `NTB_EXPECTED_SHA256` so the check is an exact match, not just "not debug".
 2. **Products.** The four one-time products must exist and be *active*:
    `coins_100`, `coins_500`, `coins_1500`, `multimedia_pack`.
 3. **Billing library deadline.** Play refuses new builds on Billing 7 or lower
@@ -52,3 +62,15 @@ second table is the one that blocks a release.
    the account sign-in should be described.
 10. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
    `phone-1` first, which is the choice drawer.
+
+## The first week after release
+
+1. **Watch Crashlytics**, not the store. A crash cluster on one device model is
+   fixable in a day; the same thing in reviews costs you installs permanently.
+   `https://console.firebase.google.com/project/no-tide-back/crashlytics`
+2. **Watch Android vitals** in the Play Console once it populates. Play flags a
+   release at roughly 1.09% crash rate / 0.47% ANR, and a release that crosses
+   both thresholds loses discovery.
+3. **Read the first ten reviews for the word "stuck".** In a game that is all
+   chat screens, a soft-lock reads as a broken app, and the player will not
+   report the scene.

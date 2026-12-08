@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/util/crash.dart';
+import 'core/util/report.dart';
 import 'services/audio_service.dart';
 import 'providers/app_providers.dart';
 import 'services/game_store.dart';
@@ -39,8 +41,13 @@ Future<void> main() async {
   } catch (error) {
     // The game is fully playable offline; cloud save and purchases light up
     // as soon as Firebase is available.
-    debugPrint('Firebase.initializeApp failed: $error');
+    Report.log('Firebase.initializeApp failed: $error');
   }
+
+  // Crash reporting starts before anything else can throw, and is awaited so a
+  // crash in the first frames is still reported. It swallows its own failures:
+  // no Firebase means no telemetry, not a game that will not open.
+  await Crash.start();
 
   await IsarService.open();
 
@@ -63,11 +70,11 @@ Future<void> main() async {
           projectId: Firebase.app().options.projectId,
         );
       } catch (error) {
-        debugPrint('PlayVerifier.configure failed: $error');
+        Report.log('PlayVerifier.configure failed: $error');
       }
     }
   } catch (error) {
-    debugPrint('Store rail resolve failed, keeping build default: $error');
+    Report.log('Store rail resolve failed, keeping build default: $error');
   } finally {
     bootstrap.dispose();
   }

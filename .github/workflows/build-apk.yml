@@ -151,6 +151,28 @@ jobs:
           echo "signed=true" >> "$GITHUB_OUTPUT"
           echo "Keystore decoded ($(wc -c < android/app/upload-keystore.jks) bytes)."
 
+      # An APK built here is a sideload/QA artifact, but it is also what a human
+      # tests with. Refuse to produce one that is unsigned or carrying the
+      # throwaway debug key: "green" here used to say nothing about the
+      # certificate, and that is how a debug-signed bundle nearly shipped.
+      - name: Verify signing (APK and, when built, AAB)
+        if: ${{ steps.keystore.outputs.signed == 'true' }}
+        env:
+          NTB_EXPECTED_SHA256: ${{ secrets.NTB_EXPECTED_SHA256 }}
+        run: |
+          set -euo pipefail
+          found=0
+          for artifact in build/app/outputs/flutter-apk/app-release.apk \
+                          build/app/outputs/bundle/release/app-release.aab; do
+            [ -f "$artifact" ] || continue
+            found=1
+            tool/verify_release_signature.sh "$artifact"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "::error::no release artifact found to verify"
+            exit 1
+          fi
+
       - name: Note signing status
         run: |
           if [ "${{ steps.keystore.outputs.signed }}" = "true" ]; then

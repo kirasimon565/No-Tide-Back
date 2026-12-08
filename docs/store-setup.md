@@ -87,7 +87,13 @@ used to make a Play build unable to charge at all.
 The screenshots, icon and feature graphic are generated rather than captured —
 see [store-graphics.md](store-graphics.md).
 
-## 4. Before you publish
+## 4. Signing
+
+The `.aab` has to carry your production certificate, and CI now refuses to
+publish one that does not. Start at [release-signing.md](release-signing.md):
+`tool/setup_signing.sh <keystore>` does the install and prints the secrets.
+
+## 5. Before you publish
 
 See [release-checklist.md](release-checklist.md): the checks the code already
 enforces, and the ten things only a person can do in the Play Console.

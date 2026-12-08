@@ -1,0 +1,86 @@
+# Release signing
+
+The `.aab` you upload to Play must be signed by **your production certificate**.
+This document is the whole path from "I have a keystore" to "CI proves it".
+
+## The bug this replaces
+
+Two things were true at once, and together they were invisible:
+
+- `android/app/build.gradle` fell back to **debug signing** whenever no keystore
+  was supplied. A release build always succeeded.
+- `.github/workflows/release.yml` verified a **split APK** with `apksigner` and
+  never looked at the `.aab`.
+
+So a bundle signed with the throwaway CI debug key could have been built,
+published to a GitHub Release, uploaded to Play, and rejected days later when
+the first person tried to install it. Nothing in CI would have said a word.
+
+Both halves are fixed:
+
+- A release build is now **unsigned** unless `android/key.properties` exists.
+  `NTB_ALLOW_DEBUG_SIGNING=true` is the only way to get the old behaviour, and
+  CI never sets it.
+- `tool/verify_release_signature.sh` checks the actual artifact — AAB included —
+  and fails on an unsigned file or the Android debug certificate.
+
+## One-time setup
+
+```bash
+# No keystore yet? Create an upload key (valid ~27 years):
+keytool -genkeypair -v \
+  -keystore ~/no-tide-back-upload.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 10000 -storetype JKS
+
+# Then install it and get the secret list printed out:
+tool/setup_signing.sh ~/no-tide-back-upload.jks
+```
+
+The script copies the keystore to `android/app/upload-keystore.jks`, writes
+`android/key.properties` with **placeholder** passwords for you to fill in, and
+prints the four repository secrets CI needs. Both files are already git-ignored.
+
+Then set these in **Settings → Secrets and variables → Actions**:
+
+| Secret | What it is |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | `base64 < upload-keystore.jks` (one line) |
+| `ANDROID_KEYSTORE_PASSWORD` | store password |
+| `ANDROID_KEY_ALIAS` | key alias, printed by the setup script |
+| `ANDROID_KEY_PASSWORD` | key password |
+| `NTB_EXPECTED_SHA256` *(optional, recommended)* | the certificate SHA-256; CI then refuses anything signed by a different key |
+
+`NTB_EXPECTED_SHA256` is what turns "not obviously wrong" into "provably the
+right key". Without it, a self-generated QA key would still pass — the script
+warns loudly, but only the pin makes it a hard failure.
+
+## Which key is it?
+
+Play Console → your app → **Setup → App signing**.
+
+- **Play App Signing on (default for new apps):** the keystore you hold is the
+  *upload* key. Google holds the app signing key. If the upload key is lost,
+  support can reset it.
+- **Self-managed:** the keystore *is* the app signing key. Lose it and you can
+  never update that listing again.
+
+Check the SHA-256 on that page against the one `tool/setup_signing.sh` printed.
+If the app is already published, a mismatched key is rejected with *"the
+certificate does not match the one used to sign the previous version"* — better
+to discover that here than after a build.
+
+## Verified builds
+
+```bash
+tool/qa_device.sh --install         # build + verify + install on the phone
+tool/verify_release_signature.sh build/app/outputs/bundle/release/app-release.aab
+```
+
+Exit codes: `0` signed with a non-debug certificate, `1` unsigned or debug-signed,
+`2` nothing to verify. CI fails the release job on `1` and `2`.
+
+## Backups
+
+The `.jks` and its password go in a password manager *and* somewhere offline.
+With Play App Signing, losing the upload key costs you a support ticket. With
+self-managed signing it costs you the app.

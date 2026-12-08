@@ -19,6 +19,7 @@ import '../services/isar_service.dart';
 import '../services/profile_photo.dart';
 import 'app_providers.dart';
 import 'auth_store_provider.dart';
+import '../core/util/crash.dart';
 import '../core/util/report.dart';
 
 /// Immutable view of the simulated phone (Screen 4 / 5 chrome).
@@ -1290,6 +1291,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   @override
   void onUiOpen(String threadId) {
     if (_disposed) return;
+    Crash.progress(thread: threadId);
     _markThreadStarted(threadId);
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
       ..remove(threadId);
@@ -1524,6 +1526,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // (thread, scriptMessageId) rather than the id alone: 43 ids repeat across
     // the four parts, but never twice within one conversation.
     _dedupeRestored();
+
+    // Where the player was, for the crash report. No message text, no name:
+    // just the scene and the conversation, which is what a fix needs.
+    Crash.progress(
+      scene: sceneLabel,
+      thread: state.openThreadId,
+      evidence: state.evidence.length,
+    );
 
     final GameSaveState current = state.save ?? GameSaveState.fresh;
     final GameSaveState next = current.copyWith(

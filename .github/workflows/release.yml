@@ -119,11 +119,22 @@ jobs:
             --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
           cp build/app/outputs/bundle/release/app-release.aab dist/no-tide-back-${{ steps.version.outputs.name }}.aab
 
-      - name: Verify signature
+      # The AAB is what goes to Play, so the AAB is what has to be verified.
+      # This step used to check a split APK and never the bundle, which meant a
+      # debug-signed .aab could publish cleanly and be rejected days later.
+      - name: Verify the AAB is signed by the production key
+        env:
+          NTB_EXPECTED_SHA256: ${{ secrets.NTB_EXPECTED_SHA256 }}
         run: |
-          apk=$(ls dist/split/*arm64-v8a*.apk | head -n 1)
-          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          "$apksigner" verify --print-certs "$apk" | head -n 5
+          set -euo pipefail
+          aab=$(ls dist/*.aab | head -n 1)
+          tool/verify_release_signature.sh "$aab"
+          # And the APKs, for sideloading: same certificate, or somebody has been
+          # swapping signing configs between steps.
+          for apk in dist/*.apk dist/split/*.apk; do
+            [ -f "$apk" ] || continue
+            tool/verify_release_signature.sh "$apk" | tail -n 1
+          done
 
       - name: List artifacts
         run: ls -lh dist dist/split

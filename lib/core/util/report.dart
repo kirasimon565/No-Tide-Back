@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'crash.dart';
+
 /// The one place a fault becomes something the player sees.
 ///
 /// Two rules, learned from the surfaces that got this wrong:
@@ -22,8 +24,19 @@ abstract final class Report {
     String playerMessage =
         'Something went wrong on our side. Nothing has been lost.',
   }) {
-    debugPrint('[nontide] $context: $error');
+    log('$context: $error');
+    // Everything that reaches here is a real fault the player survived, which
+    // makes it exactly the kind of report that gets a bug fixed before it turns
+    // into a crash. Recorded as a breadcrumb rather than a crash so a single
+    // widget hiccup does not read as an epidemic.
+    Crash.breadcrumb('fault: $context');
     return playerMessage;
+  }
+
+  /// A line for the log only. Used by the boot sequence, where the player is not
+  /// looking at an error screen but the reason still needs to survive.
+  static void log(String message) {
+    debugPrint('[nontide] $message');
   }
 }
 
