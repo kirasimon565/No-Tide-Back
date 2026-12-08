@@ -1,0 +1,49 @@
+# Release checklist
+
+What has to be true before this app goes to Play, split into what the code
+already guarantees and what only a person can do in the Play Console. The
+second table is the one that blocks a release.
+
+## In the code
+
+| Check | Where |
+| --- | --- |
+| Release build is minified, resources shrunk, symbols off | `android/app/build.gradle` |
+| `debuggable=false`, `allowBackup=false`, no cleartext traffic | `AndroidManifest.xml` |
+| No raw exceptions, stack traces or script diagnostics on screen | `lib/core/util/report.dart` — the log gets the detail, the player gets a sentence |
+| No test-store key or billing-rail overlay in a release build | `game_store.dart` refuses a `test_` key when `kReleaseMode`; the rail line is debug-only |
+| Every media file a script names exists on disk | CI job *Validate .ntb scripts* |
+| No authoring markup or unexpanded `{tokens}` in dialogue | same job |
+| Player replies and filed documents survive save/reload | `test/chat_message_roundtrip_test.dart` |
+| The episode plays start to finish and ends | `test/episode_playthrough_test.dart` |
+| Store graphics meet Play's exact dimensions and alpha rules | *Store graphics* workflow, `verify_play_assets.py` |
+
+## In the Play Console (a person must do these)
+
+1. **Signing key.** The release APK is only store-ready if a keystore was
+   supplied to CI; without one it falls back to debug signing, which Play
+   rejects. See `store-setup.md`.
+2. **Products.** The four one-time products must exist and be *active*:
+   `coins_100`, `coins_500`, `coins_1500`, `multimedia_pack`.
+3. **Billing library deadline.** Play refuses new builds on Billing 7 or lower
+   (deadline passed 31 Aug 2026). This build is on Billing 8.0.0. The next
+   deadline in that cycle is 31 Aug 2027.
+4. **Data safety form.** The app signs in with Google and stores a display name,
+   email address, player profile and purchase history in Firestore. Declare:
+   * collected — name, email, purchase history, app activity (game progress);
+   * purpose — app functionality and account management;
+   * encrypted in transit — yes;
+   * deletable — **the console must say how**. If there is no in-app deletion,
+     there must be a deletion-request URL, or the listing fails review.
+5. **Privacy policy URL.** Required, and it must be reachable without signing in.
+   It is not in the app; it does not have to be, but the console needs one.
+6. **Content rating questionnaire.** Horror themes, threat, bloodless violence,
+   no sexual content, no gambling. Expect Teen/PEGI 12 — the questionnaire
+   decides, not this file.
+7. **Target API level.** Play requires a recent `targetSdk`; check
+   `android/app/build.gradle` against Play's current floor before uploading.
+8. **App access instructions.** The listing must explain how a reviewer gets into
+   the app if anything is gated. Nothing here is gated by an invite in-app, but
+   the account sign-in should be described.
+9. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
+   `phone-1` first, which is the choice drawer.

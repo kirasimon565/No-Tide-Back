@@ -86,3 +86,8 @@ used to make a Play build unable to charge at all.
 
 The screenshots, icon and feature graphic are generated rather than captured —
 see [store-graphics.md](store-graphics.md).
+
+## 4. Before you publish
+
+See [release-checklist.md](release-checklist.md): the checks the code already
+enforces, and the nine things only a person can do in the Play Console.
