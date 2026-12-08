@@ -55,14 +55,14 @@ then the phone section. Drag in:
 
 Alt text (140 characters max each, and worth writing — it is read aloud):
 
-| File | Suggested alt text |
-| --- | --- |
-| phone-1 | The group chat, where Abigail describes two men in hazmat gear wheeling a gurney toward Sub-Level B |
-| phone-2 | A private message thread with Abigail, who has photographed something behind the fence |
-| phone-3 | Captain Kai, watching from the boat, reports the island's lights going out and the pier gate being chained |
-| phone-4 | Beatrice, alone, describes the biohazard labels she found in the lab |
-| phone-5 | A late-night thread with the player's sister, watching a company registry page delete itself |
-| phone-6 | The group chat during a site lockdown, as the doors lock from the outside |
+| File | What it shows | Suggested alt text |
+| --- | --- | --- |
+| phone-1 | The choice drawer (opener) | A conversation with Captain Kai, with the player's three replies offered in their own handwriting |
+| phone-2 | The group relay | The island group chat, where Abigail describes a woman standing by the keypad, just watching |
+| phone-3 | The case board | The evidence vault: four exhibits, led by the damaged frame from Sub-Level B |
+| phone-4 | The decryption tool | The relay tool, aligning a carrier wave against a lit band to repair a corrupted frame |
+| phone-5 | A private relay | Captain Kai, anchored offshore, describing the pier gate being chained |
+| phone-6 | The inbox | The phone itself: nine conversations with the island team and home |
 
 ## Editing the frames
 

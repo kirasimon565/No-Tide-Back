@@ -483,39 +483,18 @@ Future<void> main() async {
     await isar.saveEvidence(_evidence());
     await isar.saveProfile(const PlayerProfile(playerName: 'Dana'));
 
-    // 1. The inbox: real thread list, real previews, real status bar.
-    await _capture(tester, 'phone-1', const PhoneInboxScreen());
+    // Capture order is store order: phone-1 is the first image a browsing
+    // player sees, so it has to be the most striking one. The choice drawer
+    // leads — a conversation, the horror on screen, and the player's own
+    // answers in their handwriting, which is what this game is.
+    //
+    // The inbox, which is the honest first screen but the least interesting
+    // picture, moves to the back where it explains rather than sells.
 
-    // 2. The group conversation.
+    // 1. THE OPENER: the choice drawer, mid-episode.
     await _capture(
       tester,
-      'phone-2',
-      const ChatRoomScreen(threadId: 'group_island'),
-    );
-
-    // 3. A one-to-one DM, so the listing shows both shapes.
-    await _capture(tester, 'phone-3', const ChatRoomScreen(threadId: 'dm_kai'));
-
-    // 4. The evidence vault, with the real case board.
-    await _capture(tester, 'phone-4', const EvidenceVaultScreen());
-
-    // 5. The decryption tool.
-    await _capture(
-      tester,
-      'phone-5',
-      const HackingToolScreen(
-        puzzleId: 'p_maya_vent',
-        difficulty: 'medium',
-        targetFile: 'img_maya_vent_hallway.jpg',
-        manual: true,
-      ),
-    );
-
-    // 6. The choice drawer, driven through the real runtime so the options are
-    //    the ones the script asks for, in the player's own voice.
-    await _capture(
-      tester,
-      'phone-6',
+      'phone-1',
       const ChatRoomScreen(threadId: 'dm_kai'),
       prepare: () async {
         final BuildContext context = tester.element(find.byType(ChatRoomScreen));
@@ -534,6 +513,34 @@ Future<void> main() async {
         ));
       },
     );
+
+    // 2. The group relay mid-horror.
+    await _capture(
+      tester,
+      'phone-2',
+      const ChatRoomScreen(threadId: 'group_island'),
+    );
+
+    // 3. The case board.
+    await _capture(tester, 'phone-3', const EvidenceVaultScreen());
+
+    // 4. The decryption tool.
+    await _capture(
+      tester,
+      'phone-4',
+      const HackingToolScreen(
+        puzzleId: 'p_maya_vent',
+        difficulty: 'medium',
+        targetFile: 'img_maya_vent_hallway.jpg',
+        manual: true,
+      ),
+    );
+
+    // 5. A one-to-one relay.
+    await _capture(tester, 'phone-5', const ChatRoomScreen(threadId: 'dm_kai'));
+
+    // 6. The inbox: the whole phone, at a glance.
+    await _capture(tester, 'phone-6', const PhoneInboxScreen());
   });
 }
 
