@@ -495,7 +495,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
       environmentLocation: save?.environmentLocation ?? 'Home - Bedroom',
       environmentWeather: save?.environmentWeather ?? 'Clear',
       achievements: save?.achievements ?? const <String>[],
-      unreadByThread: const <String, int>{},
+      // The thread rows persist their own unread counts, and every card, badge
+      // and dock number reads from this map. Hydrating it empty meant a restart
+      // silently cleared the board: no glow, no count, on a conversation whose
+      // row still said "2".
+      unreadByThread: <String, int>{
+        for (final ChatThread thread in threads)
+          if (thread.unreadCount > 0) thread.threadId: thread.unreadCount,
+      },
     );
   }
 
@@ -968,7 +975,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   Future<void> _persistThreadState() async {
-    await db.saveThreads(state.threads);
+    // Persist the *live* counts, not the row's original ones: a conversation
+    // the player has since read must not come back lit on the next launch.
+    await db.saveThreads(<ChatThread>[
+      for (final ChatThread thread in state.threads)
+        thread.copyWith(
+          unreadCount: state.unreadByThread[thread.threadId] ?? 0,
+        ),
+    ]);
     for (final MapEntry<String, List<ChatMessage>> entry in _messages.entries) {
       await db.saveMessages(entry.key, entry.value);
     }

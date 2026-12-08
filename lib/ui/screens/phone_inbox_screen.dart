@@ -179,19 +179,34 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
             bottom: false,
             child: Column(
               children: <Widget>[
-                _StatusBar(
-                  game: game,
-                  coins: economy.coins,
-                  onStore: () => showStoreModalSheet(context),
-                  onClose: () {
-                    // The phone sits on the title screen, which is the route it
-                    // was opened from. Popping to `isFirst` is therefore always
-                    // correct: it closes whatever the phone opened (evidence,
-                    // hacking, store) and lands back on the splash, where
-                    // CONTINUE now appears.
-                    final NavigatorState nav = Navigator.of(context);
-                    nav.popUntil((Route<dynamic> route) => route.isFirst);
-                  },
+                // The bar floats over the sky now instead of sitting on a solid
+                // header, so it carries its own wash: a hairline scrim behind
+                // the clock and the battery, fading into the scene.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        Colors.black.withValues(alpha: 0.55),
+                        Colors.black.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                  child: _StatusBar(
+                    game: game,
+                    coins: economy.coins,
+                    onStore: () => showStoreModalSheet(context),
+                    onClose: () {
+                      // The phone sits on the title screen, which is the route
+                      // it was opened from. Popping to `isFirst` is therefore
+                      // always correct: it closes whatever the phone opened
+                      // (evidence, hacking, store) and lands back on the splash,
+                      // where CONTINUE now appears.
+                      final NavigatorState nav = Navigator.of(context);
+                      nav.popUntil((Route<dynamic> route) => route.isFirst);
+                    },
+                  ),
                 ),
                 // The panel takes the middle of the frame but never the whole
                 // width: the fog has to stay visible on both sides or the phone
@@ -663,7 +678,7 @@ class _InboxBackdropState extends State<InboxBackdrop>
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 radius: 0.95,
-                colors: <Color>[Color(0x0D000000), Color(0xB8000000)],
+                colors: <Color>[Color(0x00000000), Color(0x7A000000)],
                 stops: <double>[0.10, 1.0],
               ),
             ),
@@ -675,9 +690,9 @@ class _InboxBackdropState extends State<InboxBackdrop>
                 end: Alignment.bottomCenter,
                 colors: <Color>[
                   // Behind the status bar only: it is read against the sky.
-                  Color(0x8C000000),
+                  Color(0x7A000000),
                   Color(0x00000000),
-                  Color(0x66000000),
+                  Color(0x33000000),
                 ],
                 stops: <double>[0.0, 0.30, 1.0],
               ),
@@ -757,8 +772,8 @@ class _RelayPanel extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: <Color>[
-                  const Color(0xFF1B242C).withValues(alpha: 0.74),
-                  const Color(0xFF121A20).withValues(alpha: 0.86),
+                  const Color(0xFF1A2430).withValues(alpha: 0.62),
+                  const Color(0xFF111A22).withValues(alpha: 0.78),
                 ],
               ),
               border: Border.all(
@@ -822,38 +837,30 @@ class _PanelHeader extends StatelessWidget {
             children: <Widget>[
               Container(width: 3, height: 14, color: AppColors.accentCrimson),
               const SizedBox(width: 9),
-              // Wide letter-spacing on a 320dp phone is the first thing to
-              // overflow, and a header is not worth a layout warning: the
-              // title yields, the status scales down.
-              Flexible(
-                child: Text(
-                  'RELAY TRAFFIC',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.label.copyWith(
-                    fontSize: 11,
-                    letterSpacing: 2.4,
-                    color: AppColors.textPrimary,
+              // Wide letter-spacing is the first thing to break on a narrow
+              // phone, and a header is not worth a layout warning: the status
+              // is left out entirely when there is nothing to report, and the
+              // title scales rather than clipping to "RELAY T...".
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'RELAY TRAFFIC',
+                    maxLines: 1,
+                    style: AppTypography.label.copyWith(
+                      fontSize: 11,
+                      letterSpacing: 2.4,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),
-              const Spacer(),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: unreadTotal > 0
-                      ? StatusPill('$unreadTotal NEW',
-                          color: AppColors.accentCrimson, filled: true)
-                      : Text(
-                          'no new traffic',
-                          style: AppTypography.labelDim.copyWith(
-                            fontSize: 9,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                ),
-              ),
+              if (unreadTotal > 0) ...<Widget>[
+                const SizedBox(width: 10),
+                StatusPill('$unreadTotal NEW',
+                    color: AppColors.accentCrimson, filled: true),
+              ],
             ],
           ),
           const SizedBox(height: 12),
@@ -1213,7 +1220,8 @@ class _CardText extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.sectionTitle.copyWith(
-            fontSize: 15,
+            fontSize: 16,
+            height: 1.15,
             color: AppColors.textPrimary,
           ),
         ),
@@ -1224,9 +1232,9 @@ class _CardText extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.labelDim.copyWith(
-              fontSize: 8,
-              letterSpacing: 1.5,
-              color: accent.withValues(alpha: 0.85),
+              fontSize: 9,
+              letterSpacing: 1.4,
+              color: accent.withValues(alpha: 0.9),
             ),
           ),
         ],
@@ -1238,7 +1246,7 @@ class _CardText extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  '${(typingName ?? 'someone').toLowerCase()} is typing',
+                  '${(typingName ?? 'someone').toLowerCase()} is typing...',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySmall.copyWith(
@@ -1258,9 +1266,9 @@ class _CardText extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.bodySmall.copyWith(
-              fontSize: 12.5,
-              height: 1.35,
-              color: unread > 0 ? AppColors.textSecondary : AppColors.textMuted,
+              fontSize: 13.5,
+              height: 1.38,
+              color: unread > 0 ? AppColors.textPrimary : AppColors.textSecondary,
             ),
           ),
         const SizedBox(height: 7),
@@ -1273,9 +1281,9 @@ class _CardText extends StatelessWidget {
               // the player can see.
               _stampFor,
               style: AppTypography.labelDim.copyWith(
-                fontSize: 8.5,
-                letterSpacing: 1.1,
-                color: AppColors.textMuted.withValues(alpha: 0.9),
+                fontSize: 9.5,
+                letterSpacing: 1.0,
+                color: AppColors.textMuted,
               ),
             ),
             if (thread.isLockedOrLost) ...<Widget>[
