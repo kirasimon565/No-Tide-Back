@@ -579,6 +579,21 @@ A URL that opens **without signing in**. It can be a page on GitHub Pages, a
 Notion page set to public, a Google Doc published to the web. It must name the
 studio, say what is collected, say how to delete it, and give a contact address.
 
+**The text is written: [`privacy-policy.md`](privacy-policy.md).** Two blanks to
+fill before publishing — the date and a support email — then publish it:
+
+* **GitHub Pages** (free, no account juggling): repository **Settings → Pages**,
+  source *Deploy from a branch*, branch `main`, folder `/docs`. The page then
+  lives at `https://<user>.github.io/No-Tide-Back/privacy-policy.html` — note
+  `.html`, because Pages renders markdown. Paste that URL into Play Console →
+  **Policy → App content → Privacy policy**.
+* **Or a Gist**: paste the content, mark it public, use the raw URL. Less tidy,
+  but it works and takes a minute.
+
+Whatever you choose, open the URL in a private window before pasting it into
+Console. A page that requires a sign-in is the most common reason this field is
+rejected.
+
 ### Google sign-in: the SHA-1 that has to match
 
 The item most likely to be missed, because **nothing in the build fails when it is
