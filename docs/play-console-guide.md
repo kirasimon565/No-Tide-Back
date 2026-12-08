@@ -61,8 +61,8 @@ rejected, so asking your bank for "a USD account" rather than "an account" is
 the whole difference.
 
 If you do not have one, that is a real constraint and not something this guide
-can talk you out of — see *If you cannot open a USD account* below. It does not
-block anything except getting paid.
+can talk you out of — see *A dollar account that is not in Egypt* and *If you
+cannot open a USD account* below. It does not block anything except getting paid.
 
 1. Play Console → **Settings → Payments settings → How you get paid → Add
    payment method**.
@@ -94,6 +94,40 @@ If the profile and the bank disagree, Google does not pay and reviews the
 account. Pick the one that is true and make the profile match it — do not type
 the brand name into an individual account because it looks tidier.
 
+### A dollar account that is not in Egypt
+
+A US-dollar account and a *US* account are not the same thing, and Google tests
+both separately. Its requirement is three clauses:
+
+* able to receive EFT or wire;
+* **in the same country or region as the merchant account**;
+* in that country's currency (EFT) or in USD (wire).
+
+So for an Egypt profile the account must be **in Egypt and in USD**. The currency
+clause is satisfied by dollars; the location clause is not. The one documented
+exception is EEA merchants, who may nominate a SEPA-reachable account elsewhere
+in the EEA — nothing equivalent exists for Egypt.
+
+This matters for accounts like a WorldFirst World Account. It provides *local US
+receiving details* — an ABA routing number and a US account number, issued by a
+payments institution rather than a bank, and no `EG…` IBAN. Those details cannot
+be entered truthfully into the Egypt form, which asks for an IBAN and a SWIFT/BIC
+for an Egyptian bank. Entering them under a US bank-country selection while the
+profile says Egypt is exactly the mismatch Google names in its own failed-deposit
+list: *"Your bank isn't located in the same country you entered in your payments
+profile."* It may save. The failure surfaces at the first payout, after you have
+sold copies, which is the worst possible time to discover it.
+
+A WorldFirst account is still a good thing to have — it receives USD from
+marketplaces and clients and converts to EGP. It is just not an answer to this
+particular question.
+
+Legitimately paying into a US account would mean the merchant profile country is
+the US, which means a real US entity, a new payments profile, and — because the
+Console-to-profile link happens once — a new developer account, another
+registration fee, and an app transfer. That is a decision for when there is
+revenue to justify it, not before.
+
 ### If you cannot open a USD account
 
 There is no third option here. Google pays Egyptian merchants by USD wire only;
@@ -108,6 +142,10 @@ copies.
 
 What to do instead: **launch free, add payments later.** §6 has the order that
 works without an account, and *Launching without payments* has the consequences.
+
+Money still owed to you does not evaporate while you sort this out. Google holds
+the balance on the profile; adding a valid account later releases it in the next
+payout cycle. So launching before the account exists costs time, not revenue.
 
 ### You do not need the bank account yet
 
