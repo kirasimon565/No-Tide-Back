@@ -122,7 +122,18 @@ Then put it where the build can see it, in one of two places:
 
 **On GitHub (for the CI builds):** repository → **Settings → Secrets and
 variables → Actions → Variables → New repository variable**, name
-`NTB_PLAY_LICENSING_KEY`, paste the key.
+`NTB_PLAY_LICENSING_KEY`, paste the key as **one line** (if the console gave it
+to you across several lines, join them with no spaces).
+
+Check it before you rely on it:
+
+```bash
+python3 tool/check_licensing_key.py
+```
+
+It prints `OK: RSA 2048-bit key` and a short fingerprint, or tells you what is
+wrong. The build runs the same check and **fails** rather than producing a store
+that cannot sell anything.
 
 It is a *variable*, not a secret, deliberately: it is a public key. Publishing it
 lets someone verify a purchase, not forge one. Treating it as a secret would make

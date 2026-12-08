@@ -194,7 +194,15 @@ jobs:
           else
             # A key with a newline breaks --dart-define; flatten it to one line.
             flat=$(printf '%s' "$key" | tr -d '\n\r')
-            echo "### Licensing key: set (${#flat} characters)" >> "$GITHUB_STEP_SUMMARY"
+            # Refuse to build a store that cannot verify anything. A truncated
+            # key produces a release that charges nothing and looks broken, and
+            # the cause is one character in a repository variable — cheaper to
+            # catch here than to debug from a player's crash report.
+            if ! python3 tool/check_licensing_key.py "$flat"; then
+              echo "::error title=Licensing key::NTB_PLAY_LICENSING_KEY is not a valid RSA public key. Purchases could not be verified. Fix the repository variable (Play Console → Monetise with Play → Monetisation setup → Licensing)."
+              exit 1
+            fi
+            echo "### Licensing key: valid RSA public key" >> "$GITHUB_STEP_SUMMARY"
             echo "value=$flat" >> "$GITHUB_OUTPUT"
             echo "has_key=true" >> "$GITHUB_OUTPUT"
           fi
