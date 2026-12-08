@@ -7,7 +7,9 @@ import '../../core/theme/app_typography.dart';
 import '../../models/evidence_item.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
+import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/ntb_status_bar.dart';
 import '../widgets/dossier_header.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/store_modal_sheet.dart';
@@ -31,6 +33,7 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
   @override
   Widget build(BuildContext context) {
     final PlayerEconomyState economy = ref.watch(economyProvider);
+    final GameScreenState game = ref.watch(gameStateProvider);
     // Numbered from the full board so a filter never renumbers the exhibits,
     // then filtered for whichever tab is open.
     final List<EvidenceItem> all = EvidenceItem.numbered(
@@ -52,6 +55,16 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
           bottom: false,
           child: Column(
             children: <Widget>[
+              // The game's status bar: clock and balance, here as everywhere.
+              NtbStatusBar(
+                game: game,
+                coins: economy.coins,
+                onStore: () => showStoreModalSheet(
+                  context,
+                  focusMultimedia: !economy.multimediaUnlocked,
+                ),
+                onClose: () => Navigator.of(context).maybePop(),
+              ),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -67,14 +80,8 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                   accent: all.isEmpty
                       ? AppColors.accentTide
                       : AppColors.accentSuccess,
-                  trailing: IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  // No close button: the status bar above it carries the back
+                  // arrow now, and two ways off the same page is one too many.
                 ),
               ),
               Expanded(

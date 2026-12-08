@@ -9,10 +9,13 @@ import '../../core/theme/app_typography.dart';
 import '../../models/cast_member.dart';
 import '../../models/chat_thread.dart';
 import '../../models/character_gallery.dart';
+import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/media_viewer_overlay.dart';
 import '../widgets/dossier_header.dart';
+import '../widgets/media_viewer_overlay.dart';
+import '../widgets/ntb_status_bar.dart';
+import '../widgets/store_modal_sheet.dart';
 
 /// One character's dossier — the page the player keeps on someone.
 ///
@@ -64,6 +67,7 @@ class _CharacterProfileScreenState
     }
 
     final GameScreenState game = ref.watch(gameStateProvider);
+    final PlayerEconomyState economy = ref.watch(economyProvider);
     final CharacterDossier dossier = CharacterDossier.of(
       member,
       // The save's variable map is the run: `trust_*` and every script flag
@@ -93,6 +97,17 @@ class _CharacterProfileScreenState
           bottom: false,
           child: Column(
             children: <Widget>[
+              // The game's status bar, on the dossier as on every other screen:
+              // the clock and the balance, so the page never hides the run.
+              NtbStatusBar(
+                game: game,
+                coins: economy.coins,
+                onStore: () => showStoreModalSheet(
+                  context,
+                  focusMultimedia: !economy.multimediaUnlocked,
+                ),
+                onClose: () => Navigator.of(context).maybePop(),
+              ),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -100,14 +115,7 @@ class _CharacterProfileScreenState
                   pronouns: member.pronouns,
                   avatarAsset: AssetCatalog.avatar(member.id),
                   accent: accent,
-                  trailing: IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  // The status bar above carries the back arrow now.
                 ),
               ),
               Expanded(

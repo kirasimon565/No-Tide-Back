@@ -12,6 +12,8 @@ import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
+import '../widgets/ntb_status_bar.dart';
+import '../widgets/store_modal_sheet.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/store_modal_sheet.dart';
 
@@ -331,6 +333,21 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
           SafeArea(
             child: Column(
               children: <Widget>[
+                // The game's status bar, so the clock and the balance ride on
+                // the decryption tool too. Mid-puzzle the balance is the one
+                // number the player might want to check.
+                NtbStatusBar(
+                  game: ref.watch(gameStateProvider),
+                  coins: ref.watch(economyProvider).coins,
+                  onStore: () => showStoreModalSheet(
+                    context,
+                    focusMultimedia:
+                        !ref.read(economyProvider).multimediaUnlocked,
+                  ),
+                  // The tool is a modal the run is waiting on: closing it is
+                  // walking away, which has to go through _finish.
+                  onClose: () => _finish(success: false, abandoned: true),
+                ),
                 // The masthead is the same sheet the dossiers use: the tool is
                 // something B.H. left running, not a different app.
                 SizedBox(

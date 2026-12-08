@@ -14,6 +14,9 @@ import '../../providers/game_state_provider.dart';
 import '../../services/profile_photo.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
+import '../widgets/ntb_status_bar.dart';
+import '../widgets/store_modal_sheet.dart';
+import '../widgets/ntb_status_bar.dart';
 import '../../core/util/report.dart';
 
 /// The player's own dossier.
@@ -273,6 +276,16 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
           bottom: false,
           child: Column(
             children: <Widget>[
+              // The game's status bar, as on every other page.
+              NtbStatusBar(
+                game: ref.watch(gameStateProvider),
+                coins: ref.watch(economyProvider).coins,
+                onStore: () => showStoreModalSheet(
+                  context,
+                  focusMultimedia: !ref.read(economyProvider).multimediaUnlocked,
+                ),
+                onClose: _close,
+              ),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -284,14 +297,8 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       ? '?'
                       : profile.playerName.substring(0, 1).toUpperCase(),
                   onAvatarTap: _openPhotoSheet,
-                  trailing: IconButton(
-                    onPressed: _close,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  // The status bar above carries the back arrow; the page does
+                  // not need a second way out.
                 ),
               ),
               Expanded(
