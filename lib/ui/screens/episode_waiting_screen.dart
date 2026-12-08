@@ -188,7 +188,11 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                 ),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(0, 10, 0, 34),
+                    // Ten points of top padding was a breath between the page's
+                    // edge and the banner. The status bar already provides that
+                    // breath, and at 640 dp of phone the doubled gap pushed the
+                    // action index off the first screenful.
+                    padding: const EdgeInsets.fromLTRB(0, 2, 0, 34),
                     children: <Widget>[
                     if (widget.fromStinger) _JustFinishedStrip(wait: wait),
                     _RelayBanner(wait: wait),
