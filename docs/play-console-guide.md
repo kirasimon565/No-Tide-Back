@@ -167,10 +167,16 @@ the whole situation and every question in the first message — a polite follow-
 is a new ticket and a new queue. Do not open with a one-line question and plan to
 elaborate later.
 
-**Category:** choose **Other** → **General Play Console questions** if the form
-offers it. Payments and payout forms route to payments support, which is the right
-team for this, but "other/general" avoids a form that asks for an account you do
-not have yet.
+**The form that works** (checked in the console): topic **Monetization** → *Which
+best describes your issue or request?* **Managing your merchant account or
+payments profile** → **I have questions about my payment profile**. That routes to
+payments support directly and does not require a bank account to be present.
+
+The form then asks for a **Payments profile ID** (12 digits, as in a Google
+Payments email) and a **Merchant ID** (16–20 digits, on `payments.google.com` under
+Settings). Fill both if known; the profile ID can be left blank. Neither is a
+credential — but do not paste them into a public issue or a support forum, and they
+do not belong in this repository.
 
 Ask these four, in this order, because the first three decide whether the fourth
 matters:
@@ -192,28 +198,40 @@ matters:
 
 #### The message to send
 
-Paste this as the ticket body, in one go. It states the situation, asks the
-single question, and asks for the fallback in the same breath so a "no" does not
-cost another ticket:
+Paste this into **Describe your issue**, in one go. It states the situation, asks
+the single question, and asks for the fallback in the same breath so a "no" does
+not cost another ticket:
 
-> Hello. I have a personal developer account registered in Egypt and I sell
-> in-app products through Google Play Billing.
+> I have a personal developer account registered in Egypt, and I sell in-app
+> products through Google Play Billing.
 >
 > My payments profile is registered in Egypt. I do not have an Egyptian bank
-> account that can hold US dollars. I do have a WorldFirst World Account, which
-> gives me USD receiving details — a US account number and ABA routing number —
-> issued by WorldFirst, a payments institution rather than an Egyptian bank.
+> account that can hold US dollars, and I am not able to open one at this time.
 >
-> Can I add those WorldFirst US account details as my payout method on an
-> Egypt-registered payments profile, without changing the merchant country? Your
-> help page says the bank account must be in the same country or region as the
-> merchant account, so I would like to confirm whether this account is acceptable
-> before I enter anything.
+> I do have a WorldFirst World Account, which provides USD receiving details: a US
+> account number and an ABA routing number, issued by WorldFirst, which is a
+> payments institution rather than an Egyptian bank.
 >
-> If the answer is no, what are my options for receiving payouts? Is there any
-> mechanism for an Egypt-registered merchant to be paid into an account in
-> another country, and if not, would changing the merchant country of the profile
-> be the only route?
+> My question: can I add those WorldFirst US account details as my payout method
+> on my Egypt-registered payments profile, without changing the merchant country?
+> Your help page on entering merchant bank account information says the account
+> must be in the same country or region where the merchant account is registered,
+> so I would like to confirm whether this account is acceptable before I enter
+> anything.
+>
+> If the answer is no, please tell me my options for receiving payouts:
+> 1. Is there any mechanism for an Egypt-registered merchant to be paid into an
+>    account located in another country?
+> 2. If not, is changing the merchant country the only route, and would that
+>    require a new payments profile, a new developer account and an app transfer?
+>
+> I also want to confirm: if I begin selling with no payout method attached to the
+> profile, will my app be removed for an unverified bank account before I am able
+> to add one?
+
+**Attach:** a screenshot of the payout screen showing *"Bank account must be
+located in Egypt and in US Dollar currency"*. Not the WorldFirst details page —
+the question is about their rule, and that screenshot is the rule.
 
 Why it is written that way:
 
