@@ -990,17 +990,20 @@ class _RelayCard extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
+              // Opaque enough to be a card, thin enough to be glass. The fill
+              // used to be almost fully transparent, which meant the red glow
+              // drawn *behind* the card showed straight through it: the rim was
+              // meant to be the signal and the whole slab went maroon. These are
+              // frosted, not tinted — warm-tinted slate for unread, cool for
+              // read — so the glow stays outside the edge where it belongs.
               colors: fresh
                   ? <Color>[
-                      // Deliberately faint: the rim and the glow say "new".
-                      // A red card reads as an alarm; a glass card with heat
-                      // around its edge reads as something waiting.
-                      AppColors.accentCrimson.withValues(alpha: 0.055),
-                      Colors.white.withValues(alpha: 0.030),
+                      const Color(0xFF3B2027).withValues(alpha: 0.78),
+                      const Color(0xFF1B232D).withValues(alpha: 0.88),
                     ]
                   : <Color>[
-                      Colors.white.withValues(alpha: 0.075),
-                      Colors.white.withValues(alpha: 0.028),
+                      const Color(0xFF2C3742).withValues(alpha: 0.66),
+                      const Color(0xFF202A34).withValues(alpha: 0.74),
                     ],
             ),
             border: Border.all(
@@ -1298,7 +1301,7 @@ class _CardText extends StatelessWidget {
               style: AppTypography.labelDim.copyWith(
                 fontSize: 9.5,
                 letterSpacing: 1.0,
-                color: AppColors.textMuted,
+                color: unread > 0 ? AppColors.textSecondary : AppColors.textMuted,
               ),
             ),
             if (thread.isLockedOrLost) ...<Widget>[
