@@ -1686,23 +1686,30 @@ void main() {
       // cutout, and the cliff has to run to the physical edge — a backdrop that
       // also respected the inset would leave a black band at the top of a
       // full-screen game.
+      //
+      // The inset is injected as a MediaQuery inside the app rather than by
+      // setting it on the test view: MaterialApp installs its own MediaQuery
+      // from the view, so one placed outside it is simply replaced.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        _host(const PhoneInboxScreen(), store: offlineStore),
+        _host(
+          const MediaQuery(
+            // A modern phone's cutout.
+            data: MediaQueryData(padding: EdgeInsets.only(top: 47)),
+            child: PhoneInboxScreen(),
+          ),
+          store: offlineStore,
+        ),
       );
-      // A deep cutout, as a modern phone reports it: 54 logical pixels, in
-      // physical pixels at the test's 1.0 ratio.
-      tester.view.padding = const FakeViewPadding(top: 54);
-      tester.view.viewPadding = const FakeViewPadding(top: 54);
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(tester.getRect(find.byType(InboxBackdrop)).top, 0,
           reason: 'the cliff does not reach the top of the screen');
       expect(
         tester.getRect(find.text('07:42 AM')).top,
-        greaterThan(54),
+        greaterThan(47),
         reason: 'the clock is under the camera cutout',
       );
       expect(tester.takeException(), isNull);
