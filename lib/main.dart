@@ -50,14 +50,12 @@ Future<void> main() async {
 
   await IsarService.open();
 
-  // Resolve the billing rail from the *install source* before any purchase can
-  // happen. This is what makes an Amazon or Galaxy install pick the matching
-  // RevenueCat key instead of the build flag's Google Play one.
+  // Resolve the store from the *install source* before any purchase can happen.
+  // Play is the only rail that can charge, so a Galaxy or Amazon install has to
+  // recognise itself here — that is what lets the store sheet tell the player
+  // purchases are Play-only instead of opening a sheet that fails.
   final ProviderContainer bootstrap = ProviderContainer();
   try {
-    // A Test Store key pasted in-app wins over every store key, so it has to be
-    // loaded before the first purchase configures RevenueCat.
-    await GameStore.loadTestStoreKey();
     await bootstrap.read(gameStoreProvider).resolveStoreType();
 
     // Google Play verification is a server call: point it at this project's

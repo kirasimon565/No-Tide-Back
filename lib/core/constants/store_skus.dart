@@ -1,5 +1,7 @@
-/// Store identifiers. These strings are load-bearing: they are shared between
-/// Dart, RevenueCat and all three app stores.
+/// Store identifiers. These strings are load-bearing: they are the product ids
+/// in Play Console, the strings `PlayBilling.kt` asks Play for, and the keys the
+/// purchase ledger is written under. Change one and it must change in all three
+/// places at once.
 abstract final class StoreSkus {
   // ---------------------------------------------------------------- products
   static const String coins100 = 'coins_100';
@@ -42,25 +44,11 @@ abstract final class StoreSkus {
         _ => null,
       };
 
-  // ------------------------------------------------------- RevenueCat config
-  static const String revenueCatAndroidKey = String.fromEnvironment(
-    'REVENUECAT_ANDROID_KEY',
-    defaultValue: '',
-  );
-
-  /// RevenueCat's Test Store (`test_…`). When set, every rail uses it and a BUY
-  /// opens RevenueCat's own chooser — successful / failed / cancelled — instead
-  /// of a store sheet. Debug and internal builds only: it never charges.
-  static const String revenueCatTestKey = String.fromEnvironment(
-    'REVENUECAT_TEST_KEY',
-    defaultValue: '',
-  );
-
-  /// Store-specific RevenueCat keys, selected by installer package.
-  static const Map<String, String> installerKeys = <String, String>{
-    'com.amazon.venezia': 'amzn_XUdUqitSlOeKWirdenGzoprIiQm',
-    'com.sec.android.app.samsungapps': 'galx_iMWOSEVoUdbxVRxYTccusGpkLlH',
-  };
+  // ------------------------------------------------------------ Play billing
+  // There is no billing key. Purchases go straight to Google Play through
+  // `PlayBilling.kt`: the store's own client asks Play for the catalogue and
+  // Play for the purchase, and `play_verifier.dart` checks the token with Play's
+  // API. Nothing between the app and the store, so nothing to configure here.
 
   /// The Play package name, as the Developer API wants it in the request body.
   static const String androidPackageName =

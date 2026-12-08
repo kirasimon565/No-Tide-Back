@@ -8,7 +8,10 @@ import 'game_store.dart';
 /// with [StoreType.installerPackage] describing a package the app never asked
 /// about. That meant a build labelled `googleplay` — which is what the release
 /// workflow produces — reported itself as Google Play even on a Galaxy or
-/// Amazon device, and RevenueCat was handed the wrong API key.
+/// Amazon device.
+///
+/// With Play as the only rail, what the installer buys is honesty rather than
+/// routing: those installs cannot charge, and they say so.
 ///
 /// The install source is authoritative, so it wins. The compile-time value stays
 /// as the fallback for sideloaded builds, which have no installer at all.

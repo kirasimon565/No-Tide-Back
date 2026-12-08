@@ -65,22 +65,22 @@ buy → verify with Play → grant in Firestore → finish
 * **a pending payment is not a purchase**: `purchaseState != 0` grants nothing
   and finishes nothing; Play re-delivers when the payment clears.
 * **release builds refuse to grant without verification.** Debug builds warn and
-  allow it, which is what makes a Test Store key usable on a device.
+  allow it, which is what makes a sandbox grant usable on a device.
 
 ## Restore
 
-`restorePurchases` asks Play first on a Play install: `queryPurchases` is the
-account's own list, so a reinstall or a new phone recovers the pack and any
-unconsumed coins without a third party in between. RevenueCat is only consulted
-for the Amazon and Galaxy rails, where this app has no console of its own.
+`restorePurchases` asks Play for the account's own list (`queryPurchases`), then
+reads `players/{uid}`. Between them, a reinstall or a new phone recovers the pack
+and any unconsumed coins, with no third party in between.
 
-## RevenueCat
+## There is no billing SDK
 
-Still a dependency (`purchases_flutter`) and still the fallback, but a Play
-install no longer routes through it: `GameStore.buy` tries the Play rail first
-and only falls through when the Play project has no such product. The Play keys
-in `PurchaseConfig` are therefore unused on Play builds — the empty one is what
-used to make a Play build unable to charge at all.
+Google Play is the only rail and the app talks to it directly: `PlayBilling.kt`
+holds the `BillingClient`, `play_verifier.dart` checks each token with Play's API,
+and `GameStore` owns the order of operations above. `purchases_flutter` was
+removed along with RevenueCat. A build installed from the Galaxy Store or the
+Amazon Appstore recognises itself and says purchases are Play-only, rather than
+offering a payment sheet that could never complete.
 
 ## 3. Store graphics
 

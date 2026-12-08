@@ -14,7 +14,7 @@
 | `ANDROID_KEYSTORE_PASSWORD` | keystore password |
 | `ANDROID_KEY_ALIAS` | key alias inside the keystore |
 | `ANDROID_KEY_PASSWORD` | key password |
-| `REVENUECAT_ANDROID_KEY` | optional; public RevenueCat SDK key |
+| `NTB_EXPECTED_SHA256` | optional but recommended; pins the signing certificate |
 
 Without the keystore secrets `build-apk.yml` still succeeds, signed with the debug
 key, and the run summary says so. `release.yml` requires the keystore because a

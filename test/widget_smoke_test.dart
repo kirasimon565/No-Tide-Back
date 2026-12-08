@@ -1298,8 +1298,8 @@ void main() {
 
     test('the billing rail follows the install source, not just the build flag', () {
       // The release APK is compiled for Google Play. On a Galaxy or Amazon
-      // device that used to keep the Play rail, so RevenueCat was handed the
-      // wrong project key and reported a product that does exist as missing.
+      // device that used to keep the Play rail, which reported itself as Play
+      // and then offered a payment sheet that could never complete.
       expect(StoreChannel.resolve('com.android.vending', StoreType.googlePlay),
           StoreType.googlePlay);
       expect(StoreChannel.resolve('com.amazon.venezia', StoreType.googlePlay),
@@ -1315,6 +1315,12 @@ void main() {
       expect(StoreChannel.resolve('', StoreType.samsung), StoreType.samsung);
       expect(StoreChannel.resolve('com.example.filemanager', StoreType.googlePlay),
           StoreType.googlePlay);
+
+      // One rail can charge. The other two are recognised only so the store
+      // sheet can say purchases are Play-only instead of failing after a tap.
+      expect(StoreType.googlePlay.canCharge, isTrue);
+      expect(StoreType.amazon.canCharge, isFalse);
+      expect(StoreType.samsung.canCharge, isFalse);
     });
 
     test('story clock advances between bubbles and honours script anchors', () {

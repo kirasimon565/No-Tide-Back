@@ -28,10 +28,8 @@ dependencies:
   path_provider: ^2.1.4
   shared_preferences: ^2.3.2
 
-  # Billing: RevenueCat (Amazon Appstore / Samsung Galaxy / Google Play keys).
-  # 9.8.0 is the floor for RevenueCat's Test Store, which is the only way to
-  # exercise the real purchase path without a Galaxy or Fire device.
-  purchases_flutter: ^11.0.6
+  # Billing: Google Play, direct — no third-party SDK. `PlayBilling.kt` holds
+  # the BillingClient and `play_verifier.dart` checks tokens with Play's API.
 
   # Player profile photo (system picker / camera). The chosen image is copied
   # into app storage by ProfilePhoto, so it survives the picker cache.

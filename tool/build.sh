@@ -4,7 +4,7 @@
 #
 #   tool/build.sh apk            release APK, versioned from ./version.yml
 #   tool/build.sh aab            release App Bundle
-#   tool/build.sh debug          debug APK (RevenueCat Test Store)
+#   tool/build.sh debug          debug APK (sandbox grants, no store account)
 #
 # Publish a release by editing ./version.yml (one line, e.g. `version: 1.0.1`).
 # Nothing else in the repository needs to change.

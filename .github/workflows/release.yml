@@ -97,7 +97,6 @@ jobs:
           chmod +x tool/build.sh
           tool/build.sh apk --split-per-abi \
             --dart-define=NTB_STORE=googleplay \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
           mkdir -p dist/split
           cp build/app/outputs/flutter-apk/*.apk dist/split/
 
@@ -107,7 +106,6 @@ jobs:
         run: |
           tool/build.sh apk \
             --dart-define=NTB_STORE=googleplay \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
           cp build/app/outputs/flutter-apk/app-release.apk dist/no-tide-back-${{ steps.version.outputs.name }}-universal.apk
 
       - name: Build Play bundle (AAB)
@@ -116,7 +114,6 @@ jobs:
         run: |
           tool/build_aab.sh \
             --dart-define=NTB_STORE=googleplay \
-            --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
           cp build/app/outputs/bundle/release/app-release.aab dist/no-tide-back-${{ steps.version.outputs.name }}.aab
 
       # The AAB is what goes to Play, so the AAB is what has to be verified.

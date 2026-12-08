@@ -4,20 +4,23 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'play_billing.dart';
 import 'play_verifier.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_config.dart';
 import 'store_channel.dart';
 import '../core/constants/store_skus.dart';
 import '../models/player_profile.dart';
 
-/// Which billing rail this build talks to. Chosen at compile time:
-///   flutter build apk --dart-define=NTB_STORE=amazon
-/// Defaults to Google Play.
+/// Which store this install came from.
+///
+/// One rail: **Google Play, billed directly.** The app talks to Play Billing in
+/// `PlayBilling.kt` and verifies every purchase with Play's own API; there is no
+/// third-party billing SDK, no hosted checkout and no server of ours in the
+/// path. A Galaxy or Amazon build used to be routed through RevenueCat, and
+/// that is gone — those installs are recognised and told plainly that purchases
+/// are Play-only rather than failing at the payment sheet.
 enum StoreType {
   googlePlay,
   amazon,
@@ -31,6 +34,11 @@ enum StoreType {
       _ => StoreType.googlePlay,
     };
   }
+
+  /// True when this install can charge at all. Only Play can: the direct
+  /// billing client lives in the Play build's `PlayBilling.kt` and asks Play for
+  /// its catalogue.
+  bool get canCharge => this == StoreType.googlePlay;
 
   String get installerPackage => switch (this) {
         StoreType.amazon => 'com.amazon.venezia',
@@ -123,13 +131,11 @@ class GameStore {
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
-  /// Google Play Billing, direct — the rail for Play installs.
+  /// Google Play Billing, direct — the only rail.
   ///
-  /// RevenueCat used to sit in front of Play. It is still used for Amazon and
-  /// Samsung, where this app has no console of its own, but a Play install now
-  /// talks to Play itself: [GameStore.buy] asks Play for the product, opens
-  /// Play's sheet, verifies the token, grants, and only then finishes the
-  /// transaction.
+  /// [GameStore.buy] asks Play for the product, opens Play's sheet, verifies the
+  /// token against Play's own API, grants, and only then finishes the
+  /// transaction. Nothing sits between the app and the store.
   late final PlayBilling play = PlayBilling(verify: _verifier.verify);
 
   final PlayVerifier _verifier;
@@ -142,14 +148,11 @@ class GameStore {
 
   /// The rail this install should use.
   ///
-  /// On a Galaxy or Amazon device this differs from the compiled value, which is
-  /// what stopped those builds from charging at all: the RevenueCat key was
-  /// selected from the *build flag*, so an Amazon install was handed the Google
-  /// Play key (empty) and then reported "RevenueCat has no product".
+  /// On a Galaxy or Amazon device this differs from the compiled value: the
+  /// install source is the authority, so one APK reports itself honestly
+  /// wherever it lands. Those installs cannot charge — see [StoreType.canCharge]
+  /// — and [GameStore.buy] says so before it takes a tap.
   StoreType get storeType => _storeType;
-
-  bool _purchasesConfigured = false;
-  String? _configuredUid;
   final _LocalPlayerCache _local = _LocalPlayerCache();
 
   /// Resolves the rail from the install source. Called once during bootstrap;
@@ -163,8 +166,6 @@ class GameStore {
         'using ${_storeType.label}, built for ${_compiledStoreType.label}',
       );
     }
-    // A different rail can mean a different RevenueCat project key.
-    _purchasesConfigured = false;
     return _storeType;
   }
 
@@ -228,11 +229,6 @@ class GameStore {
       lastAuthError = _firestoreErrorFor(error);
       debugPrint('GameStore.ensurePlayerDocument: ${error.code}');
     }
-    try {
-      await _configurePurchases(user.uid);
-    } catch (error) {
-      debugPrint('GameStore._configurePurchases: $error');
-    }
     return user;
   }
 
@@ -270,7 +266,6 @@ class GameStore {
     try {
       await GoogleSignIn().signOut();
     } catch (_) {}
-    _configuredUid = null;
     await _auth.signOut();
   }
 
@@ -485,118 +480,17 @@ class GameStore {
   }
 
   // ---------------------------------------------------------------- purchases
-  /// Configure RevenueCat for this user.
+  /// What the store sheet may say about how this build would bill.
   ///
-  /// `Purchases.configure` may only be called once per process, so the app id
-  /// the SDK was actually built with is remembered. The Test Store key is picked
-  /// up from Preferences when the build did not carry it, and a key change needs
-  /// a restart — saying so is better than silently talking to the live project.
-  Future<void> _configurePurchases(String userId) async {
-    final String? key = _revenueCatKey();
-    if (key == null) return;
-    if (_openedWithKey != null && _openedWithKey != key) {
-      debugPrint(
-        'GameStore: RevenueCat already opened with ${_openedWithKey!}. This '
-        'install now resolves $key — restart the app for it to take effect.',
-      );
-      return;
-    }
-    if (_purchasesConfigured && _configuredUid == userId) return;
-    try {
-      await Purchases.setLogLevel(
-        kDebugMode ? LogLevel.debug : LogLevel.error,
-      );
-      await Purchases.configure(PurchasesConfiguration(key));
-      _openedWithKey = key;
-      await Purchases.logIn(userId);
-      _purchasesConfigured = true;
-      _configuredUid = userId;
-    } catch (error) {
-      debugPrint('GameStore: RevenueCat configure failed: $error');
-    }
-  }
-
-  /// True when the key came from a `test_…` constant or was pasted in-app.
-  bool get usesTestStore => _revenueCatKey()?.startsWith('test_') ?? false;
-
-  /// `test_…`, `amzn_…`, `galx_…` or `goog_…` — safe to show: it identifies the
-  /// project without revealing a credential.
-  String get railDescription {
-    // The Google Play rail has no key to name: it is the store itself. Say which
-    // one is actually in use, so a support report cannot mean two things.
-    if (storeType == StoreType.googlePlay) {
-      return play.canCharge ? 'PLAY DIRECT' : 'PLAY DIRECT · NO CATALOGUE';
-    }
-    final String? key = _revenueCatKey();
-    if (key == null) return 'NO KEY';
-    return switch (key.split('_').first) {
-      'test' => 'TEST STORE',
-      'amzn' => 'AMAZON',
-      'galx' => 'GALAXY',
-      'goog' => 'PLAY',
-      _ => 'UNKNOWN KEY',
-    };
-  }
-
-  /// Sets a Test Store key at runtime so a Play-installed APK can be pointed at
-  /// RevenueCat's Test Store without a rebuild. Needs an app restart, because
-  /// the SDK's app id cannot change in a running process.
-  Future<void> setTestStoreKey(String key) async {
-    final String trimmed = key.trim();
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    if (trimmed.isEmpty) {
-      await prefs.remove(_testKeyPreference);
-    } else {
-      await prefs.setString(_testKeyPreference, trimmed);
-    }
-  }
-
-  static const String _testKeyPreference = 'revenuecat_test_key';
-  /// The app id the SDK was configured with in this process. It cannot change
-  /// without a restart, and pretending otherwise hides which project is live.
-  static String? _openedWithKey;
-
-  String? _revenueCatKey() {
-    final String test = StoreSkus.revenueCatTestKey.trim().isEmpty
-        ? _testKeyFromPreferences
-        : StoreSkus.revenueCatTestKey.trim();
-    if (test.isNotEmpty) {
-      if (kReleaseMode && !_allowTestStoreInRelease) {
-        // RevenueCat kills a release build that carries a `test_` key ("Wrong
-        // API Key ... the app will close now"), so a release build treats it as
-        // absent and says so instead of dying on the first BUY.
-        debugPrint(
-          'GameStore: ignoring a Test Store key in a release build. Test Store '
-          'only works in debug builds — build with build_mode=debug.',
-        );
-        return null;
-      }
-      return test;
-    }
-    final String storeKey = StoreSkus.installerKeys[storeType.installerPackage] ?? '';
-    if (storeKey.isNotEmpty) return storeKey;
-    // The generic key belongs to the Play project. Using it on a Galaxy or
-    // Amazon build asks the wrong project about the SKU and produces a
-    // misleading "no product" for a product that does exist.
-    if (storeType == StoreType.googlePlay &&
-        StoreSkus.revenueCatAndroidKey.isNotEmpty) {
-      return StoreSkus.revenueCatAndroidKey;
-    }
-    return null;
-  }
-
-  static String _testKeyFromPreferences = '';
-
-  /// Loads a Test Store key pasted in-app. Called once during bootstrap, before
-  /// any purchase can configure the SDK.
-  static Future<void> loadTestStoreKey() async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      _testKeyFromPreferences = (prefs.getString(_testKeyPreference) ?? '').trim();
-    } catch (error) {
-      debugPrint('GameStore.loadTestStoreKey: $error');
-    }
-  }
+  /// Diagnostic, not decoration: it is shown in debug builds and whenever the
+  /// install cannot charge at all, so a support report naming the rail cannot
+  /// mean two things. It never names a key, because there are none any more.
+  String get railDescription => switch (storeType) {
+        StoreType.googlePlay =>
+          play.canCharge ? 'PLAY DIRECT' : 'PLAY DIRECT · NO CATALOGUE',
+        StoreType.amazon => 'AMAZON · NOT SOLD HERE',
+        StoreType.samsung => 'GALAXY · NOT SOLD HERE',
+      };
 
   /// Everything this game sells, in one place.
   static const Set<String> _knownSkus = <String>{
@@ -606,14 +500,15 @@ class GameStore {
     StoreSkus.coins1500,
   };
 
-  /// True when this store has a billing key, so the sheet can say so before the
-  /// player taps BUY instead of failing after.
-  bool get hasConfiguredRail =>
-      play.canCharge || _revenueCatKey() != null;
+  /// True when this install can actually charge, so the sheet can say so before
+  /// the player taps BUY instead of failing after.
+  bool get hasConfiguredRail => storeType.canCharge && play.canCharge;
 
-  /// Routes a SKU to the right rail and returns the verified result.
+  /// Buys a SKU from Google Play and returns the verified result.
   ///
-  /// Entitlements are applied by [applyPurchase] only after the rail confirms.
+  /// Entitlements are applied by [applyPurchase] only after Play confirms.
+  /// There is no second rail to fall through to: a failure here is the answer,
+  /// and it carries Play's own reason.
   Future<PurchaseResult> buy(String sku) async {
     if (uid == null) {
       return PurchaseResult.failure(
@@ -621,63 +516,45 @@ class GameStore {
       );
     }
 
-    // Collect the *reason* each rail declined, so the sheet can show a real
-    // message instead of a flat "no rail available".
-    final List<String> attempts = <String>[];
-
-    // 1) Google Play, directly.
-    //
-    //    This is the rail for Play installs and it comes first: RevenueCat is
-    //    only the fallback for stores where this app has no console of its own.
-    if (storeType == StoreType.googlePlay) {
-      final PurchaseResult? played = await _buyWithPlayBilling(sku);
-      if (played != null) return played;
+    // A build installed from the Galaxy Store or the Amazon Appstore cannot
+    // charge: the only billing client in this app is Play's. Say that plainly
+    // rather than opening a sheet that fails.
+    if (!storeType.canCharge) {
+      return PurchaseResult.failure(
+        'This copy came from the ${storeType.label}, where purchases are not '
+            'available. Install No Tide Back from Google Play to buy coins.',
+      );
     }
 
-    // 2) RevenueCat (Amazon / Samsung, and Play when no direct rail is set up).
-    if (_revenueCatKey() != null) {
-      // A null result already carries its reason in [_lastPurchaseError]; do not
-      // overwrite it with a generic "no product", which is usually wrong.
-      final PurchaseResult? rc = await _buyWithRevenueCat(sku);
-      if (rc != null) return rc;
-    }
+    final PurchaseResult? played = await _buyWithPlayBilling(sku);
+    if (played != null) return played;
 
-    // 2) Nothing opened a payment window.
-    //
-    //    A configured rail must NEVER fall through to a sandbox grant: that is
-    //    how a broken Test Store looks like a working purchase. Simulate only
-    //    when there is no key at all, i.e. nothing could have charged.
-    if (_revenueCatKey() == null &&
-        (kDebugMode || _allowSimulatedPurchases)) {
+    // A debug build with no Play catalogue still needs to be walkable, and a
+    // simulated grant is only ever reachable when nothing could have charged —
+    // that is why it is gated on debug and on Play having offered no product.
+    if (kDebugMode || _allowSimulatedPurchases) {
       return PurchaseResult(
         success: true,
         sku: sku,
         transactionId: 'SIM_${DateTime.now().millisecondsSinceEpoch}',
         simulated: true,
-        message: 'Sandbox grant (no billing rail configured)',
+        message: 'Sandbox grant (no Play catalogue in this build)',
       );
     }
 
     return PurchaseResult.failure(
-      attempts.isNotEmpty
-          ? attempts.join(' • ')
-          : _lastPurchaseError ??
-              'This build carries no ${storeType.label} billing key, so it '
-                  'cannot charge. Install from the store to buy coins.',
+      _lastPurchaseError ??
+          'Google Play could not start this purchase. Try again, or check that '
+              'this copy was installed from Play.',
     );
   }
 
-  /// The last RevenueCat complaint, surfaced in the sheet so a failed purchase
-  /// names its cause instead of showing a generic message.
+  /// The last Play complaint, surfaced in the sheet so a failed purchase names
+  /// its cause instead of showing a generic message.
   String? _lastPurchaseError;
 
   static const bool _allowSimulatedPurchases =
       bool.fromEnvironment('NTB_ALLOW_SIMULATED_PURCHASES', defaultValue: false);
-
-  /// Escape hatch for a deliberate release-mode Test Store build. Off by
-  /// default because the SDK terminates the process when it sees one.
-  static const bool _allowTestStoreInRelease =
-      bool.fromEnvironment('NTB_ALLOW_TEST_STORE_IN_RELEASE', defaultValue: false);
 
   /// The direct Google Play rail.
   ///
@@ -799,59 +676,6 @@ class GameStore {
     }
   }
 
-  Future<PurchaseResult?> _buyWithRevenueCat(String sku) async {
-    _lastPurchaseError = null;
-    try {
-      if (!_purchasesConfigured && uid != null) {
-        await _configurePurchases(uid!);
-      }
-      final List<StoreProduct> products = await Purchases.getProducts(
-        <String>[sku],
-        productCategory: ProductCategory.nonSubscription,
-      );
-      if (products.isEmpty) {
-        // Not an error: this build's RevenueCat project simply does not carry
-        // the SKU. Returning null lets the next rail try; it used to end the
-        // purchase as a failure named after the wrong provider.
-        debugPrint('GameStore: RevenueCat has no product for $sku');
-        _lastPurchaseError = usesTestStore
-            ? 'RevenueCat Test Store has no product "$sku". Create it in the '
-                'Test Store with exactly that identifier.'
-            : 'RevenueCat has no product "$sku" for this store. Check the '
-                'product ids in the dashboard.';
-        return null;
-      }
-      final StoreProduct product = products.first;
-      // Deliberately inferred: this file already defines its own
-      // `PurchaseResult`, and naming the SDK type here would shadow it.
-      final purchase = await Purchases.purchaseStoreProduct(product);
-      // The ledger row is keyed on this id, so it has to be the store's own
-      // transaction — the RevenueCat user id is the same for every purchase on
-      // the account and would make the second pack a silent no-op.
-      final String orderId = purchase.storeTransaction.transactionIdentifier;
-      return PurchaseResult(
-        success: true,
-        sku: sku,
-        transactionId: orderId.isEmpty ? purchase.customerInfo.originalAppUserId : orderId,
-      );
-    } on PlatformException catch (error) {
-      final PurchasesErrorCode code = PurchasesErrorHelper.getErrorCode(error);
-      if (code == PurchasesErrorCode.purchaseCancelledError) {
-        return PurchaseResult.cancelledByUser();
-      }
-      // Configuration / store-missing / network errors are not a verdict on
-      // the sku, so the caller gets to fall through to its sandbox path in
-      // debug builds instead of the purchase ending as a hard failure.
-      debugPrint('GameStore: RevenueCat unavailable: ${error.message}');
-      _lastPurchaseError = 'RevenueCat: ${error.message}';
-      return null;
-    } catch (error) {
-      debugPrint('GameStore: RevenueCat purchase failed: $error');
-      _lastPurchaseError = 'RevenueCat: $error';
-      return null;
-    }
-  }
-
   /// Applies a verified purchase to the Firestore economy ledger.
   /// Writes a paid purchase to `players/{uid}`.
   ///
@@ -880,10 +704,9 @@ class GameStore {
 
   /// Restores entitlements.
   ///
-  /// The authoritative record is the `players/{uid}` document
-  /// written by [applyPurchase], so the cloud read comes first — that is what
-  /// makes a reinstall or a new device recover the purchase. RevenueCat is only
-  /// consulted when it is configured and the cloud document is empty.
+  /// Play's own purchase list and the `players/{uid}` document written by
+  /// [applyPurchase] are the two records; between them a reinstall or a new
+  /// device recovers the purchase. There is no third party to consult.
   Future<bool> restorePurchases() async {
     // Play first, when this is a Play install: `queryPurchases` is the account's
     // own list, so a reinstall or a new phone recovers everything without a
@@ -942,49 +765,11 @@ class GameStore {
       debugPrint('GameStore.restorePurchases (cloud) failed: $error');
     }
 
-    // 2) RevenueCat, when this build has a key.
-    //
-    // The app reads *non-consumable purchases*, not entitlements: attaching the
-    // SKUs to an entitlement in the dashboard is optional, and the old check
-    // here looked only at entitlements — so a catalogue that was correct but
-    // had nothing attached reported "nothing to restore" after a restore.
-    if (_revenueCatKey() == null) return false;
-    try {
-      if (!_purchasesConfigured) await _configurePurchases(userId);
-      final CustomerInfo info = await Purchases.restorePurchases();
-
-      // `allPurchasedProductIdentifiers` covers one-time products, which is all
-      // this game sells. Entitlements are checked only as a fallback, since the
-      // dashboard does not require attaching them.
-      for (final String sku in <String>[
-        StoreSkus.multimediaPack,
-        StoreSkus.coins100,
-        StoreSkus.coins500,
-        StoreSkus.coins1500,
-      ]) {
-        if (info.allPurchasedProductIdentifiers.contains(sku)) {
-          await applyPurchase(
-            PurchaseResult(
-              success: true,
-              sku: sku,
-              // Deterministic, so restoring twice cannot re-credit the grant.
-              transactionId: 'rc_restore_${sku}_$userId',
-            ),
-          );
-          return true;
-        }
-      }
-
-      final bool entitled =
-          info.entitlements.all.values.any((EntitlementInfo e) => e.isActive);
-      if (entitled) {
-        await grantMultimediaPackage(sku: StoreSkus.multimediaPack);
-      }
-      return entitled;
-    } catch (error) {
-      debugPrint('GameStore.restorePurchases failed: $error');
-      return false;
-    }
+    // Nothing left to ask. Play's `queryPurchases` above is the account's own
+    // list, and the Firestore document above that is where every grant is
+    // recorded — a purchase made on another device is recovered from one or the
+    // other. This returns false rather than guessing, so the sheet can say
+    // "nothing to restore" honestly.
+    return false;
   }
-
 }
