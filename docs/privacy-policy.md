@@ -3,8 +3,13 @@
 **Last updated:** <!-- fill in the date you publish this -->
 
 **This policy covers the Android app only.** The studio website at
-eyeswatching-games.pp.ua is a separate thing with no sign-in, no cookies for
-tracking, and no data collection beyond its server's ordinary request logs.
+eyeswatching-games.pp.ua is a separate thing with no sign-in, no tracking
+cookies, and no data collection beyond its server's ordinary request logs.
+
+> **The publishable files are `site/privacy-policy.php` and
+> `site/delete-account.php`.** This markdown file is the source text; the two
+> PHP pages are what go on the domain. Change both, or change the PHP and treat
+> this as historical — do not let them drift apart.
 
 EyesWatching Games ("we") publishes the Android game **No Tide Back**
 (`com.eyeswatchinggames.no_tide_back`). This page says what the game collects,
@@ -33,7 +38,9 @@ this document.
 | Google account identifier, display name, email address | You choose **Sign in with Google** | Creating your game account, syncing saves, restoring purchases |
 | Game progress — chapter position, choices made, collected evidence, achievements | While you play | Saving and syncing your game |
 | In-game coin balance and purchase records (product id, order id, purchase token, timestamp) | When you buy an in-app product | Granting what you bought, and restoring it |
-| Display name and profile photo you choose | If you set them | Showing your avatar in the game's own interface |
+| Display name you type | If you set one | Showing your name in the game's own interface |
+| **Profile photo** — the single image you pick from your gallery or take with your camera | Only when you choose an avatar | Showing your avatar in the game's own interface |
+| **Camera** — the photo you take, and only if you tap "take a photo" | Only when you choose to take the avatar with the camera | Choosing your avatar. The camera is never opened for any other reason |
 | Chat messages you send inside the game | While you play | Part of your save; this is a single-player story, not a social feature |
 | Crash reports — device model, Android version, app version, stack trace, the scene you were in | If the game crashes or hits an error | Fixing faults |
 
@@ -48,6 +55,7 @@ is signed by Google and is checked on your device — see *Payments* below.
 * No analytics or attribution SDKs.
 * No reading of your photo library beyond the single image you pick for your
   avatar, which is copied into the app's own storage.
+* No microphone recording, and no access to your files or documents.
 
 ## Where it is stored
 
