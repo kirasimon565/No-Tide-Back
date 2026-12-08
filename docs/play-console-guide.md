@@ -46,17 +46,71 @@ out. A developer account is not a merchant account; you need both.
 
 ### Your bank account
 
-Egypt is on Google's merchant list, so this works — but the details matter:
+Egypt is on Google's merchant list, so this works — but the account is a
+specific kind, and this is where people get stuck.
+
+The screen says it plainly: *"Bank account must be located in Egypt and in US
+Dollar currency."* Not an ordinary EGP account. A **USD-denominated account at an
+Egyptian bank** — most Egyptian banks open foreign-currency accounts for
+individuals; you need your national ID, a proof of address, and usually a
+minimum opening deposit.
 
 1. Play Console → **Settings → Payments settings → How you get paid → Add
    payment method**.
-2. Account holder name **exactly** as it appears on the bank statement. Not a
-   shortened form, not a trading name.
+2. **Name on bank account**: the name **as the bank holds it**, not your store
+   name. If the account is personal, this is your legal name — and the payments
+   profile has to be an *individual* profile for that to match. An
+   organization profile needs a business account in the organization's name.
 3. Account type: **checking**, savings, or business — whichever your bank calls
    it.
-4. Enter **SWIFT/BIC** and **IBAN**. Egypt has no EGP payout rail: Google pays
-   Egyptian merchants by **wire transfer in US dollars**, so the account must be
-   able to receive one.
+4. **SWIFT/BIC** and **IBAN**. An Egyptian IBAN is 29 characters and starts
+   `EG`. If yours is shorter, check it before saving.
+5. **Intermediary bank** and **FFC/FBO** are optional here but often required for
+   a USD wire into Egypt. Ask your bank for "USD wire instructions, including
+   the correspondent bank and any further-credit details" — do this before
+   filling the form, because they are not on your statement.
+
+### The mismatch that freezes payouts
+
+The field in your screenshot is **Name on bank account**, and it says *"exactly
+as it appears on your bank statement"*. It is not your store name.
+
+* **Individual** payments profile → the account must be in your **legal name**
+  as the bank holds it. `EyesWatching Games` typed into a personal account fails
+  verification, and the payout is held.
+* **Organization** payments profile → the account must be in the
+  **organization's** registered name, which means a business account.
+
+If the profile and the bank disagree, Google does not pay and reviews the
+account. Pick the one that is true and make the profile match it — do not type
+the brand name into an individual account because it looks tidier.
+
+### If you cannot open a USD account
+
+There is no third option here. Google pays Egyptian merchants by USD wire only;
+it will not send EGP, and it will not send to an account outside Egypt unless the
+merchant is registered there.
+
+What not to do: someone else's account, a friend's USD account, a foreign
+company you do not control. The country and the name both have to match the
+payments profile, so this does not fail quietly — it fails by freezing the payout
+and putting the developer account under review, after you have already sold
+copies.
+
+What to do instead: **launch free, add payments later.** See below.
+
+### You do not need the bank account yet
+
+Two different things: **selling** and **being paid**. The payments profile can be
+saved while the bank account is still being sorted, and products can be created
+and test purchases made in that state. Payouts simply sit until an account is
+attached and verified.
+
+So the bank account is the *last* thing that has to be true, not the first. Do
+not stall the whole listing on it — and do not put someone else's account in
+here to move faster. The country has to match the profile, the name has to match
+the bank's record, and a mismatch is how a payout gets frozen and an account gets
+reviewed.
 
 **Payout threshold.** Google pays out when your balance passes a minimum, and
 then monthly. You will not see anything for the first few sales; a small balance
@@ -251,19 +305,39 @@ This applies once per app, not per update.
 
 ## 6. The order to do all of it
 
-1. Payments profile + bank account (§1).
-2. Release keystore secrets, then build and upload an AAB to internal testing
-   (§4). Products cannot be created before a build exists.
+The bank account is **last**, not first. Everything below it works while the
+payout route is still being sorted.
+
+1. Release keystore secrets, then build and upload an AAB to internal testing
+   (§4). Nothing else can start before a build exists.
+2. Create the payments profile — legal name, address, tax. The bank account can
+   wait; leaving it empty does not block the product pages.
 3. Create and **activate** the four products (§2).
 4. Copy the licensing key into the GitHub variable, rebuild (§3).
 5. Licence testing + install from the opt-in link + one real test purchase (§4).
+   Your own purchases are test purchases, so nothing is charged and nothing has
+   to be paid out yet.
 6. Firestore rules: `firebase deploy --only firestore:rules`. Without this,
    account deletion fails with `permission-denied`.
 7. Data safety, privacy policy, content rating, screenshots (§5).
 8. Closed test, 14 days, 12 testers, apply for production.
+9. **The USD bank account**, whenever it exists. Add it, verify it, and payouts
+   start with the next monthly cycle. Nothing already published has to change.
 
-Steps 1–5 are payments. Step 6 is the one that is easy to forget and only shows
-up when a player tries to delete their account.
+### Launching without payments
+
+If the account is not ready when the game is, publish anyway:
+
+* the store sheet already says the game is playable without buying anything, and
+  no player is charged for a product that does not exist;
+* the premium choices stay locked, which is what the free tier already is —
+  Episode 1 finishes either way.
+
+What it costs: the Multimedia Package and coin packs earn nothing until an
+account is attached, and the store looks closed to players. What it does not
+cost: the listing, the review, the 14-day test, or a re-upload later. Products
+can be activated on an app that is already live, and the app asks Play for its
+catalogue every time the sheet opens.
 
 ---
 
