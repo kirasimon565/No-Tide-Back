@@ -2061,11 +2061,16 @@ void main() {
             reason: '${member.id} dossier did not render its name');
         expect(find.text(member.tagline), findsWidgets,
             reason: '${member.id} dossier lost its tagline');
-        // The card shows the first two lines; the rest waits behind
-        // "read more", which is the behaviour the player asked for.
+        // The biography is gone on purpose: the page carries three labelled
+        // facts instead of a paragraph. Asserting the absence keeps a future
+        // edit from quietly putting the wall of text back.
         final String firstLine = member.bio.split(RegExp(r'\n+')).first.trim();
-        expect(find.text(firstLine), findsWidgets,
-            reason: '${member.id} dossier lost its bio');
+        expect(find.text(firstLine), findsNothing,
+            reason: '${member.id} dossier printed its biography again');
+        for (final String label in <String>['STATUS', 'LAST SEEN']) {
+          expect(find.text(label), findsWidgets,
+              reason: '${member.id} dossier lost the $label data point');
+        }
         expect(tester.takeException(), isNull,
             reason: '${member.id} dossier overflowed');
       }
