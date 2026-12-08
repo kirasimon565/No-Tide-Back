@@ -54,11 +54,25 @@ leave "How you get paid" empty for now, and go on to the products.
 Egypt is on Google's merchant list — but the account is a specific kind, and this
 is the part that has no shortcut.
 
-The screen says it plainly: *"Bank account must be located in Egypt and in US
-Dollar currency."* Not the ordinary EGP account. A **USD-denominated account at
-an Egyptian bank**. A plain savings or current account in pounds will be
-rejected, so asking your bank for "a USD account" rather than "an account" is
-the whole difference.
+**Corrected after asking Google directly.** Play Console's payout form says the
+account must be *"located in Egypt and in US Dollar currency"*, and it will not
+accept US routing or account numbers. But Google's own payout answer adds
+something the form does not say:
+
+> Google issues wire transfer payouts in USD for Egypt-based merchants. However,
+> your financial institution in Egypt can automatically exchange the USD payout
+> to Egyptian Pounds (EGP) upon deposit, meaning you do not strictly require a
+> USD-denominated bank account.
+
+So an **ordinary EGP account at an Egyptian bank** is a candidate, not a
+disqualified one. The form's "US Dollar currency" wording describes how Google
+sends the money, and the receiving bank converts. Confirm it with the bank before
+relying on it — that is one phone call, and it is the difference between needing
+a foreign-currency account and needing any account at all.
+
+What did not change: the account must be in **Egypt**, and it must be a real bank
+account with an `EG` IBAN and an Egyptian SWIFT/BIC. A US account is not a
+substitute, whatever its currency.
 
 If you do not have one, that is a real constraint — see *A dollar account that is
 not in Egypt* and *If you cannot open a USD account* below. It does not block
@@ -75,15 +89,23 @@ terms as an example (verify current figures at a branch, terms move):
 | *Hewalty* USD remittance account | **none** | national ID, age 21+; built for incoming transfers from abroad |
 | Foreign-currency current | 100 units | national ID |
 
-So a USD account for payouts is roughly **$0–$100 and one branch visit**, not a
-wealth requirement. It is a real national-ID-and-paperwork errand, not an
-impossible one.
+So the account itself is **$0–$100 to open and one branch visit**, not a wealth
+requirement — and if the EGP-account route above holds, the opening minimum may
+be lower still.
 
-Two things to ask the branch, because they decide whether a merchant payout will
-land: (1) does this account accept an **incoming commercial wire from a US
-company** — a remittance account may be intended for personal transfers only;
-(2) what are the **correspondent bank** details for receiving USD from the US.
-Google's form has fields for exactly those, and they are not on a statement.
+There is a second number that matters and it is Google's, not the bank's:
+**payouts by wire are only released once the balance clears US$100.** Below that
+the money accumulates on the profile and nothing moves. This is the figure that
+decides when the first payout actually leaves, and it is separate from any
+minimum balance the bank imposes.
+
+Three things to ask the branch, because they decide whether a merchant payout
+will land: (1) **will an incoming USD commercial wire from a US company be
+accepted and converted to EGP automatically** — this is the EGP-account question
+above; (2) is a *correspondent/intermediary bank* needed for that wire, and what
+are its details — Google's form has a field for it and it is not on a statement;
+(3) does the account have any **incoming-transfer restriction**, since remittance
+accounts are sometimes intended for personal transfers only.
 
 1. Play Console → **Settings → Payments settings → How you get paid → Add
    payment method**.
@@ -196,6 +218,32 @@ matters:
    account in another country?"* — the only documented exception is EEA merchants
    and SEPA, so expect "no", but ask.
 
+#### What Google answered
+
+The assistant on the ticket form answers before the ticket is ever sent, and its
+answer is more specific than the help pages. Recorded because it is what to cite
+if a payout is later disputed:
+
+* **A WorldFirst US account cannot be used.** The wire form requires an Egyptian
+  bank account with an Egyptian SWIFT-BIC and an Egyptian IBAN; it does not accept
+  US ABA routing or US account numbers.
+* **An EGP account may be enough**, because the Egyptian bank converts the USD
+  payout on deposit — see *Your bank account*.
+* **No cross-border payout exists for Egypt.** Naming an account in another
+  country is limited to SEPA-reachable accounts for EEA merchants.
+* **Changing country means starting over:** a new payments profile *and* a new
+  developer account, then an app transfer.
+* **Selling without a payout method does not remove the app.** The balance
+  accumulates; disbursement is held until an Egyptian account is added and the
+  **US$100 wire threshold** is met.
+
+Treat this as strong evidence, not a contract. It came from an assistant, the form
+warns it "may make mistakes", and no human had read the ticket when it answered.
+The two facts that change what to do next — the EGP conversion and the US$100
+threshold — are each cheap to verify, at the bank and in the Console. The one
+worth a human's written confirmation before any bank details are entered is the
+account format.
+
 #### The message to send
 
 Paste this into **Describe your issue**, in one go. It states the situation, asks
@@ -270,8 +318,9 @@ copies.
 
 What to do instead: **sell now, get paid later.** A product can be active and
 purchasable with no bank account on the profile; the balance simply sits there
-until one is attached and verified. §6 has the order, and *Launching without
-payments* has the limits of that arrangement.
+until one is attached and verified — Google confirmed this in writing. §6 has the
+order, and *Launching without payments* has the limits, the main one being that
+nothing is released below **US$100**.
 
 Money still owed to you does not evaporate immediately — Google holds the
 balance on the profile, and adding a valid account later releases it. But this is
@@ -590,8 +639,10 @@ payout route is still being sorted.
 
 ### Launching without payments
 
-If the account is not ready when the game is, publish anyway — but publish
-**free**, and understand what "free" demands of the build.
+If the account is not ready when the game is, what follows applies to a launch
+with nothing for sale — the free-app case. Google has confirmed that selling with
+no payout method attached does **not** get the app removed, so this is a choice
+about revenue, not a choice forced by risk.
 
 **Selling is not the same gate as being paid.** A product that is active can be
 bought with no payout method anywhere on the account: Google takes the money and
@@ -605,9 +656,19 @@ not charged, needs no payout method, and exercises the same code a real one does
 What it does not stay free of: Play requires a merchant developer to hold a
 *verified* payment method, and it chases that. The failure to avoid is not "an
 empty payout section", it is "a payout section with an account that cannot be
-verified" — see *The one thing that puts the listing at risk*. An empty section
-is an unfinished task; a rejected account is a removal trigger. Treat the empty
-section as a deadline measured in months, and clear it before Play escalates.
+verified" — see *The one thing that puts the listing at risk*.
+
+**Google was asked this directly and answered no removal**: the app is not
+removed for lacking a payout method, the balance accumulates, and disbursement
+waits until an Egyptian account is added and US$100 is reached. That is the
+permission to launch and sell while the bank situation is unresolved — with the
+caveat above, and with two rules that avoid the actual trigger:
+
+* **Do not add the WorldFirst account.** Google has said it cannot be used, and
+  entering it would create precisely the "added but unverifiable" state that
+  triggers review.
+* **Add nothing until an Egyptian account exists.** An empty section is safe by
+  Google's answer. A rejected section is not.
 
 The two honest options for a launch where nothing can be sold yet are:
 
