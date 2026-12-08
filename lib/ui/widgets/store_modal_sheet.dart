@@ -461,23 +461,25 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              // The rail comes from the install source, so this line tells the
-              // player (and support) which project a payment would bill through.
-              // Deliberately still technical: this line is for support, and it
-              // is the only place the billing rail and the store mode appear.
-              Text(
-                'RAIL: ${store.storeType.label.toUpperCase()}'
-                ' · ${store.storeType == StoreType.googlePlay ? 'VERIFIED BY' : 'KEY'}: '
-                '${store.railDescription}'
-                ' · MODE: ${kReleaseMode ? 'RELEASE' : 'DEBUG'}',
-                style: AppTypography.labelDim.copyWith(
-                  fontSize: 8,
-                  height: 1.6,
-                  color: store.hasConfiguredRail
-                      ? AppColors.textMuted
-                      : AppColors.accentPremium,
+              // The rail comes from the install source, so this line tells
+              // support which project a payment would bill through. It is
+              // diagnostic, not a feature: shown in debug builds and whenever
+              // the rail is not the ordinary Play one, never on a clean release
+              // where it reads to a player as a leftover debug overlay.
+              if (kDebugMode || !store.hasConfiguredRail)
+                Text(
+                  'RAIL: ${store.storeType.label.toUpperCase()}'
+                  ' · ${store.storeType == StoreType.googlePlay ? 'VERIFIED BY' : 'KEY'}: '
+                  '${store.railDescription}'
+                  ' · MODE: ${kReleaseMode ? 'RELEASE' : 'DEBUG'}',
+                  style: AppTypography.labelDim.copyWith(
+                    fontSize: 8,
+                    height: 1.6,
+                    color: store.hasConfiguredRail
+                        ? AppColors.textMuted
+                        : AppColors.accentPremium,
+                  ),
                 ),
-              ),
               if (!store.hasConfiguredRail) ...<Widget>[
                 const SizedBox(height: 6),
                 const _Notice(
