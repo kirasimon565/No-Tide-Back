@@ -70,9 +70,40 @@ sends the money, and the receiving bank converts. Confirm it with the bank befor
 relying on it — that is one phone call, and it is the difference between needing
 a foreign-currency account and needing any account at all.
 
-What did not change: the account must be in **Egypt**, and it must be a real bank
-account with an `EG` IBAN and an Egyptian SWIFT/BIC. A US account is not a
-substitute, whatever its currency.
+What did not change: the account must be in **Egypt**, and it must be reachable
+by a SWIFT wire — an `EG` IBAN plus a live Egyptian SWIFT/BIC. A US account is not
+a substitute, whatever its currency.
+
+#### Egypt Post accounts
+
+An Egypt Post savings account is the closest thing to a candidate that does not
+require opening a bank account, and the IBAN is real. Two things still have to
+hold, and one of them looks doubtful:
+
+* **The BIC has to be live.** `PSTEEGC1` / `PSTEEGC1XXX` (National Post
+  Organization, Attaba Square) is listed by SWIFT-code registries as **inactive /
+  passive** — *"a passive participant in the SWIFT network, BIC is not
+  connected"*. A passive BIC receives no wires. If that is accurate, Google
+  cannot pay into it whatever the IBAN says. Verify with the post office, not with
+  a lookup site.
+* **It has to credit an account, not pay out at a counter.** Egypt Post's
+  international transfer service is a *remittance payout*: funds are collected at
+  any post office with a national ID, and the Post's own announcements say
+  incoming transfers are disbursed **in local currency**. That is a different
+  mechanism from a SWIFT credit to an IBAN, and Google's form expects the latter.
+
+A pension account adds a third question, because disbursement accounts often
+restrict the credits they will accept. Ask rather than assume.
+
+So the check is a phone call to the Post (**16789**) or a branch, with three
+questions: (1) *does this account accept an incoming USD commercial wire by SWIFT,
+credited to the IBAN* — not collected over the counter; (2) *what is the live
+SWIFT/BIC for the institution*; (3) *does a pension account accept incoming
+credits from a foreign company*.
+
+Only after a yes on all three is it worth typing into the payout form. A BIC that
+fails to resolve is exactly the "added but unverifiable" state that triggers
+review — see *The one thing that puts the listing at risk*.
 
 If you do not have one, that is a real constraint — see *A dollar account that is
 not in Egypt* and *If you cannot open a USD account* below. It does not block
