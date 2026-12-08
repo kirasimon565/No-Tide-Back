@@ -2037,12 +2037,13 @@ void main() {
       await tester.pump();
       _drainLayout(tester, 'at 320dp');
       // The exit is the status bar's back arrow now, not a line at the foot of
-      // the index; scrolling the whole page is still the risky part at 320 dp.
-      await tester.scrollUntilVisible(
-        find.text('Review chat logs'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // the index. Dragging a fixed distance is deterministic where
+      // scrollUntilVisible has to guess which of the page's scrollables it is
+      // driving — the status carousel inside the list is one of them.
+      for (int i = 0; i < 6; i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -320));
+        await tester.pump(const Duration(milliseconds: 80));
+      }
       expect(find.text('Review chat logs'), findsOneWidget);
       expect(find.byType(NtbStatusBar), findsOneWidget);
       _drainLayout(tester, 'while scrolling the index');
