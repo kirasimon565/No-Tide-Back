@@ -78,10 +78,13 @@ jobs:
             # marker, and `flutter test` prints the reason there, not in the
             # marker itself — print the context or the annotation says only
             # "tests failed".
+            # Thirty lines, not eight: an expectation's message sits above its
+            # `[E]` marker, and the widget stack below it eats the rest, so a
+            # short window shows the test name and nothing about why it failed.
             while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=test::${line}"
-            done < <(grep -a -A 8 -E '\[E\]|Expected:|Actual:' /tmp/test.log \
-                       | grep -avE '^[[:space:]]*-?[[:space:]]*$' | head -80)
+            done < <(grep -a -B 4 -A 30 -E '\[E\]|Expected:|Actual:' /tmp/test.log \
+                       | grep -avE '^[[:space:]]*-?[[:space:]]*$' | head -140)
             exit "$status"
           fi
 
