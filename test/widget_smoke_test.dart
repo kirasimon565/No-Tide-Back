@@ -1397,6 +1397,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    /// The asset an <Image> is displaying, unwrapped.
+    ///
+    /// `Image.asset(..., cacheWidth:)` — which the avatar and the thumbnail both
+    /// use, to decode at the size they are drawn — wraps the provider in a
+    /// [ResizeImage]. Checking `image.image is AssetImage` therefore silently
+    /// reports "no image" for every thumbnail on the board.
+    String? assetOf(Image image) {
+      ImageProvider<Object> provider = image.image;
+      if (provider is ResizeImage) provider = provider.imageProvider;
+      return provider is AssetImage ? provider.assetName : null;
+    }
+
     testWidgets('the inbox is a board of cards: cliff behind, glass panel',
         (WidgetTester tester) async {
       // The screen stopped being the phone. Three things have to stay true or
@@ -1416,10 +1428,8 @@ void main() {
       expect(
         tester
             .widgetList<Image>(find.byType(Image))
-            .any((Image image) =>
-                image.image is AssetImage &&
-                (image.image as AssetImage).assetName ==
-                    AssetCatalog.titleBackground),
+            .map(assetOf)
+            .contains(AssetCatalog.titleBackground),
         isTrue,
         reason: 'the cliff plate is not in the tree',
       );
@@ -1501,11 +1511,10 @@ void main() {
       expect(
         tester
             .widgetList<Image>(find.byType(Image))
-            .any((Image image) =>
-                image.image is AssetImage &&
-                (image.image as AssetImage)
-                    .assetName
-                    .endsWith('img_abigail_red_flowers.jpg')),
+            .map(assetOf)
+            .whereType<String>()
+            .any((String path) =>
+                path.endsWith('img_abigail_red_flowers.jpg')),
         isTrue,
         reason: 'the unread card does not show the photograph that arrived',
       );
