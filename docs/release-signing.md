@@ -56,16 +56,17 @@ It is the **upload key's** SHA-256 — the same certificate whose SHA-1 is alrea
 in `google-services.json` — not Play's app-signing certificate. Two formats exist
 and only one matches CI:
 
-* **CI reads colons** — from `apksigner`, the same form the run summary prints:
-  `B5:DC:BF:CF:F6:DC:58:D0:A1:…` (64 hex digits, 32 colon-separated pairs).
-* **`keytool` prints raw hex** — `keytool -list -v -keystore …` gives a
-  `SHA256: B5DCBF…` line with no colons. Strip the label and insert a colon
-  between every pair, or CI will reject a key that is actually correct.
+* **`apksigner` prints colons** — `B5:DC:BF:CF:F6:DC:58:D0:A1:…` (32 pairs).
+* **`keytool -list -v` prints raw hex** — a `SHA256: B5DCBF…` line, no colons.
 
-The comparison lowercases both sides and does nothing else, so a *correct* value
-in the wrong format fails as loudly as a wrong key. If the build suddenly fails
-with `certificate mismatch` on a keystore nobody touched, check the colon format
-before anything else.
+**Either format is accepted.** The comparison strips colons and whitespace from
+both sides and lowercases them, so a correct key never fails over punctuation.
+It used to compare the strings verbatim, which meant a `keytool` value failed
+exactly like a wrong key — the worst kind of false alarm, since the check exists
+to catch a *wrong* certificate and instead reported a correct one as wrong.
+
+A genuine mismatch still fails, with both digests printed: `certificate mismatch.
+Expected …, got …`.
 
 **Where to get it:** the run summary of any signed build prints `SHA-256` under
 *Signing certificate*. Copy that line verbatim — it is already in CI's format.

@@ -150,8 +150,17 @@ esac
 # --- optional: pin the expected certificate ---------------------------------
 # Set NTB_EXPECTED_SHA256 (e.g. a repository secret) to make this an exact
 # match rather than a "not obviously wrong" check.
+#
+# The colon format is not the pin's business. `apksigner` prints
+# `B5:DC:BF:…`, `keytool -list -v` prints `B5DCBF…`, and both describe the same
+# certificate — so compare on hex digits only. Failing a correct key because the
+# colons are missing is a false alarm about the one thing CI exists to prove.
+strip_colons() { printf '%s' "${1:-}" | tr -d ':[:space:]' | tr 'A-F' 'a-f'; }
+
 if [ -n "${NTB_EXPECTED_SHA256:-}" ]; then
-  if [ "${SHA256,,}" != "${NTB_EXPECTED_SHA256,,}" ]; then
+  have=$(strip_colons "$SHA256")
+  want=$(strip_colons "$NTB_EXPECTED_SHA256")
+  if [ "$have" != "$want" ]; then
     echo "::error::certificate mismatch. Expected $NTB_EXPECTED_SHA256, got $SHA256." >&2
     echo "This artifact was NOT signed with the production upload key." >&2
     exit 1
