@@ -50,6 +50,32 @@ Then set these in **Settings → Secrets and variables → Actions**:
 | `ANDROID_KEY_PASSWORD` | key password |
 | `NTB_EXPECTED_SHA256` *(optional, recommended)* | the certificate SHA-256; CI then refuses anything signed by a different key |
 
+### Getting the value, without a colon-based mix-up
+
+It is the **upload key's** SHA-256 — the same certificate whose SHA-1 is already
+in `google-services.json` — not Play's app-signing certificate. Two formats exist
+and only one matches CI:
+
+* **CI reads colons** — from `apksigner`, the same form the run summary prints:
+  `B5:DC:BF:CF:F6:DC:58:D0:A1:…` (64 hex digits, 32 colon-separated pairs).
+* **`keytool` prints raw hex** — `keytool -list -v -keystore …` gives a
+  `SHA256: B5DCBF…` line with no colons. Strip the label and insert a colon
+  between every pair, or CI will reject a key that is actually correct.
+
+The comparison lowercases both sides and does nothing else, so a *correct* value
+in the wrong format fails as loudly as a wrong key. If the build suddenly fails
+with `certificate mismatch` on a keystore nobody touched, check the colon format
+before anything else.
+
+**Where to get it:** the run summary of any signed build prints `SHA-256` under
+*Signing certificate*. Copy that line verbatim — it is already in CI's format.
+That is faster and safer than reconstructing it from `keytool`.
+
+**How it differs from the licensing key:** that one read fine as a *variable*
+(a public key, not a credential). This one pins a fingerprint, and while it is
+not secret either, keeping it in **Secrets** matches how the other four signing
+values are stored — no security difference, just one tab to look in.
+
 `NTB_EXPECTED_SHA256` is what turns "not obviously wrong" into "provably the
 right key". Without it, a self-generated QA key would still pass — the script
 warns loudly, but only the pin makes it a hard failure.
