@@ -82,7 +82,17 @@ seen from CI: no emulator, no camera, no hardware video decoder, no lock screen.
    the account sign-in should be described.
 12. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
    `phone-1` first, which is the choice drawer.
-13. **CLOSED TEST, 12 testers × 14 continuous days — start this first.** The
+13. **"This App Bundle contains native code, and you've not uploaded debug
+    symbols"** — expected, not a blocker. `android/app/build.gradle` sets
+    `ndk { debugSymbolLevel "none" }` on purpose, and `tool/build_aab.sh`
+    tolerates Flutter's known strip-symbols regression
+    (flutter/flutter#186810, #187388). The cost is that a crash *inside*
+    Flutter's native engine shows unsymbolicated frames in Play Console. Dart
+    crashes — which is where game code fails — reach Crashlytics with full
+    stack traces and scene tags regardless. See *Debug symbols* in
+    [play-console-guide.md](play-console-guide.md#debug-symbols). Do not chase
+    this before the closed test.
+14. **CLOSED TEST, 12 testers × 14 continuous days — start this first.** The
     account is personal, so production stays closed until this is done and an
     application is approved. It is the longest step by far and every other item
     on this list can run while it counts down: finish app setup, upload the AAB

@@ -621,6 +621,38 @@ Console. A page behind a sign-in is the most common reason this field is
 rejected — and check it over `https`, since the site must serve the policy over a
 secure connection for Play to link it.
 
+### Debug symbols
+
+Play says this on upload and it is safe to ignore for now:
+
+> This App Bundle contains native code, and you've not uploaded debug symbols.
+> We recommend you upload a symbol file...
+
+**What it means.** Most of the game's logic is Dart, compiled into `libapp.so` —
+which is native code. When a release build is made, the *names* of functions and
+line numbers are stripped out of the shipped binary to make it smaller. The
+stripped names live in a separate symbol file. If you give Play that file, it can
+turn a crash's raw memory addresses back into function names and line numbers.
+
+**What it costs you to ignore it.** A crash that happens *inside* Flutter's
+engine — rendering, the Dart VM itself — shows up in Play Console's Android
+Vitals as addresses with no names. A crash in *game code* is a Dart exception,
+and Dart exceptions go to Crashlytics with a real Dart stack trace, the scene
+key and the thread id, symbols or no symbols. Since the game is Dart and the
+engine is Google's, the unsymbolicated case is the rarer one and the less
+actionable one.
+
+**Why this project has none.** `android/app/build.gradle` sets
+`ndk { debugSymbolLevel "none" }`, and `tool/build_aab.sh` knowingly tolerates
+Flutter's upstream "failed to strip debug symbols" regression so that a valid
+bundle is not thrown away over a post-build check. Turning symbols on means
+changing `debugSymbolLevel` to `"symbol_table"` — which also changes what the
+build script has to tolerate, so it is not a one-word change.
+
+**When to do it.** Not before the closed test. Do it if Android Vitals starts
+showing native crashes you cannot act on, and then as its own small change with a
+build to prove it.
+
 ### Google sign-in: the SHA-1 that has to match
 
 The item most likely to be missed, because **nothing in the build fails when it is
