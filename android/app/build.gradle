@@ -2,6 +2,13 @@ plugins {
     id "com.android.application"
     id "org.jetbrains.kotlin.android"
     id "dev.flutter.flutter-gradle-plugin"
+    // Bumped from 4.4.2 for one reason: a Play install presents a certificate
+    // the build has to know about. Quantum-ready hybrid signing means an APK
+    // can carry a classical key, a post-quantum key and, for Play builds, a
+    // deployment certificate — and 4.4.x emits exactly one android_api_key
+    // from the first oauth_client. A newer plugin walks every client, so a
+    // fingerprint registered in google-services.json cannot be silently
+    // dropped while the build still appears to succeed.
     id "com.google.gms.google-services"
 }
 
