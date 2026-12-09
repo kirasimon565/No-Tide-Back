@@ -725,6 +725,22 @@ So with hybrid signing the list to register in Firebase is:
 | App signing key, **post-quantum** | Play Console → App signing, second section |
 | Deployment certificate, if offered | *Download certificates* on the same page |
 
+**Download certificates** on that page gives a ZIP of three DER files:
+
+| File | What it is |
+| --- | --- |
+| `hybrid_classical_cert.der` | classical half of the hybrid pair (Android 13–16) |
+| `hybrid_pqc_cert.der` | post-quantum half (Android 17+), hence the larger file |
+| `deployment_cert.der` | the certificate Play actually distributes with |
+
+Each one's fingerprint is computed from the DER, not from a keystore:
+
+```sh
+openssl x509 -inform der -in hybrid_pqc_cert.der -noout -fingerprint -sha1
+openssl x509 -inform der -in hybrid_pqc_cert.der -noout -fingerprint -sha256
+```
+
+Certificates are public — they contain no private key — so sharing them is safe.
 The reliable way to find the one your device actually uses: install from Play,
 fail a sign-in, and read the certificate list the app now prints. It cannot be
 guessed from the console, because which key verifies depends on the Android
