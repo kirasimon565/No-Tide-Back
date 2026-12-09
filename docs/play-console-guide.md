@@ -708,6 +708,28 @@ the cause. Four things have to be true, and they are not the same thing:
    fingerprint from **Setup → App signing** — the one labelled app signing
    certificate — not from a certificate page that shows the upload key.
 
+**Quantum-ready hybrid signing changes the count.** New apps are enrolled by
+default, and then **Setup → App signing** lists a *classical* key and a
+*post-quantum* key — and Play's own help says to register fingerprints for
+**three** keys: the new classical key, the post-quantum key used on Android 17+,
+and the older classical key that Android 16 and below still verify with. A user
+report on a Play-installed build shows the *post-quantum* SHA-1 being the one the
+device presents, which is why registering only the "classical key SHA-1" fails.
+
+So with hybrid signing the list to register in Firebase is:
+
+| Key | Where it comes from |
+| --- | --- |
+| Upload key (SHA-1, SHA-256) | your keystore — the one in the build summary |
+| App signing key, classical | Play Console → App signing |
+| App signing key, **post-quantum** | Play Console → App signing, second section |
+| Deployment certificate, if offered | *Download certificates* on the same page |
+
+The reliable way to find the one your device actually uses: install from Play,
+fail a sign-in, and read the certificate list the app now prints. It cannot be
+guessed from the console, because which key verifies depends on the Android
+version of the device.
+
 Four fingerprints can legitimately be registered: upload key, Play app signing
 key, and the debug key if a debug build is ever installed. Their base64 form (the
 `client_id` line in a regenerated config) is what Firebase actually emits:

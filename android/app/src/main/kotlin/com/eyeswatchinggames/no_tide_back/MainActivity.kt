@@ -79,19 +79,29 @@ class MainActivity : FlutterActivity() {
                     android.content.pm.PackageManager.GET_SIGNATURES,
                 ).signatures
             }
-            val signature = signatures?.firstOrNull()
-                ?: return mapOf<String, Any>(
+            val all = signatures?.toList().orEmpty()
+            if (all.isEmpty()) {
+                return mapOf<String, Any>(
                     "error" to "no signature",
                     "installer" to (installerPackage() ?: "sideload"),
                 )
-            val certificate = java.security.cert.CertificateFactory
-                .getInstance("X.509")
-                .generateCertificate(signature.toByteArray().inputStream())
+            }
+            // Quantum-ready hybrid signing puts more than one certificate on an
+            // APK: a classical key, a post-quantum key and, for Play installs, a
+            // deployment certificate. Every one of them is a candidate for what
+            // Firebase has to know, so report all of them rather than the first
+            // one the platform happens to list.
+            val factory = java.security.cert.CertificateFactory.getInstance("X.509")
+            val certs = all.map { sig ->
+                factory.generateCertificate(sig.toByteArray().inputStream())
                     as java.security.cert.X509Certificate
+            }
+            val primary = certs.first()
             mapOf(
-                "sha1" to fingerprint("SHA-1", certificate.encoded),
-                "sha256" to fingerprint("SHA-256", certificate.encoded),
-                "subject" to certificate.subjectX500Principal.name,
+                "sha1" to fingerprint("SHA-1", primary.encoded),
+                "sha256" to fingerprint("SHA-256", primary.encoded),
+                "subject" to primary.subjectX500Principal.name,
+                "sha1All" to certs.map { fingerprint("SHA-1", it.encoded) },
                 "installer" to (installerPackage() ?: "sideload"),
             )
         } catch (e: Exception) {

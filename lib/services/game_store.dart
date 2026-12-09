@@ -304,15 +304,22 @@ class GameStore {
             await StoreChannel.signingFingerprints();
         final Object? sha1 = prints?['sha1'];
         lastSigningSha1 = sha1 is String ? sha1 : null;
-        if (lastSigningSha1 != null) {
-          debugPrint('GameStore: this install is signed with '
-              'SHA-1 $lastSigningSha1 (${prints?['installer']})');
+        // Hybrid signing puts several certificates on one APK, so list them all:
+        // the one Firebase is missing is not necessarily the first one.
+        final List<String> everySha1 = prints?['sha1All'] is List<Object?>
+            ? (prints!['sha1All']! as List<Object?>).whereType<String>().toList()
+            : <String>[if (lastSigningSha1 != null) lastSigningSha1!];
+        debugPrint('GameStore: this install is signed with '
+            '${everySha1.join(' | ')} (${prints?['installer']})');
+        if (everySha1.isEmpty) {
+          return 'Google rejected this install and its signing certificate '
+              'could not be read. Install the build from Play again.';
         }
-        return 'Google rejected this install. Its signing certificate is '
-            '${lastSigningSha1 ?? 'unreadable'}, installed by '
-            '${prints?['installer'] ?? 'unknown'}. Every SHA-1 that reaches '
-            'Firebase must be registered there — a Play install carries a '
-            'different key from a sideloaded build.';
+        return 'Google rejected this install. Certificates on it: '
+            '${everySha1.join(' , ')} — installed by '
+            '${prints?['installer'] ?? 'unknown'}. Play now signs with up to '
+            'three keys, and every SHA-1 that a device verifies with has to be '
+            'in Firebase.';
       case GoogleSignInExceptionCode.uiUnavailable:
         return 'Google sign-in is unavailable on this device right now. '
             'Check that Google Play services is installed and up to date.';
