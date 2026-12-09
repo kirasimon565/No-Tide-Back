@@ -183,8 +183,25 @@ jobs:
       # with an explanation instead of charging for something it cannot grant.
       - name: Read licensing key
         id: licensing
+        env:
+          # secrets.* and vars.* are different stores in GitHub's UI, and both
+          # look like "settings" from the outside. Reading both means a key put
+          # in the wrong one still works, instead of silently building a store
+          # that refuses every purchase. The variable wins when both are set.
+          KEY_VAR: ${{ vars.NTB_PLAY_LICENSING_KEY }}
+          KEY_SECRET: ${{ secrets.NTB_PLAY_LICENSING_KEY }}
         run: |
-          key='${{ vars.NTB_PLAY_LICENSING_KEY }}'
+          key="${KEY_VAR:-}"
+          if [ -z "$key" ]; then
+            key="${KEY_SECRET:-}"
+          fi
+          if [ -n "$key" ] && [ -z "${KEY_VAR:-}" ]; then
+            echo "### Licensing key: read from a repository **secret**" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "It works, but it is supposed to be a **variable**. Variables and" >> "$GITHUB_STEP_SUMMARY"
+            echo "secrets are separate tabs in Settings → Secrets and variables → Actions." >> "$GITHUB_STEP_SUMMARY"
+            echo "Move it to the Variables tab for clarity; this build is fine either way." >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ -z "$key" ]; then
             echo "### Licensing key: not set — purchases will be refused" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
