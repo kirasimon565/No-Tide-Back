@@ -5,4 +5,4 @@
 # `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
 # the studio intro footer, the APK's versionName and the CI artifact names all
 # read from here, so nothing else in the repository needs touching.
-version: 1.0.0
+version: 1.0.1
