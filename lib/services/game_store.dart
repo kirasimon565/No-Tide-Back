@@ -211,6 +211,14 @@ class GameStore {
   /// permissions the game never uses.
   String? lastAuthError;
 
+  /// The certificate this build was signed with, read from the device.
+  ///
+  /// Filled in when a sign-in fails for a configuration reason, so the message
+  /// can name the SHA-1 Firebase actually needs instead of telling someone to
+  /// go and find it. A Play install and a sideload are signed by different keys,
+  /// and only the device knows which is running.
+  String? lastSigningSha1;
+
   /// Set once `GoogleSignIn.instance.initialize()` has completed. The plugin
   /// must be initialised before any other call, and initialising twice throws,
   /// so this is the guard rather than a `late` field or a second singleton.
@@ -239,10 +247,10 @@ class GameStore {
       await GoogleSignIn.instance.signOut();
       account = await GoogleSignIn.instance.authenticate();
     } on GoogleSignInException catch (error) {
-      lastAuthError = _authErrorFor(error);
       debugPrint(
         'GameStore.signInWithGoogle: ${error.code} ${error.description}',
       );
+      lastAuthError = await _authErrorFor(error);
       rethrow;
     }
 
@@ -278,7 +286,7 @@ class GameStore {
   /// show. `google_sign_in` 7 replaced platform codes with
   /// [GoogleSignInExceptionCode], so this switches on those instead of parsing
   /// a string for "10".
-  static String _authErrorFor(GoogleSignInException error) {
+  Future<String> _authErrorFor(GoogleSignInException error) async {
     final String detail = '${error.description ?? ''}'.toLowerCase();
     switch (error.code) {
       case GoogleSignInExceptionCode.canceled:
@@ -289,10 +297,22 @@ class GameStore {
             'SHA-1 of this install is not registered in Firebase.';
       case GoogleSignInExceptionCode.clientConfigurationError:
       case GoogleSignInExceptionCode.providerConfigurationError:
-        return 'Google rejected this install: the app signing SHA-1 is not '
-            'registered for this package, or no web OAuth client is available '
-            'to the build. Add the fingerprint in Firebase → Project settings '
-            '→ Your apps → SHA certificate fingerprints.';
+        // Name the certificate instead of asking the player to go and find it.
+        // On a Play install this is Play's app-signing key, which appears
+        // nowhere in the repository, so guessing is the usual failure.
+        final Map<String, Object?>? prints =
+            await StoreChannel.signingFingerprints();
+        final Object? sha1 = prints?['sha1'];
+        lastSigningSha1 = sha1 is String ? sha1 : null;
+        if (lastSigningSha1 != null) {
+          debugPrint('GameStore: this install is signed with '
+              'SHA-1 $lastSigningSha1 (${prints?['installer']})');
+        }
+        return 'Google rejected this install. Its signing certificate is '
+            '${lastSigningSha1 ?? 'unreadable'}, installed by '
+            '${prints?['installer'] ?? 'unknown'}. Every SHA-1 that reaches '
+            'Firebase must be registered there — a Play install carries a '
+            'different key from a sideloaded build.';
       case GoogleSignInExceptionCode.uiUnavailable:
         return 'Google sign-in is unavailable on this device right now. '
             'Check that Google Play services is installed and up to date.';

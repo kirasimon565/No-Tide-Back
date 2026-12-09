@@ -27,6 +27,12 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "installerPackage" -> result.success(installerPackage())
+                    // Google sign-in failing on a Play-installed build but not on
+                    // a sideloaded one means Firebase does not know the
+                    // certificate Play re-signed this install with. The digest
+                    // that matters is the one on the device, so report it rather
+                    // than making someone guess at fingerprints in a console.
+                    "signingFingerprints" -> result.success(signingFingerprints())
                     else -> result.notImplemented()
                 }
             }
@@ -48,6 +54,56 @@ class MainActivity : FlutterActivity() {
         billing?.dispose()
         billing = null
         super.onDestroy()
+    }
+
+    /// SHA-1 and SHA-256 of this install's signing certificate.
+    ///
+    /// Play App Signing re-signs the bundle, so a Play install carries Play's
+    /// certificate — not the upload key in the repository secrets. The SHA-1
+    /// printed here is exactly the value Firebase has to know.
+    ///
+    /// `keytool --printcert` would give the same answer but needs a writable
+    /// temp dir and a shell; the certificate is already in the app's own
+    /// signature bytes, so `java.security` reads it directly.
+    private fun signingFingerprints(): Map<String, Any> {
+        return try {
+            val signatures = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                packageManager.getPackageInfo(
+                    packageName,
+                    android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES,
+                ).signingInfo?.apkContentsSigners
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(
+                    packageName,
+                    android.content.pm.PackageManager.GET_SIGNATURES,
+                ).signatures
+            }
+            val signature = signatures?.firstOrNull()
+                ?: return mapOf<String, Any>(
+                    "error" to "no signature",
+                    "installer" to (installerPackage() ?: "sideload"),
+                )
+            val certificate = java.security.cert.CertificateFactory
+                .getInstance("X.509")
+                .generateCertificate(signature.toByteArray().inputStream())
+                    as java.security.cert.X509Certificate
+            mapOf(
+                "sha1" to fingerprint("SHA-1", certificate.encoded),
+                "sha256" to fingerprint("SHA-256", certificate.encoded),
+                "subject" to certificate.subjectX500Principal.name,
+                "installer" to (installerPackage() ?: "sideload"),
+            )
+        } catch (e: Exception) {
+            android.util.Log.w("StoreChannel", "signingFingerprints failed", e)
+            mapOf("error" to (e.message ?: "unknown"), "installer" to (installerPackage() ?: "sideload"))
+        }
+    }
+
+    /// Colon-separated uppercase hex, the form Firebase and Play Console show.
+    private fun fingerprint(algorithm: String, der: ByteArray): String {
+        val digest = java.security.MessageDigest.getInstance(algorithm).digest(der)
+        return digest.joinToString(":") { "%02X".format(it) }
     }
 
     /// `com.android.vending`, `com.amazon.venezia`, `com.sec.android.app.samsungapps`,

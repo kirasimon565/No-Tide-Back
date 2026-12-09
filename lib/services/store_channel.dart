@@ -46,4 +46,29 @@ abstract final class StoreChannel {
       return null;
     }
   }
+
+  /// SHA-1/SHA-256 of the certificate this *install* was signed with, plus the
+  /// installer package.
+  ///
+  /// Play App Signing re-signs the bundle, so a Play install carries a
+  /// certificate that appears nowhere in this repository. When sign-in fails on
+  /// Play but works on a sideload, this is the value to compare against
+  /// Firebase — and until now there was no way to read it from the phone.
+  ///
+  /// Returns null when the native side is absent (tests, a non-Android build).
+  /// Never throws: diagnostics must not break a screen.
+  static Future<Map<String, Object?>?> signingFingerprints() async {
+    try {
+      final Map<Object?, Object?>? raw = await _channel
+          .invokeMethod<Map<Object?, Object?>>('signingFingerprints');
+      if (raw == null) return null;
+      return raw.map<String, Object?>(
+        (Object? key, Object? value) => MapEntry<String, Object?>('$key', value),
+      );
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
 }
