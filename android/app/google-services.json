@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1031730150472-ta7i4meqqknev16ev6f0posigj288r26.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.eyeswatchinggames.no_tide_back",
+            "certificate_hash": "1bf655d74655825d0bed52529335c84d8e747c0b"
+          }
+        },
+        {
           "client_id": "1031730150472-uigkvb84borl7q76cd7l6e71989ude7j.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
