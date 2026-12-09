@@ -818,6 +818,24 @@ has exactly one such entry, so omitting the argument works. If that entry is eve
 removed, sign-in fails with `clientConfigurationError` even though every SHA-1 is
 registered.
 
+### A fingerprint added in Firebase does not need a new build
+
+`google-services.json` carries **OAuth client IDs, API keys and the hashes that
+were registered when it was generated** — Play Services sends the *live* SHA-1 of
+the installed APK to Google at sign-in time. Firebase's fingerprint list is read
+server side. So:
+
+* adding or fixing a fingerprint in Firebase → **no rebuild**, the same AAB works
+  on the next launch;
+* replacing `google-services.json` → **requires a rebuild**, because the client
+  IDs are compiled in. If the file changed, the currently-installed build still
+  contains the old IDs.
+
+This is why "I added the fingerprint and it still fails" is usually the wrong
+build being tested — not the fingerprint being wrong. Firebase does *not* rewrite
+`google-services.json` when a fingerprint is added, so re-downloading it after a
+fingerprint change returns a file with the same `certificate_hash` values.
+
 If the app still reports the error after all of the above, capture the real
 exception:
 `adb logcat | grep -i "sign_in_failed"`. `GoogleSignIn` puts the underlying
