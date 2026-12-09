@@ -102,6 +102,10 @@ class MainActivity : FlutterActivity() {
                 "sha256" to fingerprint("SHA-256", primary.encoded),
                 "subject" to primary.subjectX500Principal.name,
                 "sha1All" to certs.map { fingerprint("SHA-1", it.encoded) },
+                // The SHA-256 is what Play's Digital Asset Links snippet prints
+                // for the app signing key, so it identifies *which* key on the
+                // App signing page a device is actually running.
+                "sha256All" to certs.map { fingerprint("SHA-256", it.encoded) },
                 "installer" to (installerPackage() ?: "sideload"),
             )
         } catch (e: Exception) {

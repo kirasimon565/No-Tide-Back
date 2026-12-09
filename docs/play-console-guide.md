@@ -708,6 +708,32 @@ the cause. Four things have to be true, and they are not the same thing:
    fingerprint from **Setup → App signing** — the one labelled app signing
    certificate — not from a certificate page that shows the upload key.
 
+**Read the right block.** The App signing page has two certificate blocks with
+near-identical buttons, and picking the wrong one produces a fingerprint that is
+real, registered, and useless for verifying Play installs:
+
+| Block | What it is | Needed for |
+| --- | --- | --- |
+| **App signing key** → Classical key | the current key Play signs with | Firebase (Android 13–16) |
+| **App signing key** → Post-quantum key | ML-DSA-65 half of the pair | Firebase (Android 17+) |
+| **Upload key** | *your* keystore | signing the bundle, and sideloaded builds only |
+
+The **Upload key** block is the trap: it looks like the important one and its
+fingerprints legitimately match a sideloaded build, which then signs in fine.
+A sideload working proves nothing about Play.
+
+Three further checks on that page:
+
+* **Install base** under the app signing key is the share of *installs* Play has
+  moved to that key. A new key shows `0.0%` for days; it is not the share of
+  devices that can verify it. `Previous app signing keys` reveals how recently
+  the current key took over.
+* **Digital Asset Links JSON** further down contains the **SHA-256 of the app
+  signing key**. That is a free, unambiguous way to identify which key is
+  current: compare it with the SHA-256 the app prints.
+* **Copy all certificate fingerprints** copies every one of them at once, which
+  is a faster way to fill Firebase than copying four values by hand.
+
 **Quantum-ready hybrid signing changes the count.** New apps are enrolled by
 default, and then **Setup → App signing** lists a *classical* key and a
 *post-quantum* key — and Play's own help says to register fingerprints for

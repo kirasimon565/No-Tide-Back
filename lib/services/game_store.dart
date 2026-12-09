@@ -309,8 +309,16 @@ class GameStore {
         final List<String> everySha1 = prints?['sha1All'] is List<Object?>
             ? (prints!['sha1All']! as List<Object?>).whereType<String>().toList()
             : <String>[if (lastSigningSha1 != null) lastSigningSha1!];
+        // SHA-256 is printed too because Play's Digital Asset Links snippet on
+        // the App signing page contains the app signing key's SHA-256. Comparing
+        // the two says which key on that page — current or previous — signed
+        // this install, which the install-base percentage cannot when it is 0.
+        final List<String> everySha256 = prints?['sha256All'] is List<Object?>
+            ? (prints!['sha256All']! as List<Object?>).whereType<String>().toList()
+            : const <String>[];
         debugPrint('GameStore: this install is signed with '
-            '${everySha1.join(' | ')} (${prints?['installer']})');
+            '${everySha1.join(' | ')} (${prints?['installer']}) '
+            'sha256 ${everySha256.join(' | ')}');
         if (everySha1.isEmpty) {
           return 'Google rejected this install and its signing certificate '
               'could not be read. Install the build from Play again.';
@@ -319,7 +327,8 @@ class GameStore {
             '${everySha1.join(' , ')} — installed by '
             '${prints?['installer'] ?? 'unknown'}. Play now signs with up to '
             'three keys, and every SHA-1 that a device verifies with has to be '
-            'in Firebase.';
+            'in Firebase.'
+            '${everySha256.isEmpty ? '' : ' (SHA-256 ${everySha256.join(' , ')})'}';
       case GoogleSignInExceptionCode.uiUnavailable:
         return 'Google sign-in is unavailable on this device right now. '
             'Check that Google Play services is installed and up to date.';
