@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'game_store.dart';
@@ -55,6 +56,34 @@ abstract final class StoreChannel {
   /// Play but works on a sideload, this is the value to compare against
   /// Firebase — and until now there was no way to read it from the phone.
   ///
+  /// Logs both fingerprints at startup.
+  ///
+  /// A Play-installed build carries Play's certificate, and the values that have
+  /// to be registered in Firebase can only be read from the device. Making that
+  /// a launch-time log line means `adb logcat` answers "which SHA-1 is this
+  /// install actually using?" without tapping through a failing sign-in first,
+  /// and without shipping a special debug build to find out.
+  static Future<void> logSigningFingerprints() async {
+    final Map<String, Object?>? prints = await signingFingerprints();
+    if (prints == null) return;
+    final Object? error = prints['error'];
+    if (error != null) {
+      debugPrint('NTB signing: unavailable ($error)');
+      return;
+    }
+    debugPrint('NTB signing: installer=${prints['installer']} '
+        'sha1=${_join(prints['sha1All'], prints['sha1'])} '
+        'sha256=${_join(prints['sha256All'], prints['sha256'])}');
+  }
+
+  static String _join(Object? list, Object? single) {
+    if (list is List<Object?>) {
+      final List<String> values = list.whereType<String>().toList();
+      if (values.isNotEmpty) return values.join(',');
+    }
+    return single is String ? single : '-';
+  }
+
   /// Returns null when the native side is absent (tests, a non-Android build).
   /// Never throws: diagnostics must not break a screen.
   static Future<Map<String, Object?>?> signingFingerprints() async {

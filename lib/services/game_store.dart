@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -178,6 +179,10 @@ class GameStore {
         'using ${_storeType.label}, built for ${_compiledStoreType.label}',
       );
     }
+    // Same call the sign-in failure message uses, so the certificate this
+    // install carries is in the log even when sign-in succeeds — which is what
+    // makes it comparable across a sideload and a Play install.
+    unawaited(StoreChannel.logSigningFingerprints());
     return _storeType;
   }
 
