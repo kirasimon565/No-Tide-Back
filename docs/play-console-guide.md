@@ -733,7 +733,10 @@ So with hybrid signing the list to register in Firebase is:
 | `hybrid_pqc_cert.der` | post-quantum half (Android 17+), hence the larger file |
 | `deployment_cert.der` | the certificate Play actually distributes with |
 
-Each one's fingerprint is computed from the DER, not from a keystore:
+Each one's fingerprint is computed from the DER, not from a keystore. The
+simplest route needs no computer: open the `.der` in a *certificate viewer* app
+from Play (search "certificate viewer"), which shows the SHA-1 as
+`AA:BB:CC:…`. Or, with a computer:
 
 ```sh
 openssl x509 -inform der -in hybrid_pqc_cert.der -noout -fingerprint -sha1
