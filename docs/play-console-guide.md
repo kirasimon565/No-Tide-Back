@@ -684,6 +684,44 @@ in Console:
 If you enable Play App Signing, the app-signing key cannot be changed later
 without a support request — copy the fingerprint, do not guess it.
 
+#### When sign-in still fails after adding the fingerprint
+
+The message names the SHA-1, which is right for the symptom and misleading for
+the cause. Four things have to be true, and they are not the same thing:
+
+1. **The installed app must be signed by a fingerprint Firebase knows.** Check
+   which install you are testing: the Play one, or an APK sideloaded from an
+   earlier run. A sideloaded build carries the *upload* key, so it fails even
+   when Play's fingerprint is registered. Uninstall both, install only from the
+   closed-test link, and retry.
+2. **The config must be in the build you installed.** `google-services.json` is
+   read at build time. Editing it and uploading a bundle does nothing until a
+   *new* bundle containing that edit is built and rolled out. Confirm the app
+   version on the device is the one whose run used the new file.
+3. **The Google Cloud OAuth client must still match.** Firebase's fingerprint
+   entry drives the service config, but the sign-in itself is validated against
+   the Android OAuth *client* in the Cloud project (`APIs & Services →
+   Credentials`, project `no-tide-back`). If that client is restricted or was
+   recreated, a correct fingerprint set still fails.
+4. **Play may re-sign twice.** With Play App Signing there is an *app signing
+   key* and, when you upload your own keys, a separate *upload key*. Copy the
+   fingerprint from **Setup → App signing** — the one labelled app signing
+   certificate — not from a certificate page that shows the upload key.
+
+Four fingerprints can legitimately be registered: upload key, Play app signing
+key, and the debug key if a debug build is ever installed. Their base64 form (the
+`client_id` line in a regenerated config) is what Firebase actually emits:
+
+```
+1bf655d74655825d0bed52529335c84d8e747c0b  ->  1CDZt7IpWaX1VmgVfJbHhDVDc2o=
+8aa5d6c6f9cf525037c26f4af66e321cfe5fbe6b  ->  aPv5ouQBe4PrfCDzEm0PnuUKbw8=
+```
+
+If the app still reports the error after all four, capture the real exception:
+`adb logcat | grep -i "sign_in_failed"`. `GoogleSignIn` puts the underlying
+Play Services failure in `error.details`, and the app's message deliberately
+replaces it with advice — so the log is the only place the true code appears.
+
 ### The rest
 
 * **Content rating** — horror themes, threat, no sexual content, no gambling.
