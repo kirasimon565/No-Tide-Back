@@ -734,8 +734,22 @@ adb logcat | grep -iE "sign_in_failed|Auth.GOOGLE_SIGN_IN_API|12500|10:"
 A message mentioning the legacy API, or `12500`, means the fix is a plugin
 upgrade to `google_sign_in: ^7.x` — which changes the API (`GoogleSignIn.instance`,
 `initialize()`, `attemptLightweightAuthentication()`), not just the version
-number. Treat that as its own change with its own build, not a patch to apply at
-midnight before a test.
+number.
+
+**That migration is done** (`game_store.dart`): singleton plus a once-only
+`initialize()`, `authenticate()` instead of `signIn()`, a synchronous
+`authentication.idToken`, and `GoogleAuthProvider.credential(idToken:)` without an
+access token — v7 deliberately keeps the access token out of the authentication
+result, and Firebase does not need one. Failures are mapped from
+`GoogleSignInExceptionCode` instead of string-matching "10", because v7 replaced
+platform codes with typed ones.
+
+**One v7 requirement that is easy to miss:** Android's Credential Manager needs a
+**web** OAuth client id as `serverClientId`, and it reads it from the
+`oauth_client` entry with `client_type: 3` in `google-services.json`. This project
+has exactly one such entry, so omitting the argument works. If that entry is ever
+removed, sign-in fails with `clientConfigurationError` even though every SHA-1 is
+registered.
 
 If the app still reports the error after all of the above, capture the real
 exception:

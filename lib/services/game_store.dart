@@ -2,7 +2,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'account_deletion.dart';
@@ -191,41 +190,71 @@ class GameStore {
   ///
   /// Failure modes are surfaced as text the player can act on instead of a
   /// silent `false`:
-  ///   • `GoogleSignIn.signIn()` throwing `PlatformException(sign_in_failed,
-  ///     …, 10)` — the SHA-1 of the signing certificate is not registered for
-  ///     this package in the Firebase console / Google Cloud OAuth client.
+  ///   • `GoogleSignInException` with `clientConfigurationError` or
+  ///     `providerConfigurationError` — the signing certificate's SHA-1 is not
+  ///     registered for this package in Firebase, or no web OAuth client is
+  ///     available to supply `serverClientId`.
+  ///   • `GoogleSignInException.canceled` — the player closed the account
+  ///     picker. On Android a genuine configuration problem can also arrive as
+  ///     "canceled", which is why the advice mentions both.
   ///   • `[cloud_firestore/permission-denied]` — Firestore rules are not
   ///     deployed, so `players/{uid}` cannot be created. Sign-in itself
   ///     succeeded; we keep the session and let the economy fall back to the
   ///     local mirror rather than bouncing the player back to the splash.
+  ///
+  /// On `google_sign_in` 7: the plugin is a singleton with a mandatory
+  /// asynchronous `initialize()`, `authenticate()` replaces `signIn()`,
+  /// `GoogleSignInAccount.authentication` is a synchronous getter, and it
+  /// carries **only the ID token** — the access token moved to a separate
+  /// authorization step. For Firebase an ID token alone is sufficient, so this
+  /// does not request scopes: doing so would show a second consent prompt for
+  /// permissions the game never uses.
   String? lastAuthError;
+
+  /// Set once `GoogleSignIn.instance.initialize()` has completed. The plugin
+  /// must be initialised before any other call, and initialising twice throws,
+  /// so this is the guard rather than a `late` field or a second singleton.
+  bool _googleSignInReady = false;
+
+  /// Initialises the plugin exactly once.
+  ///
+  /// `serverClientId` is omitted on purpose: Play Services' Credential Manager
+  /// reads the web OAuth client id from `google-services.json` (the
+  /// `oauth_client` entry with `client_type: 3`). Passing it here as well would
+  /// mean a second place to keep in step with the Firebase project.
+  Future<void> _ensureGoogleSignIn() async {
+    if (_googleSignInReady) return;
+    await GoogleSignIn.instance.initialize();
+    _googleSignInReady = true;
+  }
 
   Future<User?> signInWithGoogle() async {
     lastAuthError = null;
-    final GoogleSignIn googleSignIn = GoogleSignIn(
-      scopes: const <String>['email', 'profile'],
-    );
 
-    final GoogleSignInAccount? account;
+    final GoogleSignInAccount account;
     try {
-      await googleSignIn.signOut();
-      account = await googleSignIn.signIn();
-    } on PlatformException catch (error) {
+      await _ensureGoogleSignIn();
+      // A previous session in the same process would otherwise make the
+      // account picker offer the wrong identity.
+      await GoogleSignIn.instance.signOut();
+      account = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (error) {
       lastAuthError = _authErrorFor(error);
-      debugPrint('GameStore.signInWithGoogle: ${error.code} ${error.message}');
+      debugPrint(
+        'GameStore.signInWithGoogle: ${error.code} ${error.description}',
+      );
       rethrow;
     }
 
-    if (account == null) {
-      lastAuthError = 'Sign-in cancelled';
+    final String? idToken = account.authentication.idToken;
+    if (idToken == null) {
+      lastAuthError = 'Google did not return an ID token. Check that this '
+          'install\'s SHA-1 is registered in Firebase.';
       return null;
     }
 
-    final GoogleSignInAuthentication tokens = await account.authentication;
-    final OAuthCredential credential = GoogleAuthProvider.credential(
-      accessToken: tokens.accessToken,
-      idToken: tokens.idToken,
-    );
+    final OAuthCredential credential =
+        GoogleAuthProvider.credential(idToken: idToken);
 
     final UserCredential result = await _auth.signInWithCredential(credential);
     final User? user = result.user;
@@ -245,22 +274,40 @@ class GameStore {
     return user;
   }
 
-  /// Turns the opaque platform codes into something the splash screen can show.
-  static String _authErrorFor(PlatformException error) {
-    final String detail = '${error.message ?? ''} ${error.details ?? ''}';
-    if (error.code == 'sign_in_failed' && detail.contains('10')) {
-      return 'Google rejected this install: the app signing SHA-1 is not '
-          'registered for this package. Add it in Firebase → Project settings '
-          '→ Your apps → SHA certificate fingerprints.';
+  /// Turns the plugin's typed failures into something the splash screen can
+  /// show. `google_sign_in` 7 replaced platform codes with
+  /// [GoogleSignInExceptionCode], so this switches on those instead of parsing
+  /// a string for "10".
+  static String _authErrorFor(GoogleSignInException error) {
+    final String detail = '${error.description ?? ''}'.toLowerCase();
+    switch (error.code) {
+      case GoogleSignInExceptionCode.canceled:
+        // On Android a misconfiguration surfaces here as well — the plugin
+        // cannot tell a real cancel from a configuration refusal — so the
+        // advice must not stop at "you cancelled".
+        return 'Sign-in cancelled. If this happens every time you tap it, the '
+            'SHA-1 of this install is not registered in Firebase.';
+      case GoogleSignInExceptionCode.clientConfigurationError:
+      case GoogleSignInExceptionCode.providerConfigurationError:
+        return 'Google rejected this install: the app signing SHA-1 is not '
+            'registered for this package, or no web OAuth client is available '
+            'to the build. Add the fingerprint in Firebase → Project settings '
+            '→ Your apps → SHA certificate fingerprints.';
+      case GoogleSignInExceptionCode.uiUnavailable:
+        return 'Google sign-in is unavailable on this device right now. '
+            'Check that Google Play services is installed and up to date.';
+      case GoogleSignInExceptionCode.interrupted:
+        return 'Sign-in was interrupted. Try again.';
+      case GoogleSignInExceptionCode.userMismatch:
+        return 'That Google account does not match the one this game expects.';
+      case GoogleSignInExceptionCode.unknownError:
+        break;
     }
-    if (error.code == 'network_error') {
+    if (detail.contains('network')) {
       return 'No network. Play offline — your relay stays on this device.';
     }
-    if (error.code == 'sign_in_canceled') {
-      return 'Sign-in cancelled';
-    }
-    return 'Google sign-in failed (${error.code}). '
-        'Check that the SHA-1 of this build is registered in Firebase.';
+    return 'Google sign-in failed (${error.code.name}). Check that the SHA-1 of '
+        'this build is registered in Firebase.';
   }
 
   static String _firestoreErrorFor(FirebaseException error) {
@@ -277,7 +324,8 @@ class GameStore {
 
   Future<void> signOut() async {
     try {
-      await GoogleSignIn().signOut();
+      await _ensureGoogleSignIn();
+      await GoogleSignIn.instance.signOut();
     } catch (_) {}
     await _auth.signOut();
   }

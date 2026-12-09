@@ -22,7 +22,7 @@ dependencies:
   # scene, which device, or what the exception said.
   firebase_crashlytics: ^4.1.3
   cloud_firestore: ^5.4.4
-  google_sign_in: ^6.2.1
+  google_sign_in: ^7.2.0
 
   # Local, offline-first mirror of Firestore state (threads, messages, evidence, saves)
   path_provider: ^2.1.4
