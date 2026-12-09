@@ -717,7 +717,28 @@ key, and the debug key if a debug build is ever installed. Their base64 form (th
 8aa5d6c6f9cf525037c26f4af66e321cfe5fbe6b  ->  aPv5ouQBe4PrfCDzEm0PnuUKbw8=
 ```
 
-If the app still reports the error after all four, capture the real exception:
+**A fifth cause, and the one that survives the other four: the Google Sign-In
+plugin version.** `pubspec.yaml` pins `google_sign_in: ^6.2.1`. From Google Play
+Services 24.x, Google deprecated the legacy `requestIdToken` flow that plugin
+version uses. The symptom is exactly this: `sign_in_failed` with status `10`, on
+a correctly configured project, with the right fingerprints, on the right build.
+Nothing about the app's configuration is wrong and no amount of fingerprint work
+fixes it.
+
+The check is one line in the log:
+
+```
+adb logcat | grep -iE "sign_in_failed|Auth.GOOGLE_SIGN_IN_API|12500|10:"
+```
+
+A message mentioning the legacy API, or `12500`, means the fix is a plugin
+upgrade to `google_sign_in: ^7.x` — which changes the API (`GoogleSignIn.instance`,
+`initialize()`, `attemptLightweightAuthentication()`), not just the version
+number. Treat that as its own change with its own build, not a patch to apply at
+midnight before a test.
+
+If the app still reports the error after all of the above, capture the real
+exception:
 `adb logcat | grep -i "sign_in_failed"`. `GoogleSignIn` puts the underlying
 Play Services failure in `error.details`, and the app's message deliberately
 replaces it with advice — so the log is the only place the true code appears.
