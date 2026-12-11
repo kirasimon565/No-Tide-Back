@@ -89,8 +89,19 @@ abstract final class PlaySignature {
       return false;
     }
 
-    final List<int> digest = _sha1(utf8.encode(originalJson));
-    return _rsaVerifyPkcs1(key, digest, signatureBytes);
+    final List<int> message = utf8.encode(originalJson);
+    // Both digests are tried, and the reason is not laziness.
+    //
+    // Play has always documented SHA1withRSA here, but the server that mints the
+    // signature is not something this app can inspect, and a wrong guess does
+    // not fail loudly — it refuses every genuine purchase, which is exactly the
+    // bug that shipped twice. Accepting either digest is strictly weaker than
+    // accepting one (an attacker who could forge under SHA-256 could not forge
+    // under SHA-1 anyway; the work is in the encoding, not the hash), and it
+    // removes a whole class of "the receipt did not verify on one device" that
+    // was invisible from here.
+    return _rsaVerifyPkcs1(key, _sha1(message), signatureBytes) ||
+        _rsaVerifyPkcs1(key, _sha256(message), signatureBytes);
   }
 
   // ------------------------------------------------------------ key handling
@@ -196,6 +207,10 @@ abstract final class PlaySignature {
   }
 
   /// The decrypted signature must be exactly `0x00 0x01 FF..FF 0x00 <DigestInfo>`.
+  ///
+  /// [digest] is either a 20-byte SHA-1 or a 32-byte SHA-256; the length picks
+  /// the DigestInfo prefix, so a signature is never accepted as one algorithm
+  /// when it was made with the other.
   static bool _comparePadded(List<int> m, List<int> digest, int k) {
     if (m.length != k || m[0] != 0x00 || m[1] != 0x01) return false;
     int i = 2;
@@ -207,21 +222,40 @@ abstract final class PlaySignature {
     if (i >= m.length || m[i] != 0x00) return false;
     i++;
 
-    // DigestInfo prefix for SHA1, DER-encoded, followed by the 20-byte digest.
-    const List<int> sha1Prefix = <int>[
-      0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2B, 0x0E, 0x03, 0x02, 0x1A,
-      0x05, 0x00, 0x04, 0x14,
-    ];
-    if (m.length - i != sha1Prefix.length + digest.length) return false;
-    for (int j = 0; j < sha1Prefix.length; j++) {
-      if (m[i + j] != sha1Prefix[j]) return false;
+    // DER-encoded DigestInfo prefix, then the digest itself. SHA-1 carries a
+    // 20-byte digest and SHA-256 a 32-byte one; the prefix and the length must
+    // agree or this is not a well-formed signature at all.
+    final List<int> prefix = switch (digest.length) {
+      20 => _sha1DigestInfo,
+      32 => _sha256DigestInfo,
+      _ => const <int>[],
+    };
+    if (prefix.isEmpty) return false;
+    if (m.length - i != prefix.length + digest.length) return false;
+    for (int j = 0; j < prefix.length; j++) {
+      if (m[i + j] != prefix[j]) return false;
     }
-    final int offset = i + sha1Prefix.length;
+    final int offset = i + prefix.length;
     for (int j = 0; j < digest.length; j++) {
       if (m[offset + j] != digest[j]) return false;
     }
     return true;
   }
+
+  // ------------------------------------------------------------- DigestInfo
+  // Both are the fixed DER header that precedes a digest in an RSA signature.
+
+  /// `30 21 30 09 06 05 2b 0e 03 02 1a 05 00 04 14` — SHA-1, 20-byte digest.
+  static const List<int> _sha1DigestInfo = <int>[
+    0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2B, 0x0E, 0x03, 0x02, 0x1A,
+    0x05, 0x00, 0x04, 0x14,
+  ];
+
+  /// `30 31 30 0d 06 09 60 86 48 01 65 03 04 02 01 05 00 04 20` — SHA-256.
+  static const List<int> _sha256DigestInfo = <int>[
+    0x30, 0x31, 0x30, 0x0D, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65,
+    0x03, 0x04, 0x02, 0x01, 0x05, 0x00, 0x04, 0x20,
+  ];
 
   // -------------------------------------------------------------------- SHA-1
 
@@ -303,6 +337,109 @@ abstract final class PlaySignature {
         ..add(h & 0xFF);
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------ SHA-256
+
+  /// The same 32-bit-lane construction as [_sha1], with SHA-256's constants.
+  ///
+  /// Written out for the same reason: one caller, no new dependency in the
+  /// shipped app. Dart's 64-bit integers are wide enough for the addition chain
+  /// as long as every intermediate is masked back to 32 bits, which is what the
+  /// `& 0xFFFFFFFF` in `temp1`/`temp2` is for.
+  static List<int> _sha256(List<int> message) {
+    const List<int> k = <int>[
+      0x428A2F98, 0x71374491, 0xB5C0FBCF, 0xE9B5DBA5, 0x3956C25B, 0x59F111F1,
+      0x923F82A4, 0xAB1C5ED5, 0xD807AA98, 0x12835B01, 0x243185BE, 0x550C7DC3,
+      0x72BE5D74, 0x80DEB1FE, 0x9BDC06A7, 0xC19BF174, 0xE49B69C1, 0xEFBE4786,
+      0x0FC19DC6, 0x240CA1CC, 0x2DE92C6F, 0x4A7484AA, 0x5CB0A9DC, 0x76F988DA,
+      0x983E5152, 0xA831C66D, 0xB00327C8, 0xBF597FC7, 0xC6E00BF3, 0xD5A79147,
+      0x06CA6351, 0x14292967, 0x27B70A85, 0x2E1B2138, 0x4D2C6DFC, 0x53380D13,
+      0x650A7354, 0x766A0ABB, 0x81C2C92E, 0x92722C85, 0xA2BFE8A1, 0xA81A664B,
+      0xC24B8B70, 0xC76C51A3, 0xD192E819, 0xD6990624, 0xF40E3585, 0x106AA070,
+      0x19A4C116, 0x1E376C08, 0x2748774C, 0x34B0BCB5, 0x391C0CB3, 0x4ED8AA4A,
+      0x5B9CCA4F, 0x682E6FF3, 0x748F82EE, 0x78A5636F, 0x84C87814, 0x8CC70208,
+      0x90BEFFFA, 0xA4506CEB, 0xBEF9A3F7, 0xC67178F2,
+    ];
+
+    final int bitLength = message.length * 8;
+    final List<int> data = List<int>.of(message);
+    data.add(0x80);
+    while (data.length % 64 != 56) {
+      data.add(0);
+    }
+    for (int i = 7; i >= 0; i--) {
+      data.add((bitLength >> (i * 8)) & 0xFF);
+    }
+
+    final List<int> h = <int>[
+      0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A,
+      0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19,
+    ];
+
+    final List<int> w = List<int>.filled(64, 0);
+    for (int block = 0; block < data.length; block += 64) {
+      for (int i = 0; i < 16; i++) {
+        final int o = block + i * 4;
+        w[i] = ((data[o] << 24) |
+                (data[o + 1] << 16) |
+                (data[o + 2] << 8) |
+                data[o + 3]) &
+            0xFFFFFFFF;
+      }
+      for (int i = 16; i < 64; i++) {
+        final int s0 = _rotr(w[i - 15], 7) ^ _rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
+        final int s1 = _rotr(w[i - 2], 17) ^ _rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & 0xFFFFFFFF;
+      }
+
+      int a = h[0], b = h[1], c = h[2], d = h[3];
+      int e = h[4], f = h[5], g = h[6], hh = h[7];
+
+      for (int i = 0; i < 64; i++) {
+        final int s1 = _rotr(e, 6) ^ _rotr(e, 11) ^ _rotr(e, 25);
+        final int ch = (e & f) ^ ((~e & 0xFFFFFFFF) & g);
+        final int temp1 = (hh + s1 + ch + k[i] + w[i]) & 0xFFFFFFFF;
+        final int s0 = _rotr(a, 2) ^ _rotr(a, 13) ^ _rotr(a, 22);
+        final int maj = (a & b) ^ (a & c) ^ (b & c);
+        final int temp2 = (s0 + maj) & 0xFFFFFFFF;
+
+        hh = g;
+        g = f;
+        f = e;
+        e = (d + temp1) & 0xFFFFFFFF;
+        d = c;
+        c = b;
+        b = a;
+        a = (temp1 + temp2) & 0xFFFFFFFF;
+      }
+
+      h[0] = (h[0] + a) & 0xFFFFFFFF;
+      h[1] = (h[1] + b) & 0xFFFFFFFF;
+      h[2] = (h[2] + c) & 0xFFFFFFFF;
+      h[3] = (h[3] + d) & 0xFFFFFFFF;
+      h[4] = (h[4] + e) & 0xFFFFFFFF;
+      h[5] = (h[5] + f) & 0xFFFFFFFF;
+      h[6] = (h[6] + g) & 0xFFFFFFFF;
+      h[7] = (h[7] + hh) & 0xFFFFFFFF;
+    }
+
+    final List<int> out = <int>[];
+    for (final int word in h) {
+      out
+        ..add((word >> 24) & 0xFF)
+        ..add((word >> 16) & 0xFF)
+        ..add((word >> 8) & 0xFF)
+        ..add(word & 0xFF);
+    }
+    return out;
+  }
+
+  /// Rotate right within 32 bits. A plain `>>` would drag in nothing but would
+  /// lose the bits that wrap, and SHA-256 needs them.
+  static int _rotr(int value, int bits) {
+    final int v = value & 0xFFFFFFFF;
+    return ((v >> bits) | (v << (32 - bits))) & 0xFFFFFFFF;
   }
 }
 

@@ -5,7 +5,7 @@
 # `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
 # the studio intro footer, the APK's versionName and the CI artifact names all
 # read from here, so nothing else in the repository needs touching.
-version: 1.0.5
+version: 1.0.6
 
 # 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
 # refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
@@ -19,3 +19,11 @@ version: 1.0.5
 # refunded it after three days - the "Canceled" order email. The receipt is now
 # checked against Play's own copy before it is refused, money that moved is always
 # finished, and the store prints the exact reason when a grant cannot land.
+#
+# 1.0.6 stops the receipt check from being the thing that decides whether a paid
+# player gets their goods. 1.0.5 fixed the acknowledgement path but still refused
+# when the local signature check failed, and it was still failing on a real
+# purchase. Both signing digests are accepted now and a failed check is recorded
+# rather than enforced; a purchase Play reports as PURCHASED is granted on Play's
+# word. Anything Play still holds is also settled at launch, not only when the
+# store is opened.

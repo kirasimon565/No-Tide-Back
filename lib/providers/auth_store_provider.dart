@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/store_skus.dart';
@@ -62,8 +63,29 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       // Pull once so the pills and the two-way unlock check are correct on the
       // very first frame, not only when Firestore pushes the first snapshot.
       Future<void>.microtask(refresh);
+      // Then settle anything Play is still holding for this account. A purchase
+      // whose app was killed mid-flow — or one Play re-delivers — only becomes
+      // visible here, and waiting for the player to open the store leaves them
+      // staring at a balance that did not move after they paid.
+      Future<void>.microtask(recoverPlayPurchases);
     }
     return PlayerEconomyState(user: user);
+  }
+
+  /// Grants anything Play reports as purchased that this account does not hold.
+  ///
+  /// Safe to call repeatedly: `grantSku` is idempotent per order id, so a
+  /// purchase that was already granted cannot pay out twice. Failures are
+  /// swallowed into [PlayerEconomyState.lastError] rather than thrown — this runs
+  /// on a timer nobody is watching, and a network blip must not take the launch
+  /// with it.
+  Future<void> recoverPlayPurchases() async {
+    try {
+      final bool restored = await _store.restorePurchases();
+      if (restored) await refresh();
+    } catch (error) {
+      debugPrint('EconomyNotifier.recoverPlayPurchases: $error');
+    }
   }
 
   GameStore get _store => ref.read(gameStoreProvider);
@@ -155,6 +177,11 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       // relay keeps working; the phone shows CLOUD OFFLINE.
       state = state.copyWith(lastError: _readable(error), isSyncing: false);
     }
+
+    // `build` already ran while signed out, so its recovery pass found nothing
+    // to ask Play about. A purchase made before a reinstall belongs to the
+    // account, and this is the moment the account becomes known.
+    unawaited(recoverPlayPurchases());
     return true;
   }
 

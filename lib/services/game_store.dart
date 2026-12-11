@@ -909,6 +909,18 @@ class GameStore {
       );
     }
 
+    // A receipt that did not verify locally is a bug in this app, not in the
+    // purchase. It is recorded so a run of them is visible, but it never withholds
+    // what Play already charged for.
+    if (_verifier.signatureFailedFor(sku)) {
+      await _recordGrantFailure(
+        sku: sku,
+        orderId: purchase.orderId,
+        reason: 'granted on Play's word; the receipt did not verify locally. '
+            'Check the licensing key and the signing digest.',
+      );
+    }
+
     final bool consumed = await play.finish(
       _lastPurchase ?? purchase,
       productId: sku,

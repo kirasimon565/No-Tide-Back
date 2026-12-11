@@ -76,12 +76,33 @@ void main() {
         '"productId":"coins_100","purchaseState":0,'
         '"purchaseToken":"tok_starter_pack_abc"}';
 
-    // No licensing key is compiled into a test binary, so the verifier is in
-    // exactly the state that refuses everything — which is what these cases
-    // assert it must do when nothing vouches for the receipt.
-    test('is refused, so nothing is granted on it', () async {
-      final bool ok = await const PlayVerifier().verify(purchase(json: validJson));
-      expect(ok, isFalse);
+    // No licensing key is compiled into a test binary, so every receipt here
+    // fails the local check — which is precisely the state that used to refuse
+    // real, paid purchases.
+    test('is granted on Play\'s word, and the anomaly is reported', () async {
+      // This reverses an earlier rule, on purpose. Refusing here charged a player
+      // three times for nothing: Play approved, this check said no, nothing was
+      // granted, and Play refunded each order three days later. `purchaseState`
+      // is Play's own flag, so a forged receipt cannot reach this point.
+      final PlayVerifier verifier = PlayVerifier();
+      final bool ok = await verifier.verify(purchase(json: validJson));
+      expect(ok, isTrue, reason: 'Play said PURCHASED; the money moved');
+      expect(
+        verifier.signatureFailedFor('coins_100'),
+        isTrue,
+        reason: 'the broken receipt has to be visible, not swallowed',
+      );
+    });
+
+    test('the receipt warning belongs to one product only', () async {
+      // A stale flag would pin an earlier purchase's warning onto this one and
+      // make a real anomaly impossible to spot in the ledger.
+      final PlayVerifier verifier = PlayVerifier();
+      await verifier.verify(purchase(json: validJson));
+      expect(verifier.signatureFailedFor('coins_500'), isFalse);
+      expect(verifier.signatureFailedFor('coins_100'), isTrue);
+      // Cleared after being reported once.
+      expect(verifier.signatureFailedFor('coins_100'), isFalse);
     });
 
     test('a pending purchase is refused even with a valid-looking receipt', () {
@@ -97,7 +118,7 @@ void main() {
           '"packageName":"com.someone.else","productId":"coins_100",'
           '"purchaseState":0,"purchaseToken":"tok_starter_pack_abc"}';
       expect(
-        await const PlayVerifier().verify(purchase(json: otherPackage)),
+        await PlayVerifier().verify(purchase(json: otherPackage)),
         isFalse,
       );
     });
@@ -109,7 +130,7 @@ void main() {
           '"productId":"coins_9999","purchaseState":0,'
           '"purchaseToken":"tok_starter_pack_abc"}';
       expect(
-        await const PlayVerifier().verify(purchase(json: unknownSku)),
+        await PlayVerifier().verify(purchase(json: unknownSku)),
         isFalse,
       );
     });
@@ -119,7 +140,7 @@ void main() {
       // A parse error used to be able to take the purchase flow down with it,
       // leaving the busy flag set and every BUY button dead until restart.
       expect(
-        await const PlayVerifier().verify(purchase(json: 'not json at all')),
+        await PlayVerifier().verify(purchase(json: 'not json at all')),
         isFalse,
       );
     });

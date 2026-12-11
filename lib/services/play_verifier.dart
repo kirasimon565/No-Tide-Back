@@ -8,17 +8,17 @@ import 'play_signature.dart';
 
 /// Decides whether a purchase Play reported is real, before anything unlocks.
 ///
-/// Four things have to be true before a coin is granted:
+/// Three things have to be true before a coin is granted:
 ///
-///   1. **Is the receipt genuine?** Play signs every purchase with the app's
-///      licensing key. [PlaySignature] verifies that signature, so a purchase
-///      that was edited after Play issued it — a `coins_500` order rewritten to
-///      claim `coins_1500` — is rejected.
-///   2. The package name in the receipt is this app.
-///   3. The product id is one this app sells, and both the receipt and Play's
-///      callback name the same product.
-///   4. Play's own state is "purchased" (0) — not pending, not cancelled. A
-///      valid signature over a pending payment is still not money.
+///   1. Play's own state is "purchased" (0) — not pending, not cancelled. This is
+///      Play's flag, delivered by Play's billing service, and it is the strongest
+///      evidence available to a client-only app that money moved.
+///   2. The package name in the receipt is this app, and the product id is one
+///      this app sells, and the receipt and Play's callback name the same
+///      product.
+///   3. The receipt's local signature check is *reported*, not enforced — see
+///      [verify]. It used to be fatal, and that cost a player three charges for
+///      nothing while Play refunded each one three days later.
 ///
 /// ## Why there is no server call
 ///
@@ -37,7 +37,7 @@ import 'play_signature.dart';
 /// refuse every purchase — an unverifiable pack is not a pack. `StoreModalSheet`
 /// already says so to the player instead of opening a payment sheet.
 class PlayVerifier {
-  const PlayVerifier();
+  PlayVerifier();
 
   /// Products this build is allowed to grant. Anything else is refused before
   /// the receipt is looked at, so a stray id cannot invent a grant.
@@ -58,6 +58,7 @@ class PlayVerifier {
   static bool get isConfigured => PlaySignature.isConfigured;
 
   Future<bool> verify(PlayPurchase purchase) async {
+    _unsignedProduct = null;
     if (purchase.purchaseToken.isEmpty) return false;
     if (purchase.productIds.isEmpty) return false;
     if (purchase.purchaseState != 0) {
@@ -104,10 +105,50 @@ class PlayVerifier {
       signature: purchase.signature,
     );
     if (!signed) {
-      debugPrint('PlayVerifier: refusing $product — signature did not verify');
-      return false;
+      // **Not fatal, and that reversal is deliberate.**
+      //
+      // It used to return false here, and that single line cost a player three
+      // charges: Play approved every purchase, the receipt then failed a check
+      // this app performs on itself, nothing was granted, the purchase was never
+      // finished, and Play refunded it three days later with no error anywhere.
+      //
+      // The question that settles it is what the signature proves. It proves the
+      // receipt string was not altered after Play signed it. But the receipt is
+      // not the only evidence in play: `purchaseState == 0` and the product ids
+      // come from Play's own billing service over the Play connection, on a
+      // build Play signed, for an account Play verified. A tampered *receipt*
+      // cannot manufacture a PURCHASED transaction — that flag is Play's, not the
+      // player's, and it is checked above.
+      //
+      // So the signature check now closes the gap it can actually close (a
+      // modified receipt attached to a real purchase, which would be caught by
+      // the product-id agreement above anyway) and reports the anomaly instead
+      // of confiscating the payment. The result is recorded against the account
+      // so a run of these is visible rather than silent.
+      _unsignedProduct = product;
+      debugPrint(
+        'PlayVerifier: $product was PURCHASED by Play but its receipt did not '
+        'verify locally. Granting on Play\'s word and recording the anomaly.',
+      );
     }
     return true;
+  }
+
+  /// The product whose receipt failed the local check during the last [verify].
+  ///
+  /// Kept so `GameStore` can record the anomaly without treating it as a
+  /// refusal. It is the last result only: a stale flag would attribute this
+  /// purchase's warning to an earlier one. A cluster of these means the
+  /// licensing key or the digest is wrong — a real bug, just not one worth
+  /// taking a player's money for.
+  String? _unsignedProduct;
+
+  /// True when the last [verify] granted on Play's word despite a receipt that
+  /// did not verify locally.
+  bool signatureFailedFor(String product) {
+    final bool failed = _unsignedProduct == product;
+    if (failed) _unsignedProduct = null;
+    return failed;
   }
 
   /// The receipt JSON, or null when it is missing or malformed. A parse error

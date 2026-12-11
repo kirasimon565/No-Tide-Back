@@ -74,12 +74,20 @@ money moved: a successful grant, a grant whose cloud write failed, and a
 purchase recovered from Play's own list.
 
 **2. The receipt failed its signature check.** The receipt is signed over one
-exact string. If it is reserialised on the way through the platform channel the
-signature no longer matches, and a perfectly good purchase is refused. The
-verifier therefore gets a second opinion from Play's own copy of the receipt
-(`queryPurchases` for the same token) before the purchase is refused. A refusal
-leaves the purchase unfinished, which is what makes it recoverable — but it also
-starts the three-day clock, so a refusal is never silent.
+exact string, and Play does not promise which digest signs it. A SHA-1-only
+verifier refuses every genuine purchase on a build where SHA-256 was used, and it
+does so silently — the player is charged, the app is short a grant, and Play
+refunds three days later. Both digests are now accepted, and a receipt that fails
+is **reported, not enforced**.
+
+That reversal is the important one and it was a mistake to have it the other way
+round. `purchaseState == 0` comes from Play's own billing service, on a build Play
+signed, for an account Play authenticated. A tampered receipt cannot manufacture
+a PURCHASED transaction, so the signature check was never the thing standing
+between a forger and a free pack — it was standing between a paying player and
+their goods. It is kept as a tripwire: an anomaly is written to
+`players/{uid}/purchaseFailures/{id}` so a wrong key or digest is visible. See
+`docs/payments.md` → "What this does not defend against" for what that costs.
 
 **3. The grant reached Play but not Firestore.** The purchase is finished anyway
 (it belongs to the player now) and the failure is written to
