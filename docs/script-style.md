@@ -103,3 +103,64 @@ PY
 A hit is not automatically wrong — *"stay behind the crates, spy"* is a verb but
 it is also plainly something a person would type. Read every hit and ask: **would
 the player send this exact sentence to the group?**
+
+## Branch convergence: the shared scene has to know which branch it got
+
+When two `@reply` options `@goto` the same label, everything after that label runs
+for **both** players. If any of it answers the option's question, the other option
+is answering a question nobody asked.
+
+Part 1's `c002` did exactly that: "did any of you read the NDA?" and "don't forget
+the little people" both jumped to `ep1_nda_talk`, which opened with Beatrice's
+"I read every clause" — so the player who made a joke got a reply to a question
+they never sent.
+
+Set a flag in each branch, read it in the shared scene:
+
+```
+:: c002_r1
+@set nda_discussed = false
+@goto ep1_nda_talk
+
+:: c002_r2
+@set nda_discussed = true
+@goto ep1_nda_talk
+
+:: ep1_nda_talk
+@if nda_discussed == true
+  @message ... text="I read every clause, {player_name}."
+@else
+  @message ... text="For the record, I read every clause of that NDA."
+@endif
+```
+
+Two rules that keep this safe:
+
+* **Gate the line, not the choice.** Leave `@choice` outside the `@if`. A choice
+  inside a conditional body is only *reached* on one branch, and the interpreter's
+  ask-once guard counts a node it reached — a loop back through the other branch
+  then faults with "reached twice without advancing".
+* **Write a different line, not just a deleted one.** "For the record, I read every
+  clause" does the same world-building as the answer and costs nothing; a hole in
+  the conversation is more noticeable than a slightly different sentence.
+
+`test/choice_branch_consistency_test.dart` walks both branches of `c002` and fails
+if either one gets the other's dialogue.
+
+## Who can hear what
+
+A group chat contains everyone in it. A character may not say something about a
+member *in that member's presence* that they would only say behind their back.
+
+Maya's "she's hiding something. I've known her too long" was sent to Sector Four /
+Island Group — with Jessica in it. Nobody does that to a friend of fifteen years,
+and it made her look two-faced rather than frightened.
+
+The fix is the split that real people make:
+
+* **the group gets a question**, addressed to the person: *"Jess? are you hiding
+  something? I've known you too long for this"*
+* **the suspicion goes to a DM**, later, once the person is offline and the fear has
+  somewhere to go — and with a request not to repeat it.
+
+Before writing a line about someone, ask **who is in the room**.

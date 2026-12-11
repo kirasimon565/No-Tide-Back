@@ -215,6 +215,7 @@
 @message id="c002r1_1" chat="group_island" sender="jessica" text="if I get rich, my mom comes first. then I'll remember you"
 @typing character="jessica" duration="2"
 @message id="c002r1_2" chat="group_island" sender="jessica" text="maybe a card at Christmas"
+@set nda_discussed = false
 @goto ep1_nda_talk
 
 :: c002_r2
@@ -224,10 +225,21 @@
 @message id="c002r2_2" chat="group_island" sender="beatrice" text="Section four is the one that worries me."
 @typing character="jessica" duration="2"
 @message id="c002r2_3" chat="group_island" sender="jessica" text="wait, there's a section four?"
+@set nda_discussed = true
 @goto ep1_nda_talk
 :: ep1_nda_talk
-@typing character="beatrice" duration="2"
-@message id="m016_1" chat="group_island" sender="beatrice" text="I read every clause, {player_name}."
+@comment Both c002 branches converge here, so the scene has to know which one happened.
+@comment Beatrice answering "I read every clause" was firing even for the player who
+@comment ribbed Jessica about getting rich — a reply to a question nobody asked.
+@if nda_discussed == true
+  @typing character="beatrice" duration="2"
+  @message id="m016_1" chat="group_island" sender="beatrice" text="I read every clause, {player_name}."
+@else
+  @comment She volunteers it instead of answering it, which is who she is: the one
+  @comment who read the paperwork nobody asked her about.
+  @typing character="beatrice" duration="2"
+  @message id="m016_1" chat="group_island" sender="beatrice" text="For the record, I read every clause of that NDA."
+@endif
 @typing character="beatrice" duration="3"
 @message id="m016_2" chat="group_island" sender="beatrice" text="No going past the fences. No livestreaming. No photos of Sub-Level B."
 @choice id="ack_p1_o"
@@ -945,8 +957,12 @@
 @offline character="jessica"
 @typing character="abigail" duration="1"
 @message id="m075_1" chat="group_island" sender="abigail" text="...ok. that was abrupt"
+@comment Maya would not call Jessica a liar in a chat Jessica is sitting in — she has
+@comment known her too long for that, and it is not how a frightened friend talks
+@comment about someone who just walked out. The group gets a question; the suspicion
+@comment goes where suspicion actually goes, which is a private message.
 @typing character="maya" duration="2"
-@message id="m075_2" chat="group_island" sender="maya" text="she's hiding something. I can tell. I've known her too long"
+@message id="m075_2" chat="group_island" sender="maya" text="Jess? are you hiding something? I've known you too long for this"
 @typing character="beatrice" duration="2"
 @message id="m075_3" chat="group_island" sender="beatrice" text="She's exhausted. Let's all get some rest before curfew."
 @typing character="beatrice" duration="2"
@@ -957,6 +973,16 @@
 @message id="m075_6" chat="group_island" sender="maya" text="this place is intense"
 @typing character="abigail" duration="2"
 @message id="m075_7" chat="group_island" sender="abigail" text="I just wanted to take pictures of flowers 😭"
+
+@delay seconds="2"
+@typing character="maya" duration="3"
+@message id="m075_dm_1" chat="dm_maya" sender="maya" text="{player_name}? can I say something awful"
+@typing character="maya" duration="3"
+@message id="m075_dm_2" chat="dm_maya" sender="maya" text="it's Jess. she's been weird all day and I keep telling myself it's her mom's bills"
+@typing character="maya" duration="2"
+@message id="m075_dm_3" chat="dm_maya" sender="maya" text="but I've known her since we were nine. she's hiding something"
+@typing character="maya" duration="3"
+@message id="m075_dm_4" chat="dm_maya" sender="maya" text="please don't tell Bea I said that. I feel sick for even typing it"
 
 @delay seconds="3"
 @environment time="10:48 PM"
