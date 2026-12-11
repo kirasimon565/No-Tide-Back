@@ -538,6 +538,21 @@ class GameStore {
     return fetchPlayer();
   }
 
+  /// Whether this account already holds the Multimedia Package.
+  ///
+  /// The in-memory mirror answers for the common case (the player is in the
+  /// session that bought it). When it says no, the player document is believed
+  /// before a charge is allowed — a reinstall on a new phone has the entitlement
+  /// in Firestore and nothing in memory.
+  Future<bool> ownsMultimediaPackage() async {
+    if (_local.multimediaUnlocked) return true;
+    final Map<String, dynamic>? doc = await fetchPlayer();
+    final bool owned =
+        (doc?[FirestoreFields.multimediaUnlocked] as bool?) ?? false;
+    if (owned) _local.multimediaUnlocked = true;
+    return owned;
+  }
+
   /// Credits a verified purchase. [orderId] makes the grant idempotent.
   Future<void> grantCoins(
     int amount, {
@@ -671,6 +686,18 @@ class GameStore {
   /// There is no second rail to fall through to: a failure here is the answer,
   /// and it carries Play's own reason.
   Future<PurchaseResult> buy(String sku) async {
+    // An entitlement is permanent, so asking again is always a mistake. Caught
+    // here rather than only in the sheet: this is the one place every purchase
+    // funnels through, and being charged twice for a lifetime unlock is the one
+    // outcome that cannot be fixed by a refund.
+    if (sku == StoreSkus.multimediaPack && await ownsMultimediaPackage()) {
+      return PurchaseResult(
+        success: false,
+        sku: sku,
+        message: 'This account already owns the Multimedia Package. Nothing was '
+            'charged.',
+      );
+    }
     if (uid == null) {
       return PurchaseResult.failure(
         'Sign in with Google first — purchases are saved to your account.',

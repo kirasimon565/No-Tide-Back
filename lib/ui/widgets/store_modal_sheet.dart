@@ -109,6 +109,18 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
 
   Future<void> _buy(String sku) async {
     if (_busySku != null) return;
+    // Last line of defence. The button is disabled and reads OWNED, but a stored
+    // tap, a rebuilt sheet with a stale state, or a future caller must not be
+    // able to charge for something the account already owns.
+    if (sku == StoreSkus.multimediaPack &&
+        ref.read(economyProvider).multimediaUnlocked) {
+      setState(() {
+        _phase = _Phase.done;
+        _messageIsError = false;
+        _message = 'You already own the Multimedia Package. Nothing was charged.';
+      });
+      return;
+    }
     final EconomyNotifier notifier = ref.read(economyProvider.notifier);
 
     // Purchases are tied to the Google UID, because that is the document the
@@ -604,14 +616,29 @@ class _PackagePanel extends StatelessWidget {
                 const _Perk('The first two finds of every part are free, so you '
                     'can read one before you decide.'),
                 const SizedBox(height: 12),
+                // Owned: OWNED, and untappable. There is no path from here to
+                // a second charge — not a greyed BUY the player can still press,
+                // and not a price they can read as an offer.
                 ConsoleButton(
-                  label: owned ? 'Owned permanently' : 'Unlock permanently',
+                  label: owned ? 'OWNED' : 'Unlock permanently',
                   icon: owned ? Icons.check_rounded : Icons.lock_open_rounded,
                   busy: busy,
                   height: 50,
                   danger: false,
+                  settled: owned,
                   onPressed: owned || disabled ? null : onBuy,
                 ),
+                if (owned) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    'This package is already on your account. Nothing more to buy.',
+                    style: AppTypography.bodySmall.copyWith(
+                      fontSize: 11.5,
+                      height: 1.45,
+                      color: AppColors.accentSuccess.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -271,6 +271,7 @@ class ConsoleButton extends StatefulWidget {
     this.danger = false,
     this.height = 52,
     this.expand = true,
+    this.settled = false,
     super.key,
   });
 
@@ -282,6 +283,12 @@ class ConsoleButton extends StatefulWidget {
   final double height;
   final bool expand;
 
+  /// Nothing left to do here, and that is the good outcome — an item already
+  /// owned. Drawn in the success colour at full strength instead of the grey of
+  /// a disabled control, because a faded OWNED button reads as broken rather
+  /// than as finished.
+  final bool settled;
+
   @override
   State<ConsoleButton> createState() => _ConsoleButtonState();
 }
@@ -292,8 +299,11 @@ class _ConsoleButtonState extends State<ConsoleButton> {
   @override
   Widget build(BuildContext context) {
     final bool enabled = widget.onPressed != null && !widget.busy;
-    final Color accent = widget.danger ? AppColors.accentCrimson : AppColors.accentTide;
-    final double alpha = enabled ? 1 : 0.35;
+    final Color accent = widget.settled
+        ? AppColors.accentSuccess
+        : (widget.danger ? AppColors.accentCrimson : AppColors.accentTide);
+    // A settled button is disabled but must not look dead.
+    final double alpha = enabled || widget.settled ? 1 : 0.35;
 
     final Widget plate = AnimatedContainer(
       duration: const Duration(milliseconds: 110),
