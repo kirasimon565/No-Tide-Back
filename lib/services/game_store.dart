@@ -97,6 +97,7 @@ class PurchaseResult {
     this.message,
     this.simulated = false,
     this.cloudSynced = false,
+    this.diagnostic,
   });
 
   final bool success;
@@ -117,6 +118,15 @@ class PurchaseResult {
   /// True once the entitlement is confirmed in `players/{uid}`. The UI must not
   /// tell the player their purchase is saved unless this is true.
   final bool cloudSynced;
+
+  /// The underlying error when a purchase failed, shown in the store's error
+  /// dialog under the sentence a player can act on.
+  ///
+  /// Written for the developer, not the player: it is the only witness left when
+  /// a payment completes on Play's side and no grant appears in the app, which is
+  /// otherwise indistinguishable from "the receipt was refused" and from "the
+  /// database write was refused". Without it that question takes days of guessing.
+  final String? diagnostic;
 
   static PurchaseResult cancelledByUser() =>
       const PurchaseResult(success: false, cancelled: true, message: 'Purchase cancelled');
@@ -831,14 +841,20 @@ class GameStore {
             'on its own once the payment clears.',
       );
     }
-    final bool verified = await play.verifyPurchase(purchase);
+    _lastPurchase = purchase;
+    final bool verified = await _verifyWithPlayCopy(purchase);
     if (!verified) {
       // Do NOT finish: an unfinished purchase comes back, so the player is not
       // charged for nothing.
       _lastPurchaseError = 'Play accepted the payment but it could not be '
           'verified, so nothing was unlocked. It will re-check next launch — '
           'contact support with order ${purchase.orderId}.';
-      return PurchaseResult.failure(_lastPurchaseError!);
+      return PurchaseResult.failure(
+        _lastPurchaseError!,
+        sku: sku,
+        diagnostic: 'receipt refused by the signature check for $sku '
+            '(order ${purchase.orderId}, token ${purchase.purchaseToken})',
+      );
     }
 
     final PurchaseResult result = PurchaseResult(
@@ -856,12 +872,36 @@ class GameStore {
       await applyPurchase(result);
     } catch (error) {
       debugPrint('GameStore: Play purchase could not be persisted: $error');
-      // Still finish: the player paid, and the local grant stands. The retry
-      // path is `restorePurchases`.
+      // The player has been charged. Leaving the purchase unfinishable but
+      // acknowledged stops Play auto-refunding it out from under them (three
+      // days, unacknowledged, is a refund — that is what produced a row of
+      // "Canceled" emails), and the failure is recorded so the grant can be
+      // completed by hand. A coin pack is still consumed, so the money is not
+      // stranded behind an item the account now "owns" but never received.
+      await _recordGrantFailure(
+        sku: sku,
+        orderId: purchase.orderId,
+        reason: '$error',
+      );
+      await play.finish(
+        purchase,
+        productId: sku,
+        consume: StoreSkus.coinsForSku(sku) != null,
+      );
+      return PurchaseResult(
+        success: false,
+        sku: sku,
+        transactionId: result.transactionId,
+        message: 'Google Play took the payment, but saving it to your account '
+            'failed. Nothing lost — it is recorded against order '
+            '${purchase.orderId} and will be added by support. Do not buy it '
+            'again.',
+        diagnostic: 'grant failed after payment: $error',
+      );
     }
 
     final bool consumed = await play.finish(
-      purchase,
+      _lastPurchase ?? purchase,
       productId: sku,
       consume: StoreSkus.coinsForSku(sku) != null,
     );
@@ -887,22 +927,34 @@ class GameStore {
       if (purchase.purchaseState != 0) continue;
       for (final String sku in purchase.productIds) {
         if (!_knownSkus.contains(sku)) continue;
-        if (!await play.verifyPurchase(purchase)) {
+        if (!await _verifyWithPlayCopy(purchase)) {
           // Deliberately left unfinished: Play will hand it back again, and the
           // player is not charged twice for it.
           debugPrint('GameStore: re-delivered $sku is unverified; left open');
           continue;
         }
-        await applyPurchase(
-          PurchaseResult(
-            success: true,
+        try {
+          await applyPurchase(
+            PurchaseResult(
+              success: true,
+              sku: sku,
+              transactionId: purchase.orderId.isNotEmpty
+                  ? purchase.orderId
+                  : purchase.purchaseToken,
+              message: 'Recovered a purchase Play re-delivered.',
+            ),
+          );
+        } catch (error) {
+          // Money has moved. Record why the grant did not land, then finish the
+          // purchase anyway: an unfinished one is auto-refunded after three days,
+          // which would take the purchase away from a player who paid.
+          debugPrint('GameStore: re-delivered $sku could not be granted: $error');
+          await _recordGrantFailure(
             sku: sku,
-            transactionId: purchase.orderId.isNotEmpty
-                ? purchase.orderId
-                : purchase.purchaseToken,
-            message: 'Recovered a purchase Play re-delivered.',
-          ),
-        );
+            orderId: purchase.orderId,
+            reason: 're-delivered: $error',
+          );
+        }
         await play.finish(
           purchase,
           productId: sku,
@@ -919,6 +971,83 @@ class GameStore {
   /// is unknown. Throws `PurchasePersistenceException` when the payment went
   /// through but the cloud write did not — the player has been charged, so the
   /// caller must say so rather than pretend it succeeded.
+  /// Confirms [purchase] against a copy of itself that Play vouches for.
+  ///
+  /// Two things can make a perfectly good receipt fail verification, and both
+  /// look identical from the outside — "Play accepted the payment and then the
+  /// app granted nothing":
+  ///
+  ///   * **The bytes moved.** A receipt is signed over one exact JSON string. A
+  ///     purchase that travelled through a `MethodChannel`, a `Map` and back out
+  ///     again can be reserialised with different ordering or escaping, and the
+  ///     signature no longer matches anything. So when the copy Play returns
+  ///     from `queryPurchases` for the same token carries a receipt that differs,
+  ///     that copy is the one to trust: it has not been round-tripped by us.
+  ///   * **A second device or a reinstall.** `queryPurchases` is the account's
+  ///     own list, so it is also where an unfinished order reappears.
+  ///
+  /// Billing never asks for consent here — if Play answers with nothing for the
+  /// token, the original receipt is still checked on its own merits.
+  Future<bool> _verifyWithPlayCopy(PlayPurchase purchase) async {
+    if (await play.verifyPurchase(purchase)) return true;
+
+    // Deliberately one retry, not a loop: the second opinion is either different
+    // or it is the same receipt checked again.
+    try {
+      final List<PlayPurchase> owned = await play.restore();
+      for (final PlayPurchase candidate in owned) {
+        if (candidate.purchaseToken != purchase.purchaseToken) continue;
+        if (candidate.originalJson == purchase.originalJson &&
+            candidate.signature == purchase.signature) {
+          break;
+        }
+        debugPrint('GameStore: re-checking ${purchase.productIds.first} against '
+            'Play\'s own copy of the receipt');
+        if (await play.verifyPurchase(candidate)) {
+          _lastPurchase = candidate;
+          return true;
+        }
+      }
+    } catch (error) {
+      debugPrint('GameStore._verifyWithPlayCopy: $error');
+    }
+    return false;
+  }
+
+  /// Play's own copy of the purchase that just verified, when it replaced the
+  /// callback's copy. [PlayBilling.finish] takes the token, so only the token and
+  /// the acknowledged flag matter — but the flag must not be stale.
+  PlayPurchase? _lastPurchase;
+
+  /// Records money that Google Play took and this app did not honour.
+  ///
+  /// A failed grant used to leave nothing behind but a log line on a device
+  /// nobody inspects. Written to `players/{uid}/purchaseFailures/{id}`, it is the
+  /// difference between "the store charged me and gave me nothing" being
+  /// unanswerable and being a document support can read.
+  Future<void> _recordGrantFailure({
+    required String sku,
+    required String orderId,
+    required String reason,
+  }) async {
+    final String? userId = uid;
+    if (userId == null) return;
+    try {
+      await _firestore
+          .collection(StoreSkus.playersCollection)
+          .doc(userId)
+          .collection('purchaseFailures')
+          .add(<String, dynamic>{
+        'sku': sku,
+        'orderId': orderId,
+        'reason': reason,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (error) {
+      debugPrint('GameStore._recordGrantFailure: $error');
+    }
+  }
+
   Future<Map<String, dynamic>?> applyPurchase(PurchaseResult result) async {
     final String? sku = result.sku;
     if (!result.success || sku == null) return null;
@@ -953,26 +1082,47 @@ class GameStore {
       for (final PlayPurchase purchase in owned) {
         for (final String sku in purchase.productIds) {
           if (!_knownSkus.contains(sku)) continue;
-          final bool verified = await play.verifyPurchase(purchase);
+          final bool verified = await _verifyWithPlayCopy(purchase);
           if (!verified) {
             debugPrint('GameStore: unverified Play purchase $sku — skipped');
             continue;
           }
-          await applyPurchase(
-            PurchaseResult(
-              success: true,
+          try {
+            await applyPurchase(
+              PurchaseResult(
+                success: true,
+                sku: sku,
+                transactionId: purchase.orderId.isNotEmpty
+                    ? purchase.orderId
+                    : purchase.purchaseToken,
+                message: 'Restored from Google Play.',
+              ),
+            );
+          } catch (error) {
+            // Play has the money and the account now owns the item; acknowledge
+            // it so Play does not refund it, and leave the grant to support.
+            debugPrint('GameStore: restore grant failed for $sku: $error');
+            await _recordGrantFailure(
               sku: sku,
-              transactionId: purchase.orderId.isNotEmpty
-                  ? purchase.orderId
-                  : purchase.purchaseToken,
-              message: 'Restored from Google Play.',
-            ),
-          );
-          // A restored coin pack is granted again but not re-consumed; an
-          // entitlement is acknowledged so Play stops re-delivering it.
-          if (StoreSkus.coinsForSku(sku) == null && !purchase.acknowledged) {
-            await play.finish(purchase, productId: sku, consume: false);
+              orderId: purchase.orderId,
+              reason: 'restore: $error',
+            );
+            await play.finish(
+              purchase,
+              productId: sku,
+              consume: StoreSkus.coinsForSku(sku) != null,
+            );
+            continue;
           }
+          // Every restored purchase is finished, coin packs included. The grant
+          // above is idempotent per order id, so consuming cannot pay twice —
+          // but *not* consuming leaves the pack permanently owned, and Play then
+          // refuses the next purchase of it with "you already own this item".
+          await play.finish(
+            purchase,
+            productId: sku,
+            consume: StoreSkus.coinsForSku(sku) != null,
+          );
           restoredAny = true;
         }
       }

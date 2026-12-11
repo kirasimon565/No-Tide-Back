@@ -150,6 +150,14 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   String? _message;
   bool _messageIsError = false;
 
+  /// The underlying error behind [_message], when there is one.
+  ///
+  /// Kept separate from the sentence the player reads: the sentence has to stay
+  /// short and honest, and this has to stay exact enough to diagnose a charge
+  /// with no grant. The last version of this screen showed "Error — You already
+  /// own this item" for a payment Play had refused, which named neither cause.
+  String? _diagnostic;
+
   Future<void> _buy(String sku) async {
     if (_busySku != null) return;
     // Last line of defence. The button is disabled and reads OWNED, but a stored
@@ -160,6 +168,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       setState(() {
         _phase = _Phase.done;
         _messageIsError = false;
+        _diagnostic = null;
         _message = 'You already own the Multimedia Package. Nothing was charged.';
       });
       return;
@@ -183,6 +192,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       _busySku = sku;
       _phase = _Phase.opening;
       _message = null;
+      _diagnostic = null;
       _status = 'OPENING STORE CHECKOUT...';
     });
 
@@ -197,6 +207,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         _phase = result.cloudSynced ? _Phase.done : _Phase.failed;
         _status = result.cloudSynced ? 'SAVED TO YOUR RELAY' : 'GRANTED LOCALLY';
         _messageIsError = !result.cloudSynced;
+        _diagnostic = result.diagnostic;
         _message = !result.cloudSynced
             // Payment cleared, cloud write did not. Say exactly that.
             ? (result.message ??
@@ -229,6 +240,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         _phase = _Phase.failed;
         _messageIsError = true;
         _message = result.message ?? 'The payment did not complete.';
+        _diagnostic = result.diagnostic;
       }
     });
   }
@@ -388,6 +400,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   message: _message!,
                   isError: _messageIsError,
                   storeLabel: store.storeType.label,
+                  diagnostic: _diagnostic,
                 ),
               ],
 
@@ -874,12 +887,17 @@ class _PurchaseResult extends StatelessWidget {
     required this.message,
     required this.isError,
     required this.storeLabel,
+    this.diagnostic,
   });
 
   final _Phase phase;
   final String message;
   final bool isError;
   final String storeLabel;
+
+  /// Developer-facing detail under the message. Only rendered when there is an
+  /// error to explain.
+  final String? diagnostic;
 
   @override
   Widget build(BuildContext context) {
@@ -945,6 +963,22 @@ class _PurchaseResult extends StatelessWidget {
             Text(
               'CLOUD FIRESTORE • PLAYERS/{UID} • VIA $storeLabel'.toUpperCase(),
               style: AppTypography.labelDim.copyWith(fontSize: 7, color: color),
+            ),
+          ],
+          // The exact reason, on the one screen whose whole problem was that
+          // nobody could say why a payment produced nothing. Selectable so it
+          // can be pasted into a bug report from a phone.
+          if (isError && (diagnostic?.trim().isNotEmpty ?? false)) ...<Widget>[
+            const SizedBox(height: 10),
+            Container(height: 1, color: color.withValues(alpha: 0.2)),
+            const SizedBox(height: 8),
+            SelectableText(
+              'WHY: ${diagnostic!.trim()}',
+              style: AppTypography.labelDim.copyWith(
+                fontSize: 8.5,
+                height: 1.5,
+                color: color.withValues(alpha: 0.85),
+              ),
             ),
           ],
         ],

@@ -59,6 +59,39 @@ If the licensing key is absent, release builds refuse **everything** and the
 store sheet closes itself with an explanation. Money is never taken for a pack
 the app must then refuse to grant.
 
+## When a payment succeeds and nothing is granted
+
+This is the failure that matters most, because the player has been charged and
+the app looks like it simply did not notice. It has three distinct causes and
+they used to produce the same silent nothing.
+
+**1. The purchase was never finished, so Play refunded it.** Every purchase must
+be *consumed* (coin packs) or *acknowledged* (the Multimedia Package) within
+three days. After that Play refunds automatically and emails the buyer a
+"Canceled" order. That email is not a payment failure — it is the app failing to
+say "I delivered this". The app now finishes the purchase in every branch where
+money moved: a successful grant, a grant whose cloud write failed, and a
+purchase recovered from Play's own list.
+
+**2. The receipt failed its signature check.** The receipt is signed over one
+exact string. If it is reserialised on the way through the platform channel the
+signature no longer matches, and a perfectly good purchase is refused. The
+verifier therefore gets a second opinion from Play's own copy of the receipt
+(`queryPurchases` for the same token) before the purchase is refused. A refusal
+leaves the purchase unfinished, which is what makes it recoverable — but it also
+starts the three-day clock, so a refusal is never silent.
+
+**3. The grant reached Play but not Firestore.** The purchase is finished anyway
+(it belongs to the player now) and the failure is written to
+`players/{uid}/purchaseFailures/{id}` with the order id, the sku and the error.
+That document is the difference between "support cannot tell what happened" and
+"support completes the grant by hand".
+
+Because the store is a client, all three are visible only on the device that hit
+them. The store sheet's error state prints the exact reason under the
+player-facing sentence, and it is selectable so it can be pasted into a report
+from a phone.
+
 ## What this does not defend against
 
 **A modified APK.** The check lives in the app, so a build that removes it grants
