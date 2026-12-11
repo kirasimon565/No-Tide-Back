@@ -47,13 +47,19 @@ void main() {
       final NtbProgram program = NtbParser().parseSource(source);
       final _PresenceRuntime runtime = _PresenceRuntime();
       await NtbInterpreter(program: program, runtime: runtime).run();
-      // onThreadUpdate is what raises badges and previews. The presence change
-      // itself may report once; the banner must not add a second, message-shaped
-      // update that would rewrite the inbox row.
-      final int jessicaUpdates = runtime.updates
+      // A *message-shaped* thread update is what raises an unread badge and
+      // rewrites the inbox preview. Presence status changes are expected and
+      // harmless; the banner must not be delivered as if it were a message, or
+      // every departure would light the inbox row as if Jessica had spoken.
+      final int jessicaWithMessage = runtime.messageShaped
           .where((String t) => t == 'dm_jessica')
           .length;
-      expect(jessicaUpdates, lessThanOrEqualTo(1));
+      expect(jessicaWithMessage, 0);
+      final int groupWithMessage = runtime.messageShaped
+          .where((String t) => t == 'group_island')
+          .length;
+      expect(groupWithMessage, 2,
+          reason: 'only the two real @message lines carry a preview');
     });
 
     test('coming back online stays silent', () async {
@@ -84,6 +90,9 @@ class _PresenceRuntime implements NtbRuntime {
   final List<ChatMessage> messages = <ChatMessage>[];
   final List<String> updates = <String>[];
 
+  /// Threads updated *with a message*, which is what an inbox row reacts to.
+  final List<String> messageShaped = <String>[];
+
   @override
   Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async =>
       options.isEmpty ? null : options.first;
@@ -102,6 +111,7 @@ class _PresenceRuntime implements NtbRuntime {
     String? typingCharacter,
   }) {
     updates.add(threadId);
+    if (message != null) messageShaped.add(threadId);
   }
 
   @override
