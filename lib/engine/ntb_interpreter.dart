@@ -370,9 +370,9 @@ class NtbInterpreter {
         return null;
 
       case 'online':
-      case 'online':
       case 'offline':
-        return await _executePresence(node);
+        await _executePresence(node);
+        return null;
 
       case 'environment':
         runtime.onEnvironment(
