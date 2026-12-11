@@ -5,7 +5,7 @@
 # `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
 # the studio intro footer, the APK's versionName and the CI artifact names all
 # read from here, so nothing else in the repository needs touching.
-version: 1.0.4
+version: 1.0.5
 
 # 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
 # refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
@@ -13,3 +13,9 @@ version: 1.0.4
 # fix, the script corrections, the offline notice and the "how you learned it"
 # line on an exhibit. 1.0.3 was skipped rather than renumbered — the number in a
 # bug report has to mean exactly one build.
+#
+# 1.0.5 is the purchase-completion fix. 1.0.4 shipped and still granted nothing on
+# a real payment, because a purchase Play approved was never finished and Play
+# refunded it after three days - the "Canceled" order email. The receipt is now
+# checked against Play's own copy before it is refused, money that moved is always
+# finished, and the store prints the exact reason when a grant cannot land.
