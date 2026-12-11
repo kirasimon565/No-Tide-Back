@@ -50,8 +50,11 @@ void main() {
   }
 
   group('c002 branches keep their own dialogue', () {
+    // Option order in the source above: 0 = "don't forget the little people",
+    // 1 = "did any of you read the NDA?". The first version of this test had them
+    // the other way round and "passed" its failures — worth naming the indices.
     test('the "little people" branch never gets the NDA answer', () async {
-      final List<String> said = await runPicking(1);
+      final List<String> said = await runPicking(0);
       expect(
         said.any((String line) => line.startsWith('I read every clause,')),
         isFalse,
@@ -65,7 +68,7 @@ void main() {
     });
 
     test('the NDA branch still gets it, as an answer', () async {
-      final List<String> said = await runPicking(0);
+      final List<String> said = await runPicking(1);
       expect(
         said.any((String line) => line.startsWith('I read every clause,')),
         isTrue,
