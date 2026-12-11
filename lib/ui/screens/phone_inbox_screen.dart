@@ -247,6 +247,10 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                                 typingName: ref
                                     .read(gameStateProvider.notifier)
                                     .typingNameFor(thread.threadId),
+                                // Only the conversation the script is actually
+                                // paused on. `pendingChoiceThread` is already
+                                // normalised, so a group choice names the group.
+                                awaitingChoice: choiceThread == thread.threadId,
                                 onTap: () => _openThread(thread),
                               ),
                             if (threads.isEmpty) const _EmptyBoard(),
@@ -757,13 +761,14 @@ class _FilterTab extends StatelessWidget {
 /// thing they sent was one. The thumbnail is the reason the card exists — the
 /// inbox used to say `[media]` in grey, which is a filing decision, not a
 /// story beat. Being able to see the red flowers from the board is the beat.
-class _RelayCard extends StatelessWidget {
+class _RelayCard extends StatefulWidget {
   const _RelayCard({
     required this.thread,
     required this.unread,
     required this.onTap,
     this.lastMessage,
     this.typingName,
+    this.awaitingChoice = false,
   });
 
   final ChatThread thread;
@@ -775,8 +780,60 @@ class _RelayCard extends StatelessWidget {
   /// sender instead of saying "someone".
   final String? typingName;
 
+  /// True while the script is parked on a choice in *this* conversation.
+  ///
+  /// Distinct from unread on purpose: an unread card says "something happened
+  /// here", this says "the story cannot continue until you answer here", which
+  /// is the only thing on the board that is actually blocking.
+  final bool awaitingChoice;
+
+  @override
+  State<_RelayCard> createState() => _RelayCardState();
+}
+
+class _RelayCardState extends State<_RelayCard>
+    with SingleTickerProviderStateMixin {
+  /// Drives the pulse. Only runs while a choice is waiting, so a board of
+  /// twenty cards is not animating twenty controllers.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.awaitingChoice) _pulse.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(_RelayCard old) {
+    super.didUpdateWidget(old);
+    if (widget.awaitingChoice == old.awaitingChoice) return;
+    if (widget.awaitingChoice) {
+      _pulse.repeat(reverse: true);
+    } else {
+      // Back to rest rather than to zero: the badge disappears entirely when
+      // nothing is waiting, so the value only matters if it is kept.
+      _pulse.stop();
+      _pulse.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ChatThread thread = widget.thread;
+    final int unread = widget.unread;
+    final VoidCallback onTap = widget.onTap;
+    final ChatMessage? lastMessage = widget.lastMessage;
+    final String? typingName = widget.typingName;
+    final bool awaiting = widget.awaitingChoice;
     final String characterId = ChatThreads.characterForThread(thread.threadId);
     final Color accent = AppColors.forCharacter(characterId);
     final bool typing = thread.onlineStatus == ThreadStatus.typing;
@@ -815,10 +872,15 @@ class _RelayCard extends StatelessWidget {
                     ],
             ),
             border: Border.all(
-              color: fresh
-                  ? AppColors.accentCrimson.withValues(alpha: 0.70)
-                  : Colors.white.withValues(alpha: 0.13),
-              width: fresh ? 1.1 : 0.9,
+              color: awaiting
+                  // Pulsing, and thicker than any other state on the board: a
+                  // glance has to find it among cards that are also red.
+                  ? AppColors.accentCrimson
+                      .withValues(alpha: 0.55 + 0.45 * _pulse.value)
+                  : fresh
+                      ? AppColors.accentCrimson.withValues(alpha: 0.70)
+                      : Colors.white.withValues(alpha: 0.13),
+              width: awaiting ? 1.6 : (fresh ? 1.1 : 0.9),
             ),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -860,7 +922,14 @@ class _RelayCard extends StatelessWidget {
                           lastMessage: lastMessage,
                         ),
                       ),
-                      if (media != null) ...<Widget>[
+                      if (awaiting) ...<Widget>[
+                        const SizedBox(width: 10),
+                        Semantics(
+                          label: 'Choice waiting. The story cannot continue '
+                              'until you answer here.',
+                          child: _ChoiceWaitingBadge(pulse: _pulse),
+                        ),
+                      ] else if (media != null) ...<Widget>[
                         const SizedBox(width: 10),
                         _CardThumbnail(message: media),
                       ] else if (unread > 0) ...<Widget>[
@@ -881,16 +950,25 @@ class _RelayCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        boxShadow: fresh
+        boxShadow: awaiting
             ? <BoxShadow>[
                 BoxShadow(
-                  color: AppColors.accentCrimson.withValues(alpha: 0.30),
-                  blurRadius: 16,
+                  color: AppColors.accentCrimson
+                      .withValues(alpha: 0.22 + 0.26 * _pulse.value),
+                  blurRadius: 14 + 8 * _pulse.value,
                   spreadRadius: -2,
-                  offset: const Offset(0, 2),
                 ),
               ]
-            : null,
+            : fresh
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: AppColors.accentCrimson.withValues(alpha: 0.30),
+                      blurRadius: 16,
+                      spreadRadius: -2,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
       ),
       child: card,
     );
@@ -899,11 +977,11 @@ class _RelayCard extends StatelessWidget {
   /// A direct message's portrait opens that person's dossier; the group relay
   /// has no single person behind it, so the tap falls through to the card.
   void _openDossier(BuildContext context) {
-    if (thread.isGroup) {
-      onTap();
+    if (widget.thread.isGroup) {
+      widget.onTap();
       return;
     }
-    final String id = ChatThreads.characterForThread(thread.threadId);
+    final String id = ChatThreads.characterForThread(widget.thread.threadId);
     if (CastDirectory.byId(id) == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -1194,6 +1272,60 @@ class _CardThumbnail extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The flag for "the story is stopped in this conversation".
+///
+/// Deliberately not the unread count: that number means "there is something
+/// here", which is true of half the board after a quiet minute. This is the only
+/// state that blocks progress, so it gets its own mark — a crimson `!` that
+/// breathes with the card's border, so the two read as one thing.
+class _ChoiceWaitingBadge extends StatelessWidget {
+  const _ChoiceWaitingBadge({required this.pulse});
+
+  final Animation<double> pulse;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: pulse,
+      builder: (BuildContext context, Widget? child) {
+        final double lift = 0.35 + 0.65 * pulse.value;
+        return Container(
+          width: 26,
+          height: 26,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.accentCrimson.withValues(alpha: 0.18 + 0.22 * lift),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.accentCrimson.withValues(alpha: 0.6 + 0.4 * lift),
+              width: 1.2,
+            ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: AppColors.accentCrimson.withValues(alpha: 0.30 * lift),
+                blurRadius: 10,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          child: Text(
+            '!',
+            style: AppTypography.label.copyWith(
+              fontSize: 15,
+              height: 1,
+              color: Color.lerp(
+                AppColors.accentCrimson.withValues(alpha: 0.75),
+                Colors.white,
+                lift,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
