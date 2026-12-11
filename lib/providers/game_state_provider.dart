@@ -857,7 +857,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// per-save document — these are app settings, not story progress, and they
   /// must survive an account change inside the same install.
   void setSoundEnabled({bool? sfx, bool? music}) {
-    final AudioService audio = ref.read(audioServiceProvider);
+    final audio = ref.read(audioServiceProvider);
     bool nextSfx = state.sfxMuted;
     bool nextMusic = state.musicMuted;
     if (sfx != null) {
