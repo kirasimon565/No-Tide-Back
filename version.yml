@@ -5,7 +5,7 @@
 # `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
 # the studio intro footer, the APK's versionName and the CI artifact names all
 # read from here, so nothing else in the repository needs touching.
-version: 1.0.7
+version: 1.0.8
 
 # 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
 # refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
@@ -33,3 +33,10 @@ version: 1.0.7
 # same path; a cancelled order now says it is dead, and a pending one gets its own
 # heading. An unreadable state also defaults to -1 rather than 0, so a missing
 # field can never grant goods.
+#
+# 1.0.8 stops guessing. A cancellation on 1.0.6 proved that the receipt gate was
+# not the cause, and every explanation still fitted the evidence equally well, so
+# the store now records what Play actually returns - state, product ids, whether
+# the signature verified, whether the finish call was refused - and shows it under
+# a "WHAT PLAY SAID" button that can be copied from the phone. No computer, no log
+# viewer, no inference.

@@ -9,6 +9,7 @@ import 'account_deletion.dart';
 import 'isar_service.dart';
 import 'local_store.dart';
 import 'play_billing.dart';
+import 'play_signature.dart';
 import 'play_verifier.dart';
 import 'profile_photo.dart';
 
@@ -797,6 +798,23 @@ class GameStore {
   /// its cause instead of showing a generic message.
   String? _lastPurchaseError;
 
+  /// Raw notes from the last purchase attempt, for the diagnostics panel.
+  ///
+  /// Three rounds of fixing this from screenshots failed because every
+  /// explanation fit the evidence equally well. This is the evidence: what Play
+  /// actually returned, not what the app made of it. Deliberately plain text and
+  /// deliberately verbose — it is only ever read when something is already
+  /// broken.
+  final List<String> _purchaseTrace = <String>[];
+
+  /// The diagnostic lines gathered so far, oldest first.
+  List<String> get purchaseTrace => List<String>.unmodifiable(_purchaseTrace);
+
+  void _trace(String line) {
+    _purchaseTrace.add(line);
+    debugPrint('NTB purchase: $line');
+  }
+
   static const bool _allowSimulatedPurchases =
       bool.fromEnvironment('NTB_ALLOW_SIMULATED_PURCHASES', defaultValue: false);
 
@@ -814,8 +832,18 @@ class GameStore {
   /// unfinished so Play re-delivers it, which is why the verification step is
   /// not optional in a release build.
   Future<PurchaseResult?> _buyWithPlayBilling(String sku) async {
+    _purchaseTrace
+      ..clear()
+      ..add('sku: $sku')
+      ..add('rail: ${storeType.name} / canCharge: ${storeType.canCharge}')
+      ..add('licensing key present: ${PlayVerifier.isConfigured}')
+      ..add('uid: ${uid ?? '(not signed in)'}');
+
     await play.loadProducts(<String>[sku]);
     final PlayProduct? product = play.product(sku);
+    _trace(product == null
+        ? 'catalogue: Play did not return $sku'
+        : 'catalogue: $sku ${product.price}');
     if (product == null) {
       _lastPurchaseError = 'Google Play does not offer "$sku" for this build '
           'yet. Add it in Play Console → Monetise → Products.';
@@ -823,6 +851,8 @@ class GameStore {
     }
 
     final PlayOutcome outcome = await play.buy(sku);
+    _trace('buy(): status=${outcome.status} count=${outcome.purchases.length} '
+        'message=${outcome.message ?? '-'}');
     if (outcome.isCancelled) return PurchaseResult.cancelledByUser();
     if (outcome.isPurchase == false) {
       return PurchaseResult.failure(
@@ -832,6 +862,13 @@ class GameStore {
     }
 
     final PlayPurchase purchase = outcome.purchases.first;
+    _trace('purchase: state=${purchase.purchaseState} '
+        'acknowledged=${purchase.acknowledged} '
+        'order=${purchase.orderId.isEmpty ? '-' : purchase.orderId} '
+        'products=${purchase.productIds.join(",")} '
+        'token=${purchase.purchaseToken.isEmpty ? '(empty)' : "${purchase.purchaseToken.substring(0, purchase.purchaseToken.length < 8 ? purchase.purchaseToken.length : 8)}…"} '
+        'jsonBytes=${purchase.originalJson.length} '
+        'signatureBytes=${purchase.signature.length}');
     if (purchase.purchaseState == 1) {
       // Play says this order was **cancelled** — not pending, cancelled. It is
       // dead: it will never be delivered, and it must never be granted. Saying so
@@ -870,7 +907,13 @@ class GameStore {
       );
     }
     _lastPurchase = purchase;
+    final bool signatureOk = PlaySignature.verify(
+      originalJson: purchase.originalJson,
+      signature: purchase.signature,
+    );
+    _trace('signature: ${signatureOk ? "verified" : "DID NOT VERIFY"}');
     final bool verified = await _verifyWithPlayCopy(purchase);
+    _trace('verify(): ${verified ? "accepted" : "refused"}');
     if (!verified) {
       // Do NOT finish: an unfinished purchase comes back, so the player is not
       // charged for nothing.
@@ -898,7 +941,11 @@ class GameStore {
     // re-delivered purchase cannot pay out twice.
     try {
       await applyPurchase(result);
+      final Map<String, dynamic>? after = await fetchPlayer();
+      _trace('grant: ok — coins=${after?['coins']} '
+          'multimedia=${after?['multimediaUnlocked']}');
     } catch (error) {
+      _trace('grant: FAILED — $error');
       debugPrint('GameStore: Play purchase could not be persisted: $error');
       // The player has been charged. Leaving the purchase unfinishable but
       // acknowledged stops Play auto-refunding it out from under them (three
@@ -945,6 +992,8 @@ class GameStore {
       productId: sku,
       consume: StoreSkus.coinsForSku(sku) != null,
     );
+    _trace('finish(consume=${StoreSkus.coinsForSku(sku) != null}): '
+        '${consumed ? "acknowledged" : "PLAY REFUSED - it will re-deliver"}');
     if (!consumed) {
       debugPrint('GameStore: Play would not finish $sku — it will re-deliver.');
     }
@@ -1118,6 +1167,8 @@ class GameStore {
     // third party in between.
     if (storeType == StoreType.googlePlay) {
       final List<PlayPurchase> owned = await play.restore();
+      _trace('restore(): Play holds ${owned.length} purchase(s)'
+          '${owned.isEmpty ? "" : " — ${owned.map((PlayPurchase p) => "${p.productIds.join("+")}:state${p.purchaseState}").join(", ")}"}');
       bool restoredAny = false;
       for (final PlayPurchase purchase in owned) {
         for (final String sku in purchase.productIds) {
