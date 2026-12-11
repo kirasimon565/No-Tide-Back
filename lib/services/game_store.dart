@@ -131,8 +131,17 @@ class PurchaseResult {
   static PurchaseResult cancelledByUser() =>
       const PurchaseResult(success: false, cancelled: true, message: 'Purchase cancelled');
 
-  static PurchaseResult failure(String message, {String? sku}) =>
-      PurchaseResult(success: false, message: message, sku: sku);
+  static PurchaseResult failure(
+    String message, {
+    String? sku,
+    String? diagnostic,
+  }) =>
+      PurchaseResult(
+        success: false,
+        message: message,
+        sku: sku,
+        diagnostic: diagnostic,
+      );
 }
 
 /// The single place that talks to Firebase Auth, Firestore (economy +
