@@ -448,7 +448,7 @@
 @message id="m032_10" chat="dm_abigail" sender="abigail" text="Maya's nodding and pretending to care 😭"
 
 @choice id="c006"
-  @choice_locked id="c006_prem" cost="15" text="[PREMIUM - 15 Coins] Ask Abigail to snap sneaky pics of everyone on deck right now."
+  @choice_locked id="c006_prem" cost="15" text="get me pictures of everyone on deck. right now, before they notice"
     @set trust_abigail +2
     @goto ep1_abigail_prem_photo
   @reply text="enjoy the ride Abi! take tons of photos once you land"

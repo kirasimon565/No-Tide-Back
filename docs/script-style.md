@@ -59,3 +59,47 @@ reader to see something.
 A `@reply text=` is the player's own voice, so a physical demand there is doubly
 wrong: the player never chose to say something impossible. `Abi. look at me` was
 a `@reply`; it is now `Abi. listen to me`.
+
+## Choice text is dialogue, not a description of dialogue
+
+A `@reply` (and a `@choice_locked`) is **the message the player sends**. Not a
+summary of it, not a direction, not a label. If the player would not type it into
+the chat, it does not go in the button.
+
+The failure mode reads like a film script:
+
+| Wrong | Why | Right |
+| --- | --- | --- |
+| *hold back on the money for now. tell them Kathy is checking Sub-Level B* | third-person instructions to the player | *nothing yet. Kathy's clearing Sub-Level B. everyone stay quiet* |
+| *tell them about the $85,000 payment record…* | narrates the act of telling | *Bea. there's an $85,000 B.H. payment to Jess. three days ago* |
+| *[PREMIUM - 15 Coins] Ask Abigail to snap sneaky pics…* | store chrome and a third-person verb | *get me pictures of everyone on deck. right now, before they notice* |
+| *[Launch Hacking Tool] Fix Video Frame #01.* | names the UI widget | *I can fix this. opening my tools now* |
+
+Three separate rules are being broken by those:
+
+1. **No third-person address.** *tell them*, *ask her*, *warn him* are directions
+   to the player. The player *is* the speaker, so write what they say.
+2. **No engine or store chrome in the line.** Prices, coin costs and "launch
+   tool" belong in the drawer's own decoration — the code already renders a cost
+   badge for a locked option. Putting them in the text shows the machinery.
+3. **No spoilers.** A choice may only reference what the player has been told. A
+   button that names a figure the scene has not revealed yet leaks it in advance.
+
+## Checking choices
+
+```sh
+python3 - <<'PY'
+import glob, re
+verbs = ("tell|ask|say|hold|keep|let|make|warn|remind|convince|explain|skip|avoid|"
+         "congratulate|thank|apologize|admit|lie|pretend|mention|drop")
+pat = re.compile(rf'@(?:reply|choice_locked)[^\n]*text="(?:{verbs})\b', re.I)
+for f in sorted(glob.glob('assets/scripts/*.ntb')):
+    for i, line in enumerate(open(f, encoding='utf-8'), 1):
+        if pat.search(line):
+            print(f"{f}:{i}  {line.strip()[:110]}")
+PY
+```
+
+A hit is not automatically wrong — *"stay behind the crates, spy"* is a verb but
+it is also plainly something a person would type. Read every hit and ask: **would
+the player send this exact sentence to the group?**

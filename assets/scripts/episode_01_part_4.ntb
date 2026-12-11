@@ -45,11 +45,11 @@
 @message id="m149_14" chat="group_island" sender="maya" text="I'm so confused. I'm scared and confused"
 
 @choice id="c026"
-  @reply text="tell them about the $85,000 B.H. payment record under Jessica's name. they need the full picture"
+  @reply text="Bea. there's an $85,000 B.H. payment to Jess. three days ago"
     @set jessica_framed_public = true
     @set trust_jessica -1
     @goto ep1_group_wire_reveal
-  @reply text="hold back on the money for now. tell them Kathy is checking Sub-Level B and to stay quiet"
+  @reply text="nothing yet. Kathy's clearing Sub-Level B. everyone stay quiet and keep your doors locked"
     @set jessica_framed_public = false
     @set trust_jessica +1
     @goto ep1_group_hold_back

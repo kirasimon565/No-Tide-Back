@@ -512,7 +512,7 @@
 @message id="m137_36" chat="group_island" sender="kathy" text="I'll message when I find her. Stay put."
 
 @choice id="c024"
-  @choice_locked id="c024_prem" cost="20" text="[PREMIUM - 20 Coins] Message Kathy privately before she goes into Sub-Level B: warn her B.H. is hiding human experiments."
+  @choice_locked id="c024_prem" cost="20" text="Kathy. before you go down there — they are hiding people in Sub-Level B"
     @set kathy_warned_ep1 = true
     @set trust_kathy +2
     @goto ep1_kathy_prem_dm

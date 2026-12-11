@@ -62,9 +62,9 @@
 @thought text="If I screw this up, Abi will think she imagined it. I can't let that happen."
 
 @choice id="c013"
-  @reply text="[Launch Hacking Tool] Fix Video Frame #01."
+  @reply text="I can fix this. opening my tools now"
     @goto ep1_hack_1_minigame
-  @choice_locked id="c013_boost" cost="10" text="[10 Coins - Auto-Decrypt] Skip the scramble instantly."
+  @choice_locked id="c013_boost" cost="10" text="send it to me. I'll run the cleaner on my end"
     @set hack_1_success = true
     @set evidence_count +1
     @goto ep1_hack_1_result
