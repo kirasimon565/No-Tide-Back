@@ -78,14 +78,29 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     }
   }
 
+  /// Entitlements this session has already paid for.
+  ///
+  /// Firestore's listener replays the last known document when it resumes, and
+  /// a snapshot taken *before* a grant can therefore arrive *after* it. That is
+  /// how a successful purchase ended up flipped back to locked: the write
+  /// landed, the UI updated, and then a queued snapshot from the connect
+  /// sequence said `multimediaUnlocked: false`. A paid entitlement is
+  /// permanent, so once this session has seen it, no snapshot may take it back.
+  final Set<String> _entitlementsSeen = <String>{};
+
+
   void _listenToPlayerDoc(String uid) {
     unawaited(_sub?.cancel());
+    _entitlementsSeen.clear();
     _sub = _store.watchPlayer().listen(
       (Map<String, dynamic>? data) {
         if (data == null) return;
+        final bool unlocked = (data['multimediaUnlocked'] as bool?) ?? false;
+        if (unlocked) _entitlementsSeen.add('multimedia');
+        final int coins = (data['coins'] as num?)?.toInt() ?? 0;
         state = state.copyWith(
-          coins: (data['coins'] as num?)?.toInt() ?? 0,
-          multimediaUnlocked: (data['multimediaUnlocked'] as bool?) ?? false,
+          coins: coins,
+          multimediaUnlocked: unlocked || _entitlementsSeen.contains('multimedia'),
           isSyncing: false,
         );
       },
@@ -190,10 +205,15 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     try {
       final Map<String, dynamic>? data = await _store.fetchPlayer();
       if (data != null) {
+        final bool unlocked =
+            (data['multimediaUnlocked'] as bool?) ?? state.multimediaUnlocked;
+        if (unlocked) _entitlementsSeen.add('multimedia');
         state = state.copyWith(
           coins: (data['coins'] as num?)?.toInt() ?? state.coins,
+          // A refresh is the *slowest* of the three readers. It must never be
+          // the one that relocks something this session already owns.
           multimediaUnlocked:
-              (data['multimediaUnlocked'] as bool?) ?? state.multimediaUnlocked,
+              unlocked || _entitlementsSeen.contains('multimedia'),
           isSyncing: false,
         );
       } else {
@@ -220,9 +240,23 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
   }
 
   /// Buys a SKU and applies the verified entitlement to Firestore.
+  ///
+  /// Three things have to happen in a fixed order once money moves, and getting
+  /// any of them wrong is a support ticket with a receipt attached:
+  ///
+  /// 1. **Unlock in Riverpod immediately.** `applyPurchase` already writes the
+  ///    local mirror before it touches the network, so the entitlement is known
+  ///    the moment Play confirms. Reflecting it on the spot means the package is
+  ///    usable even if the cloud write is slow or fails — the player paid for a
+  ///    usable item, not for a spinner.
+  /// 2. **Write Firestore.** The cloud copy is what survives a reinstall.
+  /// 3. **Refresh**, without ever letting the refresh lock the item again.
   Future<PurchaseResult> purchase(String sku) async {
     final PurchaseResult result = await _store.buy(sku);
     if (!result.success) return result;
+
+    // Step 1: instant, local, before any await on the network.
+    _applyLocalGrant(result);
 
     try {
       await _store.applyPurchase(result);
@@ -248,6 +282,26 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       message: result.message,
       cloudSynced: true,
     );
+  }
+
+  /// Reflects a confirmed purchase in Riverpod without waiting for Firestore.
+  ///
+  /// Read off the SKU rather than off the network: Play already confirmed the
+  /// charge, so the mapping from product to effect is known here. The cloud
+  /// write that follows is what makes it durable, and [_entitlementsSeen] is
+  /// what keeps it from being undone by a stale snapshot.
+  void _applyLocalGrant(PurchaseResult result) {
+    final String? sku = result.sku;
+    if (sku == null) return;
+    final int? coins = StoreSkus.coinsForSku(sku);
+    if (coins != null) {
+      state = state.copyWith(coins: state.coins + coins);
+      return;
+    }
+    if (sku == StoreSkus.multimediaPack) {
+      _entitlementsSeen.add('multimedia');
+      state = state.copyWith(multimediaUnlocked: true);
+    }
   }
 
   Future<bool> restore() async {

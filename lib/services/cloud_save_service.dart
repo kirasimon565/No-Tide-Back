@@ -129,8 +129,61 @@ class CloudSaveService {
     final GameSaveState save = GameSaveState.fromJson(
       raw.map((Object? k, Object? v) => MapEntry<String, dynamic>(k.toString(), v)),
     );
+
+    // **Never restore an older pointer over a newer local run.**
+    //
+    // The cloud save is written on forced checkpoints; the local mirror is
+    // written on every scene boundary. So the local copy is normally ahead, and
+    // a blanket overwrite here threw away whatever the player had played since
+    // the last cloud push — which is what put a paying customer back at the
+    // first message when a purchase triggered a refresh. Play, then grant, then
+    // restore is a normal order of events, and it must not cost progress.
+    final GameSaveState? local = _local.activeSave;
+    if (local != null && _isAhead(local, save)) {
+      debugPrint(
+        'CloudSaveService.pullActiveSave: keeping the local pointer '
+        '(${local.instructionPointerIndex} > ${save.instructionPointerIndex}), '
+        'pushing it up instead of overwriting it',
+      );
+      // The cloud is the one that is behind: hand it the newer pointer so the
+      // other device catches up, rather than leaving the divergence in place.
+      try {
+        await _playerDoc(uid).set(
+          <String, dynamic>{
+            FirestoreFields.activeSave: local.toJson(),
+            FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+      } catch (error) {
+        debugPrint('CloudSaveService.pullActiveSave: push-back failed: $error');
+      }
+      return local;
+    }
+
     await _local.saveGame('active', save.copyWith(lastSyncedAt: DateTime.now()));
     return save;
+  }
+
+  /// True when [local] has played further into the story than [cloud].
+  ///
+  /// Pointer index is authoritative. As a second signal, a local save with a
+  /// later position in the same part wins even when the index is equal — the
+  /// index only moves at checkpoints, so two saves can share one while one of
+  /// them has read more of the part.
+  bool _isAhead(GameSaveState local, GameSaveState cloud) {
+    final int localIndex = local.instructionPointerIndex;
+    final int cloudIndex = cloud.instructionPointerIndex;
+    if (localIndex != cloudIndex) return localIndex > cloudIndex;
+    // A pointer only moves at a checkpoint, so two saves can share one while one
+    // of them has read further into the episode.
+    if (local.episodeNumber != cloud.episodeNumber) {
+      return local.episodeNumber > cloud.episodeNumber;
+    }
+    if (local.partNumber != cloud.partNumber) {
+      return local.partNumber > cloud.partNumber;
+    }
+    return false;
   }
 
   Future<Map<String, GameSaveState>> pullSlots(String uid) async {
@@ -274,6 +327,18 @@ class CloudSaveService {
         ]..sort((ChatMessage a, ChatMessage b) =>
             a.sequenceOrder.compareTo(b.sequenceOrder));
         if (messages.isEmpty) continue;
+        // Same rule as the pointer: a conversation the player has already read
+        // further into must not be shortened by a pull. The cloud document is
+        // written on checkpoints, the local mirror on every line, so the local
+        // copy is normally the longer one.
+        final List<ChatMessage> local = _local.loadMessages(doc.id);
+        if (local.length > messages.length) {
+          debugPrint(
+            'CloudSaveService.pullMessages: keeping ${local.length} local lines '
+            'for ${doc.id} over ${messages.length} cloud ones',
+          );
+          continue;
+        }
         await _local.saveMessages(doc.id, messages);
         restored += messages.length;
       }

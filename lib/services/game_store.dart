@@ -93,6 +93,7 @@ class PurchaseResult {
     this.sku,
     this.transactionId,
     this.cancelled = false,
+    this.pending = false,
     this.message,
     this.simulated = false,
     this.cloudSynced = false,
@@ -102,6 +103,11 @@ class PurchaseResult {
   final String? sku;
   final String? transactionId;
   final bool cancelled;
+
+  /// Play has the order but not the money yet. Nothing was granted; nothing
+  /// else will be charged. Distinct from a failure so the store does not invite
+  /// a second purchase.
+  final bool pending;
   final String? message;
 
   /// True when the entitlement came from a simulated purchase (debug builds
@@ -115,8 +121,8 @@ class PurchaseResult {
   static PurchaseResult cancelledByUser() =>
       const PurchaseResult(success: false, cancelled: true, message: 'Purchase cancelled');
 
-  static PurchaseResult failure(String message) =>
-      PurchaseResult(success: false, message: message);
+  static PurchaseResult failure(String message, {String? sku}) =>
+      PurchaseResult(success: false, message: message, sku: sku);
 }
 
 /// The single place that talks to Firebase Auth, Firestore (economy +
@@ -749,17 +755,28 @@ class GameStore {
     if (outcome.isPurchase == false) {
       return PurchaseResult.failure(
         outcome.message ?? 'Play did not complete the purchase.',
+        sku: sku,
       );
     }
 
     final PlayPurchase purchase = outcome.purchases.first;
     if (purchase.purchaseState != 0) {
       // Pending: Play has a token but no money yet. Grant nothing, finish
-      // nothing — Play re-delivers once the payment clears.
-      _lastPurchaseError = 'Google Play is still processing this payment. '
-          'Nothing has been unlocked yet; it will appear on its own once the '
-          'payment clears.';
-      return PurchaseResult.failure(_lastPurchaseError!);
+      // nothing — Play re-delivers once the payment clears. This is *not* a
+      // failure, and a tester who reads it as one buys again and is charged
+      // twice, so it is reported as its own state and the `sku` travels with
+      // it (the sheet keys its "watch this product" poll on that).
+      return PurchaseResult(
+        success: false,
+        sku: sku,
+        pending: true,
+        transactionId: purchase.orderId.isNotEmpty
+            ? purchase.orderId
+            : purchase.purchaseToken,
+        message: 'Google Play is still processing this payment. Nothing has '
+            'been unlocked yet, and nothing more will be charged — it appears '
+            'on its own once the payment clears.',
+      );
     }
     final bool verified = await play.verifyPurchase(purchase);
     if (!verified) {

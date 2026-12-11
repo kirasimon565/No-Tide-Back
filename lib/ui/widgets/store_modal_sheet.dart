@@ -162,6 +162,14 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         _phase = _Phase.idle;
         _messageIsError = false;
         _message = 'Payment window closed — nothing was charged.';
+      } else if (result.pending) {
+        // Not an error, and not a reason to try again. Play will hand the
+        // purchase back through `redelivered` once the money clears, and the
+        // listener above this sheet puts it on screen then.
+        _phase = _Phase.idle;
+        _messageIsError = false;
+        _message = result.message ??
+            'Google Play is still processing this payment.';
       } else {
         _phase = _Phase.failed;
         _messageIsError = true;
@@ -828,7 +836,9 @@ class _PurchaseResult extends StatelessWidget {
                     ? Icons.check_circle_outline
                     : cancelled
                         ? Icons.remove_circle_outline
-                        : Icons.error_outline_rounded,
+                        : isError
+                            ? Icons.error_outline_rounded
+                            : Icons.hourglass_empty_rounded,
                 size: 14,
                 color: color,
               ),
@@ -839,7 +849,9 @@ class _PurchaseResult extends StatelessWidget {
                       ? 'SAVED TO YOUR RELAY'
                       : cancelled
                           ? 'CANCELLED'
-                          : 'NOT SAVED TO THE CLOUD',
+                          : isError
+                              ? 'NOT SAVED TO THE CLOUD'
+                              : 'AWAITING PAYMENT',
                   style: AppTypography.label.copyWith(fontSize: 9, color: color),
                 ),
               ),
