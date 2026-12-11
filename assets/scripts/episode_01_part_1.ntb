@@ -113,7 +113,7 @@
 @typing character="beatrice" duration="2"
 @message id="c001r3_2" chat="group_island" sender="beatrice" text="She's the only one of us who did."
 @typing character="jessica" duration="2"
-@message id="c001r3_3" chat="group_island" sender="jessica" text="don't look at me like that, Maya, I made a list"
+@message id="c001r3_3" chat="group_island" sender="jessica" text="don't give me that look, Maya, I made a list"
 @goto ep1_pier_banter
 :: ep1_pier_banter
 @online character="jessica"

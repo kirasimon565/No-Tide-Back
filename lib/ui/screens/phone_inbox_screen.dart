@@ -157,7 +157,18 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     // Answered: forget the thread, so the next choice in the same conversation
     // is followed again.
     if (choiceThread == null) _followedChoiceThread = null;
+    // The board now flags the waiting conversation instead of navigating to it.
+    //
+    // The auto-follow existed for one case: a scripted `@ui open` moving to a DM
+    // the player never opened, where the drawer had nowhere to appear. It also
+    // fired on every choice, which yanked the player out of the board mid-glance
+    // and left the new `!` visible for a single frame. The flag is now the
+    // signpost, and the follow is kept only for a conversation the player cannot
+    // see: one the category filter hides, or one the board has no row for.
+    final bool choiceIsOnBoard =
+        threads.any((ChatThread t) => t.threadId == choiceThread);
     if (choiceThread != null &&
+        !choiceIsOnBoard &&
         choiceThread != _followedChoiceThread &&
         choiceThread != _scheduledChoiceThread) {
       _scheduledChoiceThread = choiceThread;
