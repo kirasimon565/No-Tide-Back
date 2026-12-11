@@ -490,7 +490,36 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 34),
+                    const SizedBox(height: 30),
+
+                    // Sound. Two switches rather than one, because the music and
+                    // the typing blips were being asked about separately: a
+                    // player who wants the score still wants the keyboard gone.
+                    Text('Sound', style: AppTypography.scriptHeading),
+                    const SizedBox(height: 2),
+                    Text(
+                      'saved on this phone, not in your save',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 2),
+                    Container(height: 1, color: AppColors.divider.withValues(alpha: 0.5)),
+                    _SoundSwitch(
+                      label: 'Key and text sounds',
+                      detail: 'the typing blips and scene effects',
+                      value: !game.sfxMuted,
+                      onChanged: (bool on) => ref
+                          .read(gameStateProvider.notifier)
+                          .setSoundEnabled(sfx: on),
+                    ),
+                    _SoundSwitch(
+                      label: 'Music',
+                      detail: 'the score and the ambient bed',
+                      value: !game.musicMuted,
+                      onChanged: (bool on) => ref
+                          .read(gameStateProvider.notifier)
+                          .setSoundEnabled(music: on),
+                    ),
+                    const SizedBox(height: 30),
 
                     // Quiet, plain account controls — no panel.
                     Center(
@@ -568,6 +597,72 @@ String _accountReference(PlayerEconomyState economy, AuthUserInfo? auth) {
   if (compact.length < 8) return 'ID $compact';
   final String tail = compact.substring(compact.length - 8);
   return 'ID ${tail.substring(0, 4)}-${tail.substring(4)}';
+}
+
+/// One labelled switch, in the profile page's own hand: no Material panel, just
+/// a rule, a label and a track that reads at a glance.
+class _SoundSwitch extends StatelessWidget {
+  const _SoundSwitch({
+    required this.label,
+    required this.detail,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String detail;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    label,
+                    style: AppTypography.scriptBody.copyWith(fontSize: 19),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    detail,
+                    style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            // `Switch` is the control players already know how to work, and it
+            // reports its own state to a screen reader without extra wiring.
+            Switch(
+              value: value,
+              onChanged: onChanged,
+              activeColor: AppColors.accentTide,
+              trackColor: WidgetStateProperty.resolveWith<Color?>(
+                (Set<WidgetState> states) => states.contains(WidgetState.selected)
+                    ? AppColors.accentTide.withValues(alpha: 0.35)
+                    : AppColors.surfaceCard,
+              ),
+              thumbColor: WidgetStateProperty.resolveWith<Color?>(
+                (Set<WidgetState> states) => states.contains(WidgetState.selected)
+                    ? AppColors.accentTide
+                    : AppColors.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ScriptLabel extends StatelessWidget {

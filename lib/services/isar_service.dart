@@ -22,6 +22,12 @@ class IsarService {
   /// Null when the mirror has not been opened yet (tests, early frames).
   static IsarService? get available => _instance;
 
+  /// App-level preferences live here rather than in a story save: muting sound
+  /// is a phone setting, not plot progress, so it has to survive both a restart
+  /// and a burned save. Null before the mirror is open, which is why callers
+  /// treat a null store as "keep the default".
+  LocalStore? get store => _instance == null ? null : _store;
+
   static IsarService get instance {
     final IsarService? existing = _instance;
     if (existing == null) {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_typography.dart';
+import 'providers/app_providers.dart';
 import 'providers/game_state_provider.dart';
 import 'ui/screens/episode_end_screen.dart';
 import 'ui/screens/splash_auth_screen.dart';
@@ -94,6 +95,10 @@ class _RootRouterState extends ConsumerState<_RootRouter>
   /// replayed from the previous forced checkpoint.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _onResumed();
+      return;
+    }
     if (state != AppLifecycleState.paused &&
         state != AppLifecycleState.inactive) {
       return;
@@ -101,6 +106,16 @@ class _RootRouterState extends ConsumerState<_RootRouter>
     // `ref` is safe here: the widget is alive, this is not a dispose path.
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
     unawaited(notifier.persistNow());
+    // Silence before the process is frozen. Android does not stop an
+    // `audioplayers` player when the app leaves the foreground, so without this
+    // the typing bed kept humming under whatever the player switched to.
+    unawaited(ref.read(audioServiceProvider).handleLifecycle(true));
+  }
+
+  /// Back in front: the music bed returns, a sound effect does not, and the
+  /// typing bed restarts only when the script is typing again.
+  void _onResumed() {
+    unawaited(ref.read(audioServiceProvider).handleLifecycle(false));
   }
 
   @override

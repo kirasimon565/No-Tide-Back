@@ -22,7 +22,16 @@ class AudioService {
   int _sfxCursor = 0;
 
   String? _currentMusicFile;
-  bool _muted = false;
+
+  /// Sound effects, including the typing bed. This is the switch players asked
+  /// for after a few hours of blips: the cue is a *presence* indicator, and a
+  /// constant presence stops being information.
+  bool _sfxMuted = false;
+
+  /// The music bed, separately. Some players want the score and not the
+  /// keyboard; some the reverse. One switch for both meant turning off music
+  /// also killed scene cues, so they are two.
+  bool _musicMuted = false;
 
   /// Bumped by every play and every stop. A fade-out awaits six volume steps
   /// across the navigation that started it; without this, a scene bed that
@@ -34,7 +43,19 @@ class AudioService {
   /// down from where it actually is rather than from full volume.
   double _bedVolume = 1;
 
-  bool get isMuted => _muted;
+  bool get isMuted => _sfxMuted && _musicMuted;
+  bool get sfxMuted => _sfxMuted;
+  bool get musicMuted => _musicMuted;
+
+  /// True when the platform has suspended the app.
+  ///
+  /// Android does not stop an `audioplayers` player when the process goes to
+  /// the background — the typing bed is a loop, so it kept murmuring under
+  /// whatever the player switched to. Nothing may start while this is set, and
+  /// whatever was playing is stopped.
+  bool _backgrounded = false;
+
+  bool get isBackgrounded => _backgrounded;
   String? get currentMusicFile => _currentMusicFile;
 
   static const double _musicVolume = 0.42;
@@ -88,21 +109,61 @@ class AudioService {
 
 
 
+  /// Mutes both channels. Kept because the chat composer's speaker button is a
+  /// one-tap silence, and one tap should be enough.
   void setMuted(bool value) {
-    _muted = value;
+    setSfxMuted(value);
+    setMusicMuted(value);
+  }
+
+  void setSfxMuted(bool value) {
+    if (_sfxMuted == value) return;
+    _sfxMuted = value;
+    if (_silent) return;
+    // The typing bed is the thing that outlives a screen; muting effects must
+    // silence it or the switch is a lie.
+    if (value) stopTyping();
+  }
+
+  void setMusicMuted(bool value) {
+    if (_musicMuted == value) return;
+    _musicMuted = value;
     if (_silent) return;
     if (value) {
-      _music.pause();
-      // The typing bed is the other thing that can outlive a screen; muting must
-      // silence it or the mute button is a lie.
+      unawaited(_music.pause().catchError((Object _) {}));
+    } else if (!_backgrounded && _currentMusicFile != null) {
+      unawaited(_music.resume().catchError((Object _) {}));
+    }
+  }
+
+  /// Called when the app leaves / returns to the foreground.
+  ///
+  /// `paused` stops everything; `resumed` only restarts the bed, because a
+  /// sound effect is a moment and replaying it on return would be a second,
+  /// wrong one.
+  Future<void> handleLifecycle(bool background) async {
+    if (_backgrounded == background) return;
+    _backgrounded = background;
+    if (_silent) return;
+    if (background) {
       stopTyping();
-    } else if (_currentMusicFile != null) {
-      _music.resume();
+      if (_sfxMuted) return;
+      try {
+        await _music.pause();
+      } catch (error) {
+        debugPrint('AudioService.handleLifecycle(pause): $error');
+      }
+    } else if (!_musicMuted && _currentMusicFile != null) {
+      try {
+        await _music.resume();
+      } catch (error) {
+        debugPrint('AudioService.handleLifecycle(resume): $error');
+      }
     }
   }
 
   Future<void> playMusic(String file, {bool loop = true, double volume = 0.5}) async {
-    if (_silent || _muted || file.isEmpty) return;
+    if (_silent || _musicMuted || _backgrounded || file.isEmpty) return;
     _prepareCache(_music);
     final String asset = AssetCatalog.audio(file);
     if (_currentMusicFile == file && _music.state == PlayerState.playing) return;
@@ -129,7 +190,7 @@ class AudioService {
     bool loop = true,
     double volume = 0.5,
   }) async {
-    if (_silent || _muted || assetPath.isEmpty) return;
+    if (_silent || _musicMuted || _backgrounded || assetPath.isEmpty) return;
     _prepareCache(_music);
     if (_currentMusicFile == assetPath && _music.state == PlayerState.playing) {
       return;
@@ -177,7 +238,7 @@ class AudioService {
   }
 
   Future<void> playSfx(String file) async {
-    if (_silent || _muted || file.isEmpty) return;
+    if (_silent || _sfxMuted || _backgrounded || file.isEmpty) return;
     final String asset = AssetCatalog.audio(file);
     final AudioPlayer player = _sfxPool[_sfxCursor % _sfxPool.length];
     _sfxCursor++;
@@ -202,7 +263,7 @@ class AudioService {
   /// Only the open thread calls this, so a group scene does not murmur while the
   /// player is reading a DM.
   void noteTyping({String threadId = ''}) {
-    if (_silent || _muted) return;
+    if (_silent || _sfxMuted || _backgrounded) return;
     _typingStopTimer?.cancel();
     _typingStopTimer = Timer(_typingHold, stopTyping);
     if (_typingPlaying) return;

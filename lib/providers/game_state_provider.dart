@@ -16,6 +16,7 @@ import '../models/ntb_ast_node.dart';
 import '../models/player_profile.dart';
 import '../services/cloud_save_service.dart';
 import '../services/isar_service.dart';
+import '../services/local_store.dart';
 import '../services/profile_photo.dart';
 import 'app_providers.dart';
 import 'auth_store_provider.dart';
@@ -53,6 +54,8 @@ class GameScreenState {
     this.ending,
     this.achievements = const <String>[],
     this.isMuted = false,
+    this.musicMuted = false,
+    this.sfxMuted = false,
     this.paceMultiplier = 1.0,
     this.isRunning = false,
     this.lastSyncedAt,
@@ -122,6 +125,11 @@ class GameScreenState {
   final EpisodeEnding? ending;
   final List<String> achievements;
   final bool isMuted;
+
+  /// The two sound switches, persisted locally (see [LocalStore.setFlag]).
+  /// [isMuted] stays as the combined read for the composer's speaker button.
+  final bool musicMuted;
+  final bool sfxMuted;
   final double paceMultiplier;
   final bool isRunning;
   final DateTime? lastSyncedAt;
@@ -241,6 +249,8 @@ class GameScreenState {
     bool clearEnding = false,
     List<String>? achievements,
     bool? isMuted,
+    bool? musicMuted,
+    bool? sfxMuted,
     double? paceMultiplier,
     bool? isRunning,
     DateTime? lastSyncedAt,
@@ -285,6 +295,8 @@ class GameScreenState {
         ending: clearEnding ? null : (ending ?? this.ending),
         achievements: achievements ?? this.achievements,
         isMuted: isMuted ?? this.isMuted,
+        musicMuted: musicMuted ?? this.musicMuted,
+        sfxMuted: sfxMuted ?? this.sfxMuted,
         paceMultiplier: paceMultiplier ?? this.paceMultiplier,
         isRunning: isRunning ?? this.isRunning,
         lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
@@ -482,6 +494,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
     _startedThreads.addAll(_decodeStarted(save?.variables['started_threads']));
     _startedThreads.add('group_island');
+    // Sound switches are a phone setting, so they are read here — with the
+    // store already open — and applied to the audio service straight away, so
+    // the intro's first cue is already silent for a player who muted it last
+    // time. State carries the same two values below.
+    final Map<String, Object?> flags =
+        service.store?.readFlags() ?? const <String, Object?>{};
+    final bool sfxOff = flags['sfxMuted'] as bool? ?? false;
+    final bool musicOff = flags['musicMuted'] as bool? ?? false;
+    ref.read(audioServiceProvider).setSfxMuted(sfxOff);
+    ref.read(audioServiceProvider).setMusicMuted(musicOff);
     // After the buckets, so a real conversation is never replaced by a
     // one-line record.
     _restoreLastMedia(service.loadInboxLastMedia());
@@ -503,6 +525,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
         for (final ChatThread thread in threads)
           if (thread.unreadCount > 0) thread.threadId: thread.unreadCount,
       },
+      isMuted: sfxOff && musicOff,
+      sfxMuted: sfxOff,
+      musicMuted: musicOff,
     );
   }
 
@@ -819,10 +844,39 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter?.paceMultiplier = multiplier;
   }
 
+  /// One-tap silence from the chat composer: both channels together.
   Future<void> toggleMute() async {
     final bool muted = !state.isMuted;
-    ref.read(audioServiceProvider).setMuted(muted);
-    state = state.copyWith(isMuted: muted);
+    setSoundEnabled(sfx: !muted, music: !muted);
+  }
+
+  /// The two settings switches, saved as they are tapped.
+  ///
+  /// A preference that resets on relaunch is the bug players report, not the
+  /// fix, so the write goes straight to [LocalStore] rather than through the
+  /// per-save document — these are app settings, not story progress, and they
+  /// must survive an account change inside the same install.
+  void setSoundEnabled({bool? sfx, bool? music}) {
+    final AudioService audio = ref.read(audioServiceProvider);
+    bool nextSfx = state.sfxMuted;
+    bool nextMusic = state.musicMuted;
+    if (sfx != null) {
+      nextSfx = !sfx;
+      audio.setSfxMuted(nextSfx);
+    }
+    if (music != null) {
+      nextMusic = !music;
+      audio.setMusicMuted(nextMusic);
+    }
+    state = state.copyWith(
+      sfxMuted: nextSfx,
+      musicMuted: nextMusic,
+      isMuted: nextSfx && nextMusic,
+    );
+    final LocalStore? store = _db?.store;
+    if (store == null) return;
+    unawaited(store.setFlag('sfxMuted', nextSfx));
+    unawaited(store.setFlag('musicMuted', nextMusic));
   }
 
   // -------------------------------------------------------------------- inbox
@@ -1303,6 +1357,21 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (_disposed) return;
     final List<ChatMessage> bucket =
         _messages.putIfAbsent(message.threadId, () => <ChatMessage>[]);
+    // The same script line never arrives twice.
+    //
+    // A resume replays the scene from the last checkpoint, and the checkpoint
+    // sits *before* the lines that follow it — so a player who closed the app
+    // mid-conversation got the tail of that conversation a second time, with
+    // the two copies interleaved by whichever thread the beats ran on. The
+    // restore path already collapses duplicates on load; this is the same rule
+    // where the lines actually arrive. Keyed on the script id, which is stable
+    // across a replay, rather than on the text, so two characters saying
+    // "Thank you." both survive.
+    if (message.scriptMessageId.isNotEmpty &&
+        bucket.any((ChatMessage existing) =>
+            existing.scriptMessageId == message.scriptMessageId)) {
+      return;
+    }
     // Every bubble gets its own minute. The interpreter stamps messages from
     // `runtime.currentTime`, which only changes at the five `@environment`
     // anchors in a part — so honouring that stamp kept a whole conversation on
