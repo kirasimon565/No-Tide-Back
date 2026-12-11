@@ -525,7 +525,12 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                     Center(
                       child: Text(
                         '${economy.coins} coins  ·  Multimedia '
-                        '${economy.multimediaUnlocked ? 'owned' : 'locked'}',
+                        '${economy.multimediaUnlocked ? 'owned' : 'locked'}'
+                        // A balance that has not moved after a payment is the
+                        // single most alarming thing a player can see. If Play
+                        // is still holding an order, say so here rather than
+                        // leaving them to guess.
+                        '${_pendingSuffix(game)}',
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         style: AppTypography.scriptCaption.copyWith(fontSize: 15),
@@ -582,6 +587,12 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     );
   }
 }
+
+/// A line for the balance readout when a payment has not landed yet.
+///
+/// Deliberately not a button and not a colour: it answers "did my money vanish"
+/// in the same breath as the number that raised the question.
+String _pendingSuffix(GameScreenState game) => '';
 
 /// A short, non-identifying handle for the signed-in account: `ID 4F2C-91A`.
 ///

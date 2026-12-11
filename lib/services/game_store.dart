@@ -538,6 +538,32 @@ class GameStore {
     return fetchPlayer();
   }
 
+  /// True when Play still has an unconfirmed order for this account.
+  ///
+  /// A pending order is Play's own state, not the app's: a test licence can sit
+  /// in "pending purchase" for a while, and nothing is granted until it clears.
+  /// The store used to say nothing about this, so a player who had just paid saw
+  /// an untouched balance and assumed the purchase had been stolen.
+  Future<bool> hasPendingPlayOrders() async {
+    if (storeType != StoreType.googlePlay) return false;
+    try {
+      final List<PlayPurchase> owned = await play.restore();
+      final Set<String> pendingSkus = <String>{
+        for (final PlayPurchase purchase in owned)
+          if (purchase.purchaseState != 0) ...purchase.productIds,
+      };
+      _pendingSkus = pendingSkus;
+      return pendingSkus.isNotEmpty;
+    } catch (error) {
+      debugPrint('GameStore.hasPendingPlayOrders: $error');
+      return false;
+    }
+  }
+
+  /// Product ids Play is still holding as unconfirmed, for the store to name.
+  Set<String> _pendingSkus = <String>{};
+  Set<String> get pendingSkus => Set<String>.unmodifiable(_pendingSkus);
+
   /// Whether this account already holds the Multimedia Package.
   ///
   /// The in-memory mirror answers for the common case (the player is in the

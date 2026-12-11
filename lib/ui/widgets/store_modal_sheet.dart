@@ -77,6 +77,49 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   void initState() {
     super.initState();
     unawaited(_loadPrices());
+    unawaited(_checkPendingOrders());
+  }
+
+  /// Ask Play whether a previous payment is still clearing.
+  ///
+  /// A player who paid, saw nothing unlock and reopened the store needs an
+  /// answer that is not "0 coins". This runs on every open because the state
+  /// changes on Play's side, not the app's, and there is no callback for it.
+  Future<void> _checkPendingOrders() async {
+    final GameStore store = ref.read(gameStoreProvider);
+    try {
+      // A completed-but-unfinished order is settled here as well: restore grants
+      // anything Play reports as purchased, which is what recovers a purchase
+      // whose app was killed mid-flow.
+      final bool restored = await ref.read(economyProvider.notifier).restore();
+      if (!mounted) return;
+      final bool pending = await store.hasPendingPlayOrders();
+      if (!mounted) return;
+      if (restored) {
+        setState(() {
+          _phase = _Phase.done;
+          _messageIsError = false;
+          _message = 'A previous purchase was confirmed by Google Play and has '
+              'been added to your account.';
+        });
+        return;
+      }
+      if (!pending) return;
+      final Set<String> skus = store.pendingSkus;
+      final String names = skus.isEmpty
+          ? 'A payment'
+          : skus.map((String sku) => StoreSkus.displayName(sku)).join(', ');
+      setState(() {
+        _phase = _Phase.idle;
+        _messageIsError = false;
+        _message = '$names is still being confirmed by Google Play. Nothing was '
+            'lost and nothing more will be charged — it is added automatically '
+            'once the payment clears, usually within minutes. Reopen this store '
+            'to check again.';
+      });
+    } catch (error) {
+      debugPrint('StoreModalSheet._checkPendingOrders: $error');
+    }
   }
 
   /// False when this build has no licensing key, which means a receipt could
