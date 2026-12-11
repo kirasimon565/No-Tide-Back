@@ -78,9 +78,15 @@ class PlayPurchase {
       purchaseToken: token,
       productIds: ids,
       acknowledged: raw['acknowledged'] == true,
+      // **-1 when Play did not say**, never 0.
+      //
+      // 0 means PURCHASED, and defaulting an unreadable state to it would grant
+      // goods off a field that failed to arrive. The failure mode of the other
+      // default is a purchase that is not granted until the next check, which is
+      // recoverable; this one is not.
       purchaseState: raw['purchaseState'] is int
           ? raw['purchaseState'] as int
-          : int.tryParse('${raw['purchaseState'] ?? 0}') ?? 0,
+          : int.tryParse('${raw['purchaseState'] ?? ''}') ?? -1,
       originalJson: '${raw['originalJson'] ?? ''}',
       signature: '${raw['signature'] ?? ''}',
     );

@@ -832,6 +832,25 @@ class GameStore {
     }
 
     final PlayPurchase purchase = outcome.purchases.first;
+    if (purchase.purchaseState == 1) {
+      // Play says this order was **cancelled** — not pending, cancelled. It is
+      // dead: it will never be delivered, and it must never be granted. Saying so
+      // plainly matters because the previous wording told the player it was "still
+      // processing ... nothing more will be charged", which is false for a
+      // cancelled order and reads as a status update rather than an ending.
+      return PurchaseResult(
+        success: false,
+        sku: sku,
+        cancelled: true,
+        transactionId: purchase.orderId.isNotEmpty
+            ? purchase.orderId
+            : purchase.purchaseToken,
+        message: 'Google Play cancelled this order, so nothing was charged and '
+            'nothing was unlocked. Google refunds any purchase the app does not '
+            'confirm within three days — if money did leave your account it comes '
+            'back on its own. Order ${purchase.orderId}.',
+      );
+    }
     if (purchase.purchaseState != 0) {
       // Pending: Play has a token but no money yet. Grant nothing, finish
       // nothing — Play re-delivers once the payment clears. This is *not* a

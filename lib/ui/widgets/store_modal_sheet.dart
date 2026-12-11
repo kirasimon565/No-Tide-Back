@@ -54,7 +54,19 @@ class StoreModalSheet extends ConsumerStatefulWidget {
   ConsumerState<StoreModalSheet> createState() => _StoreModalSheetState();
 }
 
-enum _Phase { idle, opening, done, failed }
+enum _Phase {
+  idle,
+  opening,
+  done,
+  failed,
+
+  /// Play is holding the order but has not taken the money. Not a failure and
+  /// not a cancellation — the payment is unfinished, and it settles by itself.
+  /// It gets its own phase because the header used to read "CANCELLED" over a
+  /// body describing a pending payment, which is how a player learns to distrust
+  /// the whole screen.
+  pending,
+}
 
 class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   String? _busySku;
@@ -232,7 +244,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         // Not an error, and not a reason to try again. Play will hand the
         // purchase back through `redelivered` once the money clears, and the
         // listener above this sheet puts it on screen then.
-        _phase = _Phase.idle;
+        _phase = _Phase.pending;
         _messageIsError = false;
         _message = result.message ??
             'Google Play is still processing this payment.';
@@ -902,10 +914,15 @@ class _PurchaseResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool success = phase == _Phase.done && !isError;
+    final bool pending = phase == _Phase.pending;
     final bool cancelled = phase == _Phase.idle && !isError;
     final Color color = success
         ? AppColors.accentSuccess
-        : (isError ? AppColors.accentCrimson : AppColors.textSecondary);
+        : pending
+            // Waiting is neither good news nor bad news; crimson would tell the
+            // player something went wrong when Play simply has not finished.
+            ? AppColors.accentTide
+            : (isError ? AppColors.accentCrimson : AppColors.textSecondary);
 
     return Container(
       padding: const EdgeInsets.all(13),
@@ -937,7 +954,9 @@ class _PurchaseResult extends StatelessWidget {
                       ? 'SAVED TO YOUR RELAY'
                       : cancelled
                           ? 'CANCELLED'
-                          : isError
+                          : pending
+                              ? 'PAYMENT STILL PROCESSING'
+                              : isError
                               ? 'NOT SAVED TO THE CLOUD'
                               : 'AWAITING PAYMENT',
                   style: AppTypography.label.copyWith(fontSize: 9, color: color),

@@ -1,0 +1,54 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/services/play_billing.dart';
+
+/// Play reports four states on a purchase, and only one of them may be granted.
+///
+/// Getting this wrong is expensive in both directions. Granting on `PENDING` hands
+/// out goods for money that may never arrive. Reading `CANCELLED` as `PENDING`
+/// tells a player their order is "still processing ... nothing more will be
+/// charged", which is false: the order is dead. That exact muddle was on screen —
+/// a header reading CANCELLED above a body describing a pending payment — and it
+/// is what made a refund cycle look like a broken purchase.
+void main() {
+  PlayPurchase build(Object? state) {
+    return PlayPurchase.fromMap(<String, Object?>{
+      'orderId': 'GPA.3396-4391-8375-02515',
+      'purchaseToken': 'tok_multimedia_pack',
+      'productIds': <String>['multimedia_pack'],
+      'acknowledged': false,
+      'purchaseState': state,
+    })!;
+  }
+
+  test('PURCHASED is 0, the only state that may be granted', () {
+    expect(build(0).purchaseState, 0);
+  });
+
+  test('CANCELLED is 1 and is not the same thing as pending', () {
+    final PlayPurchase cancelled = build(1);
+    expect(cancelled.purchaseState, 1);
+    // The distinction the store now branches on.
+    expect(cancelled.purchaseState == 1, isTrue);
+    expect(cancelled.purchaseState != 0, isTrue);
+  });
+
+  test('PENDING is 2 and is not a failure', () {
+    expect(build(2).purchaseState, 2);
+  });
+
+  test('a missing state becomes -1, never 0', () {
+    // 0 means "Play says you paid". Defaulting a state that failed to arrive to 0
+    // would grant goods off a missing field; defaulting to -1 means at worst the
+    // purchase is granted on the next check, which is recoverable.
+    expect(build(null).purchaseState, -1);
+    expect(build('').purchaseState, -1);
+    expect(build('nonsense').purchaseState, -1);
+  });
+
+  test('a state that arrives as a string is still read', () {
+    // Deliberately tolerant on the way in: Play's platform channel types are not
+    // this app's to define, and a purchase refused because an int arrived as a
+    // string is the same class of bug as one refused for a digest.
+    expect(build('2').purchaseState, 2);
+  });
+}
