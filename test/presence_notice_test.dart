@@ -37,7 +37,7 @@ void main() {
           .toList();
 
       expect(notices, hasLength(1),
-          reason: 'the redundant @online for Maya must stay silent');
+          reason: 'a return to online is the reveal, not an announcement');
       expect(notices.single.bodyText, 'Jessica went offline.');
       expect(notices.single.threadId, 'group_island');
       expect(notices.single.senderId, 'system');
@@ -54,6 +54,17 @@ void main() {
           .where((String t) => t == 'dm_jessica')
           .length;
       expect(jessicaUpdates, lessThanOrEqualTo(1));
+    });
+
+    test('coming back online stays silent', () async {
+      // Paired with every departure often enough that announcing both would put
+      // two banners on screen per beat, and "Jessica is back online." gives away
+      // that she is about to type before she types it.
+      final List<ChatMessage> messages = await run();
+      expect(
+        messages.where((ChatMessage m) => m.bodyText.contains('back online')),
+        isEmpty,
+      );
     });
 
     test('its id is derived from the line, so a replay cannot stack banners',

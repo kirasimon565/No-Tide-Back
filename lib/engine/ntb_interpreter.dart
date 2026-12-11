@@ -839,19 +839,23 @@ class NtbInterpreter {
       status: goingOffline ? ThreadStatus.offline : ThreadStatus.online,
     );
 
-    if (goingOffline) {
-      if (!_offlineCharacters.add(characterId)) return null;
-    } else {
-      // Never announced: the player either missed the departure or does not care.
-      if (!_offlineCharacters.remove(characterId)) return null;
+    if (!goingOffline) {
+      // Coming back is **not** announced. A script pairs the two often enough
+      // that announcing returns would put a second banner on screen for every
+      // departure, and a character reappearing is usually the reveal, not the
+      // news — "Jessica is back online." spoils it before she types anything.
+      _offlineCharacters.remove(characterId);
+      return null;
     }
+    // One banner per departure: a scene that says `@offline` twice (a replayed
+    // beat, or a script being thorough) must not stack them.
+    if (!_offlineCharacters.add(characterId)) return null;
 
     final String name = _displayNameFor(characterId);
     if (name.isEmpty) return null;
     await _announce(
-      name: name,
-      text: goingOffline ? '$name went offline.' : '$name is back online.',
-      idPrefix: goingOffline ? 'presence_off' : 'presence_on',
+      text: '$name went offline.',
+      idPrefix: 'presence_off',
       node: node,
     );
     return null;
@@ -859,7 +863,6 @@ class NtbInterpreter {
 
   /// A grey banner in the group relay, in the shape the script already uses.
   Future<void> _announce({
-    required String name,
     required String text,
     required String idPrefix,
     required NtbNode node,

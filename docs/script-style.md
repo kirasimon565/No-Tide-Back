@@ -202,8 +202,10 @@ line should still carry `learned=`.
 group thread as a grey centred system line. The avatar's presence dot was the only
 signal before, and nobody reading a conversation looks at a dot.
 
-* `@online` announces **only** when that character had actually gone dark. Scripts
-  write it defensively at the top of scene after scene; announcing every one would
-  put "Maya is online." above a line Maya is typing.
+* **`@online` announces nothing.** It clears the dark flag so the *next* departure
+  can speak, and that is all. Scripts pair it with every `@offline` (61 against
+  23), so announcing returns would double the banners — and "Jessica is back
+  online." spoils the reveal before she types a word.
+* One banner per departure, so a replayed beat cannot stack two.
 * The banner is a `system` message and nothing else — no unread badge, no inbox
   preview rewrite. It is a footnote.
