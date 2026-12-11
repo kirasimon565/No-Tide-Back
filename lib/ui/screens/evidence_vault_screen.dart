@@ -270,6 +270,21 @@ class _Exhibit extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
+            // How the player came by it, when the script says. On a second
+            // playthrough down a different branch this is the line that stops
+            // the notebook reading as though they were told everything.
+            if ((item.howItWasLearned ?? '').trim().isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                item.howItWasLearned!,
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 14,
+                  height: 1.4,
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -164,3 +164,46 @@ The fix is the split that real people make:
   somewhere to go — and with a request not to repeat it.
 
 Before writing a line about someone, ask **who is in the room**.
+
+## An exhibit has to say how the player got it
+
+The vault is a record of what the player *learned*, and a second playthrough down
+a different branch must not read as though it were told everything the first
+branch was told.
+
+Two rules:
+
+1. **Gate it.** `@add_evidence` goes inside the `@if` for the branch that actually
+   earns it, never at scene level for everyone. A clue filed unconditionally is a
+   clue the player may never have heard of.
+2. **Name the route.** `learned="..."` prints under the description in the vault
+   as a line in the player's own voice — *"Chloe found it because you told her to
+   look and then told her to stop."* Without it, a path that learned something
+   second-hand looks identical to a path that was told outright, and the notebook
+   reads as though it knows more than the player does.
+
+```sh
+python3 - <<'PY'
+import glob
+for f in sorted(glob.glob('assets/scripts/*.ntb')):
+    for i, line in enumerate(open(f, encoding='utf-8'), 1):
+        if line.strip().startswith('@add_evidence'):
+            gated = line.startswith(' ')
+            print(f"{f}:{i} {'gated' if gated else 'SCENE-LEVEL'}  {line.strip()[:70]}")
+PY
+```
+
+A `SCENE-LEVEL` hit is only acceptable when the whole scene is one path, and the
+line should still carry `learned=`.
+
+## Presence: going offline is a beat, not a status dot
+
+`@offline character="jessica"` now also drops *"Jessica went offline."* into the
+group thread as a grey centred system line. The avatar's presence dot was the only
+signal before, and nobody reading a conversation looks at a dot.
+
+* `@online` announces **only** when that character had actually gone dark. Scripts
+  write it defensively at the top of scene after scene; announcing every one would
+  put "Maya is online." above a line Maya is typing.
+* The banner is a `system` message and nothing else — no unread badge, no inbox
+  preview rewrite. It is a footnote.

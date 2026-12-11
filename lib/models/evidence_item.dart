@@ -16,6 +16,7 @@ class EvidenceItem {
     this.isMultimediaBonus = false,
     this.fromSample = false,
     this.caseNumber = 0,
+    this.howItWasLearned,
   });
 
   final String evidenceId;
@@ -33,6 +34,15 @@ class EvidenceItem {
   /// find the story said out loud. True for every player, buyers included — the
   /// sample is not gated; the rest of the pack is.
   final bool fromSample;
+
+  /// One line on how the player came by this, shown in the notebook.
+  ///
+  /// Reported from a second playthrough: the player picked the version of a scene
+  /// that never mentions B.H., and the exhibits below the phone still read as
+  /// though they had. The clue was correct; nothing said *why* they had it, so a
+  /// path that learned it second-hand looked identical to the path that was told
+  /// outright. This is that missing sentence, and it is set by the script.
+  final String? howItWasLearned;
 
   /// The board's number for this exhibit, counting every filed find in order.
   ///
@@ -83,6 +93,7 @@ class EvidenceItem {
         'isMultimediaBonus': isMultimediaBonus,
         'fromSample': fromSample,
         'caseNumber': caseNumber,
+        if (howItWasLearned != null) 'howItWasLearned': howItWasLearned,
       };
 
   factory EvidenceItem.fromJson(Map<String, dynamic> json) => EvidenceItem(
@@ -96,5 +107,6 @@ class EvidenceItem {
         isMultimediaBonus: (json['isMultimediaBonus'] as bool?) ?? false,
         fromSample: (json['fromSample'] as bool?) ?? false,
         caseNumber: (json['caseNumber'] as num?)?.toInt() ?? 0,
+        howItWasLearned: json['howItWasLearned'] as String?,
       );
 }

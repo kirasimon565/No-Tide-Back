@@ -5,10 +5,11 @@
 # `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
 # the studio intro footer, the APK's versionName and the CI artifact names all
 # read from here, so nothing else in the repository needs touching.
-version: 1.0.2
+version: 1.0.4
 
-# 1.0.2 exists for one reason: 1.0.1 (code 830) is already on the closed test,
-# and Play refuses a bundle whose versionCode it has seen. The sign-in fix needs
-# a new code, so the human-visible version moves with it rather than shipping a
-# fourth build all called 1.0.1 — a closed test with four "1.0.1" bundles is how
-# you stop being able to tell which one a tester is complaining about.
+# 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
+# refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
+# background silence, the choice flag on the relay board, the purchase rewind
+# fix, the script corrections, the offline notice and the "how you learned it"
+# line on an exhibit. 1.0.3 was skipped rather than renumbered — the number in a
+# bug report has to mean exactly one build.

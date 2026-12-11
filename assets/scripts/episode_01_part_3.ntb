@@ -417,7 +417,7 @@
   @reply text="I will remember it"
   @reply text="thank you. genuinely"
 
-@add_evidence id="ev_southwest_inlet" title="Kai's Extraction Tip" description="Main harbor gate is chained shut. Kai can get the group out via the rocky southwest inlet." image="doc_kai_inlet_map.jpg"
+@add_evidence id="ev_southwest_inlet" title="Kai's Extraction Tip" description="Main harbor gate is chained shut. Kai can get the group out via the rocky southwest inlet." image="doc_kai_inlet_map.jpg" learned="Kai told you himself, and asked you to remember it."
 @offline character="kai"
 
 @delay seconds="2"

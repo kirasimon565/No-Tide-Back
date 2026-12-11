@@ -370,12 +370,9 @@ class NtbInterpreter {
         return null;
 
       case 'online':
+      case 'online':
       case 'offline':
-        runtime.onThreadUpdate(
-          _threadForCharacter(node.param('character')),
-          status: node.name == 'online' ? ThreadStatus.online : ThreadStatus.offline,
-        );
-        return null;
+        return await _executePresence(node);
 
       case 'environment':
         runtime.onEnvironment(
@@ -820,6 +817,86 @@ class NtbInterpreter {
     await _wait(node.doubleParam('wait', 0));
   }
 
+  /// `@offline character="jessica"` / `@online character="maya"`.
+  ///
+  /// A character leaving the room is the story's cheapest source of dread, and it
+  /// used to be *invisible*: only the avatar's presence dot changed, which a
+  /// player reading the group chat never looks at. Going offline now also drops
+  /// a system line into the group thread, the same grey centred banner the script
+  /// uses for "CONNECTION LOST" — the signal dropping is the point.
+  ///
+  /// Coming back online is announced only when the character had actually gone
+  /// dark. Scripts write `@online` defensively to open scene after scene (61
+  /// against 23 `@offline`s), so announcing every one would produce "Maya is
+  /// online." above a line Maya is in the middle of typing.
+  Future<void> _executePresence(NtbNode node) async {
+    final String characterId = node.param('character');
+    final String threadId = _threadForCharacter(characterId);
+    final bool goingOffline = node.name == 'offline';
+
+    runtime.onThreadUpdate(
+      threadId,
+      status: goingOffline ? ThreadStatus.offline : ThreadStatus.online,
+    );
+
+    if (goingOffline) {
+      if (!_offlineCharacters.add(characterId)) return null;
+    } else {
+      // Never announced: the player either missed the departure or does not care.
+      if (!_offlineCharacters.remove(characterId)) return null;
+    }
+
+    final String name = _displayNameFor(characterId);
+    if (name.isEmpty) return null;
+    await _announce(
+      name: name,
+      text: goingOffline ? '$name went offline.' : '$name is back online.',
+      idPrefix: goingOffline ? 'presence_off' : 'presence_on',
+      node: node,
+    );
+    return null;
+  }
+
+  /// A grey banner in the group relay, in the shape the script already uses.
+  Future<void> _announce({
+    required String name,
+    required String text,
+    required String idPrefix,
+    required NtbNode node,
+    String chat = 'group_island',
+  }) async {
+    final String threadId = _threadFor(chat);
+    final ChatMessage message = ChatMessage(
+      // Line-numbered so a replayed scene cannot stack the same banner twice.
+      scriptMessageId: '${idPrefix}_${node.partNumber}_${node.lineNumber}',
+      threadId: threadId,
+      senderId: 'system',
+      messageType: MessageType.system,
+      bodyText: text,
+      sequenceOrder: _index,
+      inGameTimestamp: runtime.currentTime,
+    );
+    // Deliberately no `onThreadUpdate`: the presence itself was already sent by
+    // the caller, and a thread update would also rewrite the inbox preview and
+    // add an unread badge. This is a footnote, not a message.
+    runtime.onMessage(message);
+  }
+
+  /// The name the cast list gives [characterId], falling back to the id.
+  String _displayNameFor(String characterId) {
+    if (characterId.isEmpty || characterId == 'system' || characterId == 'player') {
+      return '';
+    }
+    final String fromCast = ChatThreads.displayNameForCharacter(characterId);
+    if (fromCast.isNotEmpty) return fromCast;
+    final String trimmed = characterId.trim();
+    if (trimmed.isEmpty) return '';
+    return trimmed[0].toUpperCase() + trimmed.substring(1);
+  }
+
+  /// Characters currently dark, so `@online` only speaks when it means something.
+  final Set<String> _offlineCharacters = <String>{};
+
   Future<void> _executeSystem(NtbNode node) async {
     _enterThread(_threadFor(node.param('chat')));
     final String threadId = _threadFor(node.param('chat'));
@@ -1199,6 +1276,11 @@ class NtbInterpreter {
         imageAsset: node.has('image') ? node.param('image') : null,
         sourceCharacter: node.has('source') ? node.param('source') : null,
         caseNumber: _nextCaseNumber(),
+        // `@add_evidence learned="..."` says how the player came by this, so a
+        // second playthrough down a different branch does not read as though it
+        // had been told everything the first branch was told.
+        howItWasLearned:
+            node.has('learned') ? runtime.interpolate(node.param('learned')) : null,
       ),
     );
     // Note: the scripts follow @add_evidence with `@set evidence_count +1`,
