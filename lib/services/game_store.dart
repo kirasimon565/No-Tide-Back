@@ -916,7 +916,7 @@ class GameStore {
       await _recordGrantFailure(
         sku: sku,
         orderId: purchase.orderId,
-        reason: 'granted on Play's word; the receipt did not verify locally. '
+        reason: "granted on Play's word; the receipt did not verify locally. "
             'Check the licensing key and the signing digest.',
       );
     }
