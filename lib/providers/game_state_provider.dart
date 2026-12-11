@@ -14,6 +14,7 @@ import '../models/evidence_item.dart';
 import '../models/game_save_state.dart';
 import '../models/ntb_ast_node.dart';
 import '../models/player_profile.dart';
+import '../services/audio_service.dart';
 import '../services/cloud_save_service.dart';
 import '../services/isar_service.dart';
 import '../services/local_store.dart';
@@ -502,8 +503,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
         service.store?.readFlags() ?? const <String, Object?>{};
     final bool sfxOff = flags['sfxMuted'] as bool? ?? false;
     final bool musicOff = flags['musicMuted'] as bool? ?? false;
-    ref.read(audioServiceProvider).setSfxMuted(sfxOff);
-    ref.read(audioServiceProvider).setMusicMuted(musicOff);
+    if (AudioService.canUsePlatform) {
+      final audio = ref.read(audioServiceProvider);
+      audio.setSfxMuted(sfxOff);
+      audio.setMusicMuted(musicOff);
+    }
     // After the buckets, so a real conversation is never replaced by a
     // one-line record.
     _restoreLastMedia(service.loadInboxLastMedia());
@@ -857,16 +861,20 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// per-save document — these are app settings, not story progress, and they
   /// must survive an account change inside the same install.
   void setSoundEnabled({bool? sfx, bool? music}) {
-    final audio = ref.read(audioServiceProvider);
+    // Null under `flutter test`: constructing an AudioPlayer there reaches a
+    // channel the test binding never answers. The flags and the saved
+    // preference still change, which is what a widget test can observe.
+    final audio =
+        AudioService.canUsePlatform ? ref.read(audioServiceProvider) : null;
     bool nextSfx = state.sfxMuted;
     bool nextMusic = state.musicMuted;
     if (sfx != null) {
       nextSfx = !sfx;
-      audio.setSfxMuted(nextSfx);
+      audio?.setSfxMuted(nextSfx);
     }
     if (music != null) {
       nextMusic = !music;
-      audio.setMusicMuted(nextMusic);
+      audio?.setMusicMuted(nextMusic);
     }
     state = state.copyWith(
       sfxMuted: nextSfx,

@@ -86,6 +86,14 @@ class AudioService {
   static bool get _silent =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
+  /// False under `flutter test`, where even *constructing* an [AudioPlayer]
+  /// reaches a method channel the test binding never answers.
+  ///
+  /// Callers that only want to change a mute flag must ask this first: the
+  /// flags themselves are harmless, but reading the provider would build the
+  /// service and its players.
+  static bool get canUsePlatform => !_silent;
+
   Future<void> init() async {
     if (_silent) return;
     for (final AudioPlayer player in _everyPlayer) {

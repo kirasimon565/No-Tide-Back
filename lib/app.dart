@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_typography.dart';
 import 'providers/app_providers.dart';
+import 'services/audio_service.dart';
 import 'providers/game_state_provider.dart';
 import 'ui/screens/episode_end_screen.dart';
 import 'ui/screens/splash_auth_screen.dart';
@@ -109,12 +110,15 @@ class _RootRouterState extends ConsumerState<_RootRouter>
     // Silence before the process is frozen. Android does not stop an
     // `audioplayers` player when the app leaves the foreground, so without this
     // the typing bed kept humming under whatever the player switched to.
-    unawaited(ref.read(audioServiceProvider).handleLifecycle(true));
+    if (AudioService.canUsePlatform) {
+      unawaited(ref.read(audioServiceProvider).handleLifecycle(true));
+    }
   }
 
   /// Back in front: the music bed returns, a sound effect does not, and the
   /// typing bed restarts only when the script is typing again.
   void _onResumed() {
+    if (!AudioService.canUsePlatform) return;
     unawaited(ref.read(audioServiceProvider).handleLifecycle(false));
   }
 
