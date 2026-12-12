@@ -75,8 +75,11 @@ class EpisodeReadiness {
 
   int get total => files.length;
   int get present => total - missing.length;
+  /// Whole means *verified* whole. A bundle that would not answer has proved nothing,
+  /// so it cannot be reported as assembled — that was the bug the screen's failure path
+  /// hangs off: `probeBroken` with every file "present" read as a finished chapter.
   bool get isWhole =>
-      total > 0 && missing.isEmpty && unreadable.isEmpty;
+      total > 0 && missing.isEmpty && unreadable.isEmpty && !probeBroken;
   bool get isEmpty => total == 0;
 
   double get fraction => total == 0 ? 0 : present / total;
