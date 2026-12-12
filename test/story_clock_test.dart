@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
@@ -198,6 +199,46 @@ void main() {
       final StoryClockWindow finale = windowForAt(program, p1Finale)!;
       expect(finale.cap, StoryClock.parse('11:24 PM'),
           reason: 'the ceiling is part 2\'s opening, not the end of part 1');
+    });
+
+    test('nobody is shown online through the part they went missing in', () async {
+      // The presence dot is a claim about the present tense. Jessica is online when she
+      // walks out to the courtyard and must be offline for the whole of part 3, where the
+      // group decides she was taken — otherwise the player is reading a panic about a
+      // character the app says is available. This is the rule, not the one line that
+      // broke it: every chunk of a character's story that opens them online has to close
+      // them offline before the next anchor.
+      final List<String> problems = <String>[];
+      for (final String file in AppConfig.allScripts) {
+        final List<String> lines =
+            await rootBundle.loadString('assets/scripts/$file').then(
+                  (String s) => s.split('\n'),
+                );
+        final Set<String> online = <String>{};
+        String anchor = '';
+        for (final String raw in lines) {
+          final String line = raw.trim();
+          if (line.startsWith('@environment') && line.contains('time=')) {
+            final RegExpMatch? m = RegExp(r'time="([^"]+)"').firstMatch(line);
+            if (m != null && online.isNotEmpty) {
+              problems.add('$file: ${online.join(', ')} still online at ${m.group(1)}');
+            }
+            anchor = m?.group(1) ?? anchor;
+            continue;
+          }
+          final RegExpMatch? on = RegExp(r'^@online character="([^"]+)"').firstMatch(line);
+          if (on != null) {
+            online.add(on.group(1)!);
+            continue;
+          }
+          final RegExpMatch? off = RegExp(r'^@offline character="([^"]+)"').firstMatch(line);
+          if (off != null) online.remove(off.group(1)!);
+        }
+        if (online.isNotEmpty) {
+          problems.add('$file: ${online.join(', ')} still online at the end (from $anchor)');
+        }
+      }
+      expect(problems, isEmpty, reason: problems.join('\n'));
     });
 
     test('the tester\'s scene cannot claim 3 AM', () async {
