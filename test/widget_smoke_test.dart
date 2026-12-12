@@ -775,9 +775,11 @@ void main() {
       final RegExp cue = RegExp(
         r'@(sound|music|audio)\b[^\n]*?file="([^"]+)"',
       );
+      // Every installed script: an appended episode's cues are part of the same
+      // promise, and listing four files was how episode two would have shipped
+      // with unchecked audio.
       final List<File> parts = <File>[
-        for (int i = 1; i <= 4; i++)
-          File('assets/scripts/episode_01_part_$i.ntb'),
+        for (final String path in AppConfig.allScripts) File(path),
       ];
 
       int seen = 0;
@@ -2269,14 +2271,27 @@ void main() {
     });
 
     test('scripts referenced by the parser loader exist', () {
-      for (final String path in <String>[
-        'assets/scripts/episode_01_part_1.ntb',
-        'assets/scripts/episode_01_part_2.ntb',
-        'assets/scripts/episode_01_part_3.ntb',
-        'assets/scripts/episode_01_part_4.ntb',
-      ]) {
+      // Read from the same table the parser reads. A hardcoded list here cannot
+      // fail when the parser is pointed at a file that is not on disk — which is
+      // precisely the mistake that would ship an unopenable episode.
+      expect(AppConfig.allScripts, isNotEmpty);
+      for (final String path in AppConfig.allScripts) {
         expect(File(path).existsSync(), isTrue, reason: '$path is missing');
       }
+    });
+
+    test('the declared episode table matches the scripts on disk', () {
+      // Every installed script is declared, and every declared script exists. Both
+      // directions matter: an undeclared file is dead content, and a declared file
+      // that is absent breaks parsing for the whole season.
+      final List<String> onDisk = <String>[
+        for (final FileSystemEntity entity
+            in Directory('assets/scripts').listSync())
+          if (entity is File && entity.path.endsWith('.ntb')) entity.path,
+      ]..sort();
+      final List<String> declared = <String>[...AppConfig.allScripts]..sort();
+      expect(declared, equals(onDisk),
+          reason: 'AppConfig.episodeScripts and assets/scripts disagree');
     });
   });
 }

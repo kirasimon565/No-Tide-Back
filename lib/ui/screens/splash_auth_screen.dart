@@ -197,8 +197,15 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     await ref.read(gameStateProvider.notifier).resume();
     if (!mounted) return;
     setState(() => _busy = false);
-    final bool finished =
-        ref.read(gameStateProvider).achievements.contains('ach_ep1_clear');
+    // Finished the **last installed** episode. Keyed on Episode 1's achievement
+    // this sent a player who had just cleared Episode 2 straight to the waiting
+    // screen, because episode one was long since cleared.
+    final GameScreenState after = ref.read(gameStateProvider);
+    final String latestClear =
+        AppConfig.episode(AppConfig.currentEpisode).achievementId ??
+            'ach_ep1_clear';
+    final bool finished = after.achievements.contains(latestClear) &&
+        after.save?.episodeNumber == AppConfig.currentEpisode;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (BuildContext _) => finished

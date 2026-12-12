@@ -193,16 +193,21 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     // Only celebrate an achievement the script actually unlocked. This used to
     // fall back to a generic "Episode Complete" toast, so finishing showed an
     // award card for something the save did not contain.
-    final bool cleared = game.achievements.contains('ach_ep1_clear');
+    // The achievement for the episode the save cleared. Reading Episode 1's
+    // achievement here meant the toast appeared for the wrong chapter once a
+    // second one shipped.
+    final int clearedEpisode = game.save?.episodeNumber ?? AppConfig.currentEpisode;
+    final String clearedId =
+        AppConfig.episode(clearedEpisode).achievementId ?? 'ach_ep1_clear';
+    final bool cleared = game.achievements.contains(clearedId);
 
     return EpisodeStinger(
       cards: cards,
       synced: _synced,
       showAchievementToast: cleared,
-      achievementTitle: cleared ? AppConfig.episodeTitle : null,
-      achievementDescription: cleared
-          ? 'Completed ${AppConfig.episodeTitle}.'
-          : null,
+      achievementTitle: cleared ? AppConfig.episodeLabel(clearedEpisode) : null,
+      achievementDescription:
+          cleared ? 'Completed ${AppConfig.episodeLabel(clearedEpisode)}.' : null,
       onFinished: _openWaitingHub,
     );
   }

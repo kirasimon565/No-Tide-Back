@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
@@ -307,10 +308,13 @@ void main() {
       const int limit = 30;
       final List<String> offenders = <String>[];
 
-      for (int part = 1; part <= 4; part++) {
-        final List<String> lines =
-            File('assets/scripts/episode_01_part_$part.ntb')
-                .readAsLinesSync();
+      // Every installed script, discovered rather than listed: episode two must
+      // be covered by this check the day its files are appended, not the day
+      // someone remembers to add it here.
+      final List<String> scripts = AppConfig.allScripts;
+      for (int index = 0; index < scripts.length; index++) {
+        final List<String> lines = File(scripts[index]).readAsLinesSync();
+        final int part = index + 1;
         final Map<String, int> run = <String, int>{};
         for (final String line in lines) {
           final String t = line.trim();

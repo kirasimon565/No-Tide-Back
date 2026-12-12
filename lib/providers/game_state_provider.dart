@@ -780,6 +780,20 @@ class GameStateNotifier extends Notifier<GameScreenState>
       }
     }
     _program = resolved;
+
+    // **A finished episode hands over to the next one, if it is installed.**
+    //
+    // Without this a player who reached `@end_scene` is resumed onto the very same
+    // `@end_scene` — the pointer sits on it — so they get the stinger again, land
+    // on the waiting screen again, and REPLAY is the only way out. The
+    // `next_episode` value in the script used to only key the stinger; here it
+    // finally starts something.
+    final int? handOffPart = _handOffPart(save, resolved);
+    if (handOffPart != null) {
+      await _startNextEpisode(resolved, save, handOffPart);
+      return;
+    }
+
     _startedThreads.addAll(_decodeStarted(save.variables['started_threads']));
     _startedThreads.add('group_island');
     _interpreter = NtbInterpreter(
@@ -815,6 +829,116 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // it there froze the screen on "SYNCING..." until the player made a choice
     // they could not see. Drive in the background and let the UI proceed.
     unawaited(_drive());
+  }
+
+  /// The global part number the next episode starts at, or null when the player
+  /// is not standing at the end of a finished episode.
+  ///
+  /// "Standing at the end" is decided by the program, not by a stored flag: the
+  /// instruction the save points at is the `@end_scene` of the last part of an
+  /// episode, and an episode after that one is installed.
+  int? _handOffPart(GameSaveState save, NtbProgram program) {
+    final int index = save.instructionPointerIndex;
+    if (index < 0 || index >= program.instructions.length) return null;
+    final NtbNode node = program.instructions[index];
+    // Not at an ending: an ordinary resume.
+    final bool atEnding = node.name == 'end_scene' || save.variables['episode_complete'] == true;
+    if (!atEnding) return null;
+
+    final int finishedEpisode = program.episodeOfPart(node.partNumber);
+    final int next = finishedEpisode + 1;
+    if (!AppConfig.episodeScripts.containsKey(next)) {
+      // Nothing installed yet: the player belongs on the waiting screen, and the
+      // save must stay exactly where it is so a later build picks it up.
+      return null;
+    }
+    return AppConfig.episodeStartPart(next);
+  }
+
+  /// Opens [episodeStartPart]'s episode with the player's own history intact.
+  ///
+  /// Carries the variables — trust, flags, who knows what — because the whole
+  /// point of a season is that Episode 2 remembers Episode 1. Clears only the
+  /// conversation, which belongs to the run that just ended.
+  Future<void> _startNextEpisode(
+    NtbProgram program,
+    GameSaveState save,
+    int episodeStartPart,
+  ) async {
+    final int episodeNumber = AppConfig.episodeForPart(episodeStartPart);
+    state = state.copyWith(
+      bootStatus: 'OPENING EPISODE $episodeNumber...',
+      clearEnding: true,
+      clearChoice: true,
+      clearTextBanner: true,
+    );
+
+    await db.clearMessages();
+    for (final ChatThread thread in ChatThreads.seed) {
+      _messages[thread.threadId] = <ChatMessage>[];
+    }
+    _messages['system'] = <ChatMessage>[];
+    await db.saveEvidence(state.evidence);
+    await db.saveThreads(ChatThreads.seed);
+
+    _startedThreads
+      ..clear()
+      ..add('group_island');
+
+    final Map<String, dynamic> carried = <String, dynamic>{
+      ...save.variables,
+      // The old run is over; the new episode's own script sets this again when it
+      // reaches its end.
+      'episode_complete': false,
+      'current_part': episodeStartPart,
+    };
+    final GameSaveState fresh = save.copyWith(
+      slotId: 'active',
+      episodeNumber: episodeNumber,
+      partNumber: episodeStartPart,
+      currentSceneLabel: 'episode_$episodeNumber',
+      instructionPointerIndex: program.partStartIndex[episodeStartPart] ?? save.instructionPointerIndex,
+      variables: carried,
+      runId: 'run_${DateTime.now().millisecondsSinceEpoch}',
+      updatedAt: DateTime.now(),
+    );
+    await db.saveActive(fresh);
+
+    state = state.copyWith(
+      threads: ChatThreads.seed,
+      save: fresh,
+      environmentTime: save.environmentTime,
+      environmentLocation: save.environmentLocation,
+      environmentWeather: save.environmentWeather,
+      isRunning: false,
+      interpreterStatus: InterpreterStatus.idle,
+    );
+
+    _interpreter = NtbInterpreter(
+      program: program,
+      runtime: this,
+      initialVariables: carried,
+      startIndex: program.partStartIndex[episodeStartPart] ?? 0,
+      paceMultiplier: state.paceMultiplier,
+    )..deliversOnlyWhenRead = true;
+
+    debugPrint('GameStateNotifier: handed off to episode $episodeNumber '
+        '(part $episodeStartPart) from the end of ${save.episodeNumber}');
+    unawaited(_drive());
+  }
+
+  /// The episode the player is actually in, derived from the part they are in.
+  ///
+  /// Every part belongs to exactly one episode, so the save does not need a
+  /// second source of truth for this and cannot drift from the pointer. Anything
+  /// that files content by episode — exhibits, the end screen, replay copy — reads
+  /// this rather than `AppConfig.currentEpisode`, which is "the newest installed
+  /// episode" and would file Episode 2's finds under Episode 1.
+  int get playerEpisode {
+    final int part = (_interpreter?.variables['current_part'] as num?)?.toInt() ??
+        state.save?.partNumber ??
+        1;
+    return AppConfig.episodeForPart(part);
   }
 
   void _publishStatus() {
@@ -1021,7 +1145,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       final NtbInterpreter? interpreter = _interpreter;
       final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
         slotId: slotId ?? _saveSlot,
-        episodeNumber: 1,
+        episodeNumber: playerEpisode,
         partNumber: (interpreter?.variables['current_part'] as num?)?.toInt() ?? 1,
         currentSceneLabel: interpreter?.sceneLabel ?? state.save?.currentSceneLabel,
         instructionPointerIndex: interpreter?.instructionPointer ?? 0,
@@ -1223,7 +1347,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final NtbInterpreter? interpreter = _interpreter;
     final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
       slotId: 'active',
-      episodeNumber: 1,
+      episodeNumber: playerEpisode,
       partNumber: (interpreter?.variables['current_part'] as num?)?.toInt() ?? 1,
       currentSceneLabel: interpreter?.sceneLabel ?? state.save?.currentSceneLabel,
       instructionPointerIndex:
@@ -1356,7 +1480,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _addEvidence(
       EvidenceItem(
         evidenceId: id,
-        episodeNumber: AppConfig.currentEpisode,
+        episodeNumber: playerEpisode,
         title: 'Recovered frame',
         description: 'Night vision frame pulled out of $targetFile: a biohazard '
             'crate, someone strapped to a gurney, and a woman in a black jacket '

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../core/constants/app_config.dart';
 import '../models/ntb_ast_node.dart';
 
 /// Parses `.ntb` episode scripts into a single linked [NtbProgram].
@@ -23,26 +24,36 @@ class NtbParser {
   final List<String> warnings = <String>[];
   Map<String, String> metadata = <String, String>{};
 
-  /// Episode 1 ships as four linked parts.
-  static const List<String> defaultEpisodeFiles = <String>[
-    'assets/scripts/episode_01_part_1.ntb',
-    'assets/scripts/episode_01_part_2.ntb',
-    'assets/scripts/episode_01_part_3.ntb',
-    'assets/scripts/episode_01_part_4.ntb',
-  ];
+  /// Every installed script, in play order.
+  ///
+  /// Read from `AppConfig.episodeScripts` rather than listed here: this list used
+  /// to be the only place a script was declared, so shipping Episode 2 meant
+  /// editing the parser, and forgetting to left `@end_scene
+  /// next_episode="…"` pointing at a file nothing loaded.
+  static List<String> get defaultEpisodeFiles => AppConfig.allScripts;
 
+  /// Parses the installed season.
+  ///
+  /// [episodeStartPart] is the global part number of the first file, so a build
+  /// that ships Episode 2 appends its files and passes 5 — keeping Episode 1's
+  /// parts 1-4 exactly where existing saves expect them. Part numbers are global
+  /// across the season; deriving them from `index + 1` here was what labelled the
+  /// first Episode 2 file "Part 5" *and* what would have renumbered every
+  /// Episode 1 save the day a file was inserted in front of it.
   Future<NtbProgram> parseEpisode({
-    List<String> files = defaultEpisodeFiles,
+    List<String>? files,
+    int episodeStartPart = 1,
   }) async {
+    final List<String> resolvedFiles = files ?? defaultEpisodeFiles;
     final List<NtbNode> flat = <NtbNode>[];
     final Map<String, int> sceneIndex = <String, int>{};
     final Map<int, int> partStart = <int, int>{};
 
-    for (int index = 0; index < files.length; index++) {
-      final int partNumber = index + 1;
-      final String raw = await _load(files[index]);
+    for (int index = 0; index < resolvedFiles.length; index++) {
+      final int partNumber = episodeStartPart + index;
+      final String raw = await _load(resolvedFiles[index]);
       partStart[partNumber] = flat.length;
-      _parseInto(raw, partNumber, flat, sceneIndex, files[index]);
+      _parseInto(raw, partNumber, flat, sceneIndex, resolvedFiles[index]);
     }
 
     _validateJumpTargets(flat, sceneIndex);
@@ -120,7 +131,23 @@ class NtbParser {
         );
         _attach(stack, roots, sceneNode, indent);
         flat.add(sceneNode);
-        sceneIndex.putIfAbsent(label, () => flat.length - 1);
+        // A repeated scene label is a silent catastrophe: the map keeps the
+        // first one, so every `@goto` into it jumps into whichever episode
+        // declared it first — and nothing else in the pipeline notices. Episode 2
+        // is written by copying the shape of Episode 1, so `:: ep1_start`
+        // appearing again is not a hypothetical.
+        final int? existing = sceneIndex[label];
+        if (existing != null) {
+          final int existingPart = flat[existing].partNumber;
+          warnings.add(
+            'duplicate scene label "$label" in part $partNumber '
+            '(first declared in part $existingPart); the first one wins, so any '
+            '@goto to it jumps to the wrong episode',
+          );
+          debugPrint('[ntb] ${warnings.last}');
+          continue;
+        }
+        sceneIndex[label] = flat.length - 1;
         continue;
       }
 

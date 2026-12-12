@@ -38,7 +38,13 @@ abstract final class AppConfig {
   static const int evidenceGoal = 5;
 
   /// Episode currently installed in `assets/scripts` (Episode 1 is the only
-  /// one shipped so far). Used for end-of-episode copy and achievements.
+  /// one shipped so far).
+  ///
+  /// **This is the newest installed episode, not the one the player is in.** It
+  /// used to serve both jobs, which meant shipped content could only ever be
+  /// filed as Episode 1 — an exhibit found in Episode 2 would be catalogued
+  /// under Episode 1. Anything that needs "the player's episode" reads
+  /// `playerEpisode` in the game state; this stays for end-of-season copy.
   static const int currentEpisode = 1;
 
   static EpisodeInfo episode(int number) => season.firstWhere(
@@ -54,14 +60,70 @@ abstract final class AppConfig {
 
   static String get episodeTitle => episodeLabel(currentEpisode);
 
-  /// The episode after the one just finished; `null` on the season finale.
-  static EpisodeInfo? get nextEpisode =>
-      currentEpisode < totalEpisodes ? episode(currentEpisode + 1) : null;
+  /// The episode after [number]; `null` on the season finale.
+  static EpisodeInfo? episodeAfter(int number) =>
+      number < totalEpisodes ? episode(number + 1) : null;
 
-  static String get nextEpisodeTitle =>
-      nextEpisode == null
-          ? 'SEASON FINALE'
-          : 'Episode ${nextEpisode!.number}: ${nextEpisode!.title}';
+  /// The episode after the newest installed one — what is *coming*, from the
+  /// player's point of view outside a run.
+  static EpisodeInfo? get nextEpisode => episodeAfter(currentEpisode);
+
+  static String get nextEpisodeTitle => titleForAfter(currentEpisode);
+
+  /// The title shown for whatever follows [number], or SEASON FINALE.
+  static String titleForAfter(int number) {
+    final EpisodeInfo? next = episodeAfter(number);
+    return next == null
+        ? 'SEASON FINALE'
+        : 'Episode ${next.number}: ${next.title}';
+  }
+
+  /// Where each installed episode's scripts begin.
+  ///
+  /// One list, read by the parser and by everything that needs to know whether
+  /// another episode exists. Episode 2 means appending its files here and
+  /// nothing else — the offset in [episodeStartPart] is what keeps part numbers
+  /// honest when a later episode is inserted, rather than shifting every save
+  /// made against the earlier ones.
+  ///
+  /// Part numbers are global across the season (Episode 1 is parts 1-4), which is
+  /// what the save, the script's own `@set current_part` and the "Ep 1 • Part 3"
+  /// label all assume.
+  static const Map<int, List<String>> episodeScripts = <int, List<String>>{
+    1: <String>[
+      'assets/scripts/episode_01_part_1.ntb',
+      'assets/scripts/episode_01_part_2.ntb',
+      'assets/scripts/episode_01_part_3.ntb',
+      'assets/scripts/episode_01_part_4.ntb',
+    ],
+  };
+
+  /// Global part number of the first file of [episodeNumber].
+  static int episodeStartPart(int episodeNumber) {
+    int start = 1;
+    for (final int episode in episodeScripts.keys) {
+      if (episode >= episodeNumber) break;
+      start += episodeScripts[episode]!.length;
+    }
+    return start;
+  }
+
+  /// Every installed script, in play order.
+  static List<String> get allScripts => <String>[
+        for (final int episode in episodeScripts.keys)
+          ...episodeScripts[episode]!,
+      ];
+
+  /// The episode that owns global [partNumber].
+  static int episodeForPart(int partNumber) {
+    int start = 1;
+    for (final int episode in episodeScripts.keys) {
+      final int end = start + episodeScripts[episode]!.length - 1;
+      if (partNumber >= start && partNumber <= end) return episode;
+      start = end + 1;
+    }
+    return currentEpisode;
+  }
 
   /// Character trust bars shown on the episode end screen.
   static const List<String> trustCharacters = <String>[

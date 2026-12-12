@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/constants/app_config.dart';
+
 /// A parsed `.ntb` instruction, or a structural container (choice / if-block).
 ///
 /// The parser produces a generic tree: indentation decides nesting, and the
@@ -100,6 +102,12 @@ class NtbProgram {
   }
 
   int? indexOfScene(String label) => sceneIndex[label.trim()];
+
+  /// The episode that owns global [partNumber].
+  ///
+  /// Parts are numbered across the whole season (Episode 1 is parts 1-4), so this
+  /// is how the engine answers "which episode just ended" without a second table.
+  int episodeOfPart(int partNumber) => AppConfig.episodeForPart(partNumber);
 
   /// Index just past the block that starts at [index] (exclusive).
   ///
