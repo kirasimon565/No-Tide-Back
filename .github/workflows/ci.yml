@@ -78,15 +78,17 @@ jobs:
             # marker, and `flutter test` prints the reason there, not in the
             # marker itself — print the context or the annotation says only
             # "tests failed".
-            # Thirty lines, not eight: an expectation's message sits above its
-            # `[E]` marker, and the widget stack below it eats the rest, so a
-            # short window shows the test name and nothing about why it failed.
+            # The failing tests are named at the end of the log and the reason is
+            # printed *at* each `[E]` marker, with its stack trace crossing a
+            # hundred lines. Window each marker instead of taking one window, and
+            # print the names separately: taking the tail of a single window showed
+            # the "Failing tests:" list and nothing about why.
             while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=test::${line}"
-            # tail, not head: the progress lines come first and a single
-            # failing test's reason is at the end of its block.
-            done < <(grep -a -B 6 -A 34 -E '\[E\]|Expected:|Actual:' /tmp/test.log \
-                       | grep -avE '^[[:space:]]*-?[[:space:]]*$' | tail -70)
+            done < <(awk '/\[E\]/{c=45} c>0{print; c--}' /tmp/test.log | tail -120)
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=failing::${line}"
+            done < <(grep -a -A 12 'Failing tests:' /tmp/test.log | head -14)
             exit "$status"
           fi
 
