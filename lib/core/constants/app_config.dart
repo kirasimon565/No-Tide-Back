@@ -58,6 +58,12 @@ abstract final class AppConfig {
     return 'Episode ${e.number}: ${e.title}';
   }
 
+  /// **The newest installed episode**, not the one the player is in.
+  ///
+  /// It reads like "the player's episode" and was used as if it were, which would
+  /// print the wrong chapter on the waiting screen and the end report the day a
+  /// second episode ships. Anything about where the player is reads
+  /// `playerEpisode` on the game state.
   static String get episodeTitle => episodeLabel(currentEpisode);
 
   /// The episode after [number]; `null` on the season finale.

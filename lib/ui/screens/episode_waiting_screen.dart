@@ -70,7 +70,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       builder: (BuildContext context) => AlertDialog(
         backgroundColor: AppColors.surfacePhone,
         title: Text(
-          'Replay episode ${AppConfig.currentEpisode}?',
+          'Replay ${AppConfig.episodeTitle}?',
           style: AppTypography.scriptHeading.copyWith(fontSize: 26),
         ),
         content: Text(
@@ -243,7 +243,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                             icon: Icons.restart_alt_rounded,
                             label: _replaying
                                 ? 'Starting the broadcast…'
-                                : 'Replay episode ${AppConfig.currentEpisode}',
+                                : 'Replay ${AppConfig.episodeTitle}',
                             detail: 'keeps ${economy.coins} coins'
                                 '${economy.multimediaUnlocked ? ' + the pack' : ''}',
                             accent: AppColors.accentPremium,
@@ -314,7 +314,7 @@ class _JustFinishedStrip extends StatelessWidget {
           const SizedBox(width: 7),
           Expanded(
             child: Text(
-              'progress saved · episode ${AppConfig.currentEpisode} locked in',
+              'progress saved · ${AppConfig.episodeTitle} locked in',
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 15,
                 color: AppColors.accentSuccess,
@@ -520,7 +520,7 @@ class _EpisodeProgressCard extends StatelessWidget {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'episode ${AppConfig.currentEpisode} completed',
+                  '${AppConfig.episodeTitle} completed',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.scriptCaption.copyWith(
