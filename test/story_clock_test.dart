@@ -72,8 +72,8 @@ void main() {
       // stamp carries no date, so `parse('12:03 AM')` is earlier than
       // `parse('11:52 PM')` — comparing the re-parsed values across midnight is
       // meaningless, and an assertion that does it is testing the parser, not the clock.
-      expect(StoryClock.format(window.stampAt(1)), '11:52 PM');
-      expect(StoryClock.format(window.stampAt(88)), '12:03 AM');
+      expect(window.stampAt(1), '11:52 PM');
+      expect(window.stampAt(88), '12:03 AM');
       expect(window.stampAt(88), isNot(window.stampAt(1)),
           reason: 'the scene used to stamp all 88 lines at 11:52 PM');
       expect(window.endsAt, StoryClock.parse('12:04 AM')!.add(const Duration(days: 1)));
