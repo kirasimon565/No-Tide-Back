@@ -166,7 +166,20 @@ class NtbInterpreter {
         // next `chat=` line would land in the group.
         _currentThread = initialThread,
         // Where a cold start actually is, before a single line has run.
-        _lastPart = program.partForIndex(startIndex);
+        _lastPart = program.partForIndex(startIndex) {
+    // A resumed run starts *inside* a scene, so it never reads that scene's
+    // `@environment` — and without this it fell back to the flat per-message step,
+    // which is the drift coming back for every player who closed the app. Rebuild
+    // the window from the anchor the run resumed under, counting the bubbles before
+    // the pointer as already delivered.
+    final int anchor = _anchorAtOrBefore(startIndex);
+    if (anchor >= 0) {
+      final NtbNode node = program.instructions[anchor];
+      if (node.name == 'environment' && node.param('time').isNotEmpty) {
+        _openWindow(node.param('time'), anchor);
+      }
+    }
+  }
 
   final NtbProgram program;
   final NtbRuntime runtime;
@@ -577,6 +590,15 @@ class NtbInterpreter {
       nextAnchor: _nextAnchorAfter(at),
     );
     _sceneMessage = alreadyDelivered;
+  }
+
+  /// The nearest `@environment time=` at or before [at], or -1.
+  int _anchorAtOrBefore(int at) {
+    for (int i = at; i >= 0 && i < program.instructions.length; i--) {
+      final NtbNode node = program.instructions[i];
+      if (node.name == 'environment' && node.param('time').isNotEmpty) return i;
+    }
+    return -1;
   }
 
   /// Index one past the last line of the scene that starts at [from]: the next

@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/core/util/story_clock.dart';
+import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
+import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
@@ -162,6 +164,41 @@ void main() {
     });
   });
 
+  group('a resumed run keeps its scene', () {
+    test('a run starting mid-scene still measures that scene', () async {
+      // The bug's likeliest survivor: a player who closed the app mid-scene resumes
+      // at an index that is *not* an anchor, so `@environment` never runs on that
+      // pass. Without rebuilding the window from the enclosing anchor, every resume
+      // went back to the flat per-message step — the drift, for the players who
+      // stopped reading and came back later.
+      const String source = '''
+@environment time="12:04 AM"
+@message chat="group_island" sender="abigail" text="one"
+@message chat="group_island" sender="abigail" text="two"
+@message chat="group_island" sender="abigail" text="three"
+@message chat="group_island" sender="abigail" text="four"
+@environment time="12:24 AM"
+@message chat="group_island" sender="abigail" text="after"
+''';
+      final NtbProgram program = NtbParser().parseSource(source);
+      // Resume on the third line, inside the first scene.
+      final int third = program.instructions.indexWhere(
+        (NtbNode n) => n.name == 'message' && n.param('text') == 'three',
+      );
+      expect(third, greaterThan(0));
+
+      final _SilentRuntime runtime = _SilentRuntime();
+      NtbInterpreter(program: program, runtime: runtime, startIndex: third);
+      final StoryClockWindow? window = runtime.seen;
+      expect(window, isNotNull, reason: 'the window must be rebuilt on resume');
+      expect(window!.start, StoryClock.parse('12:04 AM'));
+      expect(window.cap, StoryClock.parse('12:24 AM'));
+      // Two bubbles were delivered before the pointer, so the window does not
+      // restart at the anchor and the clock never runs backwards.
+      expect(window.stampAt(1), isNot(StoryClock.format(window.start!)));
+    });
+  });
+
   group('the runtime stamps from the scene window', () {
     // A plain `test`, not `testWidgets`: this drives real timers, and the
     // widget-test zone's fake clock never fires `Future.delayed`, so the run below
@@ -253,4 +290,42 @@ StoryClockWindow? windowForAt(NtbProgram program, int anchorIndex) {
     messageCount: count,
     nextAnchor: next,
   );
+}
+
+/// The minimum runtime the interpreter needs to construct and open a window.
+///
+/// `onChoose` is declared loosely because the constructor never calls it — the test
+/// stops before running the program, which is the point: the window must exist
+/// before a single line executes.
+class _SilentRuntime implements NtbRuntime {
+  StoryClockWindow? seen;
+
+  @override
+  StoryClockWindow? get sceneWindow => seen;
+
+  @override
+  String get currentTime => '12:04 AM';
+
+  @override
+  bool get isMuted => true;
+
+  @override
+  PlayerProfile get profile => const PlayerProfile();
+
+  @override
+  String interpolate(String text) => text;
+
+  @override
+  void onFault(String message) {}
+
+  @override
+  void onEnvironment({
+    String? time,
+    String? location,
+    String? weather,
+    String? network,
+  }) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
