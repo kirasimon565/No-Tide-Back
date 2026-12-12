@@ -240,7 +240,9 @@ void main() {
       expect(arrival.hasNews, isTrue);
       expect(arrival.newsIsNext, isTrue);
       expect(arrival.newsEpisode, 2);
-      expect(arrival.heading, contains('Episode 2'));
+      // Upper-cased for the card, so the season's own spelling is compared
+      // case-insensitively rather than the screen's styling being asserted.
+      expect(arrival.heading.toLowerCase(), contains('episode 2'));
     });
 
     test('is not news when the device already knows the chapter', () {
