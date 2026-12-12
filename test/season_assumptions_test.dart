@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
+import 'package:no_tide_back/ui/widgets/episode_stinger.dart';
 
 /// The assumptions that only hold while one episode exists.
 ///
@@ -83,6 +84,35 @@ void main() {
         expect(info.achievementId, isNotNull,
             reason: 'episode $episode has no achievement id');
       }
+    });
+  });
+
+  group('the copy that points forward', () {
+    test('the stinger names the chapter that comes after the installed one', () {
+      // Hardcoded, this said "EPISODE 2: SIDE EFFECTS" forever, so the stinger for
+      // Episode 2 would have promised the player Episode 2 — the chapter they had
+      // just finished.
+      final List<String> cards =
+          defaultStingerCards.map((StingerCard c) => c.text).toList();
+      final EpisodeInfo? next = AppConfig.nextEpisode;
+      expect(cards.join(' '), contains(next == null
+          ? 'end of the season'
+          : 'EPISODE ${next.number}'.toUpperCase()));
+      expect(cards.join(' '), isNot(contains('EPISODE 1')));
+    });
+
+    test('the forward copy never offers an episode twice', () {
+      // The next-episode helpers all read the same table; disagreement between them
+      // is how a screen ends up naming one chapter and the card another.
+      final EpisodeInfo? next = AppConfig.nextEpisode;
+      if (next == null) {
+        expect(AppConfig.nextEpisodeTitle, 'SEASON FINALE');
+        return;
+      }
+      expect(AppConfig.nextEpisodeTitle, contains('Episode ${next.number}'));
+      expect(next.number, greaterThan(AppConfig.currentEpisode));
+      expect(AppConfig.isInstalled(next.number), isFalse,
+          reason: 'the next episode is the one not yet installed');
     });
   });
 

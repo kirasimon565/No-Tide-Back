@@ -252,7 +252,10 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                           _ActionTile(
                             icon: Icons.podcasts_rounded,
                             label: 'Follow EyesWatching Games',
-                            detail: 'episode 2 release alerts',
+                            detail: AppConfig.nextEpisode == null
+                                ? 'season updates'
+                                : 'episode ${AppConfig.nextEpisode!.number} '
+                                    'release alerts',
                             accent: AppColors.accentSuccess,
                             trailing: Icons.content_copy_rounded,
                             onTap: () => _copyFollowLink(context),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 
@@ -24,26 +25,40 @@ class StingerCard {
   final Color? color;
 }
 
-/// The four cards from `episode_01_part_4.ntb` lines 498-501.
+/// The cards from `episode_01_part_4.ntb` lines 498-501.
 ///
 /// This is the fallback used when the interpreter did not deliver the cards
 /// (for example when the player resumes a completed save rather
 /// than at the end of a live playthrough).
-const List<StingerCard> defaultStingerCards = <StingerCard>[
-  StingerCard(text: 'NO TIDE BACK', duration: 3),
-  StingerCard(text: 'EPISODE 2: SIDE EFFECTS', duration: 3),
-  // "IN DEVELOPMENT" used to sit here. Episode 2 genuinely is in development,
-  // which is the honest thing to say for an episodic game - but it is a status,
-  // and the card before this one already names the chapter. So the last card
-  // points forward instead: a title, not a build state. The date is not
-  // promised; the next episode is.
-  StingerCard(
-    text: 'Episode 2 is on its way.',
-    duration: 4,
-    isItalic: true,
-    color: AppColors.textSecondary,
-  ),
-];
+///
+/// **Built from the season table, not written out.** It was four hardcoded strings
+/// naming Episode 2, which meant the stinger for Episode 2 would still have
+/// promised Episode 2 — and the player would be told the chapter they had just
+/// finished was on its way. It now names whatever follows, or the finale.
+List<StingerCard> get defaultStingerCards {
+  final EpisodeInfo? next = AppConfig.nextEpisode;
+  return <StingerCard>[
+    StingerCard(text: AppConfig.appName.toUpperCase(), duration: 3),
+    StingerCard(text: (next == null
+            ? AppConfig.episodeTitle.toUpperCase()
+            : 'EPISODE ${next.number}: ${next.title}'.toUpperCase()),
+        duration: 3),
+    // "IN DEVELOPMENT" used to sit here. The next episode genuinely is in
+    // development, which is the honest thing to say for an episodic game - but it
+    // is a status, and the card before this one already names the chapter. So the
+    // last card points forward instead: a title, not a build state. The date is not
+    // promised; the next episode is. On the finale there is nothing to point at, so
+    // it says so rather than promising a sixth chapter.
+    StingerCard(
+      text: next == null
+          ? 'That was the end of the season.'
+          : 'Episode ${next.number} is on its way.',
+      duration: 4,
+      isItalic: true,
+      color: AppColors.textSecondary,
+    ),
+  ];
+}
 
 /// Executes the end-of-episode stinger on a pure-black canvas.
 ///
