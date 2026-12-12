@@ -1,0 +1,55 @@
+# No Tide Back — the only place the version number lives.
+#
+# Publishing a release means editing this one line and building with
+# `tool/build.sh`, which forwards it as `--build-name` and
+# `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
+# the studio intro footer, the APK's versionName and the CI artifact names all
+# read from here, so nothing else in the repository needs touching.
+version: 1.0.9
+
+# 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
+# refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
+# background silence, the choice flag on the relay board, the purchase rewind
+# fix, the script corrections, the offline notice and the "how you learned it"
+# line on an exhibit. 1.0.3 was skipped rather than renumbered — the number in a
+# bug report has to mean exactly one build.
+#
+# 1.0.5 is the purchase-completion fix. 1.0.4 shipped and still granted nothing on
+# a real payment, because a purchase Play approved was never finished and Play
+# refunded it after three days - the "Canceled" order email. The receipt is now
+# checked against Play's own copy before it is refused, money that moved is always
+# finished, and the store prints the exact reason when a grant cannot land.
+#
+# 1.0.6 stops the receipt check from being the thing that decides whether a paid
+# player gets their goods. 1.0.5 fixed the acknowledgement path but still refused
+# when the local signature check failed, and it was still failing on a real
+# purchase. Both signing digests are accepted now and a failed check is recorded
+# rather than enforced; a purchase Play reports as PURCHASED is granted on Play's
+# word. Anything Play still holds is also settled at launch, not only when the
+# store is opened.
+#
+# 1.0.7 separates the states Play actually reports. 1.0.6 showed "CANCELLED" over a
+# body describing a pending payment, because every non-purchased state took the
+# same path; a cancelled order now says it is dead, and a pending one gets its own
+# heading. An unreadable state also defaults to -1 rather than 0, so a missing
+# field can never grant goods.
+#
+# While fixing this, builds are distinguished by **build number** (the CI run
+# number, which is also in the artifact and release names) and not by bumping this
+# line for every commit. The version is bumped when a build becomes the one
+# testers are asked to install, so the number in a bug report still means exactly
+# one build — that is what the rule was for, and a release tag carries the run
+# number for the same reason.
+#
+# 1.0.9 is the first build in which a purchase actually completes: BillingClient
+# numbers its states 1 = PURCHASED, 2 = PENDING, 0 = UNSPECIFIED, which is the
+# reverse of the signed receipt JSON, and the app was reading one convention with
+# the other's numbers. Everything else in this batch - offline notices, exhibit
+# provenance, replay isolation, the device purchase ledger - is carried here too.
+#
+# 1.0.8 stops guessing. A cancellation on 1.0.6 proved that the receipt gate was
+# not the cause, and every explanation still fitted the evidence equally well, so
+# the store now records what Play actually returns - state, product ids, whether
+# the signature verified, whether the finish call was refused - and shows it under
+# a "WHAT PLAY SAID" button that can be copied from the phone. No computer, no log
+# viewer, no inference.

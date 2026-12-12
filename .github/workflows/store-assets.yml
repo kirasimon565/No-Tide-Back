@@ -1,0 +1,122 @@
+name: Store graphics
+
+# Renders the Google Play preview assets (phone screenshots, hi-res icon,
+# feature graphic) from the app's own widgets and uploads them as a zip.
+#
+# Manual only: these are release artefacts, not something to rebuild on every
+# push. Run it from the Actions tab with "Run workflow", then download
+# `play-store-graphics` and upload the files in `play/` to Play Console.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tool/store_assets/**'
+      - 'lib/ui/**'
+      - 'lib/core/theme/**'
+      - 'assets/images/branding/**'
+      - '.github/workflows/store-assets.yml'
+
+permissions:
+  # Write: the images are published back into the repo, because an Actions
+  # artifact is a signed blob link that some clients cannot download at all.
+  contents: write
+
+jobs:
+  render:
+    name: Render Play graphics
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      # The capture harness writes PNGs into store_assets/generated/ itself.
+      # --update-goldens is passed defensively so the harness still runs if the
+      # framework decides the run looks golden-shaped.
+      # flutter_test replaces every font - icons included - with a placeholder
+      # that draws an empty box. The real MaterialIcons is in the SDK.
+      - name: Material icon font for the capture
+        run: |
+          set -euo pipefail
+          mkdir -p build/material_fonts
+          font="${FLUTTER_ROOT:-}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
+          if [ ! -f "$font" ]; then
+            font=$(find "$(dirname "$(dirname "$(command -v flutter)")")" \
+              -name 'MaterialIcons-Regular.otf' 2>/dev/null | head -1)
+          fi
+          if [ -z "${font}" ] || [ ! -f "$font" ]; then
+            echo "::error title=icons::MaterialIcons-Regular.otf not found in the Flutter SDK"
+            exit 1
+          fi
+          cp "$font" build/material_fonts/
+          ls -la build/material_fonts/
+
+      - name: Capture the real screens
+        run: |
+          set +e
+          flutter test tool/store_assets/screen_capture_test.dart \
+            --update-goldens 2>&1 | tee /tmp/render.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # The raw job log is a redirect to a signed blob that some clients
+            # cannot read at all. Annotations always read back, so on failure
+            # the tail of the log is promoted verbatim - filtered greps miss
+            # whatever wording the framework chose this time.
+            while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr -d '\r' | sed -e 's/::/:/g')
+              [ -n "$clean" ] && echo "::error title=render::${clean}"
+            done < <(tail -n 80 /tmp/render.log)
+          fi
+          exit "$status"
+
+      - name: Keep the render log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-log
+          path: /tmp/render.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Compose Play-spec assets (icon, feature graphic, 24-bit PNG)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --break-system-packages Pillow
+          python3 tool/store_assets/compose_play_assets.py
+
+      - name: Verify against Play's requirements
+        run: python3 tool/store_assets/verify_play_assets.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-store-graphics
+          path: store_assets/play/
+          if-no-files-found: error
+          retention-days: 30
+
+      # The artefact above needs an authenticated download; publishing into the
+      # repo means the images can be checked from anywhere, including a phone.
+      - name: Publish into the repo
+        run: |
+          set -euo pipefail
+          mkdir -p docs/store-graphics
+          rm -f docs/store-graphics/*
+          cp store_assets/play/*.png docs/store-graphics/
+          git config user.name  "store-graphics[bot]"
+          git config user.email "store-graphics@users.noreply.github.com"
+          git add docs/store-graphics
+          if git diff --cached --quiet; then
+            echo "graphics unchanged"
+            exit 0
+          fi
+          git commit -q -m "Play store graphics: rendered from the widgets"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+

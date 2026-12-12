@@ -1,0 +1,563 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../core/constants/asset_catalog.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
+
+/// Full-screen pinch-to-zoom viewer for evidence art and file notes.
+Future<void> showMediaViewer(
+  BuildContext context, {
+  required String imagePath,
+  required String title,
+  String? description,
+  String? tag,
+  /// The bare file name, when the caller has one. It decides whether the
+  /// artefact is a photograph, a clip or a voice note — `.jpg` extensions lie,
+  /// and `Image.asset` shows nothing but a broken-image glyph for a video.
+  String? fileName,
+}) {
+  return Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      opaque: false,
+      barrierColor: Colors.black.withValues(alpha: 0.92),
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (BuildContext context, Animation<double> animation, Animation<double> secondary) =>
+          _MediaViewerPage(
+        imagePath: imagePath,
+        fileName: fileName,
+        title: title,
+        description: description,
+        tag: tag,
+      ),
+      transitionsBuilder: (BuildContext context, Animation<double> animation, Animation<double> secondary, Widget child) =>
+          FadeTransition(opacity: animation, child: child),
+    ),
+  );
+}
+
+class _MediaViewerPage extends StatelessWidget {
+  const _MediaViewerPage({
+    required this.imagePath,
+    required this.title,
+    this.description,
+    this.tag,
+    this.fileName,
+  });
+
+  final String imagePath;
+  final String? fileName;
+  final String title;
+  final String? description;
+  final String? tag;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              child: Row(
+                children: <Widget>[
+                  if (tag != null)
+                    // The tag arrives from the caller as an uppercase console
+                    // chip; it is written here like every other label.
+                    Text(
+                      tag!.toLowerCase(),
+                      style: AppTypography.scriptCaption.copyWith(
+                        fontSize: 14,
+                        color: AppColors.accentTide,
+                      ),
+                    ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                    color: AppColors.textPrimary,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _ViewerArtifact(
+                path: imagePath,
+                fileName: fileName,
+                title: title,
+              ),
+            ),
+            if (description != null || title.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: <Color>[Colors.transparent, Color(0xEE070B0E)],
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: AppTypography.scriptHeading.copyWith(
+                        fontSize: 22,
+                        letterSpacing: 0,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    if (description != null && description!.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Text(description!, style: AppTypography.bodySmall.copyWith(height: 1.6)),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The artefact behind the viewer.
+///
+/// A clip used to be handed to `Image.asset`, so opening a video from the case
+/// file or from a chat bubble showed "this file is not on the phone" for a file
+/// that was right there. The extension of the real file decides now.
+class _ViewerArtifact extends StatelessWidget {
+  const _ViewerArtifact({required this.path, required this.title, this.fileName});
+
+  final String path;
+  final String title;
+  final String? fileName;
+
+  static bool _isVideo(String value) {
+    final String lower = value.toLowerCase();
+    return lower.endsWith('.mp4') ||
+        lower.endsWith('.webm') ||
+        lower.endsWith('.mov') ||
+        lower.endsWith('.mkv');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String subject = (fileName == null || fileName!.isEmpty) ? path : fileName!;
+    // A written lead has no photograph. The viewer used to open onto the VHS
+    // static overlay, which reads as a corrupted image rather than as "there is
+    // nothing to look at here".
+    if (!_isVideo(subject) && subject == AssetCatalog.vhsOverlay) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTypography.scriptHeading.copyWith(
+                  fontSize: 26,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'this find came as a written note. there was no photograph '
+                'with it.',
+                textAlign: TextAlign.center,
+                style: AppTypography.scriptBody.copyWith(
+                  fontSize: 17,
+                  height: 1.4,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_isVideo(subject)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Center(
+          child: InlineVideoPlayer(assetPath: path, autoplay: true),
+        ),
+      );
+    }
+    return InteractiveViewer(
+      minScale: 0.8,
+      maxScale: 5,
+      child: Center(
+        child: Image.asset(
+          path,
+          fit: BoxFit.contain,
+          errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+              _MissingAsset(path: path),
+        ),
+      ),
+    );
+  }
+}
+
+class _MissingAsset extends StatelessWidget {
+  const _MissingAsset({required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.accentCrimson.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(Icons.broken_image_outlined, color: AppColors.accentCrimson),
+            const SizedBox(height: 10),
+            Text(
+              'This file is not on the phone.\n$path',
+              textAlign: TextAlign.center,
+              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Inline video player for `@video` attachments (encrypted clips included).
+class InlineVideoPlayer extends StatefulWidget {
+  const InlineVideoPlayer({
+    required this.assetPath,
+    this.autoplay = false,
+    super.key,
+  });
+
+  final String assetPath;
+  final bool autoplay;
+
+  @override
+  State<InlineVideoPlayer> createState() => _InlineVideoPlayerState();
+}
+
+class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
+  VideoPlayerController? _controller;
+  bool _failed = false;
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    try {
+      final VideoPlayerController controller =
+          VideoPlayerController.asset(widget.assetPath);
+      await controller.initialize();
+      await controller.setLooping(false);
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() => _controller = controller);
+      if (widget.autoplay) {
+        await controller.play();
+        if (mounted) setState(() => _playing = true);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _toggle(BuildContext context) async {
+    final VideoPlayerController? controller = _controller;
+    if (controller == null) return;
+    if (_playing) {
+      // A decrypted clip is evidence: stopping it leaves the frame you needed
+      // on screen, and play starts it again from the top.
+      await controller.pause();
+      await controller.seekTo(Duration.zero);
+      if (mounted) setState(() => _playing = false);
+      return;
+    }
+    // The first tap is also when the sound comes up: a clip that starts
+    // talking while the phone is in a pocket is worse than one that does not.
+    await controller.setVolume(1);
+    await controller.play();
+    if (mounted) setState(() => _playing = true);
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) {
+      return Container(
+        height: 150,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          'this video will not play',
+          style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+        ),
+      );
+    }
+    final VideoPlayerController? controller = _controller;
+    if (controller == null) {
+      return Container(
+        height: 150,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: AspectRatio(
+        aspectRatio: controller.value.aspectRatio == 0
+            ? 16 / 9
+            : controller.value.aspectRatio,
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
+            VideoPlayer(controller),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _toggle(context),
+              child: AnimatedOpacity(
+                opacity: _playing ? 0 : 1,
+                duration: const Duration(milliseconds: 180),
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.bgVoid.withValues(alpha: 0.6),
+                    border: Border.all(color: AppColors.accentTide),
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: AppColors.accentTide,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Simple waveform player for `@audio` voice notes.
+class AudioWaveformBubble extends StatefulWidget {
+  const AudioWaveformBubble({
+    required this.assetPath,
+    required this.duration,
+    this.caption,
+    this.accent = AppColors.accentTide,
+    super.key,
+  });
+
+  final String assetPath;
+  final String duration;
+  final String? caption;
+  final Color accent;
+
+  @override
+  State<AudioWaveformBubble> createState() => _AudioWaveformBubbleState();
+}
+
+class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
+  bool _playing = false;
+  bool _failed = false;
+  bool _loading = false;
+
+  /// A real player. This bubble used to flip its own icon and nothing else: the
+  /// play button was decoration, so the reported "I click it and there is no
+  /// sound at all" was literal — no audio was ever requested.
+  final AudioPlayer _player = AudioPlayer(playerId: 'ntb.voice.bubble');
+  final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
+
+  /// The widget test binding never answers the audio channel, so every call
+  /// would throw. Tests assert on the wiring instead.
+  static bool get _silent =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  @override
+  void initState() {
+    super.initState();
+    if (_silent) return;
+    // audioplayers resolves an asset against `AudioCache.prefix`, which defaults
+    // to `assets/`. The catalog path is already bundle-absolute, so leaving the
+    // prefix in place asks for `assets/assets/audio/...` and nothing plays.
+    _player.audioCache.prefix = '';
+    _subs.add(_player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    }));
+  }
+
+  @override
+  void dispose() {
+    for (final StreamSubscription<Object?> sub in _subs) {
+      sub.cancel();
+    }
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_silent) return;
+    if (_playing) {
+      await _player.pause();
+      if (mounted) setState(() => _playing = false);
+      return;
+    }
+    if (widget.assetPath.isEmpty) {
+      setState(() => _failed = true);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      await _player.setReleaseMode(ReleaseMode.stop);
+      await _player.play(AssetSource(widget.assetPath));
+      if (mounted) setState(() => _playing = true);
+    } catch (error) {
+      debugPrint('AudioWaveformBubble(${widget.assetPath}): $error');
+      if (mounted) {
+        setState(() {
+          _playing = false;
+          _failed = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  static const List<double> _bars = <double>[
+    0.3, 0.6, 0.9, 0.5, 0.35, 0.75, 1.0, 0.55, 0.4, 0.7,
+    0.85, 0.45, 0.3, 0.65, 0.95, 0.6, 0.42, 0.5, 0.8, 0.35,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            InkWell(
+              onTap: _toggle,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: widget.accent.withValues(alpha: 0.14),
+                  border: Border.all(color: widget.accent.withValues(alpha: 0.5)),
+                ),
+                child: _loading
+                    ? SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.6,
+                          color: widget.accent,
+                        ),
+                      )
+                    : Icon(
+                        _failed
+                            ? Icons.error_outline_rounded
+                            : _playing
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                        size: 18,
+                        color: widget.accent,
+                      ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SizedBox(
+                height: 30,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    for (int i = 0; i < _bars.length; i++)
+                      Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          height: 6 + _bars[i] * 22,
+                          decoration: BoxDecoration(
+                            color: widget.accent.withValues(
+                              alpha: _playing ? 0.85 : 0.4,
+                            ),
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              widget.duration,
+              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+            ),
+          ],
+        ),
+        if (_failed) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            'This recording would not play.',
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 13,
+              color: AppColors.accentCrimson,
+            ),
+          ),
+        ],
+        if (widget.caption != null && widget.caption!.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            widget.caption!,
+            style: AppTypography.bodySmall.copyWith(fontSize: 12, height: 1.5),
+          ),
+        ],
+      ],
+    );
+  }
+}

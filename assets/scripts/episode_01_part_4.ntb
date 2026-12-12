@@ -1,0 +1,581 @@
+@comment EDITED - Adult voices, clear international English. American Horror Story references fixed to full title, no entity markup.
+@comment ORIGINAL 30 MESSAGES + 145 NEW = 175 MAIN MESSAGES FOR PART 4
+@comment SEARCH FOR NEW TO SEE ALL ADDED LINES
+@comment Continues directly from ep1_part4_climax
+
+:: ep1_part4_climax
+@ui open="group_island"
+@environment time="12:41 AM"
+@music file="bgm_ambient_dread.mp3" loop="true" volume="0.3"
+@online character="beatrice"
+@online character="abigail"
+@online character="maya"
+
+@typing character="abigail" duration="2"
+@message id="m149_1" chat="group_island" sender="abigail" text="I couldn't stay alone anymore"
+@typing character="abigail" duration="3"
+@message id="m149_2" chat="group_island" sender="abigail" text="I ran across the hall to Bea's room. in my socks. I didn't even put shoes on"
+@typing character="abigail" duration="3"
+@message id="m149_3" chat="group_island" sender="abigail" text="the hallway was so dark. I kept thinking someone was behind me"
+@typing character="maya" duration="2"
+@message id="m149_4" chat="group_island" sender="maya" text="wait for me!! don't close the door!"
+@typing character="maya" duration="2"
+@message id="m149_5" chat="group_island" sender="maya" text="I left my room too. I couldn't stay in there alone"
+@typing character="maya" duration="2"
+@message id="m149_6" chat="group_island" sender="maya" text="my hands are shaking so badly I almost dropped my phone"
+@typing character="beatrice" duration="2"
+@message id="m149_7" chat="group_island" sender="beatrice" text="Okay. We're all three inside and the door is locked."
+@typing character="beatrice" duration="2"
+@message id="m149_8" chat="group_island" sender="beatrice" text="Abi's on my bed. Maya's on the floor. I'm by the door."
+@typing character="beatrice" duration="2"
+@message id="m149_9" chat="group_island" sender="beatrice" text="{player_name}, talk to us."
+@typing character="beatrice" duration="2"
+@message id="m149_10" chat="group_island" sender="beatrice" text="Are you there? We need you."
+@choice id="ack_p4_g"
+  @reply text="I'm here. I'm not going anywhere"
+  @reply text="all three of you. talk to me"
+
+@typing character="maya" duration="3"
+@message id="m149_11" chat="group_island" sender="maya" text="why would Jessica's keycard be logged at Sub-Level B?? I thought she went to sleep hours ago"
+@typing character="maya" duration="2"
+@message id="m149_12" chat="group_island" sender="maya" text="she told us not to wake her"
+@typing character="maya" duration="1"
+@message id="m149_13" chat="group_island" sender="maya" text="how? why?"
+@typing character="maya" duration="2"
+@message id="m149_14" chat="group_island" sender="maya" text="I'm so confused. I'm scared and confused"
+
+@choice id="c026"
+  @reply text="Bea. there's an $85,000 B.H. payment to Jess. three days ago"
+    @set jessica_framed_public = true
+    @set trust_jessica -1
+    @goto ep1_group_wire_reveal
+  @reply text="nothing yet. Kathy's clearing Sub-Level B. everyone stay quiet and keep your doors locked"
+    @set jessica_framed_public = false
+    @set trust_jessica +1
+    @goto ep1_group_hold_back
+
+:: ep1_group_wire_reveal
+@typing character="abigail" duration="2"
+@message id="m153_1" chat="group_island" sender="abigail" text="eighty-five thousand dollars??"
+@typing character="abigail" duration="1"
+@message id="m153_2" chat="group_island" sender="abigail" text="are you serious"
+@typing character="abigail" duration="2"
+@message id="m153_3" chat="group_island" sender="abigail" text="that's real money. that's like a house"
+@choice id="ack_p4_h"
+  @reply text="it's also exactly what her mom's treatment costs. right now that's all it is"
+
+@typing character="abigail" duration="2"
+@message id="m153_4" chat="group_island" sender="abigail" text="why would B.H. pay her that much? she's a scientist"
+@typing character="maya" duration="3"
+@message id="m153_5" chat="group_island" sender="maya" text="wait. that's almost exactly what she said her mom's specialist quoted her last week"
+@typing character="maya" duration="2"
+@message id="m153_6" chat="group_island" sender="maya" text="she was crying when she told me. she didn't know what to do"
+@typing character="maya" duration="3"
+@message id="m153_7" chat="group_island" sender="maya" text="I told her we'd figure it out. I didn't know B.H. already had"
+@typing character="beatrice" duration="2"
+@message id="m153_8" chat="group_island" sender="beatrice" text="I still refuse to believe Jess set us up."
+@typing character="beatrice" duration="2"
+@message id="m153_9" chat="group_island" sender="beatrice" text="She's stubborn and negative. She's not a monster."
+@typing character="beatrice" duration="2"
+@message id="m153_10" chat="group_island" sender="beatrice" text="She wouldn't sell us out. I know her."
+@typing character="abigail" duration="3"
+@message id="m153_11" chat="group_island" sender="abigail" text="but what if the money was too good to pass up? you know how much she's been struggling"
+@typing character="abigail" duration="3"
+@message id="m153_12" chat="group_island" sender="abigail" text="I'm not saying she did it. I'm saying I get why someone would"
+@typing character="abigail" duration="3"
+@message id="m153_13" chat="group_island" sender="abigail" text="if someone offered me 85k to keep my mom alive I'd think about it too"
+@choice id="ack_p4_i"
+  @reply text="you're allowed to say that. it doesn't make you a bad friend"
+
+@typing character="beatrice" duration="2"
+@message id="m153_14" chat="group_island" sender="beatrice" text="I know. But there has to be another explanation."
+@typing character="beatrice" duration="3"
+@message id="m153_15" chat="group_island" sender="beatrice" text="Maybe B.H. tricked her. Maybe they told her it was normal pay."
+@typing character="beatrice" duration="2"
+@message id="m153_16" chat="group_island" sender="beatrice" text="Maybe she didn't know what it was for. We need to ask her."
+@typing character="beatrice" duration="2"
+@message id="m153_17" chat="group_island" sender="beatrice" text="Not accuse her. Ask her. There's a difference."
+@choice id="ack_p4_e"
+  @reply text="she's not answering anyone. that isn't the same as guilty"
+  @reply text="just ask her, Bea. ask her before the group does."
+
+@goto ep1_jessica_ping
+
+:: ep1_group_hold_back
+@typing character="maya" duration="1"
+@message id="m153_alt_1" chat="group_island" sender="maya" text="I don't know, guys..."
+@typing character="maya" duration="3"
+@message id="m153_alt_2" chat="group_island" sender="maya" text="she disappears after dinner. she snaps at Bea. she's always stressing about her mom's hospital bills"
+@typing character="maya" duration="3"
+@message id="m153_alt_3" chat="group_island" sender="maya" text="her mom's treatment costs a fortune. she's been desperate for money"
+@typing character="maya" duration="3"
+@message id="m153_alt_4" chat="group_island" sender="maya" text="I'm not saying she did something. I'm just listing what happened"
+@typing character="maya" duration="2"
+@message id="m153_alt_5" chat="group_island" sender="maya" text="it looks bad. I hate that it looks bad"
+@typing character="abigail" duration="2"
+@message id="m153_alt_6" chat="group_island" sender="abigail" text="stop. I'm already picturing horror movies. don't add to it"
+@typing character="abigail" duration="2"
+@message id="m153_alt_7" chat="group_island" sender="abigail" text="my brain goes straight to the worst"
+@typing character="abigail" duration="2"
+@message id="m153_alt_8" chat="group_island" sender="abigail" text="Jessica's my friend. she's not a villain"
+@choice id="ack_p4_j"
+  @reply text="nobody said villain. we said scared"
+
+@typing character="beatrice" duration="3"
+@message id="m153_alt_9" chat="group_island" sender="beatrice" text="Wait. Look at the member list. Jessica's status just flickered."
+@typing character="beatrice" duration="1"
+@message id="m153_alt_10" chat="group_island" sender="beatrice" text="She just came online."
+@typing character="beatrice" duration="2"
+@message id="m153_alt_11" chat="group_island" sender="beatrice" text="Offline. Online. Offline. Online."
+@typing character="beatrice" duration="2"
+@message id="m153_alt_12" chat="group_island" sender="beatrice" text="Is she typing? Is anyone else seeing this?"
+@choice id="ack_p4_f"
+  @reply text="I see it"
+  @reply text="Bea, stop refreshing. you're making it worse"
+
+@goto ep1_jessica_ping
+
+:: ep1_jessica_ping
+@online character="jessica"
+@typing character="jessica" duration="2"
+@message id="m156_1" chat="group_island" sender="jessica" text="do NOT come down to Sub-Level B"
+@typing character="jessica" duration="2"
+@message id="m156_2" chat="group_island" sender="jessica" text="stay in Bea's room. lock the door. don't move"
+@typing character="jessica" duration="2"
+@message id="m156_3" chat="group_island" sender="jessica" text="I'm typing fast because I don't have much time"
+@typing character="beatrice" duration="2"
+@message id="m156_4" chat="group_island" sender="beatrice" text="Jessica?! Where are you? Are you hurt?"
+@typing character="beatrice" duration="2"
+@message id="m156_5" chat="group_island" sender="beatrice" text="We thought you were missing"
+@typing character="beatrice" duration="2"
+@message id="m156_6" chat="group_island" sender="beatrice" text="please tell me you're okay. please"
+@typing character="jessica" duration="2"
+@message id="m156_7" chat="group_island" sender="jessica" text="block the stairwell door NOW"
+@typing character="jessica" duration="3"
+@message id="m156_8" chat="group_island" sender="jessica" text="the vents in Wing B are leaking gas. it's making the lab techs see things"
+@typing character="jessica" duration="2"
+@message id="m156_9" chat="group_island" sender="jessica" text="use the dresser. use anything"
+@typing character="jessica" duration="2"
+@message id="m156_10" chat="group_island" sender="jessica" text="one of them just attacked a guard with a scalpel"
+@typing character="jessica" duration="2"
+@message id="m156_11" chat="group_island" sender="jessica" text="he kept screaming that people's faces were melting"
+@typing character="jessica" duration="2"
+@message id="m156_12" chat="group_island" sender="jessica" text="'get out of my head.' over and over"
+@typing character="jessica" duration="2"
+@message id="m156_13" chat="group_island" sender="jessica" text="the guard's hurt. I don't know how badly. I had to run"
+@typing character="abigail" duration="3"
+@message id="m156_14" chat="group_island" sender="abigail" text="what are you doing down there, Jess?? Kathy said your keycard opened the restricted elevator"
+@typing character="abigail" duration="2"
+@message id="m156_15" chat="group_island" sender="abigail" text="you were supposed to be asleep"
+@typing character="abigail" duration="1"
+@message id="m156_16" chat="group_island" sender="abigail" text="why were you down there?"
+@typing character="abigail" duration="2"
+@message id="m156_17" chat="group_island" sender="abigail" text="Jess. answer. please. we need to know"
+@typing character="jessica" duration="1"
+@message id="m156_18" chat="group_island" sender="jessica" text="I didn't even"
+@typing character="jessica" duration="3"
+@message id="m156_20" chat="group_island" sender="jessica" text="wait. Kathy's radio just went off in the hallway. someone's coming"
+@typing character="jessica" duration="2"
+@message id="m156_22" chat="group_island" sender="jessica" text="I was in my room. I heard the alarm and came down to check"
+@typing character="jessica" duration="2"
+@message id="m156_23" chat="group_island" sender="jessica" text="someone's coming. I have to go"
+
+@choice id="ack_p4_a"
+  @reply text="Jess?"
+  @reply text="Jess, don't do anything stupid"
+
+@offline character="jessica"
+@vibration pattern="short"
+@typing character="maya" duration="1"
+@message id="m162_1" chat="group_island" sender="maya" text="Jess??"
+@typing character="maya" duration="1"
+@message id="m162_2" chat="group_island" sender="maya" text="Jessica!!"
+@typing character="maya" duration="1"
+@message id="m162_3" chat="group_island" sender="maya" text="she went offline again"
+@typing character="maya" duration="2"
+@message id="m162_4" chat="group_island" sender="maya" text="she said someone is coming"
+@typing character="maya" duration="1"
+@message id="m162_5" chat="group_island" sender="maya" text="who's coming?"
+
+@choice id="c027"
+  @reply text="listen to her! push the dresser in front of the door and stuff wet towels under the vent!"
+    @set room_barricaded = true
+    @set trust_beatrice +1
+    @goto c027_r1
+  @reply text="get out of that building right now and head for the southwest inlet Kai mentioned!"
+    @set room_barricaded = false
+    @goto c027_r2
+
+
+:: c027_r1
+@typing character="abigail" duration="1"
+@message id="c027r1_1" chat="group_island" sender="abigail" text="on it. pushing now"
+@typing character="abigail" duration="2"
+@message id="c027r1_2" chat="group_island" sender="abigail" text="Maya, help me with the dresser!"
+@goto ep1_hallway_breach
+
+:: c027_r2
+@typing character="beatrice" duration="2"
+@message id="c027r2_1" chat="group_island" sender="beatrice" text="We can't run. Not with the hallway like this."
+@goto ep1_hallway_breach
+:: ep1_hallway_breach
+@if room_barricaded == true
+  @typing character="beatrice" duration="1"
+  @message id="m163_1" chat="group_island" sender="beatrice" text="Done."
+  @typing character="beatrice" duration="3"
+  @message id="m163_2" chat="group_island" sender="beatrice" text="Maya and I pushed the dresser in front of the door. Abi stuffed wet towels under the crack."
+  @typing character="beatrice" duration="1"
+  @message id="m163_3" chat="group_island" sender="beatrice" text="It's heavy. It'll hold."
+  @typing character="beatrice" duration="2"
+  @message id="m163_4" chat="group_island" sender="beatrice" text="We're on the floor, away from the door."
+@else
+  @typing character="beatrice" duration="1"
+  @message id="m163_alt_1" chat="group_island" sender="beatrice" text="We can't."
+  @typing character="beatrice" duration="3"
+  @message id="m163_alt_2" chat="group_island" sender="beatrice" text="Something is banging on the fire exit at the end of the hall."
+  @typing character="beatrice" duration="2"
+  @message id="m163_alt_3" chat="group_island" sender="beatrice" text="Maya and I are holding the door. Abi's behind us."
+  @typing character="beatrice" duration="2"
+  @message id="m163_alt_4" chat="group_island" sender="beatrice" text="If we let go, it comes in."
+  @typing character="beatrice" duration="1"
+  @message id="m163_alt_5" chat="group_island" sender="beatrice" text="We can't let go."
+@endif
+
+@delay seconds="3"
+@typing character="maya" duration="1"
+@message id="m163b_1" chat="group_island" sender="maya" text="I can hear footsteps"
+@typing character="maya" duration="2"
+@message id="m163b_2" chat="group_island" sender="maya" text="heavy ones. getting closer"
+@typing character="maya" duration="1"
+@message id="m163b_3" chat="group_island" sender="maya" text="like boots"
+@typing character="maya" duration="2"
+@message id="m163b_4" chat="group_island" sender="maya" text="I can hear them right through the door"
+@typing character="maya" duration="1"
+@message id="m163b_5" chat="group_island" sender="maya" text="they stopped"
+@typing character="maya" duration="1"
+@message id="m163b_6" chat="group_island" sender="maya" text="right outside our door"
+@typing character="abigail" duration="2"
+@message id="m163b_7" chat="group_island" sender="abigail" text="please tell me that's Kathy"
+@typing character="abigail" duration="2"
+@message id="m163b_8" chat="group_island" sender="abigail" text="I'm holding my breath. I'm not even joking"
+@typing character="abigail" duration="2"
+@message id="m163b_9" chat="group_island" sender="abigail" text="if it's not Kathy, don't open it"
+@typing character="abigail" duration="1"
+@message id="m163b_10" chat="group_island" sender="abigail" text="don't open"
+
+@choice id="ack_p4_b"
+  @reply text="I'm not opening it"
+  @reply text="nobody opens it"
+
+@stop_music fade_out="1"
+@sound file="glass_shatter_distant.mp3"
+@camera effect="shake" duration="1"
+@typing character="abigail" duration="1"
+@message id="m164_1" chat="group_island" sender="abigail" text="OH GOD"
+@typing character="abigail" duration="1"
+@message id="m164_2" chat="group_island" sender="abigail" text="he's IN THE HALLWAY"
+@typing character="abigail" duration="2"
+@message id="m164_3" chat="group_island" sender="abigail" text="he's breathing hard. like he ran here"
+@typing character="abigail" duration="2"
+@message id="m164_4" chat="group_island" sender="abigail" text="I'm under the blanket. I'm not looking"
+@typing character="maya" duration="2"
+@message id="m164_5" chat="group_island" sender="maya" text="he's in a bloody lab coat"
+@typing character="maya" duration="2"
+@message id="m164_6" chat="group_island" sender="maya" text="he's banging his head on the door"
+@typing character="maya" duration="2"
+@message id="m164_7" chat="group_island" sender="maya" text="he's crying and laughing at the same time"
+@typing character="maya" duration="1"
+@message id="m164_8" chat="group_island" sender="maya" text="how did he get up here?"
+@typing character="maya" duration="2"
+@message id="m164_9" chat="group_island" sender="maya" text="he keeps saying 'get out of my head. get out. get out.'"
+
+@audio id="m166" chat="group_island" sender="abigail" file="aud_hallway_scream_01.mp3" duration="00:06" caption="Muffled audio: Heavy pounding on wood, messy sobbing, and a man screaming 'Get out of my head, stop looking at me!'"
+@choice id="ack_p4_c"
+  @reply text="stop replying to him"
+  @reply text="Maya. put the phone down."
+
+@comment NEW
+@typing character="abigail" duration="1"
+@message id="m166a_1" chat="group_island" sender="abigail" text="I recorded that"
+@typing character="abigail" duration="2"
+@message id="m166a_2" chat="group_island" sender="abigail" text="I don't know why I recorded it"
+@typing character="abigail" duration="2"
+@message id="m166a_3" chat="group_island" sender="abigail" text="it's six seconds. you can hear him screaming"
+@typing character="beatrice" duration="2"
+@message id="m166a_4" chat="group_island" sender="beatrice" text="Everyone down on the floor. Away from the door."
+@typing character="beatrice" duration="2"
+@message id="m166a_5" chat="group_island" sender="beatrice" text="Phones on silent. Lights off."
+@typing character="beatrice" duration="2"
+@message id="m166a_6" chat="group_island" sender="beatrice" text="If he hears us, he'll try harder. Stay quiet."
+
+@choice id="c028"
+  @reply text="stay completely silent! don't even let your screens light up!"
+    @goto c028_r1
+  @reply text="I'm texting Kathy right now to get her up to your floor!"
+    @goto c028_r2
+
+
+:: c028_r1
+@typing character="beatrice" duration="2"
+@message id="c028r1_1" chat="group_island" sender="beatrice" text="Screens down, everyone. Not even a flicker."
+@goto ep1_signal_drop
+
+:: c028_r2
+@typing character="maya" duration="1"
+@message id="c028r2_1" chat="group_island" sender="maya" text="please hurry"
+@typing character="maya" duration="1"
+@message id="c028r2_2" chat="group_island" sender="maya" text="please stay on with us"
+@choice id="ack_p4_l"
+  @reply text="I'm here. I'm not closing the app"
+
+@goto ep1_signal_drop
+:: ep1_signal_drop
+@sound file="static_glitch.mp3"
+@camera effect="glitch" duration="1"
+@system_message chat="group_island" text="⚠️ WARNING: Local cell and satellite signal having bad interference."
+@comment NEW
+@system_message chat="group_island" text="WARNING: Signal dropping. 1 bar. 0 bars."
+@comment NEW
+@thought text="Signal's dropping. They're going to lose me."
+@thought text="If I lose them now, they're alone in that room."
+@typing character="beatrice" duration="1"
+@message id="m168_1" chat="group_island" sender="beatrice" text="He's at our door."
+@typing character="beatrice" duration="1"
+@message id="m168_2" chat="group_island" sender="beatrice" text="He's trying the handle."
+@typing character="beatrice" duration="2"
+@message id="m168_3" chat="group_island" sender="beatrice" text="The door is holding, but it's moving."
+@typing character="beatrice" duration="3"
+@message id="m168_4" chat="group_island" sender="beatrice" text="{player_name}, if anything happens to us, tell your mom I love her."
+@typing character="beatrice" duration="1"
+@message id="m168_5" chat="group_island" sender="beatrice" text="Tell Chloe I'm sorry."
+@choice id="ack_p4_m"
+  @reply text="you tell her yourself. when this is over"
+
+@typing character="maya" duration="2"
+@message id="m168_6" chat="group_island" sender="maya" text="{player_name} please stay"
+@typing character="maya" duration="1"
+@message id="m168_7" chat="group_island" sender="maya" text="don't leave"
+@typing character="maya" duration="2"
+@message id="m168_8" chat="group_island" sender="maya" text="I can hear him. he's still trying"
+@typing character="maya" duration="2"
+@message id="m168_9" chat="group_island" sender="maya" text="please. please. please. I'm so scared"
+
+@choice id="ack_p4_d"
+  @reply text="I'm still here"
+  @reply text="we are all still here"
+
+@offline character="beatrice"
+@offline character="abigail"
+@offline character="maya"
+
+@stop_music fade_out="1"
+@sound file="signal_lost_tone.mp3"
+@system_message chat="group_island" text="❌ CONNECTION LOST: Can't reach network (Sector Four Relay Offline)."
+
+@delay seconds="2"
+@thought text="No. No no no. Come on, reconnect."
+@thought text="Not now. Not when they need me."
+@comment NEW
+@network request="ping_sector_four_relay"
+@delay seconds="2"
+@network response="TIMEOUT_504_JAMMER_ACTIVE"
+@system_message chat="group_island" text="Message failed to send. Tap to retry."
+@comment NEW
+@system_message chat="group_island" text="Message failed. Retry 1 of 3. Jammer active."
+@comment NEW
+@thought text="Jammer. They turned the jammer back on. That's why the signal died."
+
+@delay seconds="2"
+@environment location="Home - Bedroom" time="01:03 AM"
+
+@music file="bgm_dread_silence.mp3" loop="true" volume="0.4"
+
+@sound file="notification_chime.mp3"
+@notification chat="dm_mom" sender="Mom" text="sweetheart, are you okay? it's late. I heard you walking around up there"
+
+@comment FINAL BEAT - THE CONTRAST OF NORMAL HOME LIFE
+@stop_music fade_out="2"
+@music file="bgm_maternal_contrast.mp3" loop="true" volume="0.4"
+
+@ui open="dm_mom"
+@online character="mom"
+@typing character="mom" duration="3"
+@message id="m170_1" chat="dm_mom" sender="mom" text="Sweetheart, are you okay? It's late. I heard you walking around up there."
+@typing character="mom" duration="2"
+@message id="m170_2" chat="dm_mom" sender="mom" text="Did you eat? You always forget when you're stressed."
+@typing character="mom" duration="2"
+@message id="m170_3" chat="dm_mom" sender="mom" text="Come downstairs if you want some tea. I'm still up."
+@typing character="mom" duration="3"
+@message id="m170_4" chat="dm_mom" sender="mom" text="Has Beatrice texted you back yet? Is everything okay on the island?"
+@typing character="mom" duration="3"
+@message id="m170_5" chat="dm_mom" sender="mom" text="You know how nervous I get when she's near water. And now it's night."
+@typing character="mom" duration="2"
+@message id="m170_6" chat="dm_mom" sender="mom" text="I know I worry too much. Humor your mother."
+
+@choice id="c029"
+  @reply text="yeah, Mom, everything's fine. just couldn't sleep. go back to bed, I love you"
+    @set home_safe = true
+    @goto c029_r1
+  @reply text="I'm okay, Mom. Beatrice's signal dropped because of the ocean weather. goodnight ❤️"
+    @set home_safe = true
+    @goto c029_r2
+
+
+:: c029_r1
+@typing character="mom" duration="2"
+@message id="c029r1_1" chat="dm_mom" sender="mom" text="All right, honey. Get some rest. Love you."
+@typing character="mom" duration="2"
+@message id="c029r1_2" chat="dm_mom" sender="mom" text="Tomorrow I want a proper update on that trip."
+@goto ep1_ending_screen
+
+:: c029_r2
+@typing character="mom" duration="2"
+@message id="c029r2_1" chat="dm_mom" sender="mom" text="All right. It's probably just the ocean weather."
+@typing character="mom" duration="2"
+@message id="c029r2_2" chat="dm_mom" sender="mom" text="Goodnight, sweetheart. ❤️"
+@goto ep1_ending_screen
+:: ep1_ending_screen
+@typing character="mom" duration="1"
+@message id="m172_1" chat="dm_mom" sender="mom" text="I'm here if you need me."
+@typing character="mom" duration="2"
+@message id="m172_2" chat="dm_mom" sender="mom" text="And lock your door. It's late. Love you."
+@comment NEW
+@offline character="mom"
+
+@delay seconds="2"
+@thought text="Come on. Please just stay alive until the signal comes back."
+@thought text="I'm going to sit here and keep retrying. I'm not sleeping tonight."
+
+@delay seconds="3"
+
+@autosave slot="ep1_complete"
+@unlock_achievement id="ach_ep1_clear" title="The Contract" description="Completed Episode 1: The Contract."
+
+@comment MULTIMEDIA PACKAGE - PART 4 - FIRST TWO FINDS ARE FREE
+@comment This block used to run before the finale. Five file notes and six
+@comment private DMs landed on top of Kathy walking into Sub-Level B, so the
+@comment scariest beat of the episode sat behind forty messages of reading.
+@comment It runs once the episode has resolved and the achievement has landed,
+@comment but before the fade and the cards: the same screens the player is
+@comment already in, with the answer in hand, instead of a shop between them
+@comment and the ending.
+  @comment NEW FILE NOTE 1 - JESSICA KEYCARD LOG
+  @ui open="dm_kathy"
+  @typing character="kathy" duration="3"
+  @message id="mm_p4_f1_msg_1" chat="dm_kathy" sender="kathy" text="The keycard log for the Sub-Level B elevator. Jessica's card, but look at the time."
+  @image id="mm_p4_f1_img" chat="dm_kathy" sender="kathy" file="doc_jessica_keycard_log.jpg" caption="Keycard log - Jessica's card, Sub-Level B elevator, 23:54, duplicate swipe two minutes later." document="true"
+  @typing character="kathy" duration="3"
+  @message id="mm_p4_f1_msg2_1" chat="dm_kathy" sender="kathy" text="Two swipes, two minutes apart. Same card. One person can't be in two places."
+  @comment NEW FILE NOTE 2 - ABIGAIL HALLWAY AUDIO TRANSCRIPT
+  @ui open="dm_abigail"
+  @typing character="abigail" duration="3"
+  @message id="mm_p4_f2_msg_1" chat="dm_abigail" sender="abigail" text="I typed out what the man was saying. I couldn't sleep so I listened ten times"
+  @image id="mm_p4_f2_img" chat="dm_abigail" sender="abigail" file="doc_abigail_audio_transcript.jpg" caption="Abigail transcript - hallway scream, get out of my head, stop looking at me, 00:47 AM." document="true"
+  @typing character="abigail" duration="3"
+  @message id="mm_p4_f2_msg2_1" chat="dm_abigail" sender="abigail" text="he kept saying 'get out of my head.' over and over. like the gas made him see things"
+@package_notice part="4"
+@comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
+@if multimedia_package_owned == true
+  @system_message chat="system" text="MULTIMEDIA PACKAGE: the rest of Part 4 is open."
+  @comment NEW FILE NOTE 3 - BEATRICE DRESSER PHOTO
+  @ui open="dm_beatrice"
+  @typing character="beatrice" duration="2"
+  @message id="mm_p4_f3_msg_1" chat="dm_beatrice" sender="beatrice" text="Package only. My door afterward."
+  @image id="mm_p4_f3_img" chat="dm_beatrice" sender="beatrice" file="img_beatrice_dresser_door.jpg" caption="Beatrice room door - dresser pushed against door, towels under vent, scratches on door."
+  @typing character="beatrice" duration="3"
+  @message id="mm_p4_f3_msg2_1" chat="dm_beatrice" sender="beatrice" text="See the marks around the handle? They weren't there before. He was really trying to get in."
+  @comment NEW FILE NOTE 4 - MOM KITCHEN NOTE
+  @ui open="dm_mom"
+  @typing character="mom" duration="3"
+  @message id="mm_p4_f4_msg_1" chat="dm_mom" sender="mom" text="Package only. I left this note on the kitchen counter this morning, sweetheart."
+  @image id="mm_p4_f4_img" chat="dm_mom" sender="mom" file="doc_mom_kitchen_note.jpg" caption="Mom kitchen note - pharmacy, milk, frozen pizza, love mom."
+  @typing character="mom" duration="3"
+  @message id="mm_p4_f4_msg2_1" chat="dm_mom" sender="mom" text="Pharmacy, milk, pizza. Normal things. And you were busy saving your friends."
+  @comment NEW FILE NOTE 5 - KAI SOUTHWEST INLET MAP
+  @ui open="dm_kai"
+  @typing character="kai" duration="3"
+  @message id="mm_p4_f5_msg_1" chat="dm_kai" sender="kai" text="Package only. My hand-drawn map of the southwest inlet. I drew it on the boat."
+  @image id="mm_p4_f5_img" chat="dm_kai" sender="kai" file="doc_kai_inlet_map.jpg" caption="Kai inlet map - southwest shore, rocky inlet, dinghy path, main gate chained."
+  @typing character="kai" duration="3"
+  @message id="mm_p4_f5_msg2_1" chat="dm_kai" sender="kai" text="Southwest, not the main dock. The main gate is chained. Remember this for later."
+  @comment NEW PRIVATE DM KATHY - PART 4
+  @ui open="dm_kathy"
+  @online character="kathy"
+  @typing character="kathy" duration="3"
+  @message id="mm_p4_kathy_01_1" chat="dm_kathy" sender="kathy" text="I'm in Sub-Level B. There are cells down here."
+  @typing character="kathy" duration="2"
+  @message id="mm_p4_kathy_01_2" chat="dm_kathy" sender="kathy" text="The cells are real. I saw them. I saw the doors."
+  @typing character="kathy" duration="2"
+  @message id="mm_p4_kathy_01_3" chat="dm_kathy" sender="kathy" text="Ten years here and I never knew. I never came down here."
+  @typing character="kathy" duration="2"
+  @message id="mm_p4_kathy_01_4" chat="dm_kathy" sender="kathy" text="I'm going to get Jessica out."
+  @typing character="kathy" duration="2"
+  @message id="mm_p4_kathy_01_5" chat="dm_kathy" sender="kathy" text="Stay on your phone. Don't let the girls follow me."
+  @typing character="kathy" duration="3"
+  @message id="mm_p4_kathy_01_6" chat="dm_kathy" sender="kathy" text="If I go quiet, tell them I'm still here. Tell them I'm coming back."
+  @set trust_kathy +1
+  @comment NEW PRIVATE DM JESSICA - PART 4
+  @ui open="dm_jessica"
+  @online character="jessica"
+  @typing character="jessica" duration="2"
+  @message id="mm_p4_jess_01_1" chat="dm_jessica" sender="jessica" text="hey. it's me. I got ten seconds of signal"
+  @typing character="jessica" duration="2"
+  @message id="mm_p4_jess_01_2" chat="dm_jessica" sender="jessica" text="I didn't use my card. someone cloned it. I swear"
+  @typing character="jessica" duration="2"
+  @message id="mm_p4_jess_01_3" chat="dm_jessica" sender="jessica" text="I came down because I heard the alarm. I wanted to help"
+  @typing character="jessica" duration="3"
+  @message id="mm_p4_jess_01_4" chat="dm_jessica" sender="jessica" text="tell Beatrice I'm sorry I snapped at her. tell her I love her. ok?"
+  @set trust_jessica +1
+  @comment NEW PRIVATE DM ABIGAIL - PART 4
+  @ui open="dm_abigail"
+  @online character="abigail"
+  @typing character="abigail" duration="2"
+  @message id="mm_p4_abi_01_1" chat="dm_abigail" sender="abigail" text="we're still in Bea's room. door locked"
+  @typing character="abigail" duration="3"
+  @message id="mm_p4_abi_01_2" chat="dm_abigail" sender="abigail" text="I keep thinking about the man in the hallway. his face. his voice"
+  @typing character="abigail" duration="3"
+  @message id="mm_p4_abi_01_3" chat="dm_abigail" sender="abigail" text="I filmed everything because I thought no one would believe me. now I wish I hadn't"
+  @typing character="abigail" duration="3"
+  @message id="mm_p4_abi_01_4" chat="dm_abigail" sender="abigail" text="thank you for staying up with us. you're the only one who knows what's happening"
+  @set trust_abigail +1
+  @comment NEW PRIVATE DM MAYA - PART 4
+  @ui open="dm_maya"
+  @online character="maya"
+  @typing character="maya" duration="2"
+  @message id="mm_p4_maya_01_1" chat="dm_maya" sender="maya" text="we're still here. Bea's room. door locked"
+  @typing character="maya" duration="3"
+  @message id="mm_p4_maya_01_2" chat="dm_maya" sender="maya" text="I keep thinking about Jessica. she said someone cloned her card"
+  @typing character="maya" duration="2"
+  @message id="mm_p4_maya_01_3" chat="dm_maya" sender="maya" text="I believe her. I do. she wouldn't lie about that"
+  @typing character="maya" duration="3"
+  @message id="mm_p4_maya_01_4" chat="dm_maya" sender="maya" text="you're the only one who knows how scared I really am. don't tell the others"
+  @set trust_maya +1
+  @comment NEW PRIVATE DM KAI - PART 4
+  @ui open="dm_kai"
+  @online character="kai"
+  @typing character="kai" duration="2"
+  @message id="mm_p4_kai_01_1" chat="dm_kai" sender="kai" text="The island lost signal. I can see it from the boat."
+  @typing character="kai" duration="2"
+  @message id="mm_p4_kai_01_2" chat="dm_kai" sender="kai" text="All the lights went dark. Then red. Then dark again."
+  @typing character="kai" duration="2"
+  @message id="mm_p4_kai_01_3" chat="dm_kai" sender="kai" text="My wife keeps calling. I told her I'm staying."
+  @typing character="kai" duration="3"
+  @message id="mm_p4_kai_01_4" chat="dm_kai" sender="kai" text="Southwest inlet. Dinghy ready. If they get out, I'll be there."
+  @set trust_kai +1
+@endif
+
+@comment The fade belongs after the files, not before them: a purchase notice and
+@comment six private chats opened on a black screen while the episode ended.
+@fade_out duration="3"
+
+@comment COMING SOON STINGER
+@stop_music fade_out="2"
+@music file="bgm_to_be_continued.mp3" loop="false" volume="0.6"
+
+@fade_in duration="2"
+@show_text text="NO TIDE BACK." duration="3"
+@show_text text="EPISODE 2: SIDE EFFECTS." duration="3"
+@show_text text="Episode 2 is on its way." duration="4"
+@fade_out duration="2"
+
+@end_scene title="END OF EPISODE 1: THE CONTRACT" next_episode="episode_02_part_1.ntb"
