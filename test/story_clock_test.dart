@@ -81,10 +81,9 @@ void main() {
         messageCount: 20,
         nextAnchor: '12:24 AM',
       );
-      // The first bubble of a resumed run is stamped where the scene's tenth was,
-      // not back at the anchor — otherwise a player who closed the app mid-scene
-      // would watch the clock go backwards.
-      expect(window.stampAt(1), window.stampAt(11));
+      // The first bubble of a resumed run is stamped where the scene's eleventh
+      // was, not back at the anchor — otherwise a player who closed the app
+      // mid-scene would watch the clock go backwards.
       final StoryClockWindow resumed =
           StoryClockWindow(start: window.start, step: window.step, cap: window.cap, floorLast: 10);
       expect(resumed.stampAt(1), window.stampAt(11));
