@@ -22,9 +22,19 @@ class GameSaveState {
     this.updatedAt,
     this.lastSyncedAt,
     this.achievements = const <String>[],
+    this.runId = '',
   });
 
   final String slotId;
+
+  /// Identifies one playthrough.
+  ///
+  /// `startNewGame` assigns a fresh value and everything set during a run keeps
+  /// it. It exists because nothing else distinguishes "replaying from m001" from
+  /// "continuing after the ending": a replay moves the pointer *backwards*, so
+  /// any rule built on position reads a replay as a stall rather than a restart.
+  final String runId;
+
   final int episodeNumber;
   final int partNumber;
   final String currentSceneLabel;
@@ -68,6 +78,7 @@ class GameSaveState {
     DateTime? updatedAt,
     DateTime? lastSyncedAt,
     List<String>? achievements,
+    String? runId,
   }) =>
       GameSaveState(
         slotId: slotId ?? this.slotId,
@@ -85,6 +96,7 @@ class GameSaveState {
         updatedAt: updatedAt ?? this.updatedAt,
         lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
         achievements: achievements ?? this.achievements,
+        runId: runId ?? this.runId,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -102,6 +114,7 @@ class GameSaveState {
         'lastMessageId': lastMessageId,
         'updatedAt': (updatedAt ?? DateTime.now()).toUtc().toIso8601String(),
         'achievements': achievements,
+        'runId': runId,
       };
 
   factory GameSaveState.fromJson(Map<String, dynamic> json) => GameSaveState(
@@ -126,6 +139,7 @@ class GameSaveState {
         ),
         lastMessageId: json['lastMessageId'] as String?,
         updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? ''),
+        runId: (json['runId'] as String?) ?? '',
         achievements: List<String>.from(
           (json['achievements'] as List?) ?? const <String>[],
         ),

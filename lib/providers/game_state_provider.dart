@@ -619,6 +619,27 @@ class GameStateNotifier extends Notifier<GameScreenState>
     state = state.copyWith(bootStatus: 'CLEARING OLD RELAY...');
     await db.clearMessages();
     if (_disposed) return;
+
+    // And the cloud copy of the conversation, not only the device's.
+    //
+    // This is what Stacey hit: a replay wiped the local mirror, then the first
+    // checkpoint of the new run pulled the finished run's chat back out of
+    // Firestore and mixed it into the opening scenes. The push only appends, so
+    // nothing short of deleting the mirrored threads removes them.
+    //
+    // Not awaited: a replay must start even with no network, and `pullMessages`
+    // independently refuses a previous run by its run id.
+    final String? accountId = ref.read(gameStoreProvider).uid;
+    if (accountId != null) {
+      unawaited(
+        ref
+            .read(cloudSaveServiceProvider.future)
+            .then((CloudSaveService cloud) => cloud.clearCloudThreads(accountId))
+            .catchError((Object error) {
+          debugPrint('startNewGame: cloud thread wipe skipped: $error');
+        }),
+      );
+    }
     for (final ChatThread thread in ChatThreads.seed) {
       _messages[thread.threadId] = <ChatMessage>[];
     }
@@ -633,8 +654,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
       ..add('group_island');
 
     state = state.copyWith(bootStatus: 'SEEDING DEVICE...');
+    // A new playthrough gets its own id. Everything the interpreter emits from
+    // here carries it, which is what lets a cloud copy from a finished run be
+    // told apart from the run in progress — the script ids are identical on every
+    // playthrough, so nothing else can.
+    final String runId = 'run_${DateTime.now().millisecondsSinceEpoch}';
     final GameSaveState fresh = GameSaveState.fresh.copyWith(
       slotId: 'active',
+      runId: runId,
       variables: <String, dynamic>{
         ...GameSaveStateDefaults.variables,
         'multimedia_package_owned':
@@ -1391,7 +1418,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
       sceneChanged: newConversation,
     );
     _lastStampedThread = message.threadId;
-    final ChatMessage stamped = message.copyWith(inGameTimestamp: stamp);
+    // Stamp the playthrough too. Without it a line is indistinguishable from the
+    // same line in a previous run, and the cloud copy hands the finished run back
+    // to a replay — the bug this whole change exists for.
+    final String currentRun = state.save?.runId ?? '';
+    final ChatMessage stamped = message.copyWith(
+      inGameTimestamp: stamp,
+      runId: message.runId.isEmpty ? currentRun : message.runId,
+    );
     bucket.add(stamped);
     // The environment readout (phone, chat header, save file) shows story time,
     // so it moves with the conversation instead of lagging behind the bubbles.

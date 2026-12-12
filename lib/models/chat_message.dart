@@ -62,6 +62,7 @@ class ChatMessage {
     this.reactionTargetId,
     this.inGameTimestamp = '',
     this.senderNameOverride,
+    this.runId = '',
   });
 
   /// Stable id from the script (`m001`, `mm_p1_f1_msg`, ...) or generated for
@@ -86,6 +87,13 @@ class ChatMessage {
   final String inGameTimestamp;
   final String? senderNameOverride;
 
+  /// Which playthrough produced this line.
+  ///
+  /// The script ids are the same on every run, so a replayed conversation is
+  /// indistinguishable from the first one without this. It is what lets the cloud
+  /// copy refuse to hand a finished run back to a fresh one.
+  final String runId;
+
   bool get isPlayer => senderId == 'player';
 
   String? get mediaPath =>
@@ -103,6 +111,7 @@ class ChatMessage {
     bool? isDecrypted,
     String? inGameTimestamp,
     int? sequenceOrder,
+    String? runId,
   }) =>
       ChatMessage(
         scriptMessageId: scriptMessageId,
@@ -120,6 +129,7 @@ class ChatMessage {
         reactionTargetId: reactionTargetId,
         inGameTimestamp: inGameTimestamp ?? this.inGameTimestamp,
         senderNameOverride: senderNameOverride,
+        runId: runId ?? this.runId,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -137,6 +147,7 @@ class ChatMessage {
         'reactionEmoji': reactionEmoji,
         'reactionTargetId': reactionTargetId,
         'inGameTimestamp': inGameTimestamp,
+        if (runId.isNotEmpty) 'runId': runId,
         'senderNameOverride': senderNameOverride,
       };
 
@@ -155,6 +166,7 @@ class ChatMessage {
         reactionEmoji: json['reactionEmoji'] as String?,
         reactionTargetId: json['reactionTargetId'] as String?,
         inGameTimestamp: (json['inGameTimestamp'] as String?) ?? '',
+        runId: (json['runId'] as String?) ?? '',
         senderNameOverride: json['senderNameOverride'] as String?,
       );
 }

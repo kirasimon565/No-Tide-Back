@@ -253,6 +253,28 @@ class CloudSaveService {
     debugPrint('CloudSaveService: mirrored ${byThread.length} threads for $uid');
   }
 
+  /// Deletes every mirrored conversation for this account.
+  ///
+  /// Called when a playthrough starts over. Clearing only the device leaves the
+  /// finished run in the cloud, and the first checkpoint of the new run pulls it
+  /// straight back — which is how the end of Episode 1 ended up above a fresh
+  /// m001. The push only ever appends, so nothing else would ever remove it.
+  ///
+  /// Best-effort on purpose: a replay must not be blocked by the network. If this
+  /// fails, `pullMessages` still refuses the previous run by its run id.
+  Future<void> clearCloudThreads(String uid) async {
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snapshot =
+          await _playerDoc(uid).collection(FirestoreFields.messages).get();
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snapshot.docs) {
+        await doc.reference.delete();
+      }
+      debugPrint('CloudSaveService.clearCloudThreads: ${snapshot.docs.length} removed');
+    } catch (error) {
+      debugPrint('CloudSaveService.clearCloudThreads failed: $error');
+    }
+  }
+
   // --------------------------------------------------------------- chat history
   /// `players/{uid}/messages/{threadId}` — one document per conversation.
   ///
@@ -304,6 +326,42 @@ class CloudSaveService {
     }
   }
 
+  /// True when the cloud copy of a thread belongs to a playthrough that is not
+  /// the one in progress.
+  ///
+  /// Two signals, because each one alone misses a case:
+  ///
+  ///   * **Run id.** A replay assigns a new one, so every cloud line carrying the
+  ///     old id is from a different run. Lines written before run ids existed
+  ///     carry none, so this cannot be the only test.
+  ///   * **Pointer.** A replay also moves the pointer back to the start, which no
+  ///     legitimate pull ever does: the pointer only moves forward during a run.
+  ///     A local pointer at the beginning therefore means the cloud is the
+  ///     finished run, even when nothing in it has a run id.
+  bool _isPreviousRun({required String local, required List<ChatMessage> cloud}) {
+    final String here = _local.activeSave?.runId ?? '';
+    final Set<String> cloudRuns = <String>{
+      for (final ChatMessage message in cloud)
+        if ((message.runId ?? '').isNotEmpty) message.runId!,
+    };
+    if (here.isNotEmpty && cloudRuns.isNotEmpty && !cloudRuns.contains(here)) {
+      return true;
+    }
+    // The pointer: a fresh run sits near zero, a cloud thread came from somewhere
+    // much later. The margin is generous because the exact index of the first
+    // checkpoint is a script detail, not a contract.
+    final int pointer = _local.activeSave?.instructionPointerIndex ?? 0;
+    return pointer < _kFreshRunPointer && cloud.length > _kPreviousRunLength;
+  }
+
+  /// A pointer below this is the beginning of a run. `ep1_start` reaches its
+  /// first checkpoint well inside the first few hundred instructions.
+  static const int _kFreshRunPointer = 200;
+
+  /// A cloud thread longer than this came from a run that actually played. The
+  /// opening scenes produce far fewer lines, so a fresh run never trips it.
+  static const int _kPreviousRunLength = 60;
+
   /// Pulls every mirrored conversation into the local mirror.
   ///
   /// Called on sign-in, which is what a reinstall looks like: the save arrives
@@ -327,6 +385,24 @@ class CloudSaveService {
         ]..sort((ChatMessage a, ChatMessage b) =>
             a.sequenceOrder.compareTo(b.sequenceOrder));
         if (messages.isEmpty) continue;
+
+        // **Never restore a conversation from a previous playthrough.**
+        //
+        // This is the bug that put the end of Episode 1 above a fresh m001. A
+        // replay clears the local mirror and starts again, but the cloud keeps
+        // every line of the finished run — the push only ever appends — and the
+        // very first checkpoint of a new run triggers a pull that copies them
+        // back. The two rules below combine to prevent that, and neither works
+        // alone: the run id catches a replay, and the pointer catches a pull that
+        // arrives mid-run.
+        if (_isPreviousRun(local: doc.id, cloud: messages)) {
+          debugPrint(
+            'CloudSaveService.pullMessages: ${doc.id} belongs to an earlier '
+            'playthrough; not restoring it',
+          );
+          continue;
+        }
+
         // Same rule as the pointer: a conversation the player has already read
         // further into must not be shortened by a pull. The cloud document is
         // written on checkpoints, the local mirror on every line, so the local
