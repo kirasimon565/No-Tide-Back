@@ -137,10 +137,9 @@ on, and no build of this app can change it.
   install through that link *is* a Play install with Play's signature. No review,
   and no version-code fight with the closed test. Needs a
   `PLAY_SERVICE_ACCOUNT_JSON` secret.
-* **A simulated grant** — `-f build_type=apk -f simulate_purchases=true`. The BUY
-  button grants coins and the package without Play, flagged `simulated: true` in
-  the ledger. This proves the half that has been failing (grant → Firestore → UI)
-  on any phone, for free. Release builds do not contain it.
+There is deliberately **no simulated-grant path**. It existed briefly for one
+build and was removed: goods that can be granted without Play are goods that can be
+granted without paying, and the store has to be trustworthy at that level.
 
 ## What this does not defend against
 

@@ -974,27 +974,6 @@ class GameStore {
       );
     }
 
-    // A side-load test build grants without Play, and does it here rather than
-    // after the catalogue query.
-    //
-    // Play refuses the purchase flow outright for any copy it did not install, so
-    // on a sideloaded APK the catalogue comes back empty and the *only* reachable
-    // outcome would be the simulation below anyway. Reaching it before the query
-    // means the grant path — Firestore write, coin credit, entitlement unlock,
-    // the UI that follows — can be exercised in seconds on a phone with no Play
-    // install. It grants `simulated: true` and records that in the ledger, so no
-    // real purchase can ever be produced this way, and it is compiled in only for
-    // builds that asked for it.
-    if (_allowSimulatedPurchases) {
-      return PurchaseResult(
-        success: true,
-        sku: sku,
-        transactionId: 'SIM_${DateTime.now().millisecondsSinceEpoch}',
-        simulated: true,
-        message: 'Test build: granted without Google Play. Nothing was charged.',
-      );
-    }
-
     // A build installed from the Galaxy Store or the Amazon Appstore cannot
     // charge: the only billing client in this app is Play's. Say that plainly
     // rather than opening a sheet that fails.
@@ -1022,7 +1001,6 @@ class GameStore {
     // A debug build with no Play catalogue still needs to be walkable, and a
     // simulated grant is only ever reachable when nothing could have charged —
     // that is why it is gated on debug and on Play having offered no product.
-    // (`_allowSimulatedPurchases` was handled before the Play attempt above.)
     if (kDebugMode) {
       return PurchaseResult(
         success: true,
@@ -1061,8 +1039,6 @@ class GameStore {
     debugPrint('NTB purchase: $line');
   }
 
-  static const bool _allowSimulatedPurchases =
-      bool.fromEnvironment('NTB_ALLOW_SIMULATED_PURCHASES', defaultValue: false);
 
   /// The direct Google Play rail.
   ///

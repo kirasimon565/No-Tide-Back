@@ -49,11 +49,6 @@ on:
         required: false
         default: false
         type: boolean
-      simulate_purchases:
-        description: 'Side-load test build: let BUY grant without Play (never grants a real purchase)'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -242,15 +237,9 @@ jobs:
           set +e
           # Universal APK: one file that sideloads on any device. The Play
           # deliverable is the AAB below (Play generates the split APKs).
-          # `simulate_purchases` is for the side-load build only: it lets the BUY
-          # button grant coins and the package without Play, so the grant →
-          # Firestore → UI half can be exercised on a phone with no Play install
-          # and no money. It must never reach a Play-delivered build, so it is
-          # passed here and nowhere else.
           tool/build.sh apk -v \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
             --dart-define=NTB_PLAY_LICENSING_KEY='${{ steps.licensing.outputs.value }}' \
-            --dart-define=NTB_ALLOW_SIMULATED_PURCHASES=${{ inputs.simulate_purchases || 'false' }} \
             2>&1 | tee /tmp/build-apk.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
