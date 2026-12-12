@@ -166,7 +166,7 @@ final class StoryClockWindow {
   /// the last anchor is already generous for a scene that is only a conversation.
   static const Duration episodeEnd = Duration(hours: 4);
 
-  const StoryClockWindow({
+  StoryClockWindow({
     required this.start,
     required this.step,
     this.cap,
