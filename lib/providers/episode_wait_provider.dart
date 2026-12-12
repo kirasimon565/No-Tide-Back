@@ -10,7 +10,7 @@ import 'game_state_provider.dart';
 class EpisodeWaitState {
   const EpisodeWaitState({
     required this.episodeCompleted,
-    this.nextEpisodeNumber = 2,
+    this.nextEpisodeNumber,
     this.completedAt,
     this.evidenceCount = 0,
     this.evidenceGoal = 1,
@@ -22,7 +22,11 @@ class EpisodeWaitState {
   /// True once the Episode 1 stinger has been reached — either in this session
   /// (the `ending` from `@end_scene`) or from the stored completion save.
   final bool episodeCompleted;
-  final int nextEpisodeNumber;
+  /// The chapter the relay is waiting for, from the season table; `null` on the
+  /// season finale. It was a non-nullable default of 2, which is the same "one
+  /// episode only" assumption in a quieter place: the waiting screen would have
+  /// promised Episode 2 to a player who had just finished it.
+  final int? nextEpisodeNumber;
   final DateTime? completedAt;
   final int evidenceCount;
   final int evidenceGoal;
@@ -143,7 +147,7 @@ class EpisodeWaitNotifier extends Notifier<EpisodeWaitState> {
     final int evidenceCount = ending?.evidenceCount ?? evidence.length;
     return EpisodeWaitState(
       episodeCompleted: completed,
-      nextEpisodeNumber: 2,
+      nextEpisodeNumber: AppConfig.nextEpisode?.number,
       completedAt: finished?.updatedAt ?? live?.updatedAt,
       evidenceCount: evidenceCount,
       // What the player actually holds. A hardcoded 5 out of a board that ends
