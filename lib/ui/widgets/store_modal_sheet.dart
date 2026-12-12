@@ -339,7 +339,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               // difference between "this build is broken" and "this copy is the
               // wrong copy", and the second one has a one-line fix (install from
               // Play) rather than an investigation.
-              if (!store.storeType.isPlayInstall &&
+              if (!store.isPlayInstall &&
                   store.installerSource != null) ...<Widget>[
                 _SideloadNotice(
                   installer: store.installerSource,

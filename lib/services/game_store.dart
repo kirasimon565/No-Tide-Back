@@ -45,15 +45,6 @@ enum StoreType {
   /// its catalogue.
   bool get canCharge => this == StoreType.googlePlay;
 
-  /// Whether Play delivered this copy.
-  ///
-  /// Separate from [canCharge], which is a rail question. This is the runtime
-  /// one: Play only serves products to an install *it* delivered, so a sideloaded
-  /// APK gets an empty catalogue and Play's own "no items found" sheet. The shop
-  /// says so before a player is asked to pay, because discovering it at checkout
-  /// is what makes a working build look broken.
-  bool get isPlayInstall => _installerSource == 'com.android.vending';
-
   String get installerPackage => switch (this) {
         StoreType.amazon => 'com.amazon.venezia',
         StoreType.samsung => 'com.sec.android.app.samsungapps',
@@ -203,6 +194,16 @@ class GameStore {
   /// The installer Android reported: `com.android.vending` for Play, null for a
   /// sideload, another id for a device store. Kept for the diagnostic trace.
   String? get installerSource => _installerSource;
+
+  /// Whether Play delivered this copy.
+  ///
+  /// A separate question from [StoreType.canCharge], which is about the rail the
+  /// build was made for. This is the runtime one: Play serves its product
+  /// catalogue only to installs it delivered, so a sideloaded APK gets an empty
+  /// catalogue and Play's own "no items found" sheet. The shop says so before a
+  /// player is asked to pay, because finding out at checkout is what makes a
+  /// working build look broken.
+  bool get isPlayInstall => _installerSource == 'com.android.vending';
 
   /// The rail this install should use.
   ///
