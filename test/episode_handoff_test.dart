@@ -82,12 +82,25 @@ void main() {
     );
   }
 
+  /// A notifier configured for [season], with any run it starts torn down when the
+  /// test ends.
+  ///
+  /// The notifier drives its interpreter in the background, and the interpreter
+  /// keeps delivering after a test's last expectation — the teardown in
+  /// `resume_position_test` parks mid-run. That leaked interpreter goes on
+  /// checkpointing into the shared store, so it would overwrite the save the next
+  /// test in this file is about to assert on.
   GameStateNotifier bootNotifier(
     ProviderContainer container,
     Map<int, List<String>> season,
   ) {
     final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
     notifier.seasonScripts = season;
+    addTearDown(() async {
+      notifier.dismissChoice();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      container.dispose();
+    });
     return notifier;
   }
 
@@ -100,7 +113,6 @@ void main() {
         reason: 'the fixture ending must sit in the last part of Episode 1');
 
     final ProviderContainer container = ProviderContainer();
-    addTearDown(container.dispose);
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(
@@ -153,7 +165,6 @@ void main() {
     final int open = program.indexOfScene('ep1_open')!;
 
     final ProviderContainer container = ProviderContainer();
-    addTearDown(container.dispose);
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(
@@ -184,7 +195,6 @@ void main() {
         program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
 
     final ProviderContainer container = ProviderContainer();
-    addTearDown(container.dispose);
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(

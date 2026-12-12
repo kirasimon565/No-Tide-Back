@@ -938,24 +938,36 @@ class GameStateNotifier extends Notifier<GameScreenState>
     unawaited(_drive());
   }
 
+  /// The part the player is standing in.
+  ///
+  /// Read from the line the interpreter last executed, **not** from the
+  /// `current_part` variable. That variable is only assigned when a scene label
+  /// runs, so a run constructed at a restored pointer — every cold start, and the
+  /// hand-off between episodes — has executed nothing and still reports the
+  /// previous part. Falling back to the save's own part number keeps a run that is
+  /// not driving (parked on an ending, or before the first line) from regressing
+  /// the number the save already holds.
+  ///
+  /// Two save paths and the exhibit filing read this, so the rule lives here once.
+  int get playerPart {
+    final NtbInterpreter? live = _interpreter;
+    if (live != null && live.status != InterpreterStatus.idle) {
+      return live.lastExecutedPart;
+    }
+    return state.save?.partNumber ??
+        (live?.variables['current_part'] as num?)?.toInt() ??
+        1;
+  }
+
   /// The episode the player is actually in, derived from the part they are in.
   ///
-  /// Every part belongs to exactly one episode, so the save does not need a
-  /// second source of truth for this and cannot drift from the pointer. Anything
-  /// that files content by episode — exhibits, the end screen, replay copy — reads
-  /// this rather than `AppConfig.currentEpisode`, which is "the newest installed
+  /// Every part belongs to exactly one episode, so the save does not need a second
+  /// source of truth for this and cannot drift from the pointer. Anything that
+  /// files content by episode — exhibits, the end screen, replay copy — reads this
+  /// rather than `AppConfig.currentEpisode`, which is "the newest installed
   /// episode" and would file Episode 2's finds under Episode 1.
-  /// **The part number wins over `current_part`.** The script variable is set from
-  /// the last scene label, so an interpreter parked on `@end_scene` — or one that
-  /// has just been constructed at a pointer and executed nothing yet — reads as the
-  /// *previous* part. The save's part number is the position; the variable is a
-  /// convenience for the script.
-  int get playerEpisode => AppConfig.episodeForPartIn(
-        seasonScripts,
-        state.save?.partNumber ??
-            (_interpreter?.variables['current_part'] as num?)?.toInt() ??
-            1,
-      );
+  int get playerEpisode =>
+      AppConfig.episodeForPartIn(seasonScripts, playerPart);
 
   void _publishStatus() {
     if (_disposed) return;
@@ -1162,7 +1174,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
         slotId: slotId ?? _saveSlot,
         episodeNumber: playerEpisode,
-        partNumber: (interpreter?.variables['current_part'] as num?)?.toInt() ?? 1,
+        partNumber: playerPart,
         currentSceneLabel: interpreter?.sceneLabel ?? state.save?.currentSceneLabel,
         instructionPointerIndex: interpreter?.instructionPointer ?? 0,
         environmentTime: state.environmentTime,
@@ -1364,7 +1376,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
       slotId: 'active',
       episodeNumber: playerEpisode,
-      partNumber: (interpreter?.variables['current_part'] as num?)?.toInt() ?? 1,
+      partNumber: playerPart,
       currentSceneLabel: interpreter?.sceneLabel ?? state.save?.currentSceneLabel,
       instructionPointerIndex:
           interpreter?.instructionPointer ?? state.save?.instructionPointerIndex ?? 0,
