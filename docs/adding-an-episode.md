@@ -94,6 +94,31 @@ Episode 1 is parts 1–4, Episode 2 is parts 5–8. The save pointer, the script
 numbers are **not** derived from file position any more, precisely so that inserting a
 file in front does not renumber every existing save.
 
+## 5b. Give every scene a start time, and the episode a later one
+
+Timestamps on bubbles are **measured from the script**, so the anchors are load-bearing.
+Between two `@environment time=` lines the interpreter counts the messages that scene will
+deliver and spreads the gap across them, clamped to between five seconds and four minutes
+per message, and it never stamps a bubble at or past the next anchor. The next anchor may be
+in the next file — a part's last scene is bounded by the following part's opening.
+
+What that asks of the writer:
+
+- **Every scene opens with a time.** A scene without one inherits the previous window and its
+  timestamps drift towards the ceiling.
+- **Anchors move forward**, always. `story_clock_test.dart` checks the whole installed
+  episode: anchors in order, each within half a day of the last, and no scene's bubbles ever
+  reaching the following anchor's time. Episode 2's first anchor must be later than Episode
+  1's last.
+- **A gap wider than its messages can carry is not an error**, it just means the scene closes
+  early and the rest of the gap happens between scenes — which is what a scripted jump of
+  three hours already says.
+- **Do not expect two minutes a message.** A 107-message scene inside eighteen minutes reads
+  as a minute apart and several bubbles share a stamped minute; that is deliberate.
+
+Neither the anchors nor the bubble counts need a fixed number anywhere: change the scene and
+the timestamps follow.
+
 ## 6. What the player sees
 
 Installing a chapter changes nothing about how a *new* player meets it, and everything
