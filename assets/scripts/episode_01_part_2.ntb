@@ -597,6 +597,13 @@
   @message id="mm_p2_jess_01_3" chat="dm_jessica" sender="jessica" text="I went to the north courtyard to get a signal. the hallway has dead zones"
   @typing character="jessica" duration="3"
   @message id="mm_p2_jess_01_4" chat="dm_jessica" sender="jessica" text="I wasn't hiding. I just didn't want to cry in front of everyone while I talked to my mom's doctor"
+  @comment THE LAST LIVE MESSAGE SHE SENDS. The courtyard is outside the building, so the
+  @comment signal dies there - and the group spends the next two parts deciding she was
+  @comment taken. Leaving her "online" through all of that made the player the only person
+  @comment with evidence she simply walked out, which is what the tester kept tripping over.
+  @typing character="jessica" duration="3"
+  @message id="mm_p2_jess_01_5" chat="dm_jessica" sender="jessica" text="coming back in. if I go quiet it's just the dead zone. don't send anyone out for me"
+  @offline character="jessica"
   @set trust_jessica +1
   @comment NEW PRIVATE DM ABIGAIL - PART 2
   @ui open="dm_abigail"

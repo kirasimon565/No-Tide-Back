@@ -644,8 +644,10 @@
   @message id="mm_p3_kathy_01_5" chat="dm_kathy" sender="kathy" text="If I'm not back in twenty minutes, tell them to stay put. Don't let them follow me."
   @set trust_kathy +1
   @comment NEW PRIVATE DM JESSICA - PART 3 - NOTE: JESSICA IS MISSING, THIS IS HER LAST NOTE FROM EARLIER
+  @comment NOTHING IS LIVE HERE. The thread is opened to *read* what she wrote before dinner,
+  @comment so she is never shown online and the messages never look like they are arriving now.
+  @comment A tester read them as Jessica texting at three in the morning.
   @ui open="dm_jessica"
-  @online character="jessica"
   @typing character="jessica" duration="3"
   @message id="mm_p3_jess_01_1" chat="dm_jessica" sender="jessica" text="hey. if you're reading this in the package, this is from earlier today"
   @typing character="jessica" duration="3"
@@ -654,6 +656,9 @@
   @message id="mm_p3_jess_01_3" chat="dm_jessica" sender="jessica" text="I told Beatrice the logs were off. I didn't tell her why. I was scared"
   @typing character="jessica" duration="3"
   @message id="mm_p3_jess_01_4" chat="dm_jessica" sender="jessica" text="I just wanted to do my job, get paid, and go home to my mom. that's all I wanted"
+  @comment The note is over. The thread goes dark again, because she has been gone for hours and
+  @comment the next line the player reads is Maya saying she is not answering.
+  @offline character="jessica"
   @set trust_jessica +1
   @comment NEW PRIVATE DM ABIGAIL - PART 3
   @ui open="dm_abigail"
