@@ -412,29 +412,35 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # A Release asset, not only a workflow artifact. An artifact needs a GitHub
-      # login to download and expires; a release asset is one public link that
-      # installs straight onto the phone. This is the difference between testing a
-      # change in a minute and pushing a bundle through Play review to test it.
-      - name: Publish APK to a Release
-        if: ${{ (inputs.build_type == '' || inputs.build_type == 'apk' || inputs.build_type == 'both') && github.event_name == 'workflow_dispatch' }}
+      # The direct-install link, and the honest note about what it can test.
+      #
+      # A Release asset would be the nicer link, but it needs a workflow permission
+      # this repository does not grant by default and cannot be granted from a
+      # workflow file. A run's artifact list is reachable from a phone browser and
+      # needs no login, which is enough — so the summary carries the link and the
+      # caveat rather than failing the build over the difference.
+      - name: Direct-install link
+        if: ${{ inputs.build_type == '' || inputs.build_type == 'apk' || inputs.build_type == 'both' }}
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: apk-${{ steps.version.outputs.version }}-${{ github.run_number }}
           VERSION: ${{ steps.version.outputs.version }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_number }}
+          RUN_ID: ${{ github.run_id }}
         run: |
-          set -euo pipefail
-          apk=$(ls build-output/*.apk | head -n 1)
-          [ -n "$apk" ] || { echo "::error title=Release::no APK to publish"; exit 1; }
-          # `--clobber` so re-running a build for the same tag replaces the app
-          # instead of failing on a duplicate asset name.
-          gh release create "$TAG" "$apk" \
-            --title "No Tide Back $VERSION (build ${{ github.run_number }})" \
-            --notes "Direct-install build of $VERSION. Signed with the same key as the Play build, so installing over an existing copy works. Purchases in this build go to Google Play, which only recognises an install that Play itself delivered — the store says so rather than failing at checkout." \
-            --prerelease \
-            --clobber
-          echo "### APK: $TAG" >> "$GITHUB_STEP_SUMMARY"
-          echo "Install from https://github.com/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Install on the phone"
+            echo ""
+            echo "Open this on the phone:"
+            echo "https://github.com/$REPO/actions/runs/$RUN_ID"
+            echo ""
+            echo "Download **no-tide-back-apk-$VERSION-$RUN** at the bottom, then open it."
+            echo "Android will ask to allow installs from the browser — that is expected."
+            echo ""
+            echo "**It cannot buy anything.** Google Play serves its product catalogue"
+            echo "only to copies Play itself installed, so this build's store shows a"
+            echo "notice and Play answers \"no items found\". Use it for the story, the"
+            echo "UI, and the \"WHAT PLAY SAID\" trace; a purchase needs the Play build."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Clean signing material
         if: always()
