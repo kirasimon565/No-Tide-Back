@@ -81,9 +81,13 @@ class PlayPurchase {
   /// re-delivers it once it transitions, so nothing is granted yet.
   bool get isPending => purchaseState == 2;
 
-  /// Play returned a purchase with no usable state. Treated as "not paid": the
-  /// safe direction, because a grant on this state would be goods for free.
-  bool get isUnspecified => purchaseState != 1 && purchaseState != 2;
+  /// A state this app could not read at all (Play omitted the field, so the
+  /// parse above produced -1). Distinct from 0, which Play does use.
+  ///
+  /// Treated as "not paid" — the safe direction, because granting on an unknown
+  /// state is goods for free.
+  bool get isUnspecified =>
+      purchaseState != 0 && purchaseState != 1 && purchaseState != 2;
 
   /// A cancelled or voided order. Play reports it as 0; a cancelled order is not
   /// returned by `queryPurchases` at all.
