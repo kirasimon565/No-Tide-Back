@@ -210,10 +210,9 @@ void main() {
       // them offline before the next anchor.
       final List<String> problems = <String>[];
       for (final String file in AppConfig.allScripts) {
+        // `allScripts` already carries the `assets/scripts/` prefix.
         final List<String> lines =
-            await rootBundle.loadString('assets/scripts/$file').then(
-                  (String s) => s.split('\n'),
-                );
+            (await rootBundle.loadString(file)).split('\n');
         final Set<String> online = <String>{};
         String anchor = '';
         for (final String raw in lines) {
