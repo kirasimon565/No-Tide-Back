@@ -55,6 +55,67 @@ void main() {
     });
   });
 
+  group('departures that happen together are said once', () {
+    // The reported screenshot: the whole cast going home for the night, five `@offline`
+    // lines in a row, and five grey banners stacked down the group chat — a status
+    // ledger in the middle of a conversation. The status still has to change on each
+    // line; only the saying is grouped.
+    Future<List<ChatMessage>> runScript(String script) async {
+      final NtbProgram program = NtbParser().parseSource(script);
+      final _PresenceRuntime runtime = _PresenceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+      return runtime.messages
+          .where((ChatMessage m) => m.messageType == MessageType.system)
+          .toList();
+    }
+
+    test('five in a row is one line, and it does not list them', () async {
+      final List<ChatMessage> notices = await runScript('''
+@message chat="group_island" sender="maya" text="goodnight then"
+@offline character="kathy"
+@offline character="maya"
+@offline character="jessica"
+@offline character="beatrice"
+@offline character="abigail"
+@environment time="03:15 PM"
+''');
+      expect(notices, hasLength(1));
+      expect(notices.single.bodyText, 'the relay went quiet. 5 of them are offline.');
+    });
+
+    test('two in a row is one sentence', () async {
+      final List<ChatMessage> notices = await runScript('''
+@offline character="kathy"
+@offline character="jessica"
+@environment time="03:15 PM"
+''');
+      expect(notices, hasLength(1));
+      expect(notices.single.bodyText, 'Kathy and Jessica went offline.');
+    });
+
+    test('one on its own still reads as before', () async {
+      final List<ChatMessage> notices = await runScript('''
+@offline character="jessica"
+@message chat="group_island" sender="maya" text="night"
+''');
+      expect(notices, hasLength(1));
+      expect(notices.single.bodyText, 'Jessica went offline.');
+    });
+
+    test('a departure separated by a real line is its own event', () async {
+      // Grouping is about happening *together*, not about being nearby: a scene that
+      // says something between two departures has two beats.
+      final List<ChatMessage> notices = await runScript('''
+@offline character="kathy"
+@message chat="group_island" sender="maya" text="wait, Kathy?"
+@offline character="jessica"
+''');
+      expect(notices, hasLength(2));
+      expect(notices.first.bodyText, 'Kathy went offline.');
+      expect(notices.last.bodyText, 'Jessica went offline.');
+    });
+  });
+
   group('@offline', () {
     test('drops one grey system line into the group thread', () async {
       final List<ChatMessage> messages = await run();

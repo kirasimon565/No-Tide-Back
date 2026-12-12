@@ -60,6 +60,54 @@ void main() {
       expect(runtime.choiceThreads, <String>['dm_abigail']);
     });
 
+    test('a scene opened by a chat= line owns the choice that follows it',
+        () async {
+      // The reported screenshot: Kai's five messages land in his DM, then "what do you
+      // say" renders over the island group with Kai in neither the chat nor the cast —
+      // and the DM itself says "a choice is waiting in another conversation". The scene
+      // names its thread on every line and never says `@ui open`, so the drawer was
+      // inherited from whatever the *previous* scene had opened.
+      const String dmScene = '''
+@ui open="group_island"
+@message chat="group_island" sender="maya" text="I'll send you the mockups later"
+@choice id="ack_group"
+  @reply text="blue and white? bold choice"
+@environment time="03:15 PM"
+@notification chat="dm_kai" sender="Kai" text="{player_name}? the friend on the mainland?"
+@message id="k1" chat="dm_kai" sender="kai" text="{player_name}? The friend on the mainland?"
+@message id="k2" chat="dm_kai" sender="kai" text="She says you're the calm one."
+@message id="k3" chat="dm_kai" sender="kai" text="Weather's fine. For now."
+@choice id="c009"
+  @reply text="yeah, that's me. did everything go okay getting them to the island, Kai?"
+    @goto after
+:: after
+@message chat="dm_kai" sender="kai" text="Smooth."
+''';
+      final NtbProgram program = NtbParser().parseSource(dmScene);
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      expect(runtime.choiceThreads, <String>['group_island', 'dm_kai'],
+          reason: 'the second choice belongs to Kai, not to the group he is not in');
+    });
+
+    test('@ui open still wins when it is the more recent move', () async {
+      // The other half of the same rule: the script walking the player into a thread
+      // is the answer until a line names a different one. Without this, a scene that
+      // opens a DM and then writes a `chat=` line would ask in the wrong place.
+      const String source = '''
+@message chat="group_island" sender="maya" text="heading up"
+@ui open="dm_abigail"
+@thought text="she wants to talk"
+@choice id="c_after_open"
+  @reply text="I'm here"
+''';
+      final NtbProgram program = NtbParser().parseSource(source);
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+      expect(runtime.choiceThreads, <String>['dm_abigail']);
+    });
+
     test('a resumed run keeps the thread it was saved in', () async {
       // A cold start begins mid-scene: no `@ui open` has run on this pass, so
       // the seed is the only thing that can say which conversation it is.

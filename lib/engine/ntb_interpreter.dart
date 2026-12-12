@@ -200,7 +200,12 @@ class NtbInterpreter {
 
   void _enterThread(String threadId) {
     _currentThread = threadId;
+    _writtenSection = _section++;
   }
+
+  /// Increases each time the script picks a conversation, so `@ui open` and a
+  /// `chat=` attribute can be ordered against each other. See [_implicitThread].
+  int _section = 0;
 
   /// The entitlement, read from the economy at launch and at every checkpoint
   /// rather than trusted from the save file — the save's copy of the flag is
@@ -266,6 +271,11 @@ class NtbInterpreter {
       while (_index < program.instructions.length && !_stopRequested) {
         final NtbNode node = program.instructions[_index];
 
+        // Anyone queued from the previous line is spoken for before the script moves
+        // on: a run of `@offline`s collapses into one banner, and anything else ends
+        // the run of them. See [_flushDepartures].
+        if (!_isDeparture(node)) await _flushDepartures();
+
         _lastPart = node.partNumber;
 
         if (node.isSceneLabel) {
@@ -296,6 +306,10 @@ class NtbInterpreter {
         }
       }
     } finally {
+      // The loop can exit on a hold, a choice, a fault or the end of the script with
+      // departures still queued. Saying them here keeps the last thing the script did
+      // from being invisible.
+      await _flushDepartures();
       _running = false;
       if (_index >= program.instructions.length) {
         _status = InterpreterStatus.ended;
@@ -386,6 +400,7 @@ class NtbInterpreter {
         if (node.has('open')) {
           _variables['current_chat'] = node.param('open');
           _enterThread(node.param('open'));
+          _openSection = _section++;
           // `@ui open` is the script walking the player into the conversation,
           // so it counts as read — unlike a `@message`, which merely writes
           // into a thread. That distinction is the whole gate.
@@ -906,19 +921,45 @@ class NtbInterpreter {
 
   /// Which conversation a line that names no thread belongs to.
   ///
-  /// The order matters. The last thread the script actually wrote to is the one
-  /// the reader is in — `@message chat="dm_abigail"` puts the whole scene in
-  /// Abigail's DM even when the scene's `@ui open` is missing or was never
-  /// restored. Falling straight through to `group_island` put the player's own
-  /// thoughts, and then the choice that followed them, into the group: the
-  /// reported "my thoughts about the video landed in Sector Four".
+  /// **The line the script just wrote wins.** `@message chat="dm_kai"` means the scene
+  /// is in Kai's DM; the choice that follows it belongs to Kai, and asking it anywhere
+  /// else put a conversation about being on a boat into the island group. This used to
+  /// read `current_chat` first, which only `@ui open` ever sets — so a scene written
+  /// entirely with `chat=` attributes inherited whichever conversation the *previous*
+  /// scene had opened. The reporter saw exactly that: Kai's five messages in his DM,
+  /// then "what do you say" over the group chat with Kai not in it, with the DM itself
+  /// saying "a choice is waiting in another conversation".
+  ///
+  /// `@ui open` is still the answer when it is the more recent of the two, which is the
+  /// case it exists for: the script walking the player into a thread before writing
+  /// there. Falling straight through to `group_island` was the old bug in the other
+  /// direction — the player's thoughts about a video landing in Sector Four.
   String _implicitThread() {
     final String declared = (_variables['current_chat']?.toString() ?? '').trim();
-    if (declared.isNotEmpty && declared != 'null') return _threadFor(declared);
+    final bool hasDeclared = declared.isNotEmpty && declared != 'null';
     final String? written = _currentThread;
-    if (written != null && written.isNotEmpty) return written;
+    final bool hasWritten = written != null && written.isNotEmpty;
+    if (hasWritten && _openSection >= _writtenSection) return written;
+    if (hasDeclared) return _threadFor(declared);
+    if (hasWritten) return written!;
     return 'group_island';
   }
+
+  /// Characters whose departure has been recorded but not yet announced.
+  ///
+  /// A script that sends five people home writes five `@offline` lines in a row, and
+  /// announcing each one put five grey banners in the group — a ledger of status
+  /// changes in the middle of a conversation, which is what a player screenshotted.
+  /// The status still changes on the line, because the dot has to be right
+  /// immediately; only the *saying* waits, to see whether anyone else is leaving too.
+  final List<String> _departures = <String>[];
+
+  /// When `@ui open` last chose a conversation, and when a line last named one.
+  ///
+  /// Two counters rather than a timestamp: the question is only ever which of the two
+  /// happened more recently, and a counter cannot tie.
+  int _openSection = -1;
+  int _writtenSection = -1;
 
   Future<void> _executeThought(NtbNode node) async {
     final String threadId = node.has('chat')
@@ -972,27 +1013,94 @@ class NtbInterpreter {
     // beat, or a script being thorough) must not stack them.
     if (!_offlineCharacters.add(characterId)) return null;
 
+    // Queued, not said. The line after this one is often another `@offline` — the whole
+    // cast going home for the night — and five separate banners is a status ledger, not
+    // a story beat. [_flushDepartures] speaks for whoever left together.
+    final String name = _displayNameFor(characterId);
+    if (name.isEmpty) return null;
     // A departure from a **private** chat is the player's business alone.
     //
     // Announcing it in the group put "Jessica went offline." in front of the whole cast
     // at the exact moment they were arguing about whether she had been taken — the app
     // stating her status in a room she is not in, which is the contradiction a tester
     // reported. The group still hears about departures from the group.
-    // The conversation the script is writing in, which is where the player is looking.
     final String where = _currentThread ?? _threadFor('group_island');
-    final bool inGroup = where == _threadFor('group_island');
-    final String name = _displayNameFor(characterId);
-    if (name.isEmpty) return null;
-    await _announce(
-      text: inGroup
-          ? '$name went offline.'
-          : '$name went offline. Your chat with $name is quiet.',
-      idPrefix: 'presence_off',
-      node: node,
-      chat: where,
-    );
+    _departures.add('$where\u0000$name');
+    _departureNode = node;
     return null;
   }
+
+  /// The `@offline` line the queued departures are announced from.
+  ///
+  /// Their banner ids derive from it, so a replayed beat cannot stack the group's
+  /// version on top of the one already read. The grouping is a pure function of the
+  /// offline set at that line, so a replay rebuilds the same four ids and the
+  /// controller's de-duplication drops them.
+  NtbNode? _departureNode;
+
+  /// Says who left, once, for everyone who left in the same breath.
+  ///
+  /// Called when the run stops writing consecutive departures — the next real line, a
+  /// choice, a scene label, a hold, or the end of the run. Two people leaving together
+  /// is one sentence ("Kathy and Jessica went offline."); five is "the relay went
+  /// quiet", because a list of five names is a directory, not a goodbye.
+  ///
+  /// The player's own conversations are handled separately and never grouped with the
+  /// group's: a DM going quiet is about the person the player is talking to, and merging
+  /// it into "everyone left" would lose the only thing that banner is for.
+  Future<void> _flushDepartures() async {
+    if (_departures.isEmpty) return;
+    final List<String> queued = List<String>.of(_departures);
+    _departures.clear();
+    final NtbNode? node = _departureNode;
+    if (node == null) return;
+    const String group = 'group_island';
+    final List<String> here =
+        queued.where((String e) => e.split('\u0000').first == group).toList();
+    final List<String> direct =
+        queued.where((String e) => e.split('\u0000').first != group).toList();
+
+    if (here.length == 1) {
+      await _announce(
+        text: '${_nameOf(here.single)} went offline.',
+        idPrefix: 'presence_off',
+        node: node,
+      );
+    } else if (here.length == 2) {
+      await _announce(
+        text: '${_nameOf(here[0])} and ${_nameOf(here[1])} went offline.',
+        idPrefix: 'presence_off',
+        node: node,
+      );
+    } else if (here.length > 2) {
+      await _announce(
+        text: 'the relay went quiet. ${here.length} of them are offline.',
+        idPrefix: 'presence_off',
+        node: node,
+      );
+    }
+
+    // A DM departure stays in its own chat, one line each: it is not this chat's
+    // business and it is not the group's.
+    for (final String entry in direct) {
+      final List<String> parts = entry.split('\u0000');
+      final String name = parts.last;
+      await _announce(
+        text: '$name went offline. Your chat with $name is quiet.',
+        idPrefix: 'presence_off',
+        node: node,
+        chat: parts.first,
+      );
+    }
+  }
+
+  String _nameOf(String entry) => entry.split('\u0000').last;
+
+  /// Whether this line is another departure that can join the one being queued.
+  ///
+  /// Only `@offline`. An `@online` in the middle of a run of departures is a queued
+  /// arrival, which is not announced at all, and it must not hold the banner back.
+  static bool _isDeparture(NtbNode node) => node.name == 'offline';
 
   /// A grey banner in the group relay, in the shape the script already uses.
   Future<void> _announce({
