@@ -59,6 +59,29 @@ void main() {
       expect(last.isBefore(StoryClock.parse('01:03 AM')!), isTrue);
     });
 
+    test('a scene that crosses midnight is not clamped onto its own anchor', () {
+      // Part 2 ends at 11:52 PM and part 3 opens at 12:04 AM, which is an *earlier*
+      // DateTime. Taken literally the ceiling sat before the scene and every bubble was
+      // pinned to the anchor — all 88 messages of that scene read 11:52 PM.
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '11:52 PM',
+        messageCount: 88,
+        nextAnchor: '12:04 AM',
+      );
+      final DateTime first = StoryClock.parse(window.stampAt(1))!;
+      final DateTime last = StoryClock.parse(window.stampAt(88))!;
+      expect(last.isAfter(first), isTrue, reason: 'the scene must move at all');
+      expect(StoryClock.format(first), isNot('11:52 PM'));
+      expect(window.endsAt, StoryClock.parse('12:04 AM')!.add(const Duration(days: 1)));
+      expect(last.isBefore(window.endsAt!), isTrue);
+      // What the player reads: a minute or so before midnight, then past it.
+      expect(first.hour, 23);
+      expect(last.isAfter(StoryClock.parse('12:04 AM')!.add(const Duration(days: 1))) ||
+              last.hour == 23,
+          isFalse,
+          reason: 'the scene ends in the midnight hour');
+    });
+
     test('no stamp ever reaches the next anchor', () {
       // The cap matters more than the step: a message count the script understates
       // must not let a bubble claim the next scene had started.
@@ -127,7 +150,7 @@ void main() {
       // Far more messages than the finale has: the cap holds, one minute short.
       final DateTime last = StoryClock.parse(window.stampAt(400))!;
       expect(last.isBefore(window.cap!), isTrue);
-      expect(window.cap!.difference(last), const Duration(minutes: 1));
+      expect(window.endsAt!.difference(last), const Duration(minutes: 1));
     });
 
     test('a short scene never stamps a bubble before the one above it', () {
@@ -201,9 +224,9 @@ void main() {
           }
           n++;
           final DateTime at = StoryClock.parse(window.stampAt(n))!;
-          if (!at.isBefore(window.cap!)) {
+          if (!at.isBefore(window.endsAt!)) {
             errors.add('${node.param('time')} bubble $n reached '
-                '${StoryClock.format(at)}, past ${StoryClock.format(window.cap!)}');
+                '${StoryClock.format(at)}, past ${StoryClock.format(window.endsAt!)}');
           }
         }
       }

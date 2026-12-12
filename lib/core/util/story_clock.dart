@@ -195,6 +195,26 @@ final class StoryClockWindow {
   /// bubble; it only ever goes from false to true, and it is per-scene.
   bool _opened = false;
 
+  /// [cap] placed on the scene's own calendar day, which is the only day that matters
+  /// here.
+  ///
+  /// The script states wall-clock times and never a date, so a season running through
+  /// one night writes the scene after `11:52 PM` as `12:04 AM` — an *earlier* `DateTime`
+  /// than the one it follows. Taken literally, the ceiling sat before the scene began and
+  /// every bubble was clamped onto the anchor: part 2's last scene stamped all 88 of its
+  /// messages at 11:52 PM. Nothing displayed the date, so the stamps looked merely
+  /// repetitive rather than wrong.
+  DateTime? get endsAt {
+    final DateTime? limit = cap;
+    if (limit == null) return null;
+    DateTime rolled = limit;
+    final DateTime from = start ?? DateTime(2026, 1, 1, 8, 0);
+    while (!rolled.isAfter(from)) {
+      rolled = rolled.add(const Duration(days: 1));
+    }
+    return rolled;
+  }
+
   /// The stamp for the bubble at [index] (1-based within the scene).
   ///
   /// [sceneChanged] marks the **first** bubble of a new conversation, and it does not
@@ -213,7 +233,7 @@ final class StoryClockWindow {
     if (sceneChanged) _opened = true;
     DateTime wanted = from.add(step * n);
     if (_opened) wanted = wanted.add(StoryClock.perScene);
-    final DateTime? limit = cap;
+    final DateTime? limit = endsAt;
     if (limit != null) {
       // A ceiling holds a stamp down; it must never pull one down. Taking the earlier of
       // the wanted time and one minute before the anchor is monotonic on a sequence that
