@@ -187,6 +187,17 @@ void main() {
       expect(checked, greaterThan(5),
           reason: 'the walk must have found the episode\'s anchors');
       expect(errors, isEmpty, reason: errors.take(5).join('\n'));
+
+      // And explicitly: the last scene of a part is bounded by the *next part's*
+      // first anchor. Part 1's finale had no ceiling before this, and ran to
+      // 01:24 AM — ninety minutes past the 11:24 PM that opens part 2.
+      final int p1Finale = program.instructions.indexWhere(
+        (NtbNode n) => n.name == 'environment' && n.param('time') == '10:48 PM',
+      );
+      expect(p1Finale, greaterThanOrEqualTo(0));
+      final StoryClockWindow finale = windowForAt(program, p1Finale)!;
+      expect(finale.cap, StoryClock.parse('11:24 PM'),
+          reason: 'the ceiling is part 2\'s opening, not the end of part 1');
     });
 
     test('the tester\'s scene cannot claim 3 AM', () async {
@@ -322,12 +333,24 @@ StoryClockWindow? windowForAt(NtbProgram program, int anchorIndex) {
   String? next;
   for (int i = anchorIndex + 1; i < program.instructions.length; i++) {
     final NtbNode node = program.instructions[i];
-    if (node.partNumber != anchor.partNumber ||
-        (node.name == 'environment' && node.has('time'))) {
+    // The next anchor may be in the *next part*: part 1 ends at 10:48 PM and part 2
+    // opens at 11:24 PM, and a scene that stops looking at the file boundary has no
+    // ceiling — which is how part 1's finale used to run to 01:24 AM, past part 2's
+    // opening. Counting stops at the boundary (the next part counts its own
+    // bubbles), but the ceiling does not.
+    if (node.partNumber != anchor.partNumber) {
       end = i;
-      if (node.name == 'environment' && node.param('time').isNotEmpty) {
-        next = node.param('time');
-      }
+      break;
+    }
+    if (node.name == 'environment' && node.has('time')) {
+      end = i;
+      break;
+    }
+  }
+  for (int i = anchorIndex + 1; i < program.instructions.length; i++) {
+    final NtbNode node = program.instructions[i];
+    if (node.name == 'environment' && node.param('time').isNotEmpty) {
+      next = node.param('time');
       break;
     }
   }

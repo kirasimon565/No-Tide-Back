@@ -32,12 +32,17 @@ abstract final class StoryClock {
 
   /// The slowest two adjacent bubbles may be.
   ///
-  /// A scene with 25 bubbles between anchors two hours apart would otherwise put
-  /// eight minutes between one line and the next, and a text conversation that
-  /// pauses that long has stopped being one. When the authored gap is wider than
-  /// the messages can fill at this pace the anchors win and the scene closes early;
-  /// the conversation that follows is the one that has to wait.
-  static const Duration maxStep = Duration(minutes: 3);
+  /// A scene with 25 bubbles between anchors three and a half hours apart would
+  /// otherwise put eight minutes between one line and the next, and a text
+  /// conversation that pauses that long has stopped being one. When the authored gap
+  /// is wider than the messages can fill at this pace the anchors win and the scene
+  /// closes early; time then passes between scenes, which is what the script says.
+  ///
+  /// Four minutes is the widest that still fits part 1's `08:55 AM → 03:15 PM` scene
+  /// to its own anchor — 112 messages across a working day, three and a half minutes
+  /// each. Any tighter and that scene gives up forty minutes before the time the
+  /// script states for it.
+  static const Duration maxStep = Duration(minutes: 4);
 
   /// The fastest two adjacent bubbles may be. Not one second apart, which reads as
   /// a glitch rather than a fast typist.
