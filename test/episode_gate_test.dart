@@ -73,7 +73,16 @@ void main() {
     final ProviderContainer container = ProviderContainer();
     final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
     notifier.seasonScripts = twoEpisodeSeason;
-    addTearDown(container.dispose);
+    // `autoDispose` frees the notifier as soon as nothing watches it, and
+    // `_disposed` then makes every state write a no-op — a test that reads the
+    // state after an `await` would be reading a torn-down notifier and blaming the
+    // gate. Keep a subscription alive for the length of the test.
+    final ProviderSubscription<GameScreenState> keep =
+        container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+    addTearDown(() {
+      keep.close();
+      container.dispose();
+    });
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(
@@ -114,7 +123,12 @@ void main() {
     final ProviderContainer container = ProviderContainer();
     final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
     notifier.seasonScripts = twoEpisodeSeason;
-    addTearDown(container.dispose);
+    final ProviderSubscription<GameScreenState> keep =
+        container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+    addTearDown(() {
+      keep.close();
+      container.dispose();
+    });
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(
@@ -161,7 +175,12 @@ void main() {
     final ProviderContainer container = ProviderContainer();
     final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
     notifier.seasonScripts = twoEpisodeSeason;
-    addTearDown(container.dispose);
+    final ProviderSubscription<GameScreenState> keep =
+        container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+    addTearDown(() {
+      keep.close();
+      container.dispose();
+    });
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(

@@ -100,9 +100,14 @@ void main() {
   ) {
     final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
     notifier.seasonScripts = season;
+    // Hold a listener open: `gameStateProvider` is `autoDispose`, so an unwatched
+    // notifier is freed and every later write is a no-op.
+    final ProviderSubscription<GameScreenState> keep =
+        container.listen<GameScreenState>(gameStateProvider, (_, __) {});
     addTearDown(() async {
       notifier.dismissChoice();
       await Future<void>.delayed(const Duration(milliseconds: 50));
+      keep.close();
       container.dispose();
     });
     return notifier;
@@ -135,6 +140,13 @@ void main() {
     final GameStateNotifier notifier =
         bootNotifier(container, fixtureSeason);
     await notifier.resume(program: program);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    // The hand-off now parks behind the chapter screen before it speaks, so the
+    // chapter is opened the way the app opens it: the save is already moved, the
+    // screen is dismissed, and only then does the new episode talk.
+    expect(notifier.state.openingEpisode, 2);
+    notifier.beginEpisode();
     await Future<void>.delayed(const Duration(seconds: 2));
 
     final GameSaveState? save = notifier.state.save;
