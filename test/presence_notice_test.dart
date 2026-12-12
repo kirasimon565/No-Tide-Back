@@ -30,6 +30,31 @@ void main() {
     return runtime.messages;
   }
 
+  group('a private departure stays private', () {
+    test('is announced in the DM, not in the group', () async {
+      // A tester could not reconcile the group panicking about a missing character while
+      // the app itself announced, in that same group, that she had gone offline — status
+      // stated in a room she was not in. The announcement belongs where the player is.
+      const String dm = '''
+@ui open="dm_jessica"
+@online character="jessica"
+@message chat="dm_jessica" sender="jessica" text="coming back in"
+@offline character="jessica"
+''';
+      final NtbProgram program = NtbParser().parseSource(dm);
+      final _PresenceRuntime runtime = _PresenceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      final List<ChatMessage> notices = runtime.messages
+          .where((ChatMessage m) => m.messageType == MessageType.system)
+          .toList();
+      expect(notices, hasLength(1));
+      expect(notices.single.threadId, 'dm_jessica',
+          reason: 'the group must not be told about a private chat');
+      expect(notices.single.bodyText, contains('quiet'));
+    });
+  });
+
   group('@offline', () {
     test('drops one grey system line into the group thread', () async {
       final List<ChatMessage> messages = await run();

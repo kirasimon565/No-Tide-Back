@@ -976,12 +976,24 @@ class NtbInterpreter {
     // beat, or a script being thorough) must not stack them.
     if (!_offlineCharacters.add(characterId)) return null;
 
+    // A departure from a **private** chat is the player's business alone.
+    //
+    // Announcing it in the group put "Jessica went offline." in front of the whole cast
+    // at the exact moment they were arguing about whether she had been taken — the app
+    // stating her status in a room she is not in, which is the contradiction a tester
+    // reported. The group still hears about departures from the group.
+    // The conversation the script is writing in, which is where the player is looking.
+    final String where = _currentThread ?? _threadFor('group_island');
+    final bool inGroup = where == _threadFor('group_island');
     final String name = _displayNameFor(characterId);
     if (name.isEmpty) return null;
     await _announce(
-      text: '$name went offline.',
+      text: inGroup
+          ? '$name went offline.'
+          : '$name went offline. Your chat with $name is quiet.',
       idPrefix: 'presence_off',
       node: node,
+      chat: where,
     );
     return null;
   }
