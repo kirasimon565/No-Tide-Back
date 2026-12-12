@@ -70,6 +70,22 @@ void main() {
     final int ending =
         program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
 
+    // **The save goes to disk before the provider exists.** The notifier hydrates
+    // from the mirror when it is built, so a test that writes afterwards is testing
+    // against whatever the *previous* test left behind — which is how a passing gate
+    // can look like a missing one. This ordering is also what a cold start is.
+    await IsarService.instance.saveActive(
+      GameSaveState.fresh.copyWith(
+        instructionPointerIndex: ending,
+        partNumber: 2,
+        episodeNumber: 1,
+        variables: <String, dynamic>{
+          'episode_complete': true,
+          'kept': 'yes',
+        },
+      ),
+    );
+
     final ProviderContainer container = ProviderContainer();
     // `autoDispose` frees the notifier as soon as nothing watches it, and
     // `_disposed` then makes every state write a no-op — a test that reads the
@@ -84,18 +100,6 @@ void main() {
     });
     final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
     notifier.seasonScripts = twoEpisodeSeason;
-
-    await IsarService.instance.saveActive(
-      GameSaveState.fresh.copyWith(
-        instructionPointerIndex: ending,
-        partNumber: 2,
-        episodeNumber: 1,
-        variables: <String, dynamic>{
-          'episode_complete': true,
-          'kept': 'yes',
-        },
-      ),
-    );
 
     await notifier.resume(program: program);
     await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -121,6 +125,16 @@ void main() {
     final int ending =
         program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
 
+    // Before the provider, as a cold start is: see the first test.
+    await IsarService.instance.saveActive(
+      GameSaveState.fresh.copyWith(
+        instructionPointerIndex: ending,
+        partNumber: 2,
+        episodeNumber: 1,
+        variables: <String, dynamic>{'episode_complete': true},
+      ),
+    );
+
     final ProviderContainer container = ProviderContainer();
     // Listen **before** reading the notifier. `gameStateProvider` is `autoDispose`,
     // so a read with nothing watching it can be disposed and rebuilt, and the
@@ -135,14 +149,6 @@ void main() {
     final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
     notifier.seasonScripts = twoEpisodeSeason;
 
-    await IsarService.instance.saveActive(
-      GameSaveState.fresh.copyWith(
-        instructionPointerIndex: ending,
-        partNumber: 2,
-        episodeNumber: 1,
-        variables: <String, dynamic>{'episode_complete': true},
-      ),
-    );
     await notifier.resume(program: program);
 
     notifier.beginEpisode();
@@ -177,6 +183,16 @@ void main() {
     final int ending =
         program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
 
+    // Before the provider, as a cold start is: see the first test.
+    await IsarService.instance.saveActive(
+      GameSaveState.fresh.copyWith(
+        instructionPointerIndex: ending,
+        partNumber: 2,
+        episodeNumber: 1,
+        variables: <String, dynamic>{'episode_complete': true},
+      ),
+    );
+
     final ProviderContainer container = ProviderContainer();
     // Listen **before** reading the notifier. `gameStateProvider` is `autoDispose`,
     // so a read with nothing watching it can be disposed and rebuilt, and the
@@ -191,14 +207,6 @@ void main() {
     final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
     notifier.seasonScripts = twoEpisodeSeason;
 
-    await IsarService.instance.saveActive(
-      GameSaveState.fresh.copyWith(
-        instructionPointerIndex: ending,
-        partNumber: 2,
-        episodeNumber: 1,
-        variables: <String, dynamic>{'episode_complete': true},
-      ),
-    );
     await notifier.resume(program: program);
     await Future<void>.delayed(const Duration(seconds: 1));
     expect(notifier.state.openingEpisode, 2);
