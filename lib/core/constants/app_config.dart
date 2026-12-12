@@ -99,11 +99,19 @@ abstract final class AppConfig {
   };
 
   /// Global part number of the first file of [episodeNumber].
-  static int episodeStartPart(int episodeNumber) {
+  static int episodeStartPart(int episodeNumber) =>
+      startPartIn(episodeScripts, episodeNumber);
+
+  /// [episodeStartPart] against an arbitrary table.
+  ///
+  /// The season is a constant, so the only way to exercise the hand-off from one
+  /// episode to the next before the next episode exists is to hand it a season
+  /// that has two. Same code, fixture table.
+  static int startPartIn(Map<int, List<String>> table, int episodeNumber) {
     int start = 1;
-    for (final int episode in episodeScripts.keys) {
+    for (final int episode in table.keys) {
       if (episode >= episodeNumber) break;
-      start += episodeScripts[episode]!.length;
+      start += table[episode]!.length;
     }
     return start;
   }
@@ -115,14 +123,18 @@ abstract final class AppConfig {
       ];
 
   /// The episode that owns global [partNumber].
-  static int episodeForPart(int partNumber) {
+  static int episodeForPart(int partNumber) =>
+      episodeForPartIn(episodeScripts, partNumber);
+
+  /// [episodeForPart] against an arbitrary table; see [startPartIn].
+  static int episodeForPartIn(Map<int, List<String>> table, int partNumber) {
     int start = 1;
-    for (final int episode in episodeScripts.keys) {
-      final int end = start + episodeScripts[episode]!.length - 1;
+    for (final int episode in table.keys) {
+      final int end = start + table[episode]!.length - 1;
       if (partNumber >= start && partNumber <= end) return episode;
       start = end + 1;
     }
-    return currentEpisode;
+    return table.keys.isEmpty ? currentEpisode : table.keys.last;
   }
 
   /// Character trust bars shown on the episode end screen.

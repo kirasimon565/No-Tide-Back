@@ -395,6 +395,15 @@ class GameStateNotifier extends Notifier<GameScreenState>
   Completer<String>? puzzleCompleterForTest;
   bool _syncing = false;
 
+  /// The season table the hand-off reads.
+  ///
+  /// Defaults to the real one. The hand-off from a finished episode to the next
+  /// one cannot be tested any other way while only Episode 1 is installed — the
+  /// branch that matters is precisely the one that does not exist yet — so a test
+  /// hands it a two-episode table and drives the real code.
+  @visibleForTesting
+  Map<int, List<String>> seasonScripts = AppConfig.episodeScripts;
+
   /// Set when the container goes away.
   ///
   /// The interpreter is driven in the background (it parks on choices and
@@ -845,14 +854,15 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final bool atEnding = node.name == 'end_scene' || save.variables['episode_complete'] == true;
     if (!atEnding) return null;
 
-    final int finishedEpisode = program.episodeOfPart(node.partNumber);
+    final int finishedEpisode =
+        AppConfig.episodeForPartIn(seasonScripts, node.partNumber);
     final int next = finishedEpisode + 1;
-    if (!AppConfig.episodeScripts.containsKey(next)) {
+    if (!seasonScripts.containsKey(next)) {
       // Nothing installed yet: the player belongs on the waiting screen, and the
       // save must stay exactly where it is so a later build picks it up.
       return null;
     }
-    return AppConfig.episodeStartPart(next);
+    return AppConfig.startPartIn(seasonScripts, next);
   }
 
   /// Opens [episodeStartPart]'s episode with the player's own history intact.
@@ -865,7 +875,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     GameSaveState save,
     int episodeStartPart,
   ) async {
-    final int episodeNumber = AppConfig.episodeForPart(episodeStartPart);
+    final int episodeNumber =
+        AppConfig.episodeForPartIn(seasonScripts, episodeStartPart);
     state = state.copyWith(
       bootStatus: 'OPENING EPISODE $episodeNumber...',
       clearEnding: true,
