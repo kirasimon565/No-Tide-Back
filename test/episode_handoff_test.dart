@@ -176,7 +176,10 @@ void main() {
         partNumber: 1,
         episodeNumber: 1,
         currentSceneLabel: 'ep1_open',
-        variables: <String, dynamic>{'sister_trust': 3},
+        // A variable the fixture script never mentions: whatever is here came from
+        // the save, so it proves the resume loads it rather than resetting to the
+        // script's defaults. (`sister_trust` would not: part one sets it to 7.)
+        variables: <String, dynamic>{'kept_from_save': 'yes'},
       ),
     );
 
@@ -188,7 +191,8 @@ void main() {
     expect(notifier.state.save?.partNumber, 1,
         reason: 'an ordinary save must not be relabelled as the next episode');
     expect(notifier.state.save?.episodeNumber, 1);
-    expect(notifier.state.save?.variables['sister_trust'], 3);
+    expect(notifier.state.save?.variables['kept_from_save'], 'yes',
+        reason: 'a resume must carry the save variables it was given');
     expect(notifier.state.save?.variables['episode_complete'], isNot(true));
   });
 
