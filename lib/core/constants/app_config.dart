@@ -253,7 +253,7 @@ abstract final class FirestoreFields {
 }
 
 /// Screen 9 (waiting screen) content: where each character was left at the end of
-/// Episode 1, and which thread their last conversation lives in.
+/// an episode, and which thread their last conversation lives in.
 ///
 /// Kept in one place so Episode 2 can replace it without touching the UI.
 class CharacterStatus {
@@ -293,8 +293,16 @@ class CharacterStatus {
 }
 
 abstract final class EpisodeWaitConfig {
-  /// In-story time the episode ended on.
-  static const String lastKnownTime = '01:03 AM';
+  /// In-story time each episode ends on, keyed by episode number.
+  ///
+  /// One constant served every episode, so the screen after Episode 2 would have
+  /// said 01:03 AM — the time Episode 1 ended. Adding an episode here is the same
+  /// edit as installing it, and a test fails when an installed episode has no
+  /// entry.
+  static const Map<int, String> lastKnownTimeByEpisode = <int, String>{
+    1: '01:03 AM',
+  };
+
   static const String lastKnownCoordinates = '50 MILES OFFSHORE';
 
   static const String relayBanner = 'SECTOR FOUR RELAY: OFFLINE';
@@ -303,6 +311,22 @@ abstract final class EpisodeWaitConfig {
   /// Studio follow link used by the waiting screen.
   static const String studioFollowUrl = 'https://linktr.ee/eyeswatchinggames';
 
+  /// The time the given episode ended on; Episode 1's time as the fallback so a
+  /// save with no episode number still shows a sentence.
+  static String lastKnownTimeFor(int episodeNumber) =>
+      lastKnownTimeByEpisode[episodeNumber] ?? lastKnownTimeByEpisode[1]!;
+
+  /// Where everyone was left at the end of each episode.
+  static const Map<int, List<CharacterStatus>> statusByEpisode =
+      <int, List<CharacterStatus>>{
+    1: lastKnownStatus,
+  };
+
+  /// The status cards for the given episode, falling back to Episode 1's.
+  static List<CharacterStatus> statusFor(int episodeNumber) =>
+      statusByEpisode[episodeNumber] ?? lastKnownStatus;
+
+  /// Episode 1's cards, kept as the fallback above.
   static const List<CharacterStatus> lastKnownStatus = <CharacterStatus>[
     CharacterStatus(
       characterId: 'beatrice',

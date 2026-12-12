@@ -210,7 +210,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                     ),
                     const SizedBox(height: 10),
                     _StatusCarousel(
-                      statuses: EpisodeWaitConfig.lastKnownStatus,
+                      statuses: EpisodeWaitConfig.statusFor(
+                          wait.completedEpisodeNumber),
                       onOpenThread: _openThread,
                     ),
                     const SizedBox(height: 22),

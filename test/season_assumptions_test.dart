@@ -85,6 +85,21 @@ void main() {
             reason: 'episode $episode has no achievement id');
       }
     });
+
+    test('every installed episode has waiting-screen content', () {
+      // Screen 9 prints the time and the character cards of the episode that just
+      // ended. Both were Episode 1 constants, so the screen after Episode 2 would
+      // have said 01:03 AM and locked three people in Suite A-2 again.
+      for (final int episode in AppConfig.episodeScripts.keys) {
+        expect(EpisodeWaitConfig.lastKnownTimeByEpisode, contains(episode),
+            reason: 'episode $episode has no last known time');
+        expect(EpisodeWaitConfig.statusByEpisode, contains(episode),
+            reason: 'episode $episode has no character cards');
+        expect(EpisodeWaitConfig.statusFor(episode), isNotEmpty,
+            reason: 'episode $episode shows an empty card list');
+        expect(EpisodeWaitConfig.lastKnownTimeFor(episode), isNotEmpty);
+      }
+    });
   });
 
   group('where CONTINUE sends the player', () {

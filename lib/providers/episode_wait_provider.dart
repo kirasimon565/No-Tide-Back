@@ -14,6 +14,7 @@ class EpisodeWaitState {
     this.completedAt,
     this.evidenceCount = 0,
     this.evidenceGoal = 1,
+    this.completedEpisodeNumber = 1,
     this.trust = const <String, int>{},
     this.variables = const <String, dynamic>{},
     this.achievements = const <String>[],
@@ -30,6 +31,9 @@ class EpisodeWaitState {
   final DateTime? completedAt;
   final int evidenceCount;
   final int evidenceGoal;
+  /// The episode that just finished, from the stored save. The waiting screen
+  /// reads its time and its character cards from this, not from Episode 1.
+  final int completedEpisodeNumber;
   final Map<String, int> trust;
   final Map<String, dynamic> variables;
   final List<String> achievements;
@@ -52,8 +56,10 @@ class EpisodeWaitState {
   String get evidenceLabel => '$evidenceCount/$evidenceGoal COLLECTED';
 
   /// Where the player left off, for the character cards ("at 01:03 AM").
+  /// The script can set it; otherwise it is the finished episode's own time.
   String get lastKnownTime =>
-      variables['last_known_time']?.toString() ?? '01:03 AM';
+      variables['last_known_time']?.toString() ??
+      EpisodeWaitConfig.lastKnownTimeFor(completedEpisodeNumber);
 
   EpisodeWaitState copyWith({
     bool? episodeCompleted,
@@ -61,6 +67,7 @@ class EpisodeWaitState {
     DateTime? completedAt,
     int? evidenceCount,
     int? evidenceGoal,
+    int? completedEpisodeNumber,
     Map<String, int>? trust,
     Map<String, dynamic>? variables,
     List<String>? achievements,
@@ -71,6 +78,8 @@ class EpisodeWaitState {
       completedAt: completedAt ?? this.completedAt,
       evidenceCount: evidenceCount ?? this.evidenceCount,
       evidenceGoal: evidenceGoal ?? this.evidenceGoal,
+      completedEpisodeNumber:
+          completedEpisodeNumber ?? this.completedEpisodeNumber,
       trust: trust ?? this.trust,
       variables: variables ?? this.variables,
       achievements: achievements ?? this.achievements,
@@ -145,9 +154,13 @@ class EpisodeWaitNotifier extends Notifier<EpisodeWaitState> {
     };
 
     final int evidenceCount = ending?.evidenceCount ?? evidence.length;
+    final int completedEpisode = finished?.episodeNumber ??
+        live?.episodeNumber ??
+        AppConfig.currentEpisode;
     return EpisodeWaitState(
       episodeCompleted: completed,
       nextEpisodeNumber: AppConfig.nextEpisode?.number,
+      completedEpisodeNumber: completedEpisode,
       completedAt: finished?.updatedAt ?? live?.updatedAt,
       evidenceCount: evidenceCount,
       // What the player actually holds. A hardcoded 5 out of a board that ends
