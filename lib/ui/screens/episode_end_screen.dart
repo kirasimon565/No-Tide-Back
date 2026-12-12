@@ -14,6 +14,7 @@ import '../widgets/notification_banner.dart' show rootNavigatorKey;
 import '../widgets/dossier_header.dart';
 import '../widgets/episode_stinger.dart';
 import '../widgets/ntb_status_bar.dart';
+import 'phone_inbox_screen.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
 
@@ -166,6 +167,21 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     if (!mounted || _stingerDone) return;
     setState(() => _stingerDone = true);
     final EpisodeEnding? ending = ref.read(gameStateProvider).ending;
+    // **Where the stinger hands off depends on whether there is a chapter to hand
+    // to.** This used to always open the waiting relay, which is right only at the
+    // end of the installed season. With a later episode installed, the hand-off has
+    // already opened it (see `_startNextEpisode`), and sending the player to the
+    // waiting screen instead would park them in front of "the next chapter is on its
+    // way" about the chapter they were just moved into.
+    if (AppConfig.hasNextEpisode) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (BuildContext _) => const PhoneInboxScreen(),
+        ),
+        (Route<dynamic> route) => route.isFirst,
+      );
+      return;
+    }
     Navigator.of(context).pushReplacement(
       episodeWaitingRoute(achievementTitle: ending?.title),
     );

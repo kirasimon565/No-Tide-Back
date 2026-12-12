@@ -7,6 +7,8 @@ import '../../core/theme/app_colors.dart';
 import '../../engine/ntb_interpreter.dart' show InterpreterStatus;
 import '../../core/theme/app_typography.dart';
 import '../../providers/game_state_provider.dart';
+import '../screens/episode_arrival_screen.dart';
+import '../screens/episode_download_screen.dart';
 import '../screens/hacking_tool_screen.dart';
 
 /// App-level host for directives that reach past the current screen:
@@ -146,9 +148,39 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     final GameScreenState state = ref.watch(gameStateProvider);
 
     final Widget child = widget.child;
+    // The chapter gate. A hand-off parks the run until this screen hands it back
+    // (`beginEpisode`), so it is the one thing that must never be covered by a
+    // route — the same lesson the puzzle push learned when it was owned by a screen.
+    final int? gate = state.arrivedEpisode ?? state.openingEpisode;
     return Stack(
       children: <Widget>[
         Positioned.fill(child: child),
+        // The announcement comes first when both are set: a player who was away
+        // when the chapter landed is told it is here, and only then watches it
+        // assemble. One screen, two halves — there is no value in showing both.
+        if (state.arrivedEpisode != null)
+          Positioned.fill(
+            child: Material(
+              color: AppColors.bgVoid,
+              child: EpisodeArrivalScreen(
+                episodeNumber: state.arrivedEpisode!,
+                clearedEpisode: state.save?.episodeNumber,
+                onBegin: () =>
+                    ref.read(gameStateProvider.notifier).beginArrival(),
+              ),
+            ),
+          )
+        else if (state.openingEpisode != null)
+          Positioned.fill(
+            child: Material(
+              color: AppColors.bgVoid,
+              child: EpisodeAssembleScreen(
+                episodeNumber: state.openingEpisode!,
+                isNew: state.openingIsNew,
+                onDone: () => ref.read(gameStateProvider.notifier).beginEpisode(),
+              ),
+            ),
+          ),
         if (state.cameraEffect != null)
           Positioned.fill(
             child: IgnorePointer(

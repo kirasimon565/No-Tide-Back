@@ -115,7 +115,16 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       // Coins/unlocks are re-asserted from Firestore into the fresh variables
       // block, so the replay can never spend a stale local flag.
       await ref.read(economyProvider.notifier).refresh();
-      await notifier.startNewGame(program: program);
+      // **Replay restarts the episode, not the season.** `startNewGame` opens the
+      // whole installed program at its first line, which with a later episode
+      // installed would drop the player back at Episode 1 while the save says they
+      // are in Episode 2 - and the hand-off would not fire, because the pointer is
+      // no longer on an ending. `startEpisode` opens this chapter's first part with
+      // the chapter's own variables reset.
+      await notifier.startEpisode(
+        program: program,
+        episodeNumber: AppConfig.currentEpisode,
+      );
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (BuildContext _) => const PhoneInboxScreen()),

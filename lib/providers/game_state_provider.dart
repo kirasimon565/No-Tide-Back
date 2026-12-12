@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../engine/ntb_interpreter.dart';
 import '../engine/ntb_markup.dart';
 import '../core/constants/app_config.dart';
+import '../core/constants/episode_arrival.dart';
 import '../core/constants/asset_catalog.dart';
 import '../core/util/story_clock.dart';
 import '../models/chat_message.dart';
@@ -64,6 +65,9 @@ class GameScreenState {
     this.bootStatus,
     this.bootError,
     this.packageNoticePart,
+    this.openingEpisode,
+    this.openingIsNew = false,
+    this.arrivedEpisode,
   });
 
   /// The player's own identity. Mirrored into state (rather than read off the
@@ -144,6 +148,23 @@ class GameScreenState {
   /// The part whose package content is currently withheld, so the chat can show
   /// the offer inline instead of only in a store sheet.
   final String? packageNoticePart;
+
+  /// The chapter the game is assembling before it may speak again.
+  ///
+  /// Set by a hand-off from a finished episode, or by a cold start that wants to
+  /// announce a chapter which arrived while the player was away. The run is
+  /// constructed and parked until the screen hands it back through
+  /// [GameStateNotifier.beginEpisode], so no bubble can land behind the screen the
+  /// player is reading.
+  final int? openingEpisode;
+
+  /// True when [openingEpisode] arrived after the player last played, so the gate
+  /// is also the announcement.
+  final bool openingIsNew;
+
+  /// A chapter that landed while the player was away, to be announced before play
+  /// resumes. Set by [GameStateNotifier.noteEpisodeArrival].
+  final int? arrivedEpisode;
 
   /// Set when booting failed. The setup screen surfaces this instead of
   /// spinning forever with no explanation.
@@ -261,6 +282,11 @@ class GameScreenState {
     bool clearBoot = false,
     String? packageNoticePart,
     bool clearPackageNotice = false,
+    int? openingEpisode,
+    bool clearOpening = false,
+    bool? openingIsNew,
+    int? arrivedEpisode,
+    bool clearArrived = false,
   }) =>
       GameScreenState(
         profile: profile ?? this.profile,
@@ -307,6 +333,11 @@ class GameScreenState {
         packageNoticePart: clearPackageNotice
             ? null
             : (packageNoticePart ?? this.packageNoticePart),
+        openingEpisode:
+            clearOpening ? null : (openingEpisode ?? this.openingEpisode),
+        openingIsNew: openingIsNew ?? (clearOpening ? false : this.openingIsNew),
+        arrivedEpisode:
+            clearArrived ? null : (arrivedEpisode ?? this.arrivedEpisode),
       );
 }
 
@@ -617,7 +648,27 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// gave the frame loop nothing to paint between directives, so the phone sat
   /// on the first two messages. Awaiting just the first scene (which lands in
   /// `awaitingChoice`) and letting the reader continue by choice fixes both.
-  Future<void> startNewGame({NtbProgram? program}) async {
+  Future<void> startNewGame({NtbProgram? program}) => _startRun(program: program);
+
+  /// Replays one chapter, leaving the rest of the season alone.
+  ///
+  /// REPLAY used to call [startNewGame], which opens the whole installed program at
+  /// its first line. With a later episode installed that means a player sitting at
+  /// the end of Episode 1 is restarted into Episode 1 while the save says they are
+  /// in Episode 2 — and the hand-off does not rescue it, because their pointer is no
+  /// longer on an ending. This opens *this* chapter's first part, which is what the
+  /// button has always said it does.
+  ///
+  /// Variables are reset to the chapter's defaults, exactly as a full replay reset
+  /// them: replaying is starting over, and a replay that kept the last run's flags
+  /// would answer its own choices.
+  Future<void> startEpisode({
+    required int episodeNumber,
+    NtbProgram? program,
+  }) =>
+      _startRun(program: program, episodeNumber: episodeNumber);
+
+  Future<void> _startRun({NtbProgram? program, int? episodeNumber}) async {
     state = state.copyWith(bootStatus: 'LOADING EPISODE...');
 
     final NtbProgram resolved =
@@ -668,9 +719,17 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // told apart from the run in progress — the script ids are identical on every
     // playthrough, so nothing else can.
     final String runId = 'run_${DateTime.now().millisecondsSinceEpoch}';
+    // Where the run opens: the start of the whole season for a new game, or the
+    // start of one chapter for a replay.
+    final int startPart = episodeNumber == null
+        ? 1
+        : AppConfig.startPartIn(seasonScripts, episodeNumber);
     final GameSaveState fresh = GameSaveState.fresh.copyWith(
       slotId: 'active',
       runId: runId,
+      partNumber: startPart,
+      episodeNumber: AppConfig.episodeForPartIn(seasonScripts, startPart),
+      instructionPointerIndex: resolved.partStartIndex[startPart] ?? 0,
       variables: <String, dynamic>{
         ...GameSaveStateDefaults.variables,
         'multimedia_package_owned':
@@ -705,10 +764,22 @@ class GameStateNotifier extends Notifier<GameScreenState>
       runtime: this,
       initialVariables: fresh.variables,
       paceMultiplier: state.paceMultiplier,
+      startIndex: startPart > 1 ? (resolved.partStartIndex[startPart] ?? 0) : 0,
     )
       // A conversation the player is not reading gets one line and waits for
       // them. Off only in headless consumers, never in the app.
       ..deliversOnlyWhenRead = true;
+
+    // A replay of a chapter that is not the first one assembles behind the same
+    // screen a hand-off uses, so the player is not dropped mid-chapter with the
+    // season's own chapter card already gone.
+    if (episodeNumber != null && startPart > 1) {
+      state = state.copyWith(
+        openingEpisode: episodeNumber,
+        openingIsNew: false,
+      );
+      return;
+    }
 
     unawaited(_drive());
   }
@@ -933,9 +1004,90 @@ class GameStateNotifier extends Notifier<GameScreenState>
       paceMultiplier: state.paceMultiplier,
     )..deliversOnlyWhenRead = true;
 
+    // **Parked, not driven.** The chapter assembles itself on its own screen first
+    // (`EpisodeAssembleScreen`), and a run that started driving here would deliver
+    // its opening bubbles behind that screen — the player would arrive at the chat
+    // to find the first exchange already over. `beginEpisode` hands it back.
+    state = state.copyWith(openingEpisode: episodeNumber, openingIsNew: true);
+
     debugPrint('GameStateNotifier: handed off to episode $episodeNumber '
         '(part $episodeStartPart) from the end of ${save.episodeNumber}');
+  }
+
+  /// Lets the parked chapter start talking.
+  ///
+  /// The gate a hand-off or a cold start leaves behind. Safe to call when nothing
+  /// is parked, because the screen that calls it can be dismissed twice.
+  void beginEpisode() {
+    if (_disposed) return;
+    final bool hadOpening = state.openingEpisode != null;
+    if (!hadOpening && state.arrivedEpisode == null) return;
+    state = state.copyWith(clearOpening: true, clearArrived: true);
+    // Only a parked chapter is driven. A gate that was purely an announcement has
+    // no interpreter waiting on it, and driving one anyway would replay an ending
+    // the player has already read.
+    if (!hadOpening) return;
+    final NtbInterpreter? interpreter = _interpreter;
+    if (interpreter == null) return;
+    if (interpreter.status != InterpreterStatus.idle) return;
     unawaited(_drive());
+  }
+
+  /// Decides whether a chapter arrived while the player was away.
+  ///
+  /// Called once at boot, before [resume]. A fresh install has no record of what it
+  /// was introduced to and nothing to announce; an update that brought a new
+  /// chapter to someone who was already waiting has something to say, and says it
+  /// **before** the story resumes — otherwise the hand-off opens Episode 2 and the
+  /// only sign it arrived is that the chat is suddenly different.
+  ///
+  /// The record is written immediately rather than on dismissal: a card that comes
+  /// back after the player has read it is worse than no card at all.
+  Future<void> noteEpisodeArrival(GameSaveState? save) async {
+    if (_disposed) return;
+    final LocalStore? store = IsarService.available?.store;
+    if (store == null) return;
+    final EpisodeArrival arrival = EpisodeArrival(
+      installed: AppConfig.currentEpisode,
+      introduced: EpisodeArrival.readIntroduced(store.readFlags()),
+    );
+    if (arrival.introduced == null) {
+      // First run of the flag: this device has never been told about anything, so
+      // everything installed is simply what the game is. Record it silently so the
+      // *next* episode can be news.
+      await EpisodeArrival.markIntroduced(store.setFlag, AppConfig.currentEpisode);
+      return;
+    }
+    if (!arrival.hasNews) return;
+    await EpisodeArrival.markIntroduced(store.setFlag, AppConfig.currentEpisode);
+
+    // **Only announce to someone who is actually waiting.**
+    //
+    // A player part-way through Episode 1 is not waiting for anything: dropping a
+    // "new chapter" screen over their run mid-scene would interrupt the story to
+    // advertise the sequel. They meet the new chapter the correct way — by finishing
+    // the one they are in, at which point the hand-off opens it with
+    // `openingIsNew`, and the screen says "NEW CHAPTER" because it is.
+    //
+    // The player this is for has finished the last introduced episode and has been
+    // sitting on the waiting screen since. Their save says exactly that.
+    final bool finishedLastIntroduced = save != null &&
+        save.episodeNumber >= arrival.introduced! &&
+        save.variables['episode_complete'] == true;
+    if (!finishedLastIntroduced) return;
+    if (_disposed) return;
+    state = state.copyWith(arrivedEpisode: arrival.newsEpisode);
+  }
+
+  /// Dismisses the announcement card, revealing the chapter screen behind it.
+  ///
+  /// Deliberately does **not** clear `openingEpisode`: a player who came back to a
+  /// chapter that landed while they were away reads "it is here", and then watches
+  /// it assemble. One flag at a time, so neither moment can swallow the other.
+  void beginArrival() {
+    if (_disposed) return;
+    if (state.arrivedEpisode == null) return;
+    state = state.copyWith(clearArrived: true);
   }
 
   /// The part the player is standing in.

@@ -190,6 +190,14 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     await _leaveTitleScreen();
     if (!mounted) return;
     setState(() => _busy = true);
+    // Ask first whether a chapter arrived while the player was away. The gate it
+    // raises sits above every route (see `NtbOverlayHost`), which is deliberate: a
+    // hand-off parks the run until the chapter screen has handed it back, so the
+    // screen cannot be something this particular route forgets to show.
+    await ref.read(gameStateProvider.notifier).noteEpisodeArrival(
+          ref.read(gameStateProvider).save,
+        );
+    if (!mounted) return;
     // Let the reader's bookmark decide: the interpreter resumes at its saved
     // checkpoint rather than replaying the episode. A run that has finished its
     // shipped episodes resumes into the waiting relay instead, which is the only

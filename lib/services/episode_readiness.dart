@@ -1,0 +1,148 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart' show rootBundle;
+
+import '../core/constants/app_config.dart';
+import '../core/constants/asset_catalog.dart';
+
+/// Whether an installed episode is actually *whole*, and how much of it is here.
+///
+/// Moonvale and Duskwood put a download in front of every episode. They are not
+/// being coy: an episode is hundreds of megabytes of voice, video and images, and
+/// it arrives with a Play update or not at all. What the screen buys them is a place
+/// to ask the device, once, whether everything the episode needs is on it — before
+/// the script starts and half the media turns out to be missing in the middle of a
+/// scene.
+///
+/// This app is smaller than theirs (the whole of Episode 1 is 41 MB, because the art
+/// is stylised and the audio is a soundtrack rather than a full voice cast), so the
+/// honest question is not "how many megabytes are left". It is **"is every file this
+/// episode names actually in the bundle"** — the same question
+/// `test/asset_integrity_test.dart` asks in CI, asked on the device instead of
+/// assumed from a green build.
+///
+/// The progress bar is therefore a count of files, not bytes. It moves, it finishes,
+/// and it tells the truth: an episode is assembled when the last file it needs is
+/// present.
+class EpisodeReadiness {
+  const EpisodeReadiness({
+    required this.episodeNumber,
+    required this.files,
+    required this.missing,
+    required this.bytes,
+  });
+
+  final int episodeNumber;
+
+  /// Every asset the episode's scripts name, in a stable order.
+  final List<String> files;
+
+  /// The subset of [files] that is not in the bundle.
+  final List<String> missing;
+
+  /// Total size of the files that *are* here, which only ever appears in the
+  /// small print. It is not the download, it is the episode.
+  final int bytes;
+
+  int get total => files.length;
+  int get present => total - missing.length;
+  bool get isWhole => total > 0 && missing.isEmpty;
+  bool get isEmpty => total == 0;
+
+  double get fraction => total == 0 ? 0 : present / total;
+
+  int get percent => (fraction * 100).round();
+
+  /// Whole megabytes, for the "41 MB" line.
+  int get megabytes => (bytes / (1024 * 1024)).round();
+
+  /// The line the screen shows above the bar.
+  String get label {
+    if (isEmpty) return 'nothing to assemble';
+    if (isWhole) return '$present of $total files · ${megabytes} MB';
+    return '$present of $total files · ${missing.length} missing';
+  }
+
+  /// Reads every file the episode's scripts reference.
+  ///
+  /// [load] exists so a test can hand in script text instead of touching the
+  /// bundle; the default reads the real one.
+  static Future<EpisodeReadiness> inspect(
+    int episodeNumber, {
+    Future<String> Function(String path)? load,
+  }) async {
+    final List<String> scripts =
+        AppConfig.episodeScripts[episodeNumber] ?? const <String>[];
+    final Future<String> Function(String) read =
+        load ?? (String path) => rootBundle.loadString(path);
+
+    final Set<String> referenced = <String>{};
+    for (final String script in scripts) {
+      try {
+        referenced.addAll(referencesIn(<String>[await read(script)]));
+      } catch (error) {
+        // A script that will not load means the episode is not assembled. Say so
+        // rather than reporting a cheerful 100% of nothing.
+        referenced.add(script);
+      }
+    }
+
+    final List<String> files = referenced.toList()..sort();
+    final List<String> missing = <String>[];
+    int bytes = 0;
+    for (final String file in files) {
+      final File asset = File(file);
+      if (asset.existsSync()) {
+        bytes += asset.lengthSync();
+      } else {
+        missing.add(file);
+      }
+    }
+    return EpisodeReadiness(
+      episodeNumber: episodeNumber,
+      files: List<String>.unmodifiable(files),
+      missing: List<String>.unmodifiable(missing),
+      bytes: bytes,
+    );
+  }
+
+  /// The bundled asset paths named by one `.ntb` source.
+  ///
+  /// Deliberately conservative: only quoted values that look like a media name are
+  /// kept (`avatar_*`, `doc_*`, `casefile_*`, `img_*`, `bgm_*`, a media extension,
+  /// or an already-qualified `assets/…` path). Everything else in a script is prose,
+  /// and counting prose as a file would make the bar meaningless.
+  static Set<String> referencesIn(Iterable<String> sources) {
+    final Set<String> found = <String>{};
+    final RegExp quoted = RegExp(r'=\s*"([^"]+)"');
+    final RegExp mediaName =
+        RegExp(r'\.(mp3|wav|ogg|opus|m4a|mp4|webm|mov|mkv|png|jpg|jpeg|gif|webp)$');
+    for (final String source in sources) {
+      for (final RegExpMatch match in quoted.allMatches(source)) {
+        final String value = match.group(1)!.trim();
+        // Interpolated and empty values are not files this build can check.
+        if (value.isEmpty || value.contains('{') || value.contains('}')) {
+          continue;
+        }
+        final String lower = value.toLowerCase();
+        // The prefixes `AssetCatalog.resolve` routes on, plus anything with a media
+        // extension. A name it would fall through to `assets/images/…` is prose or a
+        // typo, and counting it would make the bar meaningless.
+        final bool looksLikeMedia = value.startsWith('assets/') ||
+            lower.startsWith('avatar_') ||
+            lower.startsWith('doc_') ||
+            lower.startsWith('casefile_') ||
+            lower.startsWith('img_') ||
+            lower.startsWith('bgm_') ||
+            lower.startsWith('aud_') ||
+            lower.startsWith('overlay_') ||
+            lower.startsWith('bg_gi') ||
+            lower.startsWith('bg_chat') ||
+            lower.startsWith('bg_hacking') ||
+            mediaName.hasMatch(lower);
+        if (looksLikeMedia) found.add(AssetCatalog.resolve(value));
+      }
+    }
+    return found;
+  }
+}
