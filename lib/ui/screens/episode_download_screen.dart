@@ -213,7 +213,8 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
                       ),
                     ],
                   ),
-                  const Spacer(flex: 2),
+                  const SizedBox(height: 24),
+                  Spacer(flex: 2),
                   if (_failed)
                     _MissingPlate(
                       readiness: readiness!,

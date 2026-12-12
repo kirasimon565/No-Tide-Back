@@ -40,52 +40,66 @@ class EpisodeArrivalScreen extends StatelessWidget {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(30, 0, 30, 26),
+          // The block scrolls and the button does not. At 320x640 a 40pt title, a
+          // four-line heading and a two-paragraph body is taller than the screen,
+          // and a Column with Spacers overflows instead of shrinking - which the
+          // 320dp smoke test catches, correctly. This is the card a player reads
+          // once at the start of a chapter; it must survive a small phone.
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Spacer(),
-              Text(
-                'THE NEXT CHAPTER IS HERE',
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 13,
-                  letterSpacing: 3.6,
-                  color: AppColors.accentTide,
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const SizedBox(height: 40),
+                  Text(
+                    'THE NEXT CHAPTER IS HERE',
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 13,
+                      letterSpacing: 3.6,
+                      color: AppColors.accentTide,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // The heading is the season's own name for it, so this screen cannot
+                  // promise an episode the build does not contain.
+                  Text(
+                    'Episode ${info.number}',
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 16,
+                      letterSpacing: 5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    info.title.toUpperCase(),
+                    style: AppTypography.scriptHeading.copyWith(
+                      fontSize: 40,
+                      height: 1.05,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  Container(
+                    height: 1,
+                    color: AppColors.accentTide.withValues(alpha: 0.4),
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    _body(clearedEpisode),
+                    style: AppTypography.scriptBody.copyWith(
+                      fontSize: 16,
+                      height: 1.6,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              // The heading is the season's own name for it, so this screen cannot
-              // promise an episode the build does not contain.
-              Text(
-                'Episode ${info.number}',
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 16,
-                  letterSpacing: 5,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                info.title.toUpperCase(),
-                style: AppTypography.scriptHeading.copyWith(
-                  fontSize: 40,
-                  height: 1.05,
-                ),
-              ),
-              const SizedBox(height: 22),
-              Container(
-                height: 1,
-                color: AppColors.accentTide.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                _body(clearedEpisode),
-                style: AppTypography.scriptBody.copyWith(
-                  fontSize: 16,
-                  height: 1.6,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const Spacer(flex: 2),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
