@@ -81,8 +81,13 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
   /// with it.
   Future<void> recoverPlayPurchases() async {
     try {
-      final bool restored = await _store.restorePurchases();
-      if (restored) await refresh();
+      // The device ledger is replayed first: it is the only record that survives
+      // a cloud write that was refused, and it needs no network to be believed.
+      await _store.replayVerifiedPurchases();
+      await _store.restorePurchases();
+      // Always refresh, whether or not Play had something: the ledger replay
+      // above may have changed the balance even when Play had nothing to give.
+      await refresh();
     } catch (error) {
       debugPrint('EconomyNotifier.recoverPlayPurchases: $error');
     }

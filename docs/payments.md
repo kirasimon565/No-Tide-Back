@@ -89,11 +89,21 @@ their goods. It is kept as a tripwire: an anomaly is written to
 `players/{uid}/purchaseFailures/{id}` so a wrong key or digest is visible. See
 `docs/payments.md` → "What this does not defend against" for what that costs.
 
-**3. The grant reached Play but not Firestore.** The purchase is finished anyway
-(it belongs to the player now) and the failure is written to
-`players/{uid}/purchaseFailures/{id}` with the order id, the sku and the error.
-That document is the difference between "support cannot tell what happened" and
-"support completes the grant by hand".
+**3. The grant reached Play but not Firestore.** This was the fourth cause, and
+the structural one: the cloud document was the *only* record of a purchase, so a
+refused write, an offline device, or a missing account document lost the sale
+outright — while Play had the money. Replaying the grant hit the same rule and
+failed the same way, forever.
+
+A verified purchase is now written to the device **first**, keyed by order id, in
+`LocalStore` under `purchases.verified`. That record is what the UI reads: the
+coin total is *derived* from it rather than incremented, so replaying cannot
+double a balance and an order can only ever count once. Firestore becomes a mirror
+that is retried at launch and after sign-in (`_syncLedgerToCloud`), and the
+effective balance is the larger of cloud and device — neither side is allowed to
+take away what the other can prove. A grant whose cloud write fails is still
+finished, and the failure is also written to
+`players/{uid}/purchaseFailures/{id}` so a run of them is visible.
 
 Because the store is a client, all three are visible only on the device that hit
 them. The store sheet's error state prints the exact reason under the

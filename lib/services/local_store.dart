@@ -40,6 +40,10 @@ class LocalStore {
 
   static bool get isReady => _instance != null;
 
+  /// The open store, or null before [open]. Used by services that must not throw
+  /// when storage was never initialised (tests, a failed boot).
+  static LocalStore? get instance => _instance;
+
   static Future<LocalStore> open() async {
     final LocalStore? existing = _instance;
     if (existing != null) return existing;
@@ -172,6 +176,12 @@ class LocalStore {
   }
 
   bool get isOnboarded => (readFlags()['onboarded'] as bool?) ?? false;
+
+  /// One flag value, for callers that keep their own record under a key.
+  ///
+  /// `readFlags` returns the whole map, which is the wrong shape for a value that
+  /// is itself a map (the verified-purchase ledger).
+  Object? readFlag(String key) => readFlags()[key];
 
   Future<void> wipe() async {
     for (final String key in _prefs.getKeys().toList()) {
