@@ -71,15 +71,14 @@ void main() {
       final DateTime first = StoryClock.parse(window.stampAt(1))!;
       final DateTime last = StoryClock.parse(window.stampAt(88))!;
       expect(last.isAfter(first), isTrue, reason: 'the scene must move at all');
-      expect(StoryClock.format(first), isNot('11:52 PM'));
       expect(window.endsAt, StoryClock.parse('12:04 AM')!.add(const Duration(days: 1)));
       expect(last.isBefore(window.endsAt!), isTrue);
-      // What the player reads: a minute or so before midnight, then past it.
+      // What the player reads: the scene opens on the minute it was anchored to (the
+      // first bubble is eight seconds later, so it shows the same minute) and ends on the
+      // far side of midnight, instead of all 88 lines reading 11:52 PM.
+      expect(StoryClock.format(first), '11:52 PM');
       expect(first.hour, 23);
-      expect(last.isAfter(StoryClock.parse('12:04 AM')!.add(const Duration(days: 1))) ||
-              last.hour == 23,
-          isFalse,
-          reason: 'the scene ends in the midnight hour');
+      expect(last.hour, 0);
     });
 
     test('no stamp ever reaches the next anchor', () {
