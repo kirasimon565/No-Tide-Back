@@ -115,7 +115,9 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
 
 /// Screen 9 — the episode-end stinger.
 ///
-/// Executes the tail of `episode_01_part_4.ntb` in order:
+/// Executes the tail of whichever script ends the season's last installed episode —
+/// `@end_scene` is what routes here, so the file name is the episode's business, not
+/// this screen's. In order it does:
 ///
 ///   `@end_scene`                          → completion checkpoint, top-strip toast
 ///   `@unlock_achievement ach_ep1_clear`  → achievement banner

@@ -25,7 +25,7 @@ class StingerCard {
   final Color? color;
 }
 
-/// The cards from `episode_01_part_4.ntb` lines 498-501.
+/// The three cards the stinger shows, for a run that did not deliver its own.
 ///
 /// This is the fallback used when the interpreter did not deliver the cards
 /// (for example when the player resumes a completed save rather

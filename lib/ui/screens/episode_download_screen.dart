@@ -45,9 +45,13 @@ class EpisodeAssembleScreen extends StatefulWidget {
   /// doubles as the announcement. See `EpisodeArrival`.
   final bool isNew;
 
-  /// Whether a "skip" is offered. Off for a genuinely missing file, where skipping
-  /// would drop the player into an episode that will break.
-  final bool allowSkip;
+  /// Whether the player may go on without a whole chapter.
+  ///
+  /// Never for a genuinely missing file — the episode would break in the middle of a
+  /// scene, and this screen exists to catch exactly that before it starts. Reserved for
+  /// the one case where the report is about *this app* rather than the player's
+  /// installation: an unreadable bundle, which no amount of "check again" will fix and
+  /// which would otherwise strand them on a screen with one honest button.
 
   @override
   State<EpisodeAssembleScreen> createState() => _EpisodeAssembleScreenState();
@@ -227,7 +231,11 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
                         });
                         unawaited(_run());
                       },
-                      onSkip: widget.allowSkip ? _finish : null,
+                      // Only offered when the failure is not the player's to fix.
+                      // See [allowSkip].
+                      onSkip: widget.allowSkip || (readiness?.probeBroken ?? false)
+                          ? _finish
+                          : null,
                     )
                   else if (ready)
                     SizedBox(
@@ -347,6 +355,7 @@ class _MissingPlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool unreadable = readiness.probeBroken;
     final int show = math.min(4, readiness.missing.length);
     return Container(
       width: double.infinity,
@@ -360,37 +369,47 @@ class _MissingPlate extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            'This chapter is incomplete.',
+            unreadable ? 'This chapter could not be read.' : 'This chapter is incomplete.',
             style: AppTypography.scriptHeading.copyWith(fontSize: 19),
           ),
           const SizedBox(height: 8),
           Text(
-            '${readiness.missing.length} of ${readiness.total} files it needs are '
-            'not in this installation. Reinstalling or updating the app usually '
-            'fixes it - your progress is not touched.',
+            unreadable
+                ? 'The app could not open its own files this time. Checking again '
+                    'often clears it; if it does not, the chapter can still be opened '
+                    'and may be missing a file or two. Your progress is not touched.'
+                : '${readiness.missing.length} of ${readiness.total} files it needs are '
+                    'not in this installation. Reinstalling or updating the app usually '
+                    'fixes it - your progress is not touched.',
             style: AppTypography.scriptBody.copyWith(
               fontSize: 14,
               height: 1.5,
               color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 10),
-          for (int i = 0; i < show; i++)
-            Text(
-              readiness.missing[i].split('/').last,
-              style: AppTypography.scriptCaption.copyWith(
-                fontSize: 12,
-                color: AppColors.textMuted,
+          // The file list only belongs to a missing-file report. A bundle that would
+          // not answer has nothing to list, and printing a hundred names under it
+          // would read as the player's fault. The buttons stay: "check again" is the
+          // first advice in either case.
+          if (!unreadable) ...<Widget>[
+            const SizedBox(height: 10),
+            for (int i = 0; i < show; i++)
+              Text(
+                readiness.missing[i].split('/').last,
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
               ),
-            ),
-          if (readiness.missing.length > show)
-            Text(
-              'and ${readiness.missing.length - show} more',
-              style: AppTypography.scriptCaption.copyWith(
-                fontSize: 12,
-                color: AppColors.textMuted,
+            if (readiness.missing.length > show)
+              Text(
+                'and ${readiness.missing.length - show} more',
+                style: AppTypography.scriptCaption.copyWith(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
               ),
-            ),
+          ],
           const SizedBox(height: 14),
           Row(
             children: <Widget>[

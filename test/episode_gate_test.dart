@@ -267,6 +267,29 @@ void main() {
     });
   });
 
+  group('readiness reads the bundle, not the developer machine', () {
+    test('episode 1 assembles from the real bundle it ships in', () async {
+      // The regression that would have shipped: presence was asked of `dart:io`, and an
+      // asset inside the APK is not a file with a path. Every file came back missing on
+      // a phone and every file came back present in CI, because CI runs in the repo where
+      // `assets/` is a folder. This is the same call the assemble screen makes, with no
+      // injected `load` and no injected probe — so it fails the way a device would.
+      final EpisodeReadiness readiness =
+          await EpisodeReadiness.inspect(AppConfig.currentEpisode);
+
+      expect(readiness.total, greaterThan(50),
+          reason: 'episode 1 names a lot of media; a handful means the walk broke');
+      expect(readiness.unreadable, isEmpty,
+          reason: 'the scripts the app ships must parse');
+      expect(readiness.missing, isEmpty,
+          reason: 'missing from the real bundle: ${readiness.missing.take(5).toList()}');
+      expect(readiness.isWhole, isTrue,
+          reason: 'a chapter that cannot assemble cannot be opened: ${readiness.label}');
+      expect(readiness.bytes, greaterThan(1024 * 1024),
+          reason: 'the size comes from the loaded bytes, not a filesystem stat');
+    });
+  });
+
   group('readiness', () {
     test('counts every media file an episode names', () {
       final Set<String> refs = EpisodeReadiness.referencesIn(<String>[
@@ -339,6 +362,49 @@ void main() {
       expect(readiness.missing, isEmpty,
           reason: 'a script is not an asset to check for');
       expect(readiness.unreadable, isNotEmpty);
+    });
+
+    test('an absent asset is missing, and a bundle that will not answer is not',
+        () async {
+      // Two reports that look the same on screen and must not behave the same. A missing
+      // file is the player's installation; a bundle that will not answer is this app's
+      // problem, and the screen has to be able to let them through — otherwise the only
+      // button is "check again", forever.
+      Future<EpisodeReadiness> inspect({
+        required Future<List<int>?> Function(String) probe,
+      }) =>
+          EpisodeReadiness.inspect(
+            1,
+            load: (String path) async => '@image file="img_probe_check.png"',
+            readAsset: probe,
+          );
+
+      final EpisodeReadiness absent = await inspect(
+        probe: (String path) async => throw StateError('not in the bundle'),
+      );
+      expect(absent.missing, hasLength(1));
+      expect(absent.probeBroken, isFalse,
+          reason: 'a throw is the bundle saying the file is not there');
+      expect(absent.label, contains('missing'));
+
+      final EpisodeReadiness mute = await inspect(probe: (String path) async => null);
+      expect(mute.missing, isEmpty,
+          reason: 'an unreadable bundle must not accuse the installation of being broken');
+      expect(mute.probeBroken, isTrue);
+      expect(mute.isWhole, isFalse);
+      expect(mute.label, contains('could not read'));
+    });
+
+    test('a present asset is counted by the bytes the bundle gave back', () async {
+      final EpisodeReadiness readiness = await EpisodeReadiness.inspect(
+        1,
+        load: (String path) async => '@image file="img_probe_check.png"',
+        readAsset: (String path) async => List<int>.filled(4096, 0),
+      );
+      expect(readiness.missing, isEmpty);
+      expect(readiness.bytes, 4096);
+      expect(readiness.isWhole, isTrue);
+      expect(readiness.label, contains('0 MB'));
     });
 
     test('an unreadable script says so on the screen', () async {
