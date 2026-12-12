@@ -202,6 +202,19 @@ void main() {
     await notifier.resume(program: program);
     await Future<void>.delayed(const Duration(seconds: 1));
     expect(notifier.state.openingEpisode, 2);
+
+    // **A second resume must not hand off again.** The hand-off advances the save
+    // while it parks the chapter, so a cold start during the screen sees a save
+    // pointing into Episode 2 with `episode_complete` already reset - and, without
+    // the handled mark, at the end of the program, so it would hand off to the
+    // chapter after the next one. That is a player skipping an entire episode by
+    // closing the app.
+    await notifier.resume(program: program);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(notifier.state.save?.episodeNumber, 2,
+        reason: 'a resume during the gate must not advance another chapter');
+    expect(notifier.state.openingEpisode, 2,
+        reason: 'and must not re-park a different chapter');
   });
 
   group('the announcement', () {

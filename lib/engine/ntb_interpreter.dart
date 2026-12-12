@@ -488,6 +488,10 @@ class NtbInterpreter {
       case 'end_scene':
         _status = InterpreterStatus.ended;
         _variables['episode_complete'] = true;
+        // This episode's ending is live. A mark left by the hand-off that *opened*
+        // this episode stops being true here, so the next finished chapter can hand
+        // off in its turn.
+        _variables.remove('hand_off_from_episode');
         runtime.onCheckpoint(
           instructionPointer: _index,
           sceneLabel: _sceneLabel,

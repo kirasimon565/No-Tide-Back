@@ -918,6 +918,19 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// instruction the save points at is the `@end_scene` of the last part of an
   /// episode, and an episode after that one is installed.
   int? _handOffPart(GameSaveState save, NtbProgram program) {
+    // **A hand-off that already happened is not an ending any more.**
+    //
+    // `_startNextEpisode` advances the save as it parks the chapter, so a player who
+    // closed the app during the chapter screen comes back to a save that points at
+    // the new episode's first line with `episode_complete` already reset. This
+    // guard is what tells that save apart from one still standing on an ending:
+    // without it the hand-off fires a second time, at the *next* episode, because
+    // `episode_complete` was the only thing marking an ending and it has been
+    // cleared. With it, a finishing move and a plain resume look different, and the
+    // difference is the whole state — which is what "an ending was handled" is.
+    final bool alreadyHandled = save.variables['hand_off_from_episode'] != null;
+    if (alreadyHandled) return null;
+
     final int index = save.instructionPointerIndex;
     if (index < 0 || index >= program.instructions.length) return null;
     final NtbNode node = program.instructions[index];
@@ -973,6 +986,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // reaches its end.
       'episode_complete': false,
       'current_part': episodeStartPart,
+      // Proof that this ending has been handled, so a cold start during the
+      // chapter screen resumes instead of handing off again — to the chapter after
+      // the next one. Cleared by the new episode's own `@end_scene`.
+      'hand_off_from_episode': save.episodeNumber,
     };
     final GameSaveState fresh = save.copyWith(
       slotId: 'active',
@@ -1009,8 +1026,6 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // its opening bubbles behind that screen — the player would arrive at the chat
     // to find the first exchange already over. `beginEpisode` hands it back.
     state = state.copyWith(openingEpisode: episodeNumber, openingIsNew: true);
-    debugPrint('GameStateNotifier: parked episode $episodeNumber behind the '
-        'chapter screen (state now ${state.openingEpisode})');
 
     debugPrint('GameStateNotifier: handed off to episode $episodeNumber '
         '(part $episodeStartPart) from the end of ${save.episodeNumber}');
