@@ -939,7 +939,11 @@ class NtbInterpreter {
     final bool hasDeclared = declared.isNotEmpty && declared != 'null';
     final String? written = _currentThread;
     final bool hasWritten = written != null && written.isNotEmpty;
-    if (hasWritten && _openSection >= _writtenSection) return written;
+    // The more recent of the two wins: whichever the script did last is where the
+    // player is standing.
+    if (hasWritten && (!hasDeclared || _writtenSection > _openSection)) {
+      return written!;
+    }
     if (hasDeclared) return _threadFor(declared);
     if (hasWritten) return written!;
     return 'group_island';
