@@ -140,10 +140,12 @@ void main() {
         messageCount: 5,
         nextAnchor: '06:40 PM',
       );
+      // Line one opens the conversation (`sceneChanged`), the rest belong to it.
       final DateTime first = StoryClock.parse(window.stampAt(1, sceneChanged: true))!;
       final DateTime second = StoryClock.parse(window.stampAt(2))!;
       final DateTime last = StoryClock.parse(window.stampAt(5))!;
 
+      expect(StoryClock.format(first), '03:24 PM');
       expect(second.isAfter(first), isTrue,
           reason: 'line two cannot predate line one');
       expect(last.isAfter(second), isTrue);

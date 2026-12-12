@@ -190,10 +190,18 @@ final class StoryClockWindow {
   /// mid-scene continues the same window instead of restarting it.
   final int floorLast;
 
+  /// Whether this scene has opened a new conversation, so the gap keeps applying to
+  /// the bubbles after the first one. Mutable because the window is consulted once per
+  /// bubble; it only ever goes from false to true, and it is per-scene.
+  bool _opened = false;
+
   /// The stamp for the bubble at [index] (1-based within the scene).
   ///
-  /// [sceneChanged] adds the conversation gap *inside* the window, so a DM opening
-  /// still reads as a break in the pace without pushing past the cap.
+  /// [sceneChanged] marks the **first** bubble of a new conversation, and it does not
+  /// move that bubble on its own: a conversation gap belongs to the scene, so it is
+  /// carried by every stamp in it. Moving only line one is what made a short scene
+  /// run backwards — Kai's first DM is five messages between 03:15 PM and 06:40 PM, so
+  /// line one was placed at 03:24 with the gap and line two at 03:23 without it.
   String stampAt(int index, {bool sceneChanged = false}) {
     final DateTime? from = start;
     if (from == null) {
@@ -202,19 +210,15 @@ final class StoryClockWindow {
       );
     }
     final int n = index + floorLast;
-    // A new conversation opens with a visible gap, and that gap belongs to the **whole
-    // scene**, not to its first bubble. Adding it to line one only made a short scene run
-    // backwards: Kai's scene is five messages between 03:15 and 06:40, so a four-minute
-    // pace put line two at 03:23 — a minute *before* the 03:24 line above it, because
-    // line one had also been given the five-minute opening.
-    final Duration opening = sceneChanged ? StoryClock.perScene : Duration.zero;
-    DateTime wanted = from.add(opening).add(step * n);
+    if (sceneChanged) _opened = true;
+    DateTime wanted = from.add(step * n);
+    if (_opened) wanted = wanted.add(StoryClock.perScene);
     final DateTime? limit = cap;
     if (limit != null) {
       // A ceiling holds a stamp down; it must never pull one down. Taking the earlier of
       // the wanted time and one minute before the anchor is monotonic on a sequence that
-      // is already increasing, so no bubble can end up above the one before it — and the
-      // last free minute stays reserved, so the next scene's own time never appears here.
+      // already increases, so no bubble lands above the one before it — and the last free
+      // minute stays reserved, so the next scene's own time never appears here.
       final DateTime ceiling = limit.subtract(const Duration(minutes: 1));
       if (wanted.isAfter(ceiling)) wanted = ceiling;
     }
