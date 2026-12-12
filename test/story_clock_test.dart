@@ -52,8 +52,9 @@ void main() {
       );
       final DateTime first = StoryClock.parse(window.stampAt(1))!;
       final DateTime last = StoryClock.parse(window.stampAt(12))!;
-      // 22 minutes over 12 bubbles is just under two minutes each — slower, and it
-      // still fits.
+      // 22 minutes over 12 bubbles is just under two minutes each — a human pace,
+      // and it still fits.
+      expect(window.step, const Duration(seconds: 110));
       expect(last.difference(first).inSeconds, greaterThan(60));
       expect(last.isBefore(StoryClock.parse('01:03 AM')!), isTrue);
     });
@@ -75,6 +76,48 @@ void main() {
           reason: 'bubble $i ran past the anchor',
         );
       }
+    });
+
+    test('a scene too thin for its gap does not put eight minutes between lines',
+        () {
+      // Part 1: 03:15 PM → 06:40 PM with 25 bubbles. Fitting 205 minutes across 25
+      // lines gives 8m12s each, and two text bubbles eight minutes apart is not a
+      // conversation — it is two people in different rooms. The pace wins and the
+      // scene ends early; the next anchor is a jump anyway.
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '03:15 PM',
+        messageCount: 25,
+        nextAnchor: '06:40 PM',
+      );
+      expect(window.step, StoryClock.maxStep);
+      final DateTime last = StoryClock.parse(window.stampAt(25))!;
+      expect(last.isBefore(StoryClock.parse('06:40 PM')!), isTrue);
+    });
+
+    test('a scene with more messages than minutes still moves forward', () {
+      // 107 bubbles in 18 minutes is a plausible burst of panic typing, but not if
+      // the clock freezes: adjacent bubbles must still differ.
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '12:04 AM',
+        messageCount: 107,
+        nextAnchor: '12:22 AM',
+      );
+      expect(window.step, StoryClock.minStep);
+      expect(window.stampAt(1), isNot(window.stampAt(2)));
+    });
+
+    test('the last scene of the episode is bounded too', () {
+      // Nothing follows the finale, so there is no next anchor to contradict it —
+      // which is exactly why it drifted furthest (part 3: 12:22 → 04:22).
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '01:03 AM',
+        messageCount: 51,
+      );
+      expect(window.cap, StoryClock.parse('01:03 AM')!.add(StoryClockWindow.episodeEnd));
+      // Far more messages than the finale has: the cap holds, one minute short.
+      final DateTime last = StoryClock.parse(window.stampAt(400))!;
+      expect(last.isBefore(window.cap!), isTrue);
+      expect(window.cap!.difference(last), const Duration(minutes: 1));
     });
 
     test('a resume mid-scene continues the window instead of restarting it', () {

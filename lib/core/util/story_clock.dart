@@ -18,7 +18,7 @@
 /// same scene the group chat reports her missing at 2 a.m. — and reported exactly
 /// that. The size of a segment is a property of the *script*, not of the clock, so
 /// the interpreter measures it and passes the working window in
-/// ([StoryClock.clockFor]) instead of the clock guessing.
+/// ([StoryClock.windowFor]) instead of the clock guessing.
 abstract final class StoryClock {
   /// In-world time added per rendered message when no window is supplied.
   ///
@@ -29,6 +29,19 @@ abstract final class StoryClock {
 
   /// Extra gap after a scene change or the start of a new conversation.
   static const Duration perScene = Duration(minutes: 5);
+
+  /// The slowest two adjacent bubbles may be.
+  ///
+  /// A scene with 25 bubbles between anchors two hours apart would otherwise put
+  /// eight minutes between one line and the next, and a text conversation that
+  /// pauses that long has stopped being one. When the authored gap is wider than
+  /// the messages can fill at this pace the anchors win and the scene closes early;
+  /// the conversation that follows is the one that has to wait.
+  static const Duration maxStep = Duration(minutes: 3);
+
+  /// The fastest two adjacent bubbles may be. Not one second apart, which reads as
+  /// a glitch rather than a fast typist.
+  static const Duration minStep = Duration(seconds: 5);
 
   /// Parses `07:42 AM` / `12:05 PM`. Returns null when the text is not a time,
   /// so a malformed script anchor cannot corrupt the clock.
@@ -80,10 +93,15 @@ abstract final class StoryClock {
       return StoryClockWindow.fixed(fallback, start: null);
     }
     if (end == null) {
-      // No next anchor: the scene runs at the fallback pace. The last scene of an
-      // episode is where the clock used to run away furthest, so it is capped
-      // rather than trusted — see [StoryClockWindow.cap].
-      return StoryClockWindow.fixed(fallback, start: start);
+      // No next anchor: the scene runs at the fallback pace, and the episode's own
+      // limit becomes the ceiling. The last scene is where the clock ran away
+      // furthest — part 3's finale carried 120 bubbles from 12:22 to 04:22, part
+      // 4's from 01:03 to 02:45 — because no later anchor existed to contradict it.
+      return StoryClockWindow.fixed(
+        fallback,
+        start: start,
+        cap: start.add(StoryClockWindow.episodeEnd),
+      );
     }
     Duration gap = end.difference(start);
     // Midnight rolls forward; a "gap" that points backwards is a script error or a
@@ -94,11 +112,12 @@ abstract final class StoryClock {
       return StoryClockWindow.fixed(fallback, start: start);
     }
     final int steps = messageCount < 1 ? 1 : messageCount;
-    return StoryClockWindow(
-      start: start,
-      step: Duration(seconds: (gap.inSeconds / steps).floor()),
-      cap: end,
-    );
+    Duration step = Duration(seconds: (gap.inSeconds / steps).floor());
+    if (step > maxStep) step = maxStep;
+    if (step < minStep) step = minStep;
+    // The step respects the pace, and [StoryClockWindow.stampAt] still refuses to
+    // reach the next anchor: whichever is stricter wins.
+    return StoryClockWindow(start: start, step: step, cap: end);
   }
 
   /// Advances [current] by one message. [sceneChanged] adds the scene gap.
@@ -125,6 +144,12 @@ abstract final class StoryClock {
 /// once per scene by the interpreter and then consulted for every bubble, and
 /// because "the scene ends at" is the part that used to be missing entirely.
 final class StoryClockWindow {
+  /// How long the story clock may run after an episode's last anchor.
+  ///
+  /// The season is one night and the finale ends at first light, so four hours from
+  /// the last anchor is already generous for a scene that is only a conversation.
+  static const Duration episodeEnd = Duration(hours: 4);
+
   const StoryClockWindow({
     required this.start,
     required this.step,
@@ -133,8 +158,8 @@ final class StoryClockWindow {
   });
 
   /// A window with an even step and no next anchor.
-  factory StoryClockWindow.fixed(Duration step, {DateTime? start}) =>
-      StoryClockWindow(start: start, step: step);
+  factory StoryClockWindow.fixed(Duration step, {DateTime? start, DateTime? cap}) =>
+      StoryClockWindow(start: start, step: step, cap: cap);
 
   /// Where the scene opens, from its `@environment time=`.
   final DateTime? start;
