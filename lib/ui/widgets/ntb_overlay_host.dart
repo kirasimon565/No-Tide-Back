@@ -157,7 +157,6 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     // The chapter gate. A hand-off parks the run until this screen hands it back
     // (`beginEpisode`), so it is the one thing that must never be covered by a
     // route — the same lesson the puzzle push learned when it was owned by a screen.
-    final int? gate = state.arrivedEpisode ?? state.openingEpisode;
     return Stack(
       children: <Widget>[
         Positioned.fill(child: child),

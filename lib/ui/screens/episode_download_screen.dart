@@ -234,7 +234,7 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
                       },
                       // Only offered when the failure is not the player's to fix.
                       // See [allowSkip].
-                      onSkip: widget.allowSkip || readiness!.probeBroken
+                      onSkip: widget.allowSkip || readiness.probeBroken
                           ? _finish
                           : null,
                     )
