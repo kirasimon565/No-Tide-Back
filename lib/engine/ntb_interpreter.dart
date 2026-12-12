@@ -551,9 +551,6 @@ class NtbInterpreter {
   /// scene stops claiming to last three and a half hours.
   StoryClockWindow? _window;
 
-  /// Bubbles delivered in the current scene, for [StoryClockWindow.stampAt].
-  int _sceneMessage = 0;
-
   /// The scene's window, for the runtime to stamp from.
   StoryClockWindow? get sceneWindow => _window;
 
@@ -590,7 +587,6 @@ class NtbInterpreter {
       nextAnchor: _nextAnchorAfter(at),
       alreadyDelivered: alreadyDelivered,
     );
-    _sceneMessage = alreadyDelivered;
   }
 
   /// The nearest `@environment time=` at or before [at], or -1.
