@@ -712,7 +712,7 @@ class GameStore {
       final List<PlayPurchase> owned = await play.restore();
       final Set<String> pendingSkus = <String>{
         for (final PlayPurchase purchase in owned)
-          if (purchase.purchaseState != 0) ...purchase.productIds,
+          if (purchase.isPending) ...purchase.productIds,
       };
       _pendingSkus = pendingSkus;
       return pendingSkus.isNotEmpty;
@@ -1091,12 +1091,10 @@ class GameStore {
         'token=${purchase.purchaseToken.isEmpty ? '(empty)' : "${purchase.purchaseToken.substring(0, purchase.purchaseToken.length < 8 ? purchase.purchaseToken.length : 8)}…"} '
         'jsonBytes=${purchase.originalJson.length} '
         'signatureBytes=${purchase.signature.length}');
-    if (purchase.purchaseState == 1) {
-      // Play says this order was **cancelled** — not pending, cancelled. It is
-      // dead: it will never be delivered, and it must never be granted. Saying so
-      // plainly matters because the previous wording told the player it was "still
-      // processing ... nothing more will be charged", which is false for a
-      // cancelled order and reads as a status update rather than an ending.
+    if (purchase.isCancelled) {
+      // Play reports a cancelled order as state 0 — NOT 1. State 1 is PURCHASED,
+      // and reading it as cancelled here refused every genuine purchase for an
+      // entire evening while the trace dutifully recorded `state=1`.
       return PurchaseResult(
         success: false,
         sku: sku,
@@ -1110,7 +1108,7 @@ class GameStore {
             'back on its own. Order ${purchase.orderId}.',
       );
     }
-    if (purchase.purchaseState != 0) {
+    if (!purchase.isPurchased) {
       // Pending: Play has a token but no money yet. Grant nothing, finish
       // nothing — Play re-delivers once the payment clears. This is *not* a
       // failure, and a tester who reads it as one buys again and is charged
@@ -1235,7 +1233,7 @@ class GameStore {
   /// entitlement could stay unfinished, which Play eventually refunds.
   Future<void> _recoverDelivered(List<PlayPurchase> purchases) async {
     for (final PlayPurchase purchase in purchases) {
-      if (purchase.purchaseState != 0) continue;
+      if (!purchase.isPurchased) continue;
       for (final String sku in purchase.productIds) {
         if (!_knownSkus.contains(sku)) continue;
         if (!await _verifyWithPlayCopy(purchase)) {

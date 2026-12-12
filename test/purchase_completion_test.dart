@@ -110,7 +110,7 @@ void main() {
       // may never clear — the opposite failure to a silent refund, and a worse
       // one, because it cannot be undone.
       final PlayPurchase pending = purchase(json: validJson, state: 2);
-      expect(pending.purchaseState, isNot(0));
+      expect(pending.isPurchased, isFalse);
     });
 
     test('a receipt for another package is refused', () async {

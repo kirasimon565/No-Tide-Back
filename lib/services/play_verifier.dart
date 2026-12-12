@@ -61,9 +61,14 @@ class PlayVerifier {
     _unsignedProduct = null;
     if (purchase.purchaseToken.isEmpty) return false;
     if (purchase.productIds.isEmpty) return false;
-    if (purchase.purchaseState != 0) {
-      // Pending (2) and cancelled (1) are both "not paid". Granting on either
+    if (!purchase.isPurchased) {
+      // Pending (2) and unspecified (0) are both "not paid". Granting on either
       // is how a player gets coins for a payment that never completed.
+      //
+      // Note the numbering: BillingClient says 1 = PURCHASED, 2 = PENDING,
+      // 0 = UNSPECIFIED. The signed receipt uses the *opposite* convention
+      // (`purchaseState: 1` there means cancelled), which is exactly the trap
+      // that made this line refuse every genuine purchase.
       debugPrint('PlayVerifier: state ${purchase.purchaseState} is not a sale');
       return false;
     }
@@ -86,6 +91,9 @@ class PlayVerifier {
       debugPrint('PlayVerifier: receipt belongs to another package');
       return false;
     }
+    // In the **receipt JSON** 0 means purchased and 1 means cancelled, which is
+    // the reverse of BillingClient's constants. This is the one place the JSON
+    // numbering is correct to use, and it is worth the comment.
     if ('${payload[_stateField] ?? ''}' != '0') {
       debugPrint('PlayVerifier: receipt state is ${payload[_stateField]}');
       return false;
@@ -114,7 +122,7 @@ class PlayVerifier {
       //
       // The question that settles it is what the signature proves. It proves the
       // receipt string was not altered after Play signed it. But the receipt is
-      // not the only evidence in play: `purchaseState == 0` and the product ids
+      // not the only evidence in play: `isPurchased` comes from Play, and the
       // come from Play's own billing service over the Play connection, on a
       // build Play signed, for an account Play verified. A tampered *receipt*
       // cannot manufacture a PURCHASED transaction — that flag is Play's, not the

@@ -54,16 +54,40 @@ class PlayPurchase {
   final List<String> productIds;
   final bool acknowledged;
 
-  /// Play's own state: 0 purchased, 1 cancelled, 2 pending.
+  /// Play's own state, in **BillingClient's** numbering.
   ///
-  /// A pending payment has a token and a product but no money behind it yet, so
-  /// nothing may be granted on it.
+  ///   0 — UNSPECIFIED_STATE (Play omitted the field, or the order was cancelled)
+  ///   1 — PURCHASED
+  ///   2 — PENDING (waiting for payment to clear)
+  ///
+  /// These are *not* the numbers in the signed receipt. In the JSON, `1` means
+  /// cancelled and `0` means purchased — the reverse — and BillingClient's own
+  /// `getPurchaseState()` masks the JSON value down to 1 or 2, with 0 never
+  /// returned. Trusting the JSON's numbering cost a paying tester two purchases
+  /// and a night of guessing: every good purchase arrived here as "state 1",
+  /// which this code read as cancelled. Use [isPurchased] and friends rather
+  /// than comparing against a literal.
   final int purchaseState;
 
   /// Play's signed payload. Verification talks to Play about the *token*; the
   /// JSON and signature are kept so a server can check them too.
   final String originalJson;
   final String signature;
+
+  /// Play completed the purchase. The only state anything may be granted on.
+  bool get isPurchased => purchaseState == 1;
+
+  /// Waiting for the payment method to clear. Real, not a failure, and Play
+  /// re-delivers it once it transitions, so nothing is granted yet.
+  bool get isPending => purchaseState == 2;
+
+  /// Play returned a purchase with no usable state. Treated as "not paid": the
+  /// safe direction, because a grant on this state would be goods for free.
+  bool get isUnspecified => purchaseState != 1 && purchaseState != 2;
+
+  /// A cancelled or voided order. Play reports it as 0; a cancelled order is not
+  /// returned by `queryPurchases` at all.
+  bool get isCancelled => purchaseState == 0;
 
   static PlayPurchase? fromMap(Object? raw) {
     if (raw is! Map) return null;

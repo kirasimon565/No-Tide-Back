@@ -20,20 +20,29 @@ void main() {
     })!;
   }
 
-  test('PURCHASED is 0, the only state that may be granted', () {
-    expect(build(0).purchaseState, 0);
+  test('PURCHASED is 1 — BillingClient numbering, not the receipt JSON', () {
+    // This is the assertion that was wrong, and it cost two real purchases. In
+    // the signed receipt JSON, 0 means purchased; in BillingClient's constants,
+    // 1 does. The app reads BillingClient.
+    final PlayPurchase bought = build(1);
+    expect(bought.isPurchased, isTrue);
+    expect(bought.isCancelled, isFalse);
+    expect(bought.isPending, isFalse);
   });
 
-  test('CANCELLED is 1 and is not the same thing as pending', () {
-    final PlayPurchase cancelled = build(1);
-    expect(cancelled.purchaseState, 1);
-    // The distinction the store now branches on.
-    expect(cancelled.purchaseState == 1, isTrue);
-    expect(cancelled.purchaseState != 0, isTrue);
+  test('PENDING is 2 and is not a sale yet', () {
+    final PlayPurchase pending = build(2);
+    expect(pending.isPending, isTrue);
+    expect(pending.isPurchased, isFalse);
   });
 
-  test('PENDING is 2 and is not a failure', () {
-    expect(build(2).purchaseState, 2);
+  test('UNSPECIFIED is 0 and grants nothing', () {
+    // Play returns this when it has no usable state, and for a cancelled order.
+    final PlayPurchase unspecified = build(0);
+    expect(unspecified.isPurchased, isFalse);
+    expect(unspecified.isUnspecified, isFalse,
+        reason: '0 is a known state (cancelled), not an unknown one');
+    expect(unspecified.isCancelled, isTrue);
   });
 
   test('a missing state becomes -1, never 0', () {
@@ -43,6 +52,10 @@ void main() {
     expect(build(null).purchaseState, -1);
     expect(build('').purchaseState, -1);
     expect(build('nonsense').purchaseState, -1);
+    // And it must never read as purchased: -1 is an unknown state, and an
+    // unknown state is not a sale.
+    expect(build(null).isPurchased, isFalse);
+    expect(build(null).isUnspecified, isTrue);
   });
 
   test('a state that arrives as a string is still read', () {
