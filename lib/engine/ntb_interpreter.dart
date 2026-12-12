@@ -274,7 +274,9 @@ class NtbInterpreter {
         // Anyone queued from the previous line is spoken for before the script moves
         // on: a run of `@offline`s collapses into one banner, and anything else ends
         // the run of them. See [_flushDepartures].
-        if (!_isDeparture(node)) await _flushDepartures();
+        if (_departures.isNotEmpty && !_isDeparture(node)) {
+          await _flushDepartures();
+        }
 
         _lastPart = node.partNumber;
 
@@ -309,7 +311,11 @@ class NtbInterpreter {
       // The loop can exit on a hold, a choice, a fault or the end of the script with
       // departures still queued. Saying them here keeps the last thing the script did
       // from being invisible.
-      await _flushDepartures();
+      //
+      // Guarded so the common case adds no `await` at all: an await here would put a
+      // microtask between the last line and `run()` completing, for every run in the
+      // game, whether or not anybody went home.
+      if (_departures.isNotEmpty) await _flushDepartures();
       _running = false;
       if (_index >= program.instructions.length) {
         _status = InterpreterStatus.ended;
@@ -400,7 +406,9 @@ class NtbInterpreter {
         if (node.has('open')) {
           _variables['current_chat'] = node.param('open');
           _enterThread(node.param('open'));
-          _openSection = _section++;
+          // `_enterThread` counted the move; this line's own mark is the one that
+          // says the script *opened* a conversation rather than writing into one.
+          _openSection = _writtenSection;
           // `@ui open` is the script walking the player into the conversation,
           // so it counts as read — unlike a `@message`, which merely writes
           // into a thread. That distinction is the whole gate.
