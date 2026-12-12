@@ -945,12 +945,17 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// that files content by episode — exhibits, the end screen, replay copy — reads
   /// this rather than `AppConfig.currentEpisode`, which is "the newest installed
   /// episode" and would file Episode 2's finds under Episode 1.
-  int get playerEpisode {
-    final int part = (_interpreter?.variables['current_part'] as num?)?.toInt() ??
+  /// **The part number wins over `current_part`.** The script variable is set from
+  /// the last scene label, so an interpreter parked on `@end_scene` — or one that
+  /// has just been constructed at a pointer and executed nothing yet — reads as the
+  /// *previous* part. The save's part number is the position; the variable is a
+  /// convenience for the script.
+  int get playerEpisode => AppConfig.episodeForPartIn(
+        seasonScripts,
         state.save?.partNumber ??
-        1;
-    return AppConfig.episodeForPart(part);
-  }
+            (_interpreter?.variables['current_part'] as num?)?.toInt() ??
+            1,
+      );
 
   void _publishStatus() {
     if (_disposed) return;
@@ -1925,9 +1930,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
     );
 
     final GameSaveState current = state.save ?? GameSaveState.fresh;
+    // The part the line belongs to, not the part the player is *standing* in.
+    // `@end_scene` lives in the episode it ends and must be saved as such; deriving
+    // it from `current_part` would let the ending that follows Episode 2's last
+    // line be filed as Episode 2 content.
+    final int part = _interpreter?.lastExecutedPart ?? playerEpisode;
     final GameSaveState next = current.copyWith(
       currentSceneLabel: sceneLabel,
       instructionPointerIndex: instructionPointer,
+      partNumber: part,
+      episodeNumber: AppConfig.episodeForPartIn(seasonScripts, part),
     );
     state = state.copyWith(save: next);
     final IsarService? service = _db;

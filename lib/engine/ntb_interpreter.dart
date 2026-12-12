@@ -156,7 +156,9 @@ class NtbInterpreter {
         // A resumed run starts mid-scene: no `@ui open` has run yet on this
         // pass, so without a seed the first `@thought` or `@choice` before the
         // next `chat=` line would land in the group.
-        _currentThread = initialThread;
+        _currentThread = initialThread,
+        // Where a cold start actually is, before a single line has run.
+        _lastPart = program.partForIndex(startIndex);
 
   final NtbProgram program;
   final NtbRuntime runtime;
@@ -242,6 +244,8 @@ class NtbInterpreter {
     try {
       while (_index < program.instructions.length && !_stopRequested) {
         final NtbNode node = program.instructions[_index];
+
+        _lastPart = node.partNumber;
 
         if (node.isSceneLabel) {
           _sceneLabel = node.sceneLabel;
@@ -501,6 +505,17 @@ class NtbInterpreter {
         return null;
     }
   }
+
+  /// The part of the line the interpreter last executed.
+  ///
+  /// The save needs this and cannot take it from `current_part`. That variable is
+  /// only assigned when the interpreter *executes a scene label*, so a run that has
+  /// just been constructed at a restored pointer — the cold-start path — reports the
+  /// previous part, and a save parked on `@end_scene` files the ending under the
+  /// part before it. Here the ending's own file decides: `@end_scene` sits in the
+  /// episode it ends, so it names that episode and never the next one.
+  int get lastExecutedPart => _lastPart;
+  int _lastPart = 1;
 
   /// Index of the `@endif` that closes the chain opened by the node at
   /// [startIndex]. Nested `@if`s live at a deeper indent, so an indent match is
