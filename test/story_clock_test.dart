@@ -102,12 +102,18 @@ void main() {
         messageCount: 107,
         nextAnchor: '12:22 AM',
       );
-      // 10s each, which is inside the clamp on both sides: the point is that the
-      // step is real movement and not a frozen clock.
+      // 18 minutes over 107 bubbles is ten seconds each. The stamp is shown to the
+      // minute, so several bubbles legitimately share one — that is what a burst of
+      // panicked typing looks like, and it is not the old bug. What must be true is
+      // that the scene *moves*, and stays inside its own eighteen minutes.
       expect(window.step, const Duration(seconds: 10));
       expect(window.step, greaterThanOrEqualTo(StoryClock.minStep));
       expect(window.step, lessThanOrEqualTo(StoryClock.maxStep));
-      expect(window.stampAt(1), isNot(window.stampAt(2)));
+      final DateTime first = StoryClock.parse(window.stampAt(1))!;
+      final DateTime last = StoryClock.parse(window.stampAt(107))!;
+      expect(last.isAfter(first), isTrue);
+      expect(last.difference(first).inMinutes, greaterThanOrEqualTo(15));
+      expect(last.isBefore(StoryClock.parse('12:22 AM')!), isTrue);
     });
 
     test('the last scene of the episode is bounded too', () {
