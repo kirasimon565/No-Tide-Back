@@ -200,6 +200,41 @@ void main() {
           reason: 'the ceiling is part 2\'s opening, not the end of part 1');
     });
 
+    test('the authored anchors move forward, part after part', () async {
+      // Every guarantee above rests on this: the anchors are the ceiling *and* the next
+      // floor. A part whose first `@environment` is earlier than the previous part's last
+      // would make the window's cap sit before its start, and the clock would run
+      // backwards by design. This is the check to keep when episode 2 lands.
+      final NtbProgram program = await NtbParser().parseEpisode(
+        files: AppConfig.allScripts,
+      );
+      final List<String> times = program.instructions
+          .where((NtbNode n) => n.name == 'environment' && n.param('time').isNotEmpty)
+          .map((NtbNode n) => n.param('time'))
+          .toList();
+      expect(times.length, greaterThan(5));
+
+      DateTime? previous;
+      for (final String time in times) {
+        DateTime current = StoryClock.parse(time)!;
+        if (previous != null) {
+          // The story runs through one night: after midnight the wall clock wraps, so a
+          // jump backwards by hours is a genuine roll-over, while a small one is a
+          // script that states its scenes out of order.
+          if (current.isBefore(previous)) {
+            current = current.add(const Duration(days: 1));
+          }
+          final Duration step = current.difference(previous);
+          expect(step.inMinutes, greaterThan(0),
+              reason: '$time does not move forward from the anchor before it');
+          expect(step.inHours, lessThan(12),
+              reason: '$time is more than half a day after ${StoryClock.format(previous)} '
+                  '— one of the two is probably the wrong side of midnight');
+        }
+        previous = current;
+      }
+    });
+
     test('the tester\'s scene cannot claim 3 AM', () async {
       // The exact report: part 3 opens at 12:04 AM and the next anchor is 12:22 AM,
       // while the old flat step carried the same scene to 03:38 AM.
