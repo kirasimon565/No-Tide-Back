@@ -57,7 +57,9 @@ void main() {
     PlayPurchase purchase({
       required String json,
       String signature = 'not-a-signature',
-      int state = 0,
+      // 1 = PURCHASED in BillingClient's numbering. Defaulting to 0 would now
+      // mean UNSPECIFIED_STATE, which is correctly refused.
+      int state = 1,
       List<String> productIds = const <String>['coins_100'],
     }) {
       return PlayPurchase(

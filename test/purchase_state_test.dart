@@ -40,9 +40,10 @@ void main() {
     // Play returns this when it has no usable state, and for a cancelled order.
     final PlayPurchase unspecified = build(0);
     expect(unspecified.isPurchased, isFalse);
-    expect(unspecified.isUnspecified, isFalse,
-        reason: '0 is a known state (cancelled), not an unknown one');
+    // 0 is a known state — a cancelled or voided order — so it grants nothing and
+    // is not treated as an unknown one.
     expect(unspecified.isCancelled, isTrue);
+    expect(unspecified.isUnspecified, isFalse);
   });
 
   test('a missing state becomes -1, never 0', () {
