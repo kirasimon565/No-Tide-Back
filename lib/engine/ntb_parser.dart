@@ -9,8 +9,9 @@ import '../models/ntb_ast_node.dart';
 /// Parses `.ntb` episode scripts into a single linked [NtbProgram].
 ///
 /// Responsibilities
-///  * concatenate `episode_01_part_1.ntb` … `part_4.ntb` into one instruction
-///    stream while remembering which part each instruction came from;
+///  * concatenate every installed script — all of Episode 1's parts, then Episode
+///    2's, and so on — into one instruction stream while remembering which part
+///    each instruction came from;
 ///  * index every `:: scene_label` so `@goto` can jump across part boundaries;
 ///  * resolve indentation into a tree so `@choice` options and `@if` branches
 ///    keep their nested `@set` / `@goto` / `@message` bodies;
