@@ -40,11 +40,15 @@ void main() {
   };
 
   Map<String, String> fixtureFiles() => <String, String>{
+        // Parks in part one. Without the pause the fixture runs straight through
+        // into part two's scene label and the "resumed in place" case would be
+        // asserting on a part the player had already walked out of.
         'fixture_e1_1.ntb': '''
 :: ep1_open
 @message chat="group_island" sender="abigail" text="episode one, part one"
 @set sister_trust = 7
 @set home_safe = true
+@wait_input
 ''',
         'fixture_e1_2.ntb': '''
 :: ep1_mid
@@ -181,9 +185,11 @@ void main() {
     await notifier.resume(program: program);
     await Future<void>.delayed(const Duration(seconds: 2));
 
-    expect(notifier.state.save?.partNumber, 1);
+    expect(notifier.state.save?.partNumber, 1,
+        reason: 'an ordinary save must not be relabelled as the next episode');
     expect(notifier.state.save?.episodeNumber, 1);
     expect(notifier.state.save?.variables['sister_trust'], 3);
+    expect(notifier.state.save?.variables['episode_complete'], isNot(true));
   });
 
   test('a finished episode with nothing installed stays put', () async {
