@@ -21,6 +21,8 @@ import 'package:no_tide_back/ui/widgets/notification_banner.dart'
 import 'package:no_tide_back/ui/widgets/ntb_overlay_host.dart';
 import 'package:no_tide_back/ui/widgets/ntb_status_bar.dart';
 import 'package:no_tide_back/ui/widgets/episode_stinger.dart';
+import 'package:no_tide_back/ui/screens/episode_arrival_screen.dart';
+import 'package:no_tide_back/ui/screens/episode_download_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_end_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
@@ -205,6 +207,43 @@ void main() {
       ));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Captain Kai'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the chapter screen fits the narrowest phone without overflow',
+        (WidgetTester tester) async {
+      // The screen a player meets at the start of every new chapter, so it is worth
+      // the 320dp floor: a progress bar, a two-line status and a heading in a 40pt
+      // serif is exactly the kind of row that overflows on a small phone.
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        EpisodeAssembleScreen(
+          episodeNumber: AppConfig.currentEpisode,
+          isNew: true,
+          onDone: () {},
+        ),
+        store: offlineStore,
+      ));
+      // Long enough for the readiness pass and the bar to finish ticking.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 3));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the arrival card fits the narrowest phone without overflow',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        EpisodeArrivalScreen(
+          episodeNumber: AppConfig.currentEpisode,
+          clearedEpisode: AppConfig.currentEpisode,
+          onBegin: () {},
+        ),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 200));
       expect(tester.takeException(), isNull);
     });
 
