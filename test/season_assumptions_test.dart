@@ -87,6 +87,44 @@ void main() {
     });
   });
 
+  group('where CONTINUE sends the player', () {
+    test('an ending with a chapter installed is not the end of the season', () {
+      // This decision used to be "the save's episode is the newest one and the
+      // achievement is unlocked", which is true for a player who has just been
+      // handed to Episode 2 by the hand-off — so they were sent to the waiting
+      // screen and told to wait for the chapter they were standing in. REPLAY was
+      // the only way back into it.
+      expect(
+        AppConfig.isEndOfInstalledSeason(
+          episodeNumber: AppConfig.currentEpisode,
+          episodeComplete: true,
+        ),
+        !AppConfig.hasNextEpisode,
+      );
+    });
+
+    test('an earlier episode is never the end of the season', () {
+      expect(
+        AppConfig.isEndOfInstalledSeason(episodeNumber: 1, episodeComplete: true),
+        AppConfig.currentEpisode == 1 && !AppConfig.hasNextEpisode,
+      );
+      // A save with no episode recorded cannot be the finale either.
+      expect(
+        AppConfig.isEndOfInstalledSeason(
+            episodeNumber: null, episodeComplete: true),
+        isFalse,
+      );
+      // And an unfinished run is never the end, whatever the flags say.
+      expect(
+        AppConfig.isEndOfInstalledSeason(
+          episodeNumber: AppConfig.currentEpisode,
+          episodeComplete: false,
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('the copy that points forward', () {
     test('the stinger names the chapter that comes after the installed one', () {
       // Hardcoded, this said "EPISODE 2: SIDE EFFECTS" forever, so the stinger for

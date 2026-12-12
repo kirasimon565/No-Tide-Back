@@ -197,20 +197,26 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     await ref.read(gameStateProvider.notifier).resume();
     if (!mounted) return;
     setState(() => _busy = false);
-    // Finished the **last installed** episode. Keyed on Episode 1's achievement
-    // this sent a player who had just cleared Episode 2 straight to the waiting
-    // screen, because episode one was long since cleared.
+
+    // **Ask the game what it just did.** A save standing on an `@end_scene` with the
+    // next episode installed is handed off to that episode by `resume()`, and it
+    // lands the player on the new chapter's first line. Deciding from the save's
+    // `episodeNumber` and the cleared achievement — what this used to do — sent that
+    // player to the waiting screen instead, where the only way back into the story
+    // was REPLAY: the hand-off ran and nobody saw it. The relay is for a live
+    // ending, and for the end of the installed season.
     final GameScreenState after = ref.read(gameStateProvider);
-    final String latestClear =
-        AppConfig.episode(AppConfig.currentEpisode).achievementId ??
-            'ach_ep1_clear';
-    final bool finished = after.achievements.contains(latestClear) &&
-        after.save?.episodeNumber == AppConfig.currentEpisode;
+    final bool atLiveEnding = after.ending != null;
+    final bool atEndOfSeason = AppConfig.isEndOfInstalledSeason(
+      episodeNumber: after.save?.episodeNumber,
+      episodeComplete: after.save?.variables['episode_complete'] == true,
+    );
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext _) => finished
-            ? const EpisodeWaitingScreen()
-            : const PhoneInboxScreen(),
+        builder: (BuildContext _) =>
+            atLiveEnding || atEndOfSeason
+                ? const EpisodeWaitingScreen()
+                : const PhoneInboxScreen(),
       ),
     );
     _resumeTitleScreen();

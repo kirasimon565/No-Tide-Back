@@ -90,6 +90,20 @@ abstract final class AppConfig {
   /// print the wrong chapter on the waiting screen and the end report the day a
   /// second episode ships. Anything about where the player is reads
   /// `playerEpisode` on the game state.
+  /// Whether the player has reached the end of everything that is installed.
+  ///
+  /// The distinction that matters at the title screen: a save on an episode's
+  /// `@end_scene` whose successor is installed is **not** the end of the season — it
+  /// is the player's cue to keep going, and the game hands them over. Only when
+  /// nothing follows does the ending mean "wait here".
+  static bool isEndOfInstalledSeason({
+    required int? episodeNumber,
+    required bool episodeComplete,
+  }) =>
+      episodeComplete &&
+      episodeNumber == currentEpisode &&
+      !hasNextEpisode;
+
   static String get episodeTitle => episodeLabel(currentEpisode);
 
   /// The episode after [number]; `null` on the season finale.
