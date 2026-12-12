@@ -200,7 +200,8 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     // screen. Reading `AppConfig.currentEpisode` meant "the newest chapter that
     // exists", which names the wrong episode as soon as a second one ships: a
     // player finishing Episode 2 would have been congratulated for Episode 3.
-    final int clearedEpisode = game.playerEpisode;
+    final int clearedEpisode =
+        ref.read(gameStateProvider.notifier).playerEpisode;
     final String clearedId =
         AppConfig.episode(clearedEpisode).achievementId ?? 'ach_ep1_clear';
     final bool cleared = game.achievements.contains(clearedId);
@@ -250,7 +251,9 @@ class EpisodeEndSummary extends ConsumerWidget {
                 width: double.infinity,
                 child: DossierHeader(
                   name: 'Signed Off',
-                  pronouns: AppConfig.episodeLabel(game.playerEpisode),
+                  pronouns: AppConfig.episodeLabel(
+                    ref.read(gameStateProvider.notifier).playerEpisode,
+                  ),
                   initials: '✓',
                   avatarSize: 76,
                   bandHeight: 120,
@@ -271,7 +274,9 @@ class EpisodeEndSummary extends ConsumerWidget {
                     const SizedBox(height: 16),
                     Text(
                       game.ending?.title ??
-                          'End of ${AppConfig.episodeLabel(game.playerEpisode)}',
+                          'End of ${AppConfig.episodeLabel(
+                            ref.read(gameStateProvider.notifier).playerEpisode,
+                          )}',
                       style: AppTypography.scriptHeading.copyWith(fontSize: 30),
                     ),
                     const SizedBox(height: 8),
