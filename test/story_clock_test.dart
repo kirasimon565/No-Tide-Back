@@ -163,8 +163,11 @@ void main() {
   });
 
   group('the runtime stamps from the scene window', () {
-    testWidgets('a live run stamps inside the anchors, not past them',
-        (WidgetTester tester) async {
+    // A plain `test`, not `testWidgets`: this drives real timers, and the
+    // widget-test zone's fake clock never fires `Future.delayed`, so the run below
+    // would hang until the ten-minute suite timeout. Same shape as
+    // `resume_position_test`.
+    test('a live run stamps inside the anchors, not past them', () async {
       // End to end: the interpreter publishes the window, `onMessage` reads it.
       // A fixture with one short scene and a far-off next anchor proves the wiring;
       // the numbers above prove the arithmetic.
