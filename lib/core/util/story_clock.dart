@@ -109,13 +109,14 @@ abstract final class StoryClock {
         cap: start.add(StoryClockWindow.episodeEnd),
       );
     }
-    Duration gap = end.difference(start);
-    // Midnight rolls forward; a "gap" that points backwards is a script error or a
-    // crossing the arithmetic cannot see, and the fallback is safer than a
-    // negative step.
-    if (gap.isNegative) gap += const Duration(days: 1);
+    // The gap is measured to the *rolled* ceiling, not the raw one: a scene that runs
+    // past midnight states its successor as `12:04 AM`, which is an earlier DateTime
+    // and would otherwise produce a negative gap, a clamp to the minimum step, and a
+    // scene that barely moves.
+    final DateTime rolled = _rollAfter(end, start);
+    final Duration gap = rolled.difference(start);
     if (gap.inSeconds <= 0) {
-      return StoryClockWindow.fixed(fallback, start: start);
+      return StoryClockWindow.fixed(fallback, start: start, cap: rolled);
     }
     final int steps = messageCount < 1 ? 1 : messageCount;
     final Duration fitted = Duration(seconds: (gap.inSeconds / steps).floor());
@@ -131,9 +132,23 @@ abstract final class StoryClock {
     return StoryClockWindow(
       start: start,
       step: step,
-      cap: end,
+      cap: rolled,
       floorLast: alreadyDelivered < 0 ? 0 : alreadyDelivered,
     );
+  }
+
+  /// [time] moved onto the day after [after] unless it is already later.
+  ///
+  /// A story that runs through one night states its times without dates, so "after
+  /// 11:52 PM" is "12:04 AM" and the arithmetic has to know that means the next
+  /// morning. Rolled one whole day at a time, so it is a no-op for a normal forward
+  /// anchor.
+  static DateTime _rollAfter(DateTime time, DateTime after) {
+    DateTime rolled = time;
+    while (!rolled.isAfter(after)) {
+      rolled = rolled.add(const Duration(days: 1));
+    }
+    return rolled;
   }
 
   /// Advances [current] by one message. [sceneChanged] adds the scene gap.
@@ -207,12 +222,7 @@ final class StoryClockWindow {
   DateTime? get endsAt {
     final DateTime? limit = cap;
     if (limit == null) return null;
-    DateTime rolled = limit;
-    final DateTime from = start ?? DateTime(2026, 1, 1, 8, 0);
-    while (!rolled.isAfter(from)) {
-      rolled = rolled.add(const Duration(days: 1));
-    }
-    return rolled;
+    return StoryClock._rollAfter(limit, start ?? DateTime(2026, 1, 1, 8, 0));
   }
 
   /// The stamp for the bubble at [index] (1-based within the scene).
