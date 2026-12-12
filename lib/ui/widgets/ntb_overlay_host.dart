@@ -41,6 +41,12 @@ class NtbOverlayHost extends ConsumerStatefulWidget {
   ConsumerState<NtbOverlayHost> createState() => _NtbOverlayHostState();
 }
 
+/// Whether a title card is naming a chapter, so it gets the title-card colour.
+bool _namesAnEpisode(String text) {
+  final String upper = text.toUpperCase();
+  return upper.contains('EPISODE') || upper.contains('SEASON FINALE');
+}
+
 class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
 
   /// The request generation the push belongs to.
@@ -240,7 +246,12 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
                     style: AppTypography.scriptHeading.copyWith(
                       fontSize: 30,
                       height: 1.3,
-                      color: state.showTextBanner!.toUpperCase().contains('EPISODE 2')
+                      // **Any chapter title is a title card.** This matched the
+                      // literal 'EPISODE 2', so Episode 3's card would have been
+                      // plain text while Episode 2's was crimson — a styling bug
+                      // that only appears once there is a third chapter. Asking
+                      // whether the banner names *a* chapter does not go stale.
+                      color: _namesAnEpisode(state.showTextBanner!)
                           ? AppColors.accentCrimson
                           : AppColors.textPrimary,
                     ),

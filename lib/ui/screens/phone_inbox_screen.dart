@@ -48,6 +48,18 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
   @override
   void initState() {
     super.initState();
+    // **Every route back into the story passes through here**, so this is where
+    // the chapter-arrival check belongs rather than on one button of the title
+    // screen. A player who never taps that button - they were already signed in, or
+    // they came back to a running app - would otherwise never be told the chapter
+    // they were waiting for had landed. It is idempotent: once the flag is written
+    // the check says nothing.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(gameStateProvider.notifier).noteEpisodeArrival(
+            ref.read(gameStateProvider).save,
+          );
+    });
     // A first launch landing on top of the list is wrong twice over: the scene
     // is already running behind the list, and the thread it would show is the
     // one registration just opened. Closing it here means the relay stays live

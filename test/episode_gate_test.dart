@@ -327,13 +327,26 @@ void main() {
       expect(readiness.percent, 0);
     });
 
-    test('a script that will not load counts as missing', () async {
+    test('an unreadable script is not counted as a present file', () async {
+      // The first version added the failing script to the file list, which made the
+      // report read "1 file, present, 0 missing" - a whole chapter, on a chapter
+      // that cannot be opened.
       final EpisodeReadiness readiness = await EpisodeReadiness.inspect(
         1,
         load: (String path) async => throw StateError('not in the bundle'),
       );
       expect(readiness.isWhole, isFalse);
+      expect(readiness.missing, isEmpty,
+          reason: 'a script is not an asset to check for');
       expect(readiness.unreadable, isNotEmpty);
+    });
+
+    test('an unreadable script says so on the screen', () async {
+      final EpisodeReadiness readiness = await EpisodeReadiness.inspect(
+        1,
+        load: (String path) async => throw StateError('not in the bundle'),
+      );
+      expect(readiness.isWhole, isFalse);
       expect(readiness.label, contains('will not load'));
     });
   });
