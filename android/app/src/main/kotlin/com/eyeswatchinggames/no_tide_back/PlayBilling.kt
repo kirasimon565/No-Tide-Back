@@ -53,6 +53,27 @@ class PlayBilling(
     }
 
     private var client: BillingClient? = null
+
+    /** The last connection complaint from Play, for the diagnostic trace. */
+    @Volatile
+    private var lastDisconnect: String? = null
+
+    /** Human-readable Play response code, for the same reason. */
+    private fun Int.toName(): String = when (this) {
+        BillingClient.BillingResponseCode.OK -> "OK"
+        BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE -> "SERVICE_UNAVAILABLE"
+        BillingClient.BillingResponseCode.BILLING_UNAVAILABLE -> "BILLING_UNAVAILABLE"
+        BillingClient.BillingResponseCode.ITEM_UNAVAILABLE -> "ITEM_UNAVAILABLE"
+        BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> "ITEM_ALREADY_OWNED"
+        BillingClient.BillingResponseCode.DEVELOPER_ERROR -> "DEVELOPER_ERROR"
+        BillingClient.BillingResponseCode.ERROR -> "ERROR"
+        BillingClient.BillingResponseCode.FEATURE_NOT_SUPPORTED -> "FEATURE_NOT_SUPPORTED"
+        BillingClient.BillingResponseCode.USER_CANCELED -> "USER_CANCELED"
+        BillingClient.BillingResponseCode.SERVICE_DISCONNECTED -> "SERVICE_DISCONNECTED"
+        BillingClient.BillingResponseCode.NETWORK_ERROR -> "NETWORK_ERROR"
+        else -> "CODE_$this"
+    }
+
     private var pendingConnect: MethodChannel.Result? = null
     private var pendingBuy: MethodChannel.Result? = null
 
@@ -108,11 +129,24 @@ class PlayBilling(
                 // caller needs to see it, so it is reported, not swallowed.
                 val pending = pendingConnect
                 pendingConnect = null
-                pending?.success(billingResult.responseCode == BillingClient.BillingResponseCode.OK)
+                // A bare boolean here hid the difference between "Play is not
+                // available on this account" and "this install was not bought
+                // through Play" - the same sentence to a player, entirely
+                // different problems to fix.
+                pending?.success(
+                    mapOf(
+                        "ok" to (billingResult.responseCode == BillingClient.BillingResponseCode.OK),
+                        "code" to billingResult.responseCode,
+                        "name" to billingResult.responseCode.toName(),
+                        "message" to billingResult.debugMessage,
+                    ),
+                )
             }
 
             override fun onBillingServiceDisconnected() {
                 // The next call reconnects; a dead service is not a failed buy.
+                // Recorded anyway, so a blank diagnostic is never the answer.
+                lastDisconnect = "billing service disconnected"
             }
         })
     }

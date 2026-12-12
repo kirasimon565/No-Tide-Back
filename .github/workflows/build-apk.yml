@@ -46,7 +46,9 @@ on:
         options: [googleplay, amazon, samsung]
 
 permissions:
-  contents: read
+  # `write` so the APK can be attached to a GitHub Release: that one link is how
+  # a build reaches a phone without a Play Console upload and a review wait.
+  contents: write
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -409,6 +411,30 @@ jobs:
           path: build-output/*.aab
           if-no-files-found: error
           retention-days: 30
+
+      # A Release asset, not only a workflow artifact. An artifact needs a GitHub
+      # login to download and expires; a release asset is one public link that
+      # installs straight onto the phone. This is the difference between testing a
+      # change in a minute and pushing a bundle through Play review to test it.
+      - name: Publish APK to a Release
+        if: ${{ (inputs.build_type == '' || inputs.build_type == 'apk' || inputs.build_type == 'both') && github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: apk-${{ steps.version.outputs.version }}-${{ github.run_number }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          apk=$(ls build-output/*.apk | head -n 1)
+          [ -n "$apk" ] || { echo "::error title=Release::no APK to publish"; exit 1; }
+          # `--clobber` so re-running a build for the same tag replaces the app
+          # instead of failing on a duplicate asset name.
+          gh release create "$TAG" "$apk" \
+            --title "No Tide Back $VERSION (build ${{ github.run_number }})" \
+            --notes "Direct-install build of $VERSION. Signed with the same key as the Play build, so installing over an existing copy works. Purchases in this build go to Google Play, which only recognises an install that Play itself delivered — the store says so rather than failing at checkout." \
+            --prerelease \
+            --clobber
+          echo "### APK: $TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "Install from https://github.com/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Clean signing material
         if: always()

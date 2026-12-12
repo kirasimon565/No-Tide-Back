@@ -334,6 +334,20 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ),
               ),
 
+              // A copy Play did not install cannot buy: Play serves products
+              // only to installs it delivered. Saying that at the top is the
+              // difference between "this build is broken" and "this copy is the
+              // wrong copy", and the second one has a one-line fix (install from
+              // Play) rather than an investigation.
+              if (!store.storeType.isPlayInstall &&
+                  store.installerSource != null) ...<Widget>[
+                _SideloadNotice(
+                  installer: store.installerSource,
+                  catalogueError: store.play.lastCatalogueError,
+                ),
+                const SizedBox(height: 14),
+              ],
+
               // ------------------------------------------------------- header
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -953,6 +967,92 @@ class _PaymentProgress extends StatelessWidget {
 }
 
 /// Terminal-style outcome panel: what happened and where it landed.
+/// Shown when this APK was not installed by Google Play.
+///
+/// Play refuses the product catalogue to any install it did not deliver, so the
+/// payment sheet says "no items found" — which is Play behaving correctly, not a
+/// bug in the shop. The only useful thing to do is name the cause and the fix.
+class _SideloadNotice extends StatelessWidget {
+  const _SideloadNotice({this.installer, this.catalogueError});
+
+  /// The installer package Android reported, null when there is none.
+  final String? installer;
+
+  /// Play's own complaint about the catalogue, when there was one.
+  final String? catalogueError;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool playInstalled =
+        installer == 'com.android.vending' || installer == null;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.accentPremium.withValues(alpha: 0.07),
+        border: Border.all(
+          color: AppColors.accentPremium.withValues(alpha: 0.45),
+          width: 0.7,
+        ),
+        borderRadius: BorderRadius.circular(2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 14,
+                color: AppColors.accentPremium,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'THIS COPY WAS NOT INSTALLED BY GOOGLE PLAY',
+                  style: AppTypography.label.copyWith(
+                    fontSize: 9,
+                    color: AppColors.accentPremium,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            playInstalled
+                // No installer at all is also the shape of a Play *internal app
+                // sharing* install, so the wording must not accuse the copy of
+                // being pirated. It states the consequence.
+                ? 'Google Play only sells in-app items to copies it installed '
+                    'itself. If this came from a Play testing link, the purchase '
+                    'will still fail here — install it from Play first.'
+                : 'Google Play only sells in-app items to copies it installed '
+                    'itself. Installing this APK directly is fine for reading '
+                    'the story and testing the UI, but the store cannot charge '
+                    'from it — Play answers "no items found".',
+            style: AppTypography.bodySmall.copyWith(
+              fontSize: 11,
+              height: 1.5,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          if (catalogueError != null && catalogueError!.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            SelectableText(
+              'PLAY SAID: ${catalogueError!}',
+              style: AppTypography.labelDim.copyWith(
+                fontSize: 8.5,
+                height: 1.5,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _PurchaseResult extends StatelessWidget {
   const _PurchaseResult({
     required this.phase,

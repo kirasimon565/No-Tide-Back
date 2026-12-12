@@ -34,6 +34,13 @@ version: 1.0.8
 # heading. An unreadable state also defaults to -1 rather than 0, so a missing
 # field can never grant goods.
 #
+# While fixing this, builds are distinguished by **build number** (the CI run
+# number, which is also in the artifact and release names) and not by bumping this
+# line for every commit. The version is bumped when a build becomes the one
+# testers are asked to install, so the number in a bug report still means exactly
+# one build — that is what the rule was for, and a release tag carries the run
+# number for the same reason.
+#
 # 1.0.8 stops guessing. A cancellation on 1.0.6 proved that the receipt gate was
 # not the cause, and every explanation still fitted the evidence equally well, so
 # the store now records what Play actually returns - state, product ids, whether

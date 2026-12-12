@@ -151,6 +151,14 @@ class PlayBilling {
 
   PlayProduct? product(String id) => _products[id];
 
+  /// Why the last catalogue query failed, or null when it did not.
+  ///
+  /// "Google Play found no items" is the single most common report from a
+  /// sideloaded build, and it has three completely different causes: no Play
+  /// connection (a sideload), a product id Play does not know, or an app that is
+  /// not licensed for this account. Only a code distinguishes them.
+  String? lastCatalogueError;
+
   /// True when the platform channel answered: the billing client connected and
   /// the Play project served at least one product.
   ///
@@ -161,8 +169,20 @@ class PlayBilling {
   Future<bool> ready() async {
     _listen();
     try {
-      final bool? ok = await _channel.invokeMethod<bool>('ready');
-      return ok ?? false;
+      // `ready` used to answer with a bare bool. It answers with the code now so
+      // a failed connection can name itself.
+      final Object? raw = await _channel.invokeMethod<Object?>('ready');
+      if (raw is bool) return raw;
+      final Map<Object?, Object?>? map =
+          raw is Map ? raw.cast<Object?, Object?>() : null;
+      final bool ok = map?['ok'] == true;
+      if (!ok) {
+        lastCatalogueError = '${map?['name'] ?? map?['code'] ?? '?'} '
+                '${map?['message'] ?? ''}'
+            .trim();
+        debugPrint('PlayBilling.ready: $lastCatalogueError');
+      }
+      return ok;
     } on PlatformException catch (error) {
       debugPrint('PlayBilling.ready: ${error.code} ${error.message}');
       return false;
@@ -182,7 +202,9 @@ class PlayBilling {
         <String, Object?>{'ids': ids},
       );
       if (raw == null || '${raw['status'] ?? ''}' != 'ok') {
-        debugPrint('PlayBilling.loadProducts: ${raw?['message']}');
+        lastCatalogueError =
+            '${raw?['name'] ?? raw?['code'] ?? '?'} ${raw?['message'] ?? ''}'.trim();
+        debugPrint('PlayBilling.loadProducts: $lastCatalogueError');
         return const <PlayProduct>[];
       }
       final List<PlayProduct> loaded = <PlayProduct>[

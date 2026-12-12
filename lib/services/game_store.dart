@@ -45,6 +45,15 @@ enum StoreType {
   /// its catalogue.
   bool get canCharge => this == StoreType.googlePlay;
 
+  /// Whether Play delivered this copy.
+  ///
+  /// Separate from [canCharge], which is a rail question. This is the runtime
+  /// one: Play only serves products to an install *it* delivered, so a sideloaded
+  /// APK gets an empty catalogue and Play's own "no items found" sheet. The shop
+  /// says so before a player is asked to pay, because discovering it at checkout
+  /// is what makes a working build look broken.
+  bool get isPlayInstall => _installerSource == 'com.android.vending';
+
   String get installerPackage => switch (this) {
         StoreType.amazon => 'com.amazon.venezia',
         StoreType.samsung => 'com.sec.android.app.samsungapps',
@@ -185,6 +194,16 @@ class GameStore {
 
   StoreType _storeType = StoreType.fromEnvironment();
 
+  /// The raw installer package Android reported, when it reported one.
+  ///
+  /// Null means sideloaded — and Play will not sell to a copy it did not deliver,
+  /// which is why this is worth remembering rather than reducing to an enum.
+  String? _installerSource;
+
+  /// The installer Android reported: `com.android.vending` for Play, null for a
+  /// sideload, another id for a device store. Kept for the diagnostic trace.
+  String? get installerSource => _installerSource;
+
   /// The rail this install should use.
   ///
   /// On a Galaxy or Amazon device this differs from the compiled value: the
@@ -198,7 +217,12 @@ class GameStore {
   /// safe to call again (the installer never changes for a live install).
   Future<StoreType> resolveStoreType() async {
     final String? installer = await StoreChannel.installerPackage();
+    _installerSource = installer;
     _storeType = StoreChannel.resolve(installer, _compiledStoreType);
+    _trace(installer == null
+        ? 'install: sideload (no installer). Play will not sell to this copy, so '
+            'an empty catalogue is expected, not a failure.'
+        : 'install: $installer');
     if (_storeType != _compiledStoreType) {
       debugPrint(
         'GameStore: installed by ${installer ?? '(sideload)'} — '
