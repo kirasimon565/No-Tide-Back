@@ -141,7 +141,7 @@ void main() {
           NtbNode(
             name: 'message',
             params: const <String, String>{},
-            freeArgs: const <String>[],
+            freeArgs: '',
             children: const <NtbNode>[],
             lineNumber: 1,
             partNumber: 1,
@@ -149,7 +149,7 @@ void main() {
           NtbNode(
             name: 'end_scene',
             params: const <String, String>{},
-            freeArgs: const <String>[],
+            freeArgs: '',
             children: const <NtbNode>[],
             lineNumber: 2,
             partNumber: 4,
