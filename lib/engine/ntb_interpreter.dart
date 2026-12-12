@@ -950,10 +950,10 @@ class NtbInterpreter {
     // The more recent of the two wins: whichever the script did last is where the
     // player is standing.
     if (hasWritten && (!hasDeclared || _writtenSection > _openSection)) {
-      return written!;
+      return written;
     }
     if (hasDeclared) return _threadFor(declared);
-    if (hasWritten) return written!;
+    if (hasWritten) return written;
     return 'group_island';
   }
 
