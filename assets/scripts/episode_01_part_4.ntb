@@ -292,7 +292,26 @@
 @audio id="m166" chat="group_island" sender="abigail" file="aud_hallway_scream_01.mp3" duration="00:06" caption="Muffled audio: Heavy pounding on wood, messy sobbing, and a man screaming 'Get out of my head, stop looking at me!'"
 @choice id="ack_p4_c"
   @reply text="stop replying to him"
+    @set suspicion +1
+    @goto ep1_group_never_replied
   @reply text="Maya. put the phone down."
+    @goto ep1_group_put_it_down
+
+:: ep1_group_never_replied
+@comment THE SCOLD LANDS ON THE PLAYER, NOT ON MAYA: she never answered the man, so the
+@comment line now reads as the player's assumption and the group corrects it.
+@typing character="maya" duration="2"
+@message id="m166a_0" chat="group_island" sender="maya" text="replying to who? I haven't said a word to him"
+@typing character="abigail" duration="2"
+@message id="m166a_0b" chat="group_island" sender="abigail" text="they can hear us through the door. nobody type his name"
+@goto ep1_group_after_ack
+
+:: ep1_group_put_it_down
+@typing character="maya" duration="2"
+@message id="m166a_0" chat="group_island" sender="maya" text="it's on the floor. screen down. I'm not touching it"
+@goto ep1_group_after_ack
+
+:: ep1_group_after_ack
 
 @comment NEW
 @typing character="abigail" duration="1"
@@ -525,7 +544,15 @@
   @message id="mm_p4_jess_01_3" chat="dm_jessica" sender="jessica" text="I came down because I heard the alarm. I wanted to help"
   @typing character="jessica" duration="3"
   @message id="mm_p4_jess_01_4" chat="dm_jessica" sender="jessica" text="tell Beatrice I'm sorry I snapped at her. tell her I love her. ok?"
+  @comment SHE SAYS "TEN SECONDS" AND THEN GONE - the screen must show it, or the player keeps
+  @comment expecting an answer and reads the silence as a bug.
+  @typing character="jessica" duration="3"
+  @message id="mm_p4_jess_01_5" chat="dm_jessica" sender="jessica" text="losing it. I'm in the west column. third door. please"
+  @offline character="jessica"
   @set trust_jessica +1
+  @comment The east and west columns are both on the Sub-Level B plans the player already
+  @comment holds, and the group argues over which one she means for the rest of the episode.
+  @comment Without this nobody has a reason to think she moved.
   @comment NEW PRIVATE DM ABIGAIL - PART 4
   @ui open="dm_abigail"
   @online character="abigail"
