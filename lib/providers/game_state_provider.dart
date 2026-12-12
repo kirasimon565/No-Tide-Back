@@ -1698,6 +1698,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
   String get currentTime => state.environmentTime;
 
   @override
+  StoryClockWindow? get sceneWindow => _interpreter?.sceneWindow;
+
+  @override
   String interpolate(String text) {
     if (text.isEmpty) return text;
     String result = text;
@@ -1728,17 +1731,27 @@ class GameStateNotifier extends Notifier<GameScreenState>
             existing.scriptMessageId == message.scriptMessageId)) {
       return;
     }
-    // Every bubble gets its own minute. The interpreter stamps messages from
-    // `runtime.currentTime`, which only changes at the five `@environment`
-    // anchors in a part — so honouring that stamp kept a whole conversation on
-    // one time (a dozen bubbles all reading 07:42 AM). The clock advances here
-    // instead, and a new conversation opens with a wider gap.
+    // Every bubble gets its own stamp, but the *pace* belongs to the scene.
+    //
+    // This used to add a flat two minutes per bubble, which reads well for a short
+    // exchange and destroys a long scene: part 3 anchors 12:04 AM and plays 107
+    // bubbles, so the clock ran to 03:38 AM while the group chat was reporting
+    // Jessica missing at 2. A player read her private messages past 3 a.m. in the
+    // same night other conversations were happening at 12:04 — and said so.
+    //
+    // The interpreter now measures the scene: how many bubbles until the next
+    // `@environment` and what that anchor says. The scene's timestamps therefore
+    // stay between its own anchors, and a DM opening is a gap inside that window
+    // rather than a wildcard that can push the clock past the next scene.
     final bool newConversation = _lastStampedThread != message.threadId;
-    final String stamp = StoryClock.advance(
-      state.environmentTime,
-      sceneChanged: newConversation,
-    );
     _lastStampedThread = message.threadId;
+    _sceneStamps++;
+    final StoryClockWindow? window = _interpreter?.sceneWindow;
+    final String stamp = window == null
+        // No anchor yet (before the episode's first `@environment`): keep the old
+        // fallback, which is the one case it is still right for.
+        ? StoryClock.advance(state.environmentTime, sceneChanged: newConversation)
+        : window.stampAt(_sceneStamps, sceneChanged: newConversation);
     // Stamp the playthrough too. Without it a line is indistinguishable from the
     // same line in a previous run, and the cloud copy hands the finished run back
     // to a replay — the bug this whole change exists for.
@@ -1756,6 +1769,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // A DM appears in the inbox the moment the character writes to it.
     _markThreadStarted(message.threadId);
   }
+
+  /// Bubbles stamped since the last `@environment time=`.
+  ///
+  /// The scene's window turns this into a time; the count resets at every anchor so
+  /// a long scene cannot run past the next one.
+  int _sceneStamps = 0;
 
   /// Character id currently "typing" in each thread, cleared when the status
   /// leaves [ThreadStatus.typing]. Drives the name on the indicator bubble.
@@ -1891,7 +1910,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (_disposed) return;
     // The anchor is authoritative: it jumps the clock to the authored time and
     // ends the current conversation, so the next bubble opens past it.
-    if (time != null && time.isNotEmpty) _lastStampedThread = null;
+    if (time != null && time.isNotEmpty) {
+      _lastStampedThread = null;
+      // A new anchor is a new scene: its own window starts counting from zero.
+      _sceneStamps = 0;
+    }
     state = state.copyWith(
       environmentTime: time,
       environmentLocation: location,

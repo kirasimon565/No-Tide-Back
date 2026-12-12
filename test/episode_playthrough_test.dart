@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_markup.dart';
@@ -230,6 +231,9 @@ class _RecordingRuntime implements NtbRuntime {
 
   @override
   String get currentTime => '03:14';
+
+  @override
+  StoryClockWindow? get sceneWindow => null;
 
   @override
   String interpolate(String text) {

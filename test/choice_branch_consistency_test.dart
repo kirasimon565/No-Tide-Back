@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/models/chat_message.dart';
@@ -218,6 +219,9 @@ class _BranchRuntime implements NtbRuntime {
 
   @override
   String get currentTime => '00:00';
+
+  @override
+  StoryClockWindow? get sceneWindow => null;
 
   @override
   String interpolate(String text) => text;

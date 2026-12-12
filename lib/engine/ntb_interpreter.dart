@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../core/constants/asset_catalog.dart';
+import '../core/util/story_clock.dart';
 import '../models/chat_message.dart';
 import '../models/chat_thread.dart';
 import '../models/evidence_item.dart';
@@ -121,6 +122,13 @@ abstract class NtbRuntime {
 
   /// Current in-game clock (from `@environment time=`), stamped on messages.
   String get currentTime;
+
+  /// The working window for the scene now playing, measured by the interpreter.
+  ///
+  /// The runtime no longer invents a stamp per bubble — it asks the scene. The
+  /// window is null before the first `@environment`, which is when the old
+  /// fixed-step fallback is still the right answer.
+  StoryClockWindow? get sceneWindow;
 
   /// Dynamic string interpolation for {player_name}, {they}, {them},
   /// {their} and {bro_sis}.
@@ -379,8 +387,10 @@ class NtbInterpreter {
         return null;
 
       case 'environment':
+        final String? time = node.has('time') ? node.param('time') : null;
+        if (time != null && time.isNotEmpty) _openWindow(time, _index);
         runtime.onEnvironment(
-          time: node.has('time') ? node.param('time') : null,
+          time: time,
           location: node.has('location') ? node.param('location') : null,
           weather: node.has('weather') ? node.param('weather') : null,
           network: node.has('network') ? node.param('network') : null,
@@ -520,6 +530,79 @@ class NtbInterpreter {
   /// episode it ends, so it names that episode and never the next one.
   int get lastExecutedPart => _lastPart;
   int _lastPart = 1;
+
+  /// The scene's clock window, rebuilt at every `@environment time=`.
+  ///
+  /// Built from the *script*, not from the clock: how many bubbles this scene has
+  /// and when the next authored time is. That is the only way a hundred-bubble
+  /// scene stops claiming to last three and a half hours.
+  StoryClockWindow? _window;
+
+  /// Bubbles delivered in the current scene, for [StoryClockWindow.stampAt].
+  int _sceneMessage = 0;
+
+  /// The scene's window, for the runtime to stamp from.
+  StoryClockWindow? get sceneWindow => _window;
+
+  /// Opens the working window for a scene that just declared [time] at [at].
+  ///
+  /// Counts the bubbles this scene will actually deliver and finds the next
+  /// authored anchor, so the scene's span is a property of the script rather than
+  /// of a guess. A resumed run begins mid-scene, so the messages *before* the
+  /// pointer are counted as already delivered ([StoryClockWindow.floorLast]) and
+  /// the rest of the scene continues the same window instead of restarting it at
+  /// the anchor.
+  void _openWindow(String time, int at) {
+    final int end = _sceneEnd(at);
+    int total = 0;
+    int alreadyDelivered = 0;
+    for (int i = at; i < end; i++) {
+      final NtbNode node = program.instructions[i];
+      if (node.name != 'message' &&
+          node.name != 'image' &&
+          node.name != 'audio' &&
+          node.name != 'video' &&
+          node.name != 'notification') {
+        continue;
+      }
+      if (i < _index) {
+        alreadyDelivered++;
+      } else {
+        total++;
+      }
+    }
+    _window = StoryClock.windowFor(
+      anchor: time,
+      messageCount: total + alreadyDelivered,
+      nextAnchor: _nextAnchorAfter(at),
+    );
+    _sceneMessage = alreadyDelivered;
+  }
+
+  /// Index one past the last line of the scene that starts at [from]: the next
+  /// `@environment time=` or a new part's first line.
+  int _sceneEnd(int from) {
+    for (int i = from + 1; i < program.instructions.length; i++) {
+      final NtbNode node = program.instructions[i];
+      if (node.name == 'environment' && node.has('time')) return i;
+      if (node.partNumber != program.instructions[from].partNumber) return i;
+    }
+    return program.instructions.length;
+  }
+
+  /// The authored time that follows this scene, if the script states one.
+  ///
+  /// `--env time=` is the only clock the script owns; when a scene has no successor
+  /// it means the episode ends here, and the window runs at the fallback pace.
+  String? _nextAnchorAfter(int from) {
+    for (int i = from + 1; i < program.instructions.length; i++) {
+      final NtbNode node = program.instructions[i];
+      if (node.name == 'environment' && node.param('time').isNotEmpty) {
+        return node.param('time');
+      }
+    }
+    return null;
+  }
 
   /// Index of the `@endif` that closes the chain opened by the node at
   /// [startIndex]. Nested `@if`s live at a deeper indent, so an indent match is

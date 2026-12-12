@@ -1,0 +1,254 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/core/constants/app_config.dart';
+import 'package:no_tide_back/core/util/story_clock.dart';
+import 'package:no_tide_back/engine/ntb_parser.dart';
+import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/game_save_state.dart';
+import 'package:no_tide_back/models/ntb_ast_node.dart';
+import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/services/isar_service.dart';
+import 'package:no_tide_back/services/local_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A scene's messages must be stamped inside the scene.
+///
+/// Reported by a tester: they were reading Jessica's private chat "from 12 until 3:00
+/// am" while the group chat, at 2 am, was reporting her missing. They were right, and
+/// the cause was arithmetic rather than authorship: every bubble added a flat two
+/// minutes, so part 3 — which anchors `12:04 AM` and plays 107 bubbles — reached
+/// **03:38 AM**. The script says the scene lasts eighteen minutes. Nothing in the
+/// writing put a conversation at 3 am; the clock did.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await LocalStore.open();
+    await IsarService.open();
+  });
+
+  group('the window fits the scene to its anchors', () {
+    test('a long scene is compressed, not stretched', () {
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '12:04 AM',
+        messageCount: 107,
+        nextAnchor: '12:22 AM',
+      );
+      // 18 minutes over 107 bubbles: about ten seconds a bubble, and the last one
+      // is still before 12:22.
+      final DateTime last = StoryClock.parse(window.stampAt(107))!;
+      expect(last.isBefore(StoryClock.parse('12:22 AM')!), isTrue);
+      expect(last.isAfter(StoryClock.parse('12:04 AM')!), isTrue);
+    });
+
+    test('a short scene reads at a human pace', () {
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '12:41 AM',
+        messageCount: 12,
+        nextAnchor: '01:03 AM',
+      );
+      final DateTime first = StoryClock.parse(window.stampAt(1))!;
+      final DateTime last = StoryClock.parse(window.stampAt(12))!;
+      // 22 minutes over 12 bubbles is just under two minutes each — slower, and it
+      // still fits.
+      expect(last.difference(first).inSeconds, greaterThan(60));
+      expect(last.isBefore(StoryClock.parse('01:03 AM')!), isTrue);
+    });
+
+    test('no stamp ever reaches the next anchor', () {
+      // The cap matters more than the step: a message count the script understates
+      // must not let a bubble claim the next scene had started.
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '11:52 PM',
+        messageCount: 4,
+        nextAnchor: '11:54 PM',
+      );
+      for (int i = 1; i <= 40; i++) {
+        expect(
+          StoryClock.parse(window.stampAt(i))!.isBefore(
+            StoryClock.parse('11:54 PM')!,
+          ),
+          isTrue,
+          reason: 'bubble $i ran past the anchor',
+        );
+      }
+    });
+
+    test('a resume mid-scene continues the window instead of restarting it', () {
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '12:04 AM',
+        messageCount: 20,
+        nextAnchor: '12:24 AM',
+      );
+      // The first bubble of a resumed run is stamped where the scene's tenth was,
+      // not back at the anchor — otherwise a player who closed the app mid-scene
+      // would watch the clock go backwards.
+      expect(window.stampAt(1), window.stampAt(11));
+      final StoryClockWindow resumed =
+          StoryClockWindow(start: window.start, step: window.step, cap: window.cap, floorLast: 10);
+      expect(resumed.stampAt(1), window.stampAt(11));
+    });
+  });
+
+  group('the real episode', () {
+    test('every scene stays between its own anchors', () async {
+      // The whole installed script, parsed the way the game parses it. This is the
+      // assertion the tester's report amounts to: no scene may run into the next
+      // scene's time.
+      final NtbProgram program = await NtbParser().parseEpisode(
+        files: AppConfig.allScripts,
+      );
+      final List<String> errors = <String>[];
+      int checked = 0;
+
+      for (int i = 0; i < program.instructions.length; i++) {
+        final NtbNode node = program.instructions[i];
+        if (node.name != 'environment' || !node.has('time')) continue;
+        final StoryClockWindow? window = windowForAt(program, i);
+        if (window == null || window.start == null || window.cap == null) continue;
+        checked++;
+        // Walk the scene's own messages and stamp each one in order.
+        int n = 0;
+        for (int j = i + 1; j < program.instructions.length; j++) {
+          final NtbNode inner = program.instructions[j];
+          if (inner.name == 'environment' && inner.has('time')) break;
+          if (inner.partNumber != node.partNumber) break;
+          if (inner.name != 'message' &&
+              inner.name != 'image' &&
+              inner.name != 'audio' &&
+              inner.name != 'video' &&
+              inner.name != 'notification') {
+            continue;
+          }
+          n++;
+          final DateTime at = StoryClock.parse(window.stampAt(n))!;
+          if (!at.isBefore(window.cap!)) {
+            errors.add('${node.param('time')} bubble $n reached '
+                '${StoryClock.format(at)}, past ${StoryClock.format(window.cap!)}');
+          }
+        }
+      }
+
+      expect(checked, greaterThan(5),
+          reason: 'the walk must have found the episode\'s anchors');
+      expect(errors, isEmpty, reason: errors.take(5).join('\n'));
+    });
+
+    test('the tester\'s scene cannot claim 3 AM', () async {
+      // The exact report: part 3 opens at 12:04 AM and the next anchor is 12:22 AM,
+      // while the old flat step carried the same scene to 03:38 AM.
+      final NtbProgram program = await NtbParser().parseEpisode(
+        files: AppConfig.allScripts,
+      );
+      final int anchor = program.instructions.indexWhere(
+        (NtbNode n) => n.name == 'environment' && n.param('time') == '12:04 AM',
+      );
+      expect(anchor, greaterThanOrEqualTo(0));
+      final StoryClockWindow window = windowForAt(program, anchor)!;
+      expect(window.cap, isNotNull);
+
+      int messages = 0;
+      for (int j = anchor + 1; j < program.instructions.length; j++) {
+        final NtbNode inner = program.instructions[j];
+        if (inner.name == 'environment' && inner.has('time')) break;
+        if (inner.name == 'message') messages++;
+      }
+      expect(messages, greaterThan(50),
+          reason: 'this is the long scene the report is about');
+      final DateTime last = StoryClock.parse(window.stampAt(messages))!;
+      expect(last.hour, 0,
+          reason: 'every bubble of the 12:04 scene is still in the midnight hour');
+      expect(StoryClock.format(last), isNot('03:38 AM'));
+    });
+  });
+
+  group('the runtime stamps from the scene window', () {
+    testWidgets('a live run stamps inside the anchors, not past them',
+        (WidgetTester tester) async {
+      // End to end: the interpreter publishes the window, `onMessage` reads it.
+      // A fixture with one short scene and a far-off next anchor proves the wiring;
+      // the numbers above prove the arithmetic.
+      const String source = '''
+@environment time="12:04 AM"
+@message chat="group_island" sender="abigail" text="one"
+@message chat="group_island" sender="abigail" text="two"
+@message chat="group_island" sender="abigail" text="three"
+@environment time="12:10 AM"
+@message chat="group_island" sender="abigail" text="after the anchor"
+''';
+      final NtbProgram program = NtbParser().parseSource(source);
+
+      await IsarService.instance.saveActive(
+        GameSaveState.fresh.copyWith(instructionPointerIndex: 0),
+      );
+      final ProviderContainer container = ProviderContainer();
+      final ProviderSubscription<GameScreenState> keep =
+          container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+      addTearDown(() {
+        keep.close();
+        container.dispose();
+      });
+      final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+
+      await notifier.resume(program: program);
+      await Future<void>.delayed(const Duration(seconds: 2));
+
+      final List<ChatMessage> group = notifier.messagesFor('group_island');
+      final List<String> stamps =
+          group.map((ChatMessage m) => m.inGameTimestamp).toList();
+      expect(stamps, isNotEmpty);
+
+      final DateTime ceiling = StoryClock.parse('12:10 AM')!;
+      for (final String stamp in stamps) {
+        final DateTime? at = StoryClock.parse(stamp);
+        if (at == null) continue; // the anchor's own bubble may be exactly 12:10
+        expect(at.isBefore(ceiling) || StoryClock.format(at) == '12:10 AM', isTrue,
+            reason: '$stamp is past the scene that produced it');
+      }
+    });
+  });
+}
+
+/// The window the interpreter would build for the anchor at [anchorIndex].
+///
+/// Duplicates the interpreter's three-line measurement rather than reaching into it:
+/// the point is to check the result of that measurement against the script, and a
+/// test that calls the same helper proves only that the helper is consistent with
+/// itself.
+StoryClockWindow? windowForAt(NtbProgram program, int anchorIndex) {
+  final NtbNode anchor = program.instructions[anchorIndex];
+  final String time = anchor.param('time');
+  if (time.isEmpty) return null;
+
+  int end = program.instructions.length;
+  String? next;
+  for (int i = anchorIndex + 1; i < program.instructions.length; i++) {
+    final NtbNode node = program.instructions[i];
+    if (node.partNumber != anchor.partNumber ||
+        (node.name == 'environment' && node.has('time'))) {
+      end = i;
+      if (node.name == 'environment' && node.param('time').isNotEmpty) {
+        next = node.param('time');
+      }
+      break;
+    }
+  }
+
+  int count = 0;
+  for (int i = anchorIndex; i < end; i++) {
+    final NtbNode node = program.instructions[i];
+    if (node.name == 'message' ||
+        node.name == 'image' ||
+        node.name == 'audio' ||
+        node.name == 'video' ||
+        node.name == 'notification') {
+      count++;
+    }
+  }
+  return StoryClock.windowFor(
+    anchor: time,
+    messageCount: count,
+    nextAnchor: next,
+  );
+}

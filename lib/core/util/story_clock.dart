@@ -9,12 +9,22 @@
 /// This advances the story clock between scripted anchors instead, so
 /// consecutive bubbles read like a real conversation while every `@environment`
 /// still resets the clock to its authored value.
+///
+/// **A fixed step per message does not survive a whole episode.** It was two
+/// minutes per bubble, which is roughly right for a fifteen-message exchange and
+/// catastrophic for a hundred-line scene: part 3 anchors 12:04 AM and plays 107
+/// bubbles, so the clock reached **03:38 AM** while other conversations were still
+/// happening at 12:04. A player read Jessica's private chat at past 3 a.m. in the
+/// same scene the group chat reports her missing at 2 a.m. — and reported exactly
+/// that. The size of a segment is a property of the *script*, not of the clock, so
+/// the interpreter measures it and passes the working window in
+/// ([StoryClock.clockFor]) instead of the clock guessing.
 abstract final class StoryClock {
-  /// In-world time added per rendered message.
+  /// In-world time added per rendered message when no window is supplied.
   ///
-  /// A message is a beat of conversation, not an instant: two minutes keeps a
-  /// 20-message exchange inside one hour, which matches how the anchors are
-  /// spaced (07:42 → 08:55 for the first 350 lines of part 1).
+  /// A message is a beat of conversation, not an instant. This remains the
+  /// fallback for callers that have no script position to measure (a stamp made
+  /// outside a run), and is not what an episode uses.
   static const Duration perMessage = Duration(minutes: 2);
 
   /// Extra gap after a scene change or the start of a new conversation.
@@ -47,6 +57,50 @@ abstract final class StoryClock {
     return '${hour12.toString().padLeft(2, '0')}:$minute $suffix';
   }
 
+  /// A clock that fits [messageCount] bubbles between two authored anchors.
+  ///
+  /// This is the rule that makes a scene's timestamps honest. Given `12:04 AM` and
+  /// the next anchor's `12:22 AM`, eighteen minutes are spread across however many
+  /// bubbles the scene actually has — a hundred bubbles read as a fast exchange
+  /// (eleven seconds apart), twelve read as written (ninety seconds apart). Every
+  /// bubble lands **between** the two anchors, so no conversation can claim a time
+  /// that another conversation in the same scene has not reached yet.
+  ///
+  /// [authoredGap] is null when the episode has no next anchor (the last scene), and
+  /// the fallback step is used.
+  static StoryClockWindow windowFor({
+    required String anchor,
+    required int messageCount,
+    String? nextAnchor,
+    Duration fallback = perMessage,
+  }) {
+    final DateTime? start = parse(anchor);
+    final DateTime? end = parse(nextAnchor);
+    if (start == null) {
+      return StoryClockWindow.fixed(fallback, start: null);
+    }
+    if (end == null) {
+      // No next anchor: the scene runs at the fallback pace. The last scene of an
+      // episode is where the clock used to run away furthest, so it is capped
+      // rather than trusted — see [StoryClockWindow.cap].
+      return StoryClockWindow.fixed(fallback, start: start);
+    }
+    Duration gap = end.difference(start);
+    // Midnight rolls forward; a "gap" that points backwards is a script error or a
+    // crossing the arithmetic cannot see, and the fallback is safer than a
+    // negative step.
+    if (gap.isNegative) gap += const Duration(days: 1);
+    if (gap.inSeconds <= 0) {
+      return StoryClockWindow.fixed(fallback, start: start);
+    }
+    final int steps = messageCount < 1 ? 1 : messageCount;
+    return StoryClockWindow(
+      start: start,
+      step: Duration(seconds: (gap.inSeconds / steps).floor()),
+      cap: end,
+    );
+  }
+
   /// Advances [current] by one message. [sceneChanged] adds the scene gap.
   ///
   /// Midnight rolls over naturally; the script never states a date, so only the
@@ -61,5 +115,60 @@ abstract final class StoryClock {
         .add(step)
         .add(sceneChanged ? perScene : Duration.zero);
     return format(next);
+  }
+}
+
+/// The working window for one scene: where it starts, how far apart its bubbles
+/// are, and the authored time it must not pass.
+///
+/// An immutable value rather than three loose arguments, because it is computed
+/// once per scene by the interpreter and then consulted for every bubble, and
+/// because "the scene ends at" is the part that used to be missing entirely.
+final class StoryClockWindow {
+  const StoryClockWindow({
+    required this.start,
+    required this.step,
+    this.cap,
+    this.floorLast = 0,
+  });
+
+  /// A window with an even step and no next anchor.
+  factory StoryClockWindow.fixed(Duration step, {DateTime? start}) =>
+      StoryClockWindow(start: start, step: step);
+
+  /// Where the scene opens, from its `@environment time=`.
+  final DateTime? start;
+
+  /// In-world time between two consecutive bubbles.
+  final Duration step;
+
+  /// The next authored anchor. No bubble may be stamped at or past it.
+  final DateTime? cap;
+
+  /// Messages already delivered in this scene before a resume, so a run picked up
+  /// mid-scene continues the same window instead of restarting it.
+  final int floorLast;
+
+  /// The stamp for the bubble at [index] (1-based within the scene).
+  ///
+  /// [sceneChanged] adds the conversation gap *inside* the window, so a DM opening
+  /// still reads as a break in the pace without pushing past the cap.
+  String stampAt(int index, {bool sceneChanged = false}) {
+    final DateTime? from = start;
+    if (from == null) {
+      return StoryClock.format(
+        DateTime(2026, 1, 1, 8, 0).add(step * (index + floorLast)),
+      );
+    }
+    final int n = index + floorLast;
+    DateTime at = from.add(step * n);
+    if (sceneChanged) at = at.add(StoryClock.perScene);
+    final DateTime? limit = cap;
+    if (limit != null && !at.isBefore(limit)) {
+      // One minute short of the next anchor: the scene is still in progress, and a
+      // bubble stamped at the anchor itself would claim the next scene had begun.
+      at = limit.subtract(const Duration(minutes: 1));
+    }
+    return StoryClock.format(at);
   }
 }
