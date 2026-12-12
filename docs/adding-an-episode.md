@@ -94,11 +94,37 @@ Episode 1 is parts 1–4, Episode 2 is parts 5–8. The save pointer, the script
 numbers are **not** derived from file position any more, precisely so that inserting a
 file in front does not renumber every existing save.
 
-## 6. Run the tests
+## 6. What the player sees
+
+Installing a chapter changes nothing about how a *new* player meets it, and everything
+about how an existing one does. Both paths are already wired, and both depend on the
+season table rather than on numbers in the UI:
+
+- **Finished the previous chapter before this one existed.** They have been sitting on
+  the waiting screen. On the next launch they are told the chapter is here
+  (`EpisodeArrivalScreen`), watch it assemble, and play. The "here" check compares the
+  newest installed chapter with a device flag (`EpisodeArrival`), so it fires once and
+  only for someone who was actually waiting.
+- **Finished the previous chapter in this build.** The `@end_scene` hands off, the chapter
+  assembles behind `EpisodeAssembleScreen`, and the run is parked until that screen hands
+  it back — so the opening exchange is never delivered behind a screen the player is
+  reading.
+- **Installed today, both chapters present.** Told nothing. For them there is no news.
+- **Part-way through an earlier chapter.** Told nothing. Dropping a new-chapter card over
+  a run in progress would interrupt the story to advertise the sequel; they meet it by
+  finishing.
+
+The assembly screen is a real check, not a download. `EpisodeReadiness` walks the
+chapter's scripts and verifies every asset they name is in the bundle, and reports what is
+missing instead of opening a chapter that will break mid-scene. There is no asset server:
+an episode arrives inside a Play update, which Play has already installed.
+
+## 7. Run the tests
 
 ```bash
 flutter test test/season_assumptions_test.dart   # the six silent failures
 flutter test test/episode_handoff_test.dart      # the hand-off, on a two-episode fixture
+flutter test test/episode_gate_test.dart         # the arrival path, same fixture
 flutter test                                     # everything
 ```
 
@@ -106,7 +132,9 @@ flutter test                                     # everything
 in a way that violates any of the above: a declared file that is absent, a file on disk
 that nothing declares, a duplicate scene label, an unprefixed Episode 2 label, a gap in
 the part numbering, a missing achievement id, or forward-facing copy that names the wrong
-chapter. Treat a failure there as the bug it is, not as a test to update.
+chapter. `episode_gate_test.dart` covers the arrival path with a two-chapter fixture season,
+including the soft-lock the chapter screen invites. Treat a failure in either as the bug
+it is, not as a test to update.
 
 ## Writing Episode 2
 
