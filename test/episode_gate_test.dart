@@ -333,7 +333,8 @@ void main() {
         load: (String path) async => throw StateError('not in the bundle'),
       );
       expect(readiness.isWhole, isFalse);
-      expect(readiness.missing, isNotEmpty);
+      expect(readiness.unreadable, isNotEmpty);
+      expect(readiness.label, contains('will not load'));
     });
   });
 }

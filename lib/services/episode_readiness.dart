@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../core/constants/app_config.dart';
@@ -30,6 +31,7 @@ class EpisodeReadiness {
     required this.files,
     required this.missing,
     required this.bytes,
+    this.unreadable = const <String>[],
   });
 
   final int episodeNumber;
@@ -40,13 +42,22 @@ class EpisodeReadiness {
   /// The subset of [files] that is not in the bundle.
   final List<String> missing;
 
+  /// Scripts the episode declares that would not load at all.
+  ///
+  /// Separate from [missing] because a script is not an asset to check for — it is
+  /// the thing being checked *with*. A chapter whose script will not load cannot be
+  /// opened no matter how many of its files are present, and treating that as
+  /// "nothing missing, all good" was a real hole in the first version of this.
+  final List<String> unreadable;
+
   /// Total size of the files that *are* here, which only ever appears in the
   /// small print. It is not the download, it is the episode.
   final int bytes;
 
   int get total => files.length;
   int get present => total - missing.length;
-  bool get isWhole => total > 0 && missing.isEmpty;
+  bool get isWhole =>
+      total > 0 && missing.isEmpty && unreadable.isEmpty;
   bool get isEmpty => total == 0;
 
   double get fraction => total == 0 ? 0 : present / total;
@@ -58,6 +69,9 @@ class EpisodeReadiness {
 
   /// The line the screen shows above the bar.
   String get label {
+    if (unreadable.isNotEmpty) {
+      return '${unreadable.length} script(s) will not load';
+    }
     if (isEmpty) return 'nothing to assemble';
     if (isWhole) return '$present of $total files · ${megabytes} MB';
     return '$present of $total files · ${missing.length} missing';
@@ -77,13 +91,16 @@ class EpisodeReadiness {
         load ?? (String path) => rootBundle.loadString(path);
 
     final Set<String> referenced = <String>{};
+    final List<String> unreadable = <String>[];
     for (final String script in scripts) {
       try {
         referenced.addAll(referencesIn(<String>[await read(script)]));
       } catch (error) {
-        // A script that will not load means the episode is not assembled. Say so
-        // rather than reporting a cheerful 100% of nothing.
-        referenced.add(script);
+        // A script that will not load means the episode cannot open, whatever its
+        // assets say. Recorded on its own rather than smuggled into the file list:
+        // a script is not a file to check for, it is the thing being checked with.
+        debugPrint('EpisodeReadiness: $script would not load: $error');
+        unreadable.add(script);
       }
     }
 
@@ -103,6 +120,7 @@ class EpisodeReadiness {
       files: List<String>.unmodifiable(files),
       missing: List<String>.unmodifiable(missing),
       bytes: bytes,
+      unreadable: List<String>.unmodifiable(unreadable),
     );
   }
 
