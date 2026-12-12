@@ -20,7 +20,7 @@ class EpisodeWaitState {
   });
 
   /// True once the Episode 1 stinger has been reached — either in this session
-  /// (the `ending` from `@end_scene`) or from the stored `ep1_complete` save.
+  /// (the `ending` from `@end_scene`) or from the stored completion save.
   final bool episodeCompleted;
   final int nextEpisodeNumber;
   final DateTime? completedAt;
@@ -75,7 +75,7 @@ class EpisodeWaitState {
 }
 
 /// Reads the completion state from (in order) the live `@end_scene` ending, the
-/// in-memory save, then the persisted `ep1_complete` slot.
+/// in-memory save, then the persisted completion slot.
 ///
 /// Deliberately synchronous: Screen 9 must paint its first frame immediately
 /// after the stinger, and the mirror is already open by then.
@@ -92,15 +92,14 @@ class EpisodeWaitNotifier extends Notifier<EpisodeWaitState> {
 
     final EpisodeEnding? ending = game.ending;
     final GameSaveState? live = game.save ?? stored;
-    final GameSaveState? finished = db?.loadSave('ep1_complete');
+    final GameSaveState? finished = db?.loadSave(AppConfig.completionSlot);
 
     // "Finished" has to mean **the last installed episode**, not Episode 1.
     //
-    // The cleared achievement and the `ep1_complete` slot are specific to episode
-    // one. Left as they were, a player who finished Episode 2 and reached its
-    // `@end_scene` with Episode 1 already cleared still satisfies the old check,
-    // so the app decides they are done and parks them on the waiting screen
-    // instead of opening the next episode.
+    // The cleared achievement used to be Episode 1's, always. A player who
+    // finished Episode 2 and reached its `@end_scene` with Episode 1 already
+    // cleared still satisfied the old check, so the app decided they were done and
+    // parked them on the waiting screen instead of opening the next episode.
     final String latestClear =
         AppConfig.episode(AppConfig.currentEpisode).achievementId ??
             _legacyClearAchievement;
@@ -163,14 +162,3 @@ class EpisodeWaitNotifier extends Notifier<EpisodeWaitState> {
 
 final episodeWaitProvider =
     NotifierProvider<EpisodeWaitNotifier, EpisodeWaitState>(EpisodeWaitNotifier.new);
-
-/// Read-only helper for the resume card: true when the player has
-/// finished the shipped episode, so resume routes to the waiting screen instead of
-/// dropping them back into the last scene.
-final episodeCompletedProvider = Provider<bool>((Ref ref) {
-  final GameScreenState game = ref.watch(gameStateProvider);
-  if (game.ending != null) return true;
-  if (game.save?.achievements.contains('ach_ep1_clear') == true) return true;
-  final GameSaveState? finished = IsarService.available?.loadSave('ep1_complete');
-  return finished?.achievements.contains('ach_ep1_clear') == true;
-});

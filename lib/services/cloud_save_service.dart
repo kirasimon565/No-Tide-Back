@@ -13,7 +13,8 @@ import 'isar_service.dart';
 ///
 /// Cloud schema (unchanged from the design document):
 ///   players/{uid}                     coins, multimediaUnlocked, profile, activeSave
-///   players/{uid}/saves/{slotId}      full save snapshots (3 slots + ep1_complete)
+///   players/{uid}/saves/{slotId}      full save snapshots (3 slots + the
+///                                     completion slot, `ep1_complete`)
 ///   players/{uid}/achievements/{id}   unlocked achievements
 class CloudSaveService {
   CloudSaveService({
@@ -57,7 +58,7 @@ class CloudSaveService {
     }
   }
 
-  /// Writes a named slot (save_slot_1..3 or ep1_complete).
+  /// Writes a named slot (save_slot_1..3 or AppConfig.completionSlot).
   Future<void> pushSlot(String uid, String slotId, GameSaveState save) async {
     final GameSaveState stamped = save.copyWith(
       slotId: slotId,

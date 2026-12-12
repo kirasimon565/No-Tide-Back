@@ -116,7 +116,7 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
 ///
 /// Executes the tail of `episode_01_part_4.ntb` in order:
 ///
-///   `@autosave slot="ep1_complete"`      → cloud checkpoint, top-strip toast
+///   `@end_scene`                          → completion checkpoint, top-strip toast
 ///   `@unlock_achievement ach_ep1_clear`  → achievement banner
 ///   `@fade_out duration="3"`             → fade to #000000
 ///   `@stop_music fade_out="2"`           → crossfade
@@ -156,7 +156,7 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     try {
       await ref
           .read(gameStateProvider.notifier)
-          .autosaveNow(slotId: 'ep1_complete', force: true);
+          .autosaveNow(slotId: AppConfig.completionSlot, force: true);
     } finally {
       if (mounted) setState(() => _synced = true);
     }

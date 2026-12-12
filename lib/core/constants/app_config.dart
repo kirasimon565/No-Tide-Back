@@ -35,6 +35,13 @@ abstract final class AppConfig {
   ];
 
   static const int totalEpisodes = 5;
+
+  /// The save slot written when an episode ends, and the one the waiting screen
+  /// reads. The name is historical: **every** episode writes here, and the slot's
+  /// own `episodeNumber` says which one finished last. Renaming it would orphan
+  /// the saves and Firestore documents already under `ep1_complete`, so it is named
+  /// once, here, rather than spelled out at each site where it looks episode-1-only.
+  static const String completionSlot = 'ep1_complete';
   static const int evidenceGoal = 5;
 
   /// Episode currently installed in `assets/scripts` (Episode 1 is the only

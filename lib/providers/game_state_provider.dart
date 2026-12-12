@@ -2025,7 +2025,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   Future<void> _forceCloudSync() async {
-    await autosaveNow(slotId: 'ep1_complete', force: true);
+    await autosaveNow(slotId: AppConfig.completionSlot, force: true);
   }
 
   @override
