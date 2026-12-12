@@ -202,14 +202,23 @@ final class StoryClockWindow {
       );
     }
     final int n = index + floorLast;
-    DateTime at = from.add(step * n);
-    if (sceneChanged) at = at.add(StoryClock.perScene);
+    // A new conversation opens with a visible gap, and that gap belongs to the **whole
+    // scene**, not to its first bubble. Adding it to line one only made a short scene run
+    // backwards: Kai's scene is five messages between 03:15 and 06:40, so a four-minute
+    // pace put line two at 03:23 — a minute *before* the 03:24 line above it, because
+    // line one had also been given the five-minute opening.
+    final Duration opening = sceneChanged ? StoryClock.perScene : Duration.zero;
+    DateTime wanted = from.add(opening).add(step * n);
     final DateTime? limit = cap;
-    if (limit != null && !at.isBefore(limit)) {
-      // One minute short of the next anchor: the scene is still in progress, and a
-      // bubble stamped at the anchor itself would claim the next scene had begun.
-      at = limit.subtract(const Duration(minutes: 1));
+    if (limit != null) {
+      // A ceiling holds a stamp down; it must never pull one down. Taking the earlier of
+      // the wanted time and one minute before the anchor is monotonic on a sequence that
+      // is already increasing, so no bubble can end up above the one before it — and the
+      // last free minute stays reserved, so the next scene's own time never appears here.
+      final DateTime ceiling = limit.subtract(const Duration(minutes: 1));
+      if (wanted.isAfter(ceiling)) wanted = ceiling;
     }
-    return StoryClock.format(at);
+    if (wanted.isBefore(from)) wanted = from;
+    return StoryClock.format(wanted);
   }
 }

@@ -130,6 +130,28 @@ void main() {
       expect(window.cap!.difference(last), const Duration(minutes: 1));
     });
 
+    test('a short scene never stamps a bubble before the one above it', () {
+      // Kai's first conversation: five messages between 03:15 PM and 06:40 PM, so the
+      // pace is four minutes and the scene opens with the five-minute conversation gap.
+      // The opening was once added to line one only, which put line two at 03:23 — a
+      // minute *before* the 03:24 line above it, in the first DM of the game.
+      final StoryClockWindow window = StoryClock.windowFor(
+        anchor: '03:15 PM',
+        messageCount: 5,
+        nextAnchor: '06:40 PM',
+      );
+      final DateTime first = StoryClock.parse(window.stampAt(1, sceneChanged: true))!;
+      final DateTime second = StoryClock.parse(window.stampAt(2))!;
+      final DateTime last = StoryClock.parse(window.stampAt(5))!;
+
+      expect(second.isAfter(first), isTrue,
+          reason: 'line two cannot predate line one');
+      expect(last.isAfter(second), isTrue);
+      expect(last.isBefore(StoryClock.parse('06:40 PM')!), isTrue);
+      expect(first.isAfter(StoryClock.parse('03:15 PM')!), isTrue,
+          reason: 'the scene opens after its own anchor');
+    });
+
     test('a resume mid-scene continues the window instead of restarting it', () {
       final StoryClockWindow window = StoryClock.windowFor(
         anchor: '12:04 AM',
