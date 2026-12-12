@@ -5,7 +5,7 @@
 # `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
 # the studio intro footer, the APK's versionName and the CI artifact names all
 # read from here, so nothing else in the repository needs touching.
-version: 1.0.8
+version: 1.0.9
 
 # 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
 # refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
@@ -40,6 +40,12 @@ version: 1.0.8
 # testers are asked to install, so the number in a bug report still means exactly
 # one build — that is what the rule was for, and a release tag carries the run
 # number for the same reason.
+#
+# 1.0.9 is the first build in which a purchase actually completes: BillingClient
+# numbers its states 1 = PURCHASED, 2 = PENDING, 0 = UNSPECIFIED, which is the
+# reverse of the signed receipt JSON, and the app was reading one convention with
+# the other's numbers. Everything else in this batch - offline notices, exhibit
+# provenance, replay isolation, the device purchase ledger - is carried here too.
 #
 # 1.0.8 stops guessing. A cancellation on 1.0.6 proved that the receipt gate was
 # not the cause, and every explanation still fitted the evidence equally well, so
