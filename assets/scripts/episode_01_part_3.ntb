@@ -461,6 +461,28 @@
 @message id="m137_14" chat="group_island" sender="abigail" text="where is she"
 @typing character="abigail" duration="1"
 @message id="m137_15" chat="group_island" sender="abigail" text="she can't just vanish"
+@comment THE PLAYER'S OWN PHONE ANSWERS THIS, AND IT USED TO BE MISSING.
+@comment Abi asks where she is, and the only person who knows is the player - Jessica was
+@comment in a private chat minutes ago. Without this line the group decided she was taken
+@comment while the player sat on a conversation that contradicted them, which is exactly
+@comment what a tester reported as "is Jessica messaging me from her room or not".
+@typing character="abigail" duration="2"
+@message id="m137_16a" chat="group_island" sender="abigail" text="{player_name}. you were talking to her. when did she stop?"
+@choice id="c022_p3_source_of_truth"
+  @reply text="she messaged me from the north courtyard. said she went out for air"
+    @set told_group_about_dm = true
+    @set trust_jessica +1
+    @goto ep1_group_has_the_dm
+  @reply text="she was texting me too. I thought she'd gone to her room"
+    @set told_group_about_dm = true
+    @set suspicion +1
+    @goto ep1_group_has_the_dm
+
+:: ep1_group_has_the_dm
+@typing character="beatrice" duration="2"
+@message id="m137_17" chat="group_island" sender="beatrice" text="Then she was outside. In the dark. Alone."
+@typing character="kathy" duration="2"
+@message id="m137_18" chat="group_island" sender="kathy" text="The courtyard gate logs every badge. I'm checking it."
 @typing character="abigail" duration="2"
 @message id="m137_16" chat="group_island" sender="abigail" text="she told us she was going to sleep"
 @choice id="ack_p3_e"
