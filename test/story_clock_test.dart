@@ -68,17 +68,15 @@ void main() {
         messageCount: 88,
         nextAnchor: '12:04 AM',
       );
-      final DateTime first = StoryClock.parse(window.stampAt(1))!;
-      final DateTime last = StoryClock.parse(window.stampAt(88))!;
-      expect(last.isAfter(first), isTrue, reason: 'the scene must move at all');
+      // Compared as *text*, because that is what the screen shows and all it shows. A
+      // stamp carries no date, so `parse('12:03 AM')` is earlier than
+      // `parse('11:52 PM')` — comparing the re-parsed values across midnight is
+      // meaningless, and an assertion that does it is testing the parser, not the clock.
+      expect(StoryClock.format(window.stampAt(1)), '11:52 PM');
+      expect(StoryClock.format(window.stampAt(88)), '12:03 AM');
+      expect(window.stampAt(88), isNot(window.stampAt(1)),
+          reason: 'the scene used to stamp all 88 lines at 11:52 PM');
       expect(window.endsAt, StoryClock.parse('12:04 AM')!.add(const Duration(days: 1)));
-      expect(last.isBefore(window.endsAt!), isTrue);
-      // What the player reads: the scene opens on the minute it was anchored to (the
-      // first bubble is eight seconds later, so it shows the same minute) and ends on the
-      // far side of midnight, instead of all 88 lines reading 11:52 PM.
-      expect(StoryClock.format(first), '11:52 PM');
-      expect(first.hour, 23);
-      expect(last.hour, 0);
     });
 
     test('no stamp ever reaches the next anchor', () {
@@ -222,7 +220,13 @@ void main() {
             continue;
           }
           n++;
-          final DateTime at = StoryClock.parse(window.stampAt(n))!;
+          DateTime at = StoryClock.parse(window.stampAt(n))!;
+          // A stamp has no date. A scene that runs past midnight produces stamps that
+          // re-parse onto the previous day, so put them back on the window's day before
+          // comparing against its ceiling.
+          if (window.start != null && at.isBefore(window.start!)) {
+            at = at.add(const Duration(days: 1));
+          }
           if (!at.isBefore(window.endsAt!)) {
             errors.add('${node.param('time')} bubble $n reached '
                 '${StoryClock.format(at)}, past ${StoryClock.format(window.endsAt!)}');
