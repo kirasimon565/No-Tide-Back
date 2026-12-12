@@ -20,9 +20,9 @@ abstract final class AppConfig {
   /// backlog, and each one is a finished chapter that ends on its own turn.
   ///
   /// Episode 1 ships today and the rest arrive as updates. Titles for episodes
-  /// 2-5 live here so the UI can name what is coming next; `currentEpisode`
-  /// below is the only one the UI may treat as playable, and nothing may offer
-  /// a chapter that is not installed yet as if it were.
+  /// 2-5 live here so the UI can name what is coming next; only an episode whose
+  /// scripts are in [episodeScripts] is playable, and nothing may offer a chapter
+  /// that is not installed yet as if it were.
   ///
   /// Nothing in the UI hardcodes a single episode's title or number: everything
   /// reads from this table.
@@ -44,15 +44,34 @@ abstract final class AppConfig {
   static const String completionSlot = 'ep1_complete';
   static const int evidenceGoal = 5;
 
-  /// Episode currently installed in `assets/scripts` (Episode 1 is the only
-  /// one shipped so far).
+  /// The newest episode installed in `assets/scripts`.
   ///
-  /// **This is the newest installed episode, not the one the player is in.** It
-  /// used to serve both jobs, which meant shipped content could only ever be
-  /// filed as Episode 1 — an exhibit found in Episode 2 would be catalogued
-  /// under Episode 1. Anything that needs "the player's episode" reads
-  /// `playerEpisode` in the game state; this stays for end-of-season copy.
-  static const int currentEpisode = 1;
+  /// **Derived from [episodeScripts], so installing an episode is one edit.**
+  /// It used to be a separate constant alongside the file list, which meant two
+  /// places to change and a build where the files were there but every screen still
+  /// said Episode 1 was the newest thing that exists. The tests fail loudly if the
+  /// two ever disagree; this removes the chance.
+  static int get currentEpisode =>
+      episodeScripts.keys.isEmpty ? 1 : episodeScripts.keys.last;
+
+  /// Whether [episodeNumber]'s scripts are actually installed.
+  ///
+  /// The gap between "the UI shows this card" and "the files exist" is where an
+  /// unopenable chapter would ship, so it is asked as a question rather than
+  /// assumed from the season table.
+  static bool isInstalled(int episodeNumber) =>
+      episodeScripts.containsKey(episodeNumber);
+
+  /// Whether the chapter after the newest installed one is already installed.
+  ///
+  /// Distinct from [nextEpisode], which answers "what is coming" from the season
+  /// table whether or not it exists. This asks the only question the hand-off
+  /// cares about: is there somewhere to send the player *now*.
+  static bool get hasNextEpisode => hasInstalledAfter(currentEpisode);
+
+  /// Whether anything follows [episodeNumber] ***and*** it is installed.
+  static bool hasInstalledAfter(int episodeNumber) =>
+      isInstalled(episodeNumber + 1);
 
   static EpisodeInfo episode(int number) => season.firstWhere(
         (EpisodeInfo e) => e.number == number,

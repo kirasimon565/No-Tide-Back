@@ -60,6 +60,18 @@ void main() {
           reason: 'episode $next must start after part $end');
     });
 
+    test('the newest installed episode is derived, not declared separately', () {
+      // Installing an episode is one edit. When this was a constant beside the file
+      // list, a build could ship the scripts while every screen still said Episode
+      // 1 was the newest thing that exists.
+      expect(AppConfig.currentEpisode, AppConfig.episodeScripts.keys.last);
+      expect(AppConfig.isInstalled(AppConfig.currentEpisode), isTrue);
+      expect(AppConfig.isInstalled(AppConfig.currentEpisode + 1), isFalse,
+          reason: 'a chapter with no scripts must not count as installed');
+      expect(AppConfig.hasNextEpisode,
+          AppConfig.episodeScripts.containsKey(AppConfig.currentEpisode + 1));
+    });
+
     test('every installed episode has a title and a clear achievement', () {
       // The waiting screen and the end stinger both name the cleared episode from
       // this table; an installed episode with no achievement id would show an
