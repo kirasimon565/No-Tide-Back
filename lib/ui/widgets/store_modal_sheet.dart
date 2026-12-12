@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/store_skus.dart';
@@ -98,46 +97,6 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   /// A player who paid, saw nothing unlock and reopened the store needs an
   /// answer that is not "0 coins". This runs on every open because the state
   /// changes on Play's side, not the app's, and there is no callback for it.
-  /// Every line the purchase path recorded, selectable, with a copy button.
-  ///
-  /// Kept out of the way on purpose: it is not an apology, it is a recording.
-  void _showTrace(GameStore store) {
-    final String text = store.purchaseTrace.join('\n');
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        title: Text(
-          'What Play said',
-          style: AppTypography.scriptHeading.copyWith(fontSize: 20),
-        ),
-        content: SingleChildScrollView(
-          child: SelectableText(
-            text.isEmpty ? '(nothing recorded yet)' : text,
-            style: AppTypography.bodySmall.copyWith(
-              fontSize: 11,
-              height: 1.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: text));
-              Navigator.of(context).pop();
-            },
-            child: const Text('COPY'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('CLOSE'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _checkPendingOrders() async {
     final GameStore store = ref.read(gameStoreProvider);
     try {
@@ -470,25 +429,6 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   diagnostic: _diagnostic,
                 ),
               ],
-
-              // The evidence, on the screen where the failure happened. There is
-              // no computer and no log viewer in the loop — this is the only way
-              // the exact Play response reaches someone who can act on it.
-              if (store.purchaseTrace.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: TextButton(
-                    onPressed: () => _showTrace(store),
-                    child: Text(
-                      'WHAT PLAY SAID',
-                      style: AppTypography.label.copyWith(
-                        fontSize: 9,
-                        letterSpacing: 1.4,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                ),
 
               const SizedBox(height: 10),
               ConsoleButton(

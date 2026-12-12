@@ -1022,19 +1022,20 @@ class GameStore {
   /// its cause instead of showing a generic message.
   String? _lastPurchaseError;
 
-  /// Raw notes from the last purchase attempt, for the diagnostics panel.
+  /// The purchase path's own account of what happened, in order.
   ///
-  /// Three rounds of fixing this from screenshots failed because every
-  /// explanation fit the evidence equally well. This is the evidence: what Play
-  /// actually returned, not what the app made of it. Deliberately plain text and
-  /// deliberately verbose — it is only ever read when something is already
-  /// broken.
+  /// It no longer reaches the player: the store showed it behind a "WHAT PLAY
+  /// SAID" button while a wrong state constant was refusing every genuine
+  /// purchase, and that button is gone now that purchases work. The lines remain
+  /// because they are what made the bug findable at all — a fresh report of
+  /// "I paid and got nothing" should be answerable from `adb logcat`, not from
+  /// five rounds of guessing.
   final List<String> _purchaseTrace = <String>[];
 
-  /// The diagnostic lines gathered so far, oldest first.
-  List<String> get purchaseTrace => List<String>.unmodifiable(_purchaseTrace);
-
   void _trace(String line) {
+    // Bounded: this runs for the life of the process, and a player can open the
+    // store many times. Only the tail of the last attempt is ever interesting.
+    if (_purchaseTrace.length >= 200) _purchaseTrace.removeAt(0);
     _purchaseTrace.add(line);
     debugPrint('NTB purchase: $line');
   }
