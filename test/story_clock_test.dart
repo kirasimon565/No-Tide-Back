@@ -102,7 +102,11 @@ void main() {
         messageCount: 107,
         nextAnchor: '12:22 AM',
       );
-      expect(window.step, StoryClock.minStep);
+      // 10s each, which is inside the clamp on both sides: the point is that the
+      // step is real movement and not a frozen clock.
+      expect(window.step, const Duration(seconds: 10));
+      expect(window.step, greaterThanOrEqualTo(StoryClock.minStep));
+      expect(window.step, lessThanOrEqualTo(StoryClock.maxStep));
       expect(window.stampAt(1), isNot(window.stampAt(2)));
     });
 
