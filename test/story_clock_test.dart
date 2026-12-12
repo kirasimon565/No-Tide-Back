@@ -188,8 +188,11 @@ void main() {
       expect(third, greaterThan(0));
 
       final _SilentRuntime runtime = _SilentRuntime();
-      NtbInterpreter(program: program, runtime: runtime, startIndex: third);
-      final StoryClockWindow? window = runtime.seen;
+      // The interpreter holds the window and the runtime asks it for one; the
+      // construction itself is the assertion, so nothing runs.
+      final NtbInterpreter interpreter =
+          NtbInterpreter(program: program, runtime: runtime, startIndex: third);
+      final StoryClockWindow? window = interpreter.sceneWindow;
       expect(window, isNotNull, reason: 'the window must be rebuilt on resume');
       expect(window!.start, StoryClock.parse('12:04 AM'));
       expect(window.cap, StoryClock.parse('12:24 AM'));
@@ -298,10 +301,8 @@ StoryClockWindow? windowForAt(NtbProgram program, int anchorIndex) {
 /// stops before running the program, which is the point: the window must exist
 /// before a single line executes.
 class _SilentRuntime implements NtbRuntime {
-  StoryClockWindow? seen;
-
   @override
-  StoryClockWindow? get sceneWindow => seen;
+  StoryClockWindow? get sceneWindow => null;
 
   @override
   String get currentTime => '12:04 AM';
