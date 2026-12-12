@@ -122,9 +122,9 @@ class PlayVerifier {
       //
       // The question that settles it is what the signature proves. It proves the
       // receipt string was not altered after Play signed it. But the receipt is
-      // not the only evidence in play: `isPurchased` comes from Play, and the
-      // come from Play's own billing service over the Play connection, on a
-      // build Play signed, for an account Play verified. A tampered *receipt*
+      // not the only evidence in play: `isPurchased` comes from Play's own
+      // billing service over the Play connection, on a build Play signed, for an
+      // account Play verified. A tampered *receipt*
       // cannot manufacture a PURCHASED transaction — that flag is Play's, not the
       // player's, and it is checked above.
       //
