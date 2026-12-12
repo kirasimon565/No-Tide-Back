@@ -71,18 +71,19 @@ void main() {
         program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
 
     final ProviderContainer container = ProviderContainer();
-    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
-    notifier.seasonScripts = twoEpisodeSeason;
     // `autoDispose` frees the notifier as soon as nothing watches it, and
     // `_disposed` then makes every state write a no-op — a test that reads the
     // state after an `await` would be reading a torn-down notifier and blaming the
-    // gate. Keep a subscription alive for the length of the test.
+    // gate. Subscribe **before** reading, or the read itself is the only thing
+    // holding it and the gate fires into a provider that is about to be rebuilt.
     final ProviderSubscription<GameScreenState> keep =
         container.listen<GameScreenState>(gameStateProvider, (_, __) {});
     addTearDown(() {
       keep.close();
       container.dispose();
     });
+    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+    notifier.seasonScripts = twoEpisodeSeason;
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(
@@ -121,14 +122,18 @@ void main() {
         program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
 
     final ProviderContainer container = ProviderContainer();
-    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
-    notifier.seasonScripts = twoEpisodeSeason;
+    // Listen **before** reading the notifier. `gameStateProvider` is `autoDispose`,
+    // so a read with nothing watching it can be disposed and rebuilt, and the
+    // assertions would then be looking at a second instance that never saw the
+    // hand-off.
     final ProviderSubscription<GameScreenState> keep =
         container.listen<GameScreenState>(gameStateProvider, (_, __) {});
     addTearDown(() {
       keep.close();
       container.dispose();
     });
+    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+    notifier.seasonScripts = twoEpisodeSeason;
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(
@@ -173,14 +178,18 @@ void main() {
         program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
 
     final ProviderContainer container = ProviderContainer();
-    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
-    notifier.seasonScripts = twoEpisodeSeason;
+    // Listen **before** reading the notifier. `gameStateProvider` is `autoDispose`,
+    // so a read with nothing watching it can be disposed and rebuilt, and the
+    // assertions would then be looking at a second instance that never saw the
+    // hand-off.
     final ProviderSubscription<GameScreenState> keep =
         container.listen<GameScreenState>(gameStateProvider, (_, __) {});
     addTearDown(() {
       keep.close();
       container.dispose();
     });
+    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+    notifier.seasonScripts = twoEpisodeSeason;
 
     await IsarService.instance.saveActive(
       GameSaveState.fresh.copyWith(

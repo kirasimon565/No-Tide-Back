@@ -1009,6 +1009,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // its opening bubbles behind that screen — the player would arrive at the chat
     // to find the first exchange already over. `beginEpisode` hands it back.
     state = state.copyWith(openingEpisode: episodeNumber, openingIsNew: true);
+    debugPrint('GameStateNotifier: parked episode $episodeNumber behind the '
+        'chapter screen (state now ${state.openingEpisode})');
 
     debugPrint('GameStateNotifier: handed off to episode $episodeNumber '
         '(part $episodeStartPart) from the end of ${save.episodeNumber}');
