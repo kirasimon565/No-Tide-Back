@@ -100,6 +100,38 @@ them. The store sheet's error state prints the exact reason under the
 player-facing sentence, and it is selectable so it can be pasted into a report
 from a phone.
 
+## Why you cannot test a purchase on a sideloaded APK
+
+Two conditions have to hold before Play will run its purchase flow, and a
+side-loaded APK can satisfy neither:
+
+1. **The installer must be Play.** Android records who installed the app; Billing
+   requires `com.android.vending`. A file installed from a browser, APKPure,
+   UpToDown or `adb` is not a Play-managed install, and the purchase sheet dies
+   with *"the item you were attempting to purchase could not be found"* — a
+   message about the installation, not about the product.
+2. **The APK must carry Play's signature.** With Play App Signing — which this
+   app uses — the APK that ships to players is re-signed by Google with a key the
+   studio does not hold. No locally built APK can match it, however carefully it is
+   signed with the upload key.
+
+That is why Duskwood and its kin take real money on third-party mirrors while this
+game does not: those titles either do not use Play App Signing or their mirrors
+ship a bundle Play itself delivered moments earlier. It is not a setting to switch
+on, and no build of this app can change it.
+
+**What does work, in minutes:**
+
+* **Internal App Sharing** — `gh workflow run build-apk.yml -f build_type=aab
+  -f upload_to_play=true`. Play re-signs the bundle, hands back a link, and an
+  install through that link *is* a Play install with Play's signature. No review,
+  and no version-code fight with the closed test. Needs a
+  `PLAY_SERVICE_ACCOUNT_JSON` secret.
+* **A simulated grant** — `-f build_type=apk -f simulate_purchases=true`. The BUY
+  button grants coins and the package without Play, flagged `simulated: true` in
+  the ledger. This proves the half that has been failing (grant → Firestore → UI)
+  on any phone, for free. Release builds do not contain it.
+
 ## What this does not defend against
 
 **A modified APK.** The check lives in the app, so a build that removes it grants

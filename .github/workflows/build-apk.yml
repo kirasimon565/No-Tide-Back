@@ -44,11 +44,19 @@ on:
         default: googleplay
         type: choice
         options: [googleplay, amazon, samsung]
+      upload_to_play:
+        description: 'Upload the AAB to Play Internal App Sharing (needs a service account)'
+        required: false
+        default: false
+        type: boolean
+      simulate_purchases:
+        description: 'Side-load test build: let BUY grant without Play (never grants a real purchase)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
-  # `write` so the APK can be attached to a GitHub Release: that one link is how
-  # a build reaches a phone without a Play Console upload and a review wait.
-  contents: write
+  contents: read
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -234,9 +242,15 @@ jobs:
           set +e
           # Universal APK: one file that sideloads on any device. The Play
           # deliverable is the AAB below (Play generates the split APKs).
+          # `simulate_purchases` is for the side-load build only: it lets the BUY
+          # button grant coins and the package without Play, so the grant →
+          # Firestore → UI half can be exercised on a phone with no Play install
+          # and no money. It must never reach a Play-delivered build, so it is
+          # passed here and nowhere else.
           tool/build.sh apk -v \
             --dart-define=NTB_STORE=${{ inputs.store_rail || 'googleplay' }} \
             --dart-define=NTB_PLAY_LICENSING_KEY='${{ steps.licensing.outputs.value }}' \
+            --dart-define=NTB_ALLOW_SIMULATED_PURCHASES=${{ inputs.simulate_purchases || 'false' }} \
             2>&1 | tee /tmp/build-apk.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
@@ -440,6 +454,47 @@ jobs:
             echo "only to copies Play itself installed, so this build's store shows a"
             echo "notice and Play answers \"no items found\". Use it for the story, the"
             echo "UI, and the \"WHAT PLAY SAID\" trace; a purchase needs the Play build."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Internal App Sharing: the one route that delivers a build in minutes and
+      # still lets Google Play charge for it.
+      #
+      # A sideloaded APK can never buy — Play refuses the purchase flow unless the
+      # installer is Play itself and the APK carries Play's own signature. Internal
+      # App Sharing satisfies both: Play re-signs the bundle with the distribution
+      # key and delivers it through its own installer. Uploading a bundle takes a
+      # couple of minutes and there is no review, which is the loop this project
+      # needs while payments are being fixed.
+      - name: Upload to Play Internal App Sharing
+        if: ${{ inputs.upload_to_play && (inputs.build_type == 'aab' || inputs.build_type == 'both') }}
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PLAY_JSON:-}" ]; then
+            {
+              echo "### Internal App Sharing: skipped"
+              echo ""
+              echo "No **PLAY_SERVICE_ACCOUNT_JSON** secret is configured, so this"
+              echo "build was not uploaded. Add that secret to enable a Play-signed"
+              echo "build in about two minutes with no review."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf '%s' "$PLAY_JSON" > /tmp/play-sa.json
+          bundle=$(ls build-output/*.aab | head -n 1)
+          python3 -m pip install --quiet google-auth requests
+          tool/play_internal_sharing.py "$bundle" > /tmp/share.txt
+          url=$(cat /tmp/share.txt 2>/dev/null || true)
+          {
+            echo "### Play-signed build ready"
+            echo ""
+            echo "$url"
+            echo ""
+            echo "Open that link on the phone and install. Play re-signs it with the"
+            echo "distribution key and delivers it through Play's own installer, so"
+            echo "purchases work — no review, no version-code fight with the closed"
+            echo "test, and nothing to uninstall first."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Clean signing material
