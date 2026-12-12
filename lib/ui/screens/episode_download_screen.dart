@@ -52,6 +52,7 @@ class EpisodeAssembleScreen extends StatefulWidget {
   /// the one case where the report is about *this app* rather than the player's
   /// installation: an unreadable bundle, which no amount of "check again" will fix and
   /// which would otherwise strand them on a screen with one honest button.
+  final bool allowSkip;
 
   @override
   State<EpisodeAssembleScreen> createState() => _EpisodeAssembleScreenState();
