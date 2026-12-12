@@ -243,9 +243,11 @@ void main() {
       expect(window, isNotNull, reason: 'the window must be rebuilt on resume');
       expect(window!.start, StoryClock.parse('12:04 AM'));
       expect(window.cap, StoryClock.parse('12:24 AM'));
-      // Two bubbles were delivered before the pointer, so the window does not
-      // restart at the anchor and the clock never runs backwards.
-      expect(window.stampAt(1), isNot(StoryClock.format(window.start!)));
+      // Two bubbles were delivered before the pointer, so the clock does not go
+      // backwards when the run is picked up: the first new bubble is two steps past
+      // the anchor.
+      expect(window.floorLast, 2);
+      expect(window.stampAt(1), StoryClock.format(window.start!.add(window.step * 3)));
     });
   });
 

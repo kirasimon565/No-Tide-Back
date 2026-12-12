@@ -588,6 +588,7 @@ class NtbInterpreter {
       anchor: time,
       messageCount: total + alreadyDelivered,
       nextAnchor: _nextAnchorAfter(at),
+      alreadyDelivered: alreadyDelivered,
     );
     _sceneMessage = alreadyDelivered;
   }

@@ -86,6 +86,7 @@ abstract final class StoryClock {
     required int messageCount,
     String? nextAnchor,
     Duration fallback = perMessage,
+    int alreadyDelivered = 0,
   }) {
     final DateTime? start = parse(anchor);
     final DateTime? end = parse(nextAnchor);
@@ -112,12 +113,22 @@ abstract final class StoryClock {
       return StoryClockWindow.fixed(fallback, start: start);
     }
     final int steps = messageCount < 1 ? 1 : messageCount;
-    Duration step = Duration(seconds: (gap.inSeconds / steps).floor());
+    final Duration fitted = Duration(seconds: (gap.inSeconds / steps).floor());
+    Duration step = fitted;
     if (step > maxStep) step = maxStep;
     if (step < minStep) step = minStep;
     // The step respects the pace, and [StoryClockWindow.stampAt] still refuses to
     // reach the next anchor: whichever is stricter wins.
-    return StoryClockWindow(start: start, step: step, cap: end);
+    //
+    // [alreadyDelivered] is the other half of a resume: the bubbles this scene emitted
+    // before the pointer are offset, so the first new one lands where the original run
+    // had got to rather than back at the anchor.
+    return StoryClockWindow(
+      start: start,
+      step: step,
+      cap: end,
+      floorLast: alreadyDelivered < 0 ? 0 : alreadyDelivered,
+    );
   }
 
   /// Advances [current] by one message. [sceneChanged] adds the scene gap.
