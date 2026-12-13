@@ -163,6 +163,9 @@ it is, not as a test to update.
 
 ## Writing Episode 2
 
+Write it in plain prose; `docs/writing-the-story.md` is the handoff format, and
+formatting it into `.ntb` is the engine side's job.
+
 Nothing in this document is about the writing. The rules for the script itself — text-only
 dialogue, choices that carry only the message they send, no character voicing suspicion of
 someone present in that chat, grey centred lines for going offline, journal content gated
