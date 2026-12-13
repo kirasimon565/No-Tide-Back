@@ -291,17 +291,19 @@
 
 @audio id="m166" chat="group_island" sender="abigail" file="aud_hallway_scream_01.mp3" duration="00:06" caption="Muffled audio: Heavy pounding on wood, messy sobbing, and a man screaming 'Get out of my head, stop looking at me!'"
 @choice id="ack_p4_c"
-  @reply text="Maya. put your phone down"
-    @goto ep1_group_put_it_down
-  @reply text="stop responding to the voice note"
+  @reply text="Abigail, put the phone down"
     @goto ep1_group_put_it_down
 
 :: ep1_group_put_it_down
-@comment BOTH OPTIONS ARE THE SAME ACTION, so there is one answer. The old left option scolded
-@comment Maya for replying to a man she never answered, and led into a scene that existed only
-@comment to correct the player — a wrong choice with a wrong consequence attached to it.
-@typing character="maya" duration="2"
-@message id="m166a_0" chat="group_island" sender="maya" text="it's on the floor. screen down. I'm not touching it"
+@comment IT IS ABIGAIL'S PHONE. She recorded the audio and sent it from under her blanket;
+@comment Maya is somewhere else on the floor, describing what she can hear. The old wording
+@comment aimed the instruction at the wrong girl, and its other branch scolded Maya for
+@comment answering a man she had never spoken to.
+@typing character="abigail" duration="2"
+@message id="m166a_0" chat="group_island" sender="abigail" text="phone's on the floor. screen down"
+@typing character="abigail" duration="2"
+@message id="m166a_0b" chat="group_island" sender="abigail" text="under the blanket. not coming out until he's gone"
+@goto ep1_group_after_ack
 
 :: ep1_group_after_ack
 
