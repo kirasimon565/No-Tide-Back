@@ -5,7 +5,7 @@
 # `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
 # the studio intro footer, the APK's versionName and the CI artifact names all
 # read from here, so nothing else in the repository needs touching.
-version: 1.0.9
+version: 1.0.10
 
 # 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
 # refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
