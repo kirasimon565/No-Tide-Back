@@ -126,6 +126,57 @@ Everything in `docs/script-style.md`, run over the result rather than the intent
 Then `flutter analyze` and the full suite, which will not go green if the script
 references a file that does not exist or a scene label twice.
 
+## Acknowledgements: the answer is a receipt
+
+An acknowledgement is a character noticing what the player did. Two rules keep
+them from becoming decoration.
+
+**1. The reply has to prove the game heard the choice, not just that someone
+disagrees.** Compare:
+
+```
+1. "I told you she was lying."
+   → beatrice: "you did. I didn't want to hear it."        <- heard the choice
+   → beatrice: "that's not helpful right now."             <- heard nothing
+```
+
+The second reply would be identical if the player had said the opposite. Write
+the reply so that swapping the choice breaks the line.
+
+**2. A choice that changes nothing is still a choice, if it is answered.** Some
+answers do not move the plot: reassurance that is refused, a joke that lands
+wrong, a kindness nobody mentions again. That is a beat, not a promise — it pays
+off inside the scene, in how the next line is phrased. What it must *not* do is
+carry a `@set` that nothing reads; that is the version of the same beat that lies
+to the player.
+
+So the marker in prose is not "this matters". It is one of:
+
+```
+[kindness: she does not take it]        <- answered in the scene, no flag
+[she remembers this: trust_kai +1]      <- a number the dossier will show
+[later: she went down warned]           <- a hook, read in a later episode
+```
+
+### If you do want a flag
+
+- **`trust_<character>`** is the only per-character number that surfaces: the cast
+  dossier shows it. Use it when the acknowledgement is about someone's opinion of
+  the player.
+- **[later: ...]** becomes `@comment HOOK: <flag> -> episode_02` next to the
+  `@set`. That comment is what tells the audit a hook from a forgotten choice.
+- **Anything else** must be read by an `@if` in a script, or it does not exist.
+
+```sh
+python3 tool/flag_audit.py            # what each flag was written for and who reads it
+python3 tool/flag_audit.py --strict    # exit 1 on a flag nobody reads
+```
+
+CI runs it in strict mode. Two flags are currently dead — `suspicion` and
+`stress`, written by nine choices across episode 1 and read by nothing — and they
+are listed in the build notes rather than quietly removed, because removing them
+means deciding what those nine choices were *for*.
+
 ## The part that stays yours
 
 Two of the six fixes in 1.0.10 came from someone *reading* the story, not from a

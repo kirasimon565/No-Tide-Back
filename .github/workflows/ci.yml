@@ -92,6 +92,39 @@ jobs:
             exit "$status"
           fi
 
+  flag-audit:
+    name: Every remembered choice is read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # An acknowledgement is a `@set`. If nothing ever reads it, the player was
+      # told their answer would matter and the game forgot. `suspicion` and
+      # `stress` are known dead and allowlisted here until the story decides what
+      # they were for; anything new fails the build instead of joining them.
+      - name: Flag audit
+        run: |
+          set -euo pipefail
+          python3 tool/flag_audit.py > /tmp/audit.txt || true
+          cat /tmp/audit.txt
+          python3 - <<'PY'
+          import re, sys
+          known = {'suspicion', 'stress'}
+          text = open('/tmp/audit.txt', encoding='utf-8').read()
+          dead = re.search(r'== DEAD \((\d+)\)(.*?)(?:\n\n|\Z)', text, re.S)
+          if not dead:
+              print('No dead flags.')
+              sys.exit(0)
+          names = {m.group(1) for m in re.finditer(r'^  ([a-z_][a-z0-9_]*)\s+written', dead.group(2), re.M)}
+          new = sorted(names - known)
+          if new:
+              print(f'New flags written and never read: {", ".join(new)}')
+              sys.exit(1)
+          print(f'Known dead flags still pending a decision: {", ".join(sorted(names))}')
+          PY
+
   script-validation:
     name: Validate .ntb scripts
     runs-on: ubuntu-latest

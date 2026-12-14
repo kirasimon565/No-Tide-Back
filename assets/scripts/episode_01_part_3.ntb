@@ -470,10 +470,12 @@
 @message id="m137_16a" chat="group_island" sender="abigail" text="{player_name}. you were talking to her. when did she stop?"
 @choice id="c022_p3_source_of_truth"
   @reply text="she messaged me from the north courtyard. said she went out for air"
+    @comment HOOK: told_group_about_dm -> episode_02, she was seen outside before the search
     @set told_group_about_dm = true
     @set trust_jessica +1
     @goto ep1_group_has_the_dm
   @reply text="she was texting me too. I thought she'd gone to her room"
+    @comment HOOK: told_group_about_dm -> episode_02
     @set told_group_about_dm = true
     @set suspicion +1
     @goto ep1_group_has_the_dm
@@ -535,6 +537,7 @@
 
 @choice id="c024"
   @choice_locked id="c024_prem" cost="20" text="Kathy. before you go down there — they are hiding people in Sub-Level B"
+    @comment HOOK: kathy_warned_ep1 -> episode_02, she went down warned instead of blind
     @set kathy_warned_ep1 = true
     @set trust_kathy +2
     @goto ep1_kathy_prem_dm

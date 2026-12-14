@@ -160,8 +160,6 @@ class GameSaveState {
       'suspicion': 0,
       'stress': 0,
       'multimedia_package_owned': false,
-      'kathy_trust_up': false,
-      'kai_trust_up': false,
     },
   );
 }

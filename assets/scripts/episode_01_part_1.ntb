@@ -16,9 +16,6 @@
 @set suspicion = 0
 @set stress = 0
 @set multimedia_package_owned = false
-@set kathy_trust_up = false
-@set kai_trust_up = false
-
 @character id="jessica" name="Jessica" avatar="avatar_jessica.png" status="Online"
 @character id="abigail" name="Abigail" avatar="avatar_abigail.png" status="Online"
 @character id="beatrice" name="Beatrice" avatar="avatar_beatrice.png" status="Online"
@@ -1135,8 +1132,7 @@
   @message id="mm_p1_kathy_01_6" chat="dm_kathy" sender="kathy" text="I'm starting to wonder."
   @typing character="kathy" duration="3"
   @message id="mm_p1_kathy_01_7" chat="dm_kathy" sender="kathy" text="Don't tell the girls I said that. They need to believe I have this under control."
-  @set kathy_trust_up = true
-  @set trust_kathy +1
+    @set trust_kathy +1
   @comment NEW PRIVATE DM JESSICA
   @ui open="dm_jessica"
   @online character="jessica"
@@ -1194,8 +1190,7 @@
   @message id="mm_p1_kai_01_3" chat="dm_kai" sender="kai" text="My oldest asked me why I keep going back out. I didn't have an answer he'd like."
   @typing character="kai" duration="3"
   @message id="mm_p1_kai_01_5" chat="dm_kai" sender="kai" text="I keep my promises. So I'll be here when your friends need me."
-  @set kai_trust_up = true
-  @set trust_kai +1
+    @set trust_kai +1
 @endif
 
 @comment JUMP TO PART 2
