@@ -43,7 +43,7 @@ class GameSaveState {
   final String environmentLocation;
   final String environmentWeather;
 
-  /// trust_*, suspicion, stress and every boolean flag set by the script.
+  /// trust_* and every boolean flag set by the script.
   final Map<String, dynamic> variables;
   final List<String> unlockedEvidenceIds;
   final List<String> readMessageIds;
@@ -157,8 +157,6 @@ class GameSaveState {
       'evidence_count': 0,
       'maya_photo_clue': false,
       'sister_suspicious': false,
-      'suspicion': 0,
-      'stress': 0,
       'multimedia_package_owned': false,
     },
   );

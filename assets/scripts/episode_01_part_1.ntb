@@ -13,8 +13,6 @@
 @set evidence_count = 0
 @set maya_photo_clue = false
 @set sister_suspicious = false
-@set suspicion = 0
-@set stress = 0
 @set multimedia_package_owned = false
 @character id="jessica" name="Jessica" avatar="avatar_jessica.png" status="Online"
 @character id="abigail" name="Abigail" avatar="avatar_abigail.png" status="Online"
@@ -81,7 +79,6 @@
   @reply text="did Jess pack on time, or is she making you wait?"
     @set trust_beatrice +1
     @goto c001_r3
-
 
 :: c001_r1
 @typing character="abigail" duration="1"
@@ -206,7 +203,6 @@
     @set trust_beatrice +1
     @goto c002_r2
 
-
 :: c002_r1
 @typing character="jessica" duration="2"
 @message id="c002r1_1" chat="group_island" sender="jessica" text="if I get rich, my mom comes first. then I'll remember you"
@@ -326,7 +322,6 @@
   @reply text="I had headphones on. what does she want?"
     @goto c003_r2
 
-
 :: c003_r1
 @typing character="sister" duration="2"
 @message id="c003r1_1" chat="dm_sister" sender="sister" text="good. come down before she finishes the batch"
@@ -354,9 +349,7 @@
     @goto c004_r1
   @reply text="yeah, honestly? the NDA they signed is really strange. even the coordinates are restricted"
     @set sister_suspicious = true
-    @set stress +1
     @goto c004_r2
-
 
 :: c004_r1
 @typing character="sister" duration="1"
@@ -402,7 +395,6 @@
     @goto c005_r1
   @reply text="Bea's fine. she's the one who'll notice if something's wrong"
     @goto c005_r2
-
 
 :: c005_r1
 @typing character="mom" duration="1"
@@ -510,7 +502,6 @@
 @choice id="ack_p1_r"
   @reply text="turn the flash off. save the battery"
 
-
 @comment ARRIVAL AND KATHY - EXPANDED
 @ui open="group_island"
 @online character="jessica"
@@ -611,9 +602,7 @@
     @goto c007_r1
   @reply text="wristbands and curfews? sounds more like a military base than a launch"
     @set trust_kathy -1
-    @set suspicion +1
     @goto c007_r2
-
 
 :: c007_r1
 @typing character="kathy" duration="1"
@@ -697,7 +686,6 @@
     @set trust_jessica +1
     @set trust_beatrice +1
     @goto c008_r3
-
 
 :: c008_r1
 @typing character="beatrice" duration="1"
@@ -783,7 +771,6 @@
     @goto c009_r1
   @reply text="are you heading back to the mainland, or staying out there?"
     @goto c009_r2
-
 
 :: c009_r1
 @typing character="kai" duration="3"
@@ -894,7 +881,6 @@
     @goto c010_r1
   @reply text="keep texting her. she wouldn't wander into a restricted zone on day one"
     @goto c010_r2
-
 
 :: c010_r1
 @typing character="beatrice" duration="1"
@@ -1009,7 +995,6 @@
     @goto c011_r1
   @reply text="it's almost 11. isn't there a curfew? where are you?"
     @goto c011_r2
-
 
 :: c011_r1
 @typing character="abigail" duration="2"

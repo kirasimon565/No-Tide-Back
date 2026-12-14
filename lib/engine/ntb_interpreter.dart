@@ -1699,8 +1699,6 @@ abstract final class GameSaveStateDefaults {
     'evidence_count': 0,
     'maya_photo_clue': false,
     'sister_suspicious': false,
-    'suspicion': 0,
-    'stress': 0,
     'multimedia_package_owned': false,
   };
 }

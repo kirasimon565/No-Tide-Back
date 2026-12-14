@@ -61,9 +61,7 @@
     @set trust_jessica +1
     @goto c019_r1
   @reply text="wait. what if Jessica isn't in her room at all?"
-    @set suspicion +1
     @goto c019_r2
-
 
 :: c019_r1
 @typing character="kathy" duration="2"
@@ -155,7 +153,6 @@
     @set trust_beatrice +1
     @set jessica_exposed_to_beatrice = false
     @goto c020_r2
-
 
 :: c020_r1
 @typing character="beatrice" duration="3"
@@ -252,9 +249,7 @@
     @goto c021_r1
   @reply text="Abigail caught something weird near Sub-Level B on camera, and I found a sketchy payout record"
     @set maya_knows_leak = true
-    @set suspicion +1
     @goto c021_r2
-
 
 :: c021_r1
 @typing character="maya" duration="1"
@@ -369,7 +364,6 @@
   @reply text="B.H. says it's a drill, but keep your engine ready just in case"
     @goto c023_r2
 
-
 :: c023_r1
 @typing character="kai" duration="2"
 @message id="c023r1_1" chat="dm_kai" sender="kai" text="I'm not going anywhere tonight."
@@ -477,7 +471,6 @@
   @reply text="she was texting me too. I thought she'd gone to her room"
     @comment HOOK: told_group_about_dm -> episode_02
     @set told_group_about_dm = true
-    @set suspicion +1
     @goto ep1_group_has_the_dm
 
 :: ep1_group_has_the_dm

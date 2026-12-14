@@ -51,6 +51,10 @@ beatrice: "I can't hear Maya anymore."
 5. **Choices as a numbered list with their branches under them.** A branch that
    rejoins gets noted; a branch that changes a later scene says so.
 
+Every instruction, with a real example from this build: **`docs/script-reference.md`**.
+The one to know before anything else is `@thought` — the player's own mind, in the
+thread they are reading. Nobody replies to it and nobody sees it.
+
 ## Media: you mark the moment, the name follows
 
 You do not name files. Files are named by prefix, and the prefix decides the
