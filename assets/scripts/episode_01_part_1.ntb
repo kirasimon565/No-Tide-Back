@@ -120,7 +120,7 @@
 @typing character="jessica" duration="1"
 @message id="m006_2" chat="group_island" sender="jessica" text="sleep didn't happen"
 @typing character="jessica" duration="3"
-@message id="m006_3" chat="group_island" sender="jessica" text="mom called twice about her medicine times. after that, no point trying"
+@message id="m006_3" chat="group_island" sender="jessica" text="mom called twice about her medicine schedule, and after that I stopped trying to sleep"
 @choice id="ack_p1_m"
   @reply text="Jess. did you sleep at all??"
 
@@ -257,7 +257,7 @@
 @typing character="abigail" duration="1"
 @message id="m016_6" chat="group_island" sender="abigail" text="how specific are we talking"
 @typing character="beatrice" duration="3"
-@message id="m016_7" chat="group_island" sender="beatrice" text="It lists what happens if we mishandle sensitive material. In detail. Like they needed it before."
+@message id="m016_7" chat="group_island" sender="beatrice" text="It lists in detail what happens if we mishandle sensitive material. Like they needed it before."
 @typing character="maya" duration="2"
 @message id="m016_8" chat="group_island" sender="maya" text="ok that's... a little creepy, Bea"
 @typing character="beatrice" duration="3"

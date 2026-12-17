@@ -82,7 +82,8 @@ void main() {
         expect(
           said.any((String line) => line.contains('No going past the fences')),
           isTrue,
-          reason: 'option $pick fell out of the scene at the @if',
+          reason: 'option $pick fell out of the scene at the @if; '
+              'emitted: ${said.join(' | ')}',
         );
       }
     });

@@ -152,7 +152,7 @@
   @typing character="abigail" duration="2"
   @message id="m090a_7" chat="dm_abigail" sender="abigail" text="she wasn't helping. she just stood there. watching"
   @typing character="abigail" duration="3"
-  @message id="m090a_8" chat="dm_abigail" sender="abigail" text="I only saw her for a second. but it was a woman. I'm pretty sure it was"
+  @message id="m090a_8" chat="dm_abigail" sender="abigail" text="I only saw her for a second, but I think it was a woman. I'm pretty sure."
   @thought text="A woman. dark jacket. standing there doing nothing."
 @else
   @thought text="Abi wasn't exaggerating. a person strapped to a metal gurney. someone in a dark jacket standing over it."

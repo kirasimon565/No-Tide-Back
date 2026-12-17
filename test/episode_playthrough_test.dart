@@ -440,8 +440,9 @@ void main() {
       final List<String> fixedBodies =
           fixed.messages.map((ChatMessage m) => m.bodyText).toList();
       expect(
-        fixedBodies.any((String b) => b.contains('FRAME 03/04') ||
-            b.contains('Frame 03/04 fixed')),
+        fixedBodies.any((String b) =>
+            b.toLowerCase().contains('frame 03 of 04') &&
+            b.toLowerCase().contains('fixed')),
         isTrue,
         reason: 'the recovered-frame branch never played on a success',
       );
@@ -450,10 +451,10 @@ void main() {
         isFalse,
         reason: 'a success played the packet-loss branch as well',
       );
-      // And Abigail's reply must be the one that matches what happened: you
-      // cannot say you fixed the frame when you did not.
+      // And the player's reply must match what happened: no claiming a fix
+      // when the decrypt failed.
       expect(
-        fixedBodies.any((String b) => b.contains('I fixed the frame')),
+        fixedBodies.any((String b) => b.toLowerCase().contains('i fixed it')),
         isTrue,
       );
 
@@ -466,12 +467,12 @@ void main() {
         reason: 'a failed decrypt still played the success branch',
       );
       expect(
-        failedBodies.any((String b) => b.contains('I fixed the frame')),
+        failedBodies.any((String b) => b.toLowerCase().contains('i fixed it')),
         isFalse,
         reason: 'the player could claim a fix that never happened',
       );
       expect(
-        failedBodies.any((String b) => b.contains('signal messed it up')),
+        failedBodies.any((String b) => b.toLowerCase().contains('signal destroyed it')),
         isTrue,
         reason: 'the honest reply was never offered after a failed decrypt',
       );
