@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/multimedia_bonus_archive.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/evidence_item.dart';
@@ -9,9 +10,9 @@ import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/ntb_status_bar.dart';
 import '../widgets/dossier_header.dart';
 import '../widgets/media_viewer_overlay.dart';
+import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
 
 /// Screen 7 — Evidence Vault & Case Board.
@@ -36,8 +37,9 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
     final GameScreenState game = ref.watch(gameStateProvider);
     // Numbered from the full board so a filter never renumbers the exhibits,
     // then filtered for whichever tab is open.
-    final List<EvidenceItem> all = EvidenceItem.numbered(
-      ref.watch(evidenceProvider(false)),
+    final List<EvidenceItem> all = MultimediaBonusArchive.forVault(
+      filed: ref.watch(evidenceProvider(false)),
+      multimediaOwned: economy.multimediaUnlocked,
     );
     final List<EvidenceItem> items = _bonusOnly
         ? all.where((EvidenceItem e) => e.isMultimediaBonus).toList()
@@ -311,8 +313,8 @@ class _EmptyVault extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             bonusOnly
-                ? 'Unlock the multimedia package, then play a part through — '
-                    'each one adds five file notes here.'
+                ? 'Unlock the Multimedia Package to open the recovered Episode 1 '
+                    'records and file notes here.'
                 : 'Everything you find lands on this page. Nothing has been '
                     'filed yet.',
             style: AppTypography.scriptBody.copyWith(

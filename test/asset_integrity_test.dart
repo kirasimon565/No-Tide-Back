@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/constants/asset_catalog.dart';
+import 'package:no_tide_back/core/constants/multimedia_bonus_archive.dart';
 
 /// Every asset the game names must actually be in the bundle.
 ///
@@ -13,8 +14,8 @@ import 'package:no_tide_back/core/constants/asset_catalog.dart';
 ///  * `AssetSource` was handed a path that already starts with `assets/`, which
 ///    `audioplayers` prefixes again into `assets/assets/...`.
 ///
-/// The scripts are the source of truth for what the game references, so this
-/// walks them the same way the interpreter does.
+/// The scripts and package-owned archive are the source of truth for what the
+/// game references, so this walks both the way the interpreter and vault do.
 void main() {
   /// Bare file names referenced by `@sound` / `@music`, plus every image the
   /// scripts ask for.
@@ -38,9 +39,14 @@ void main() {
         referenced.add(value);
       }
     }
+    // These package-owned archive exhibits deliberately live outside the story
+    // scripts; they are part of the same bundle and still need the same checks.
+    for (final item in MultimediaBonusArchive.episodeOneFiles()) {
+      if (item.imageAsset != null) referenced.add(item.imageAsset!);
+    }
   });
 
-  test('every audio and image a script names is in the bundle', () {
+  test('every script or archive media file is in the bundle', () {
     final List<String> missing = <String>[];
     for (final String name in referenced) {
       final String resolved = AssetCatalog.resolve(name);
@@ -65,12 +71,10 @@ void main() {
     }
   });
 
-  test('every exhibit in the case-file folder is reachable from a script', () {
-    // The other direction of the same check, and the one that would have caught
-    // an upload replacing the scripts with an older copy: art can sit in the
-    // bundle, listed in `pubspec.yaml`, painted by a test, and still be
-    // unreachable in the game because no line of any script sends it or files
-    // it. Nothing would fail; the player would simply never see the picture.
+  test('every case-file image is reachable from a script or package archive', () {
+    // Story images are named in `.ntb`; the legacy registry and escrow images
+    // are intentionally listed in the Multimedia Package archive instead.
+    // Either way, every bundled case-file image must have a player-facing path.
     final Directory art = Directory(AssetCatalog.casefileDir);
     if (!art.existsSync()) return; // the folder is optional
     final StringBuffer scripts = StringBuffer();
@@ -80,21 +84,27 @@ void main() {
         .where((File f) => f.path.endsWith('.ntb'))) {
       scripts.write(file.readAsStringSync());
     }
+    final Set<String> archiveFiles = <String>{
+      for (final item in MultimediaBonusArchive.episodeOneFiles())
+        if (item.imageAsset != null) item.imageAsset!,
+    };
     final List<String> orphaned = <String>[];
     for (final File image in art.listSync().whereType<File>()) {
       final String name = image.path.split('/').last;
       if (name.startsWith('.') || name.endsWith('.md')) continue;
-      if (!scripts.toString().contains(name)) orphaned.add(name);
+      if (!scripts.toString().contains(name) && !archiveFiles.contains(name)) {
+        orphaned.add(name);
+      }
     }
     expect(
       orphaned,
       isEmpty,
-      reason: 'case-file art that no script sends or files:\n'
+      reason: 'case-file art with no script or package-archive path:\n'
           '${orphaned.join('\n')}',
     );
   });
 
-  test('every image a script names is a real JPEG or PNG', () {
+  test('every referenced image is a real JPEG or PNG', () {
     // Three exhibits were uploaded as `.jpg` files that were really WebP — they
     // rendered in the browser and nowhere else, and `Image.asset` failed on
     // them with no useful message. The bytes are the only trustworthy answer.
