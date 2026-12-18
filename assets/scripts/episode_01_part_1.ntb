@@ -9,6 +9,7 @@
 @set trust_maya = 7
 @set trust_kathy = 3
 @set trust_kai = 4
+@comment HOOK: home_safe -> episode_02
 @set home_safe = true
 @set evidence_count = 0
 @set maya_photo_clue = false
