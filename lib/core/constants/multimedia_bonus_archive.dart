@@ -44,7 +44,7 @@ abstract final class MultimediaBonusArchive {
         evidenceId: 'bonus_ep1_escrow_bh9941',
         episodeNumber: 1,
         title: 'Escrow Record BH-9941',
-        description: 'B.H. Holdings released $85,000 to Jessica on 14 March '
+        description: 'B.H. Holdings released \$85,000 to Jessica on 14 March '
             '2017 as an advance for the Island Documentation Project.',
         unlockedAt: timestamp,
         imageAsset: 'casefile_escrow_bh9941.jpg',
