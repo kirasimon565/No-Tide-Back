@@ -52,7 +52,7 @@
 
 @online character="maya"
 @typing character="maya" duration="2"
-@message id="m003" chat="group_island" sender="maya" text="abi please. it's six in the morning 💙"
+@message id="m003" chat="group_island" sender="maya" text="abi please. it's not even eight yet 💙"
 @typing character="maya" duration="1"
 @message id="m003_2" chat="group_island" sender="maya" text="let {them} sleep a little"
 @typing character="maya" duration="3"
