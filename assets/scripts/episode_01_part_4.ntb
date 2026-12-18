@@ -56,8 +56,8 @@
 @typing character="beatrice" duration="2"
 @message id="m148_16" chat="group_island" sender="beatrice" text="don't ask her that"
 :: ep1_p4_s1_3
-@choice_locked id="ack_p4_prem" coins="10"
-  @reply text="Abi, blurry dresser photo"
+@choice id="ack_p4_prem"
+  @choice_locked id="ack_p4_prem_photo" cost="10" text="Abi, blurry dresser photo"
     @set dresser_photo_taken = true
     @goto ack_p4_prem_r1
   @reply text="no photo, stay down"
@@ -505,3 +505,5 @@
 :: ep1_p4_end
 @comment typing indicators freeze
 @environment time="Connection Lost"
+@unlock_achievement id="ach_ep1_clear" title="The Contract" description="Complete Episode 1."
+@end_scene title="END OF EPISODE 1: THE CONTRACT"

@@ -59,6 +59,7 @@ flutter:
     - assets/audio/sfx/
     - assets/audio/voice/
     - assets/video/
+    - assets/images/
     - assets/images/branding/
     - assets/images/title/
     - assets/images/chat/

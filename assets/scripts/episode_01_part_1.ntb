@@ -1014,3 +1014,23 @@
 
 @comment JUMP TO PART 2
 @goto ep1_hacking_puzzle_1
+
+:: ep1_hacking_puzzle_1
+@ui open="dm_abigail"
+@custom action="launch_hacking_tool" puzzle_id="ep1_vid_frame_01" difficulty="easy" target_file="vid_abigail_corrupted_01.mp4"
+@wait_input
+@if puzzle_result == "success"
+  @set hack_1_success = true
+@else
+  @set hack_1_success = false
+@endif
+@if hack_1_success == true
+  @system_message chat="dm_abigail" text="Frame 03 of 04 fixed."
+  @choice id="ack_hack1_success"
+    @reply text="I fixed it"
+@else
+  @system_message chat="dm_abigail" text="PARTIAL FIX"
+  @choice id="ack_hack1_failure"
+    @reply text="signal destroyed it"
+@endif
+@goto ep1_part2_morning

@@ -459,4 +459,4 @@
 @message id="mm_p2_kai_01_2" chat="dm_kai" sender="kai" text="tea, then sleep if sea lets me"
 @set trust_kai +1
 @comment JUMP TO PART 3
-@goto ep1_part3_chaos
+@goto ep1_part3_morning

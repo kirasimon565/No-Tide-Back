@@ -1,7 +1,7 @@
 @comment EDITED - Adult voices, clear international English. American Horror Story references fixed to full title, no entity markup.
 @comment ORIGINAL 41 MESSAGES + 134 NEW = 175 MAIN MESSAGES FOR PART 3
 @comment SEARCH FOR NEW TO SEE ALL ADDED LINES
-@comment Continues directly from ep1_part3_chaos
+@comment Continues into the morning after Part 2
 :: ep1_part3_morning
 @ui open="group_island"
 @environment time="Morning"
