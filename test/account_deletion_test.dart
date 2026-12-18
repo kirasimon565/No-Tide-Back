@@ -5,36 +5,32 @@ import 'package:no_tide_back/services/account_deletion.dart';
 
 /// Account deletion.
 ///
-/// Deliberately narrow: this tests the decisions that can be made without a
-/// Firestore server — which collections are cleared, and what a failure says to
-/// the player. The deletion *order* (receipts, content, account document, then
-/// login) is enforced by `firestore.rules` itself, which is where it belongs: a
-/// rule cannot be bypassed by a build, and a test cannot prove a rule works.
+/// Deliberately narrow: this tests the deletion plan and player-facing errors
+/// without a Firestore server. The server rules still need to be deployed to the
+/// app's Firebase project; these unit tests cannot verify remote enforcement.
 void main() {
   group('what gets deleted', () {
-    test('every collection the game writes to is cleared', () {
-      // If a new subcollection is added under players/{uid} and this list is not
-      // updated, the Data safety answer becomes a lie. Keep them together.
+    test('player content is cleared while the parent exists', () {
       expect(
         AccountDeletion.contentCollections,
-        containsAll(<String>['saves', 'achievements', 'messages']),
+        <String>['saves', 'achievements', 'messages'],
       );
     });
 
-    test('the ledger is handled separately from content', () {
-      // It has its own rule (append-only while the account lives), so clearing
-      // it inline with the rest would silently fail.
+    test('restricted ledgers are removed after the player document', () {
+      // Firestore permits these deletes only once players/{uid} is gone.
       expect(
-        AccountDeletion.contentCollections,
-        isNot(contains(AccountDeletion.ledgerCollection)),
+        AccountDeletion.collectionsDeletedAfterPlayerDocument,
+        <String>['purchases', 'purchaseFailures'],
       );
       expect(AccountDeletion.ledgerCollection, 'purchases');
+      expect(AccountDeletion.purchaseFailuresCollection, 'purchaseFailures');
     });
 
     test('no collection names are empty or duplicated', () {
       final List<String> all = <String>[
         ...AccountDeletion.contentCollections,
-        AccountDeletion.ledgerCollection,
+        ...AccountDeletion.collectionsDeletedAfterPlayerDocument,
       ];
       expect(all.where((String c) => c.trim().isEmpty), isEmpty);
       expect(all.toSet().length, all.length);
@@ -45,25 +41,30 @@ void main() {
     FirebaseException firestore(String code) =>
         FirebaseException(plugin: 'cloud_firestore', code: code);
 
-    test('a rules refusal names the likely cause', () {
+    test('a rules refusal names the deployment possibility without claiming '
+        'nothing changed', () {
       final String message =
           AccountDeletion.readableFirestoreError(firestore('permission-denied'));
-      expect(message, contains('refused'));
-      expect(message, contains('nothing was deleted'));
+      expect(message, contains('Firestore rules'));
+      expect(message, contains('may be incomplete'));
+      expect(message, contains('local data remains'));
+      expect(message.toLowerCase(), isNot(contains('nothing was deleted')));
     });
 
-    test('a network failure promises the data is intact', () {
+    test('a network failure warns that cloud deletion may be partial', () {
       for (final String code in <String>['unavailable', 'network-request-failed']) {
         final String message =
             AccountDeletion.readableFirestoreError(firestore(code));
-        expect(message, contains('Nothing was deleted'), reason: code);
+        expect(message, contains('may already have been removed'), reason: code);
+        expect(message, contains('local copy remains'), reason: code);
       }
     });
 
-    test('being signed out reads as signed out, not as an error code', () {
+    test('an expired Firestore sign-in allows for partial progress', () {
       final String message =
           AccountDeletion.readableFirestoreError(firestore('unauthenticated'));
-      expect(message, contains('not signed in'));
+      expect(message, contains('Sign in again'));
+      expect(message, contains('may already have been removed'));
     });
 
     test('an unexpected code still produces a sentence', () {

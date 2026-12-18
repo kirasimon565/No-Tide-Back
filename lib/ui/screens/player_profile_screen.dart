@@ -304,7 +304,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
         backgroundColor: AppColors.surfacePhone,
         shape: const RoundedRectangleBorder(),
         title: Text(
-          'Nothing was deleted',
+          'Deletion not completed',
           style: AppTypography.scriptHeading.copyWith(fontSize: 24),
         ),
         content: Text(

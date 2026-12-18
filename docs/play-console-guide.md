@@ -921,8 +921,10 @@ payout route is still being sorted.
 5. Licence testing + install from the opt-in link + one real test purchase (§4).
    Your own purchases are test purchases, so nothing is charged and nothing has
    to be paid out yet.
-6. Firestore rules: `firebase deploy --only firestore:rules`. Without this,
-   account deletion fails with `permission-denied`.
+6. Firestore rules: `firebase deploy --only firestore:rules`. Rules are deployed
+   to the Firebase project, not bundled in the APK. The checked-in rules permit
+   the account-deletion sequence (clear content, delete `players/{uid}`, then
+   clear `purchases` and `purchaseFailures`); deploy them before release.
 7. Data safety, privacy policy, content rating, screenshots (§5).
 8. Closed test: publish to **closed testing**, 12+ testers opted in, 14
    continuous days, ship one update mid-test (§5). Apply for production on day

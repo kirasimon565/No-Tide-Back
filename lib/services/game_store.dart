@@ -433,20 +433,19 @@ class GameStore {
   ///
   /// Order matters, and it is the opposite of what feels natural:
   ///
-  ///   1. [AccountDeletion] removes the receipts, the subcollections, the
-  ///      account document and the login. That step is the only one that can
-  ///      fail on the network.
+  ///   1. [AccountDeletion] removes player content, the account document, its
+  ///      restricted ledgers, and the login. Those server steps can fail.
   ///   2. Only then do we wipe the phone's copy.
   ///
   /// Wiping first would leave a player who lost signal mid-way with an empty
   /// game and an account still holding their coins and their story — the worst
-  /// of both. If step 1 throws, nothing local has changed and the screen can say
-  /// so truthfully.
+  /// of both. If any remote step throws, the local copy remains intact; the
+  /// error message allows for partial progress on the server.
   ///
-  /// The ledger rows under `players/{uid}/purchases` are removed by
-  /// [AccountDeletion] as part of step 1, not here: Firestore rules make them
-  /// append-only while the account is alive, so they can only be cleared in the
-  /// window before `players/{uid}` itself is deleted.
+  /// The ledger rows under `players/{uid}/purchases` and failed-grant reports
+  /// under `purchaseFailures` are removed by [AccountDeletion] after
+  /// `players/{uid}` is deleted. Firestore rules make them append-only while
+  /// that parent document exists.
   Future<void> deleteAccount({AccountDeletion? deletion}) async {
     final AccountDeletion service = deletion ?? AccountDeletion();
 

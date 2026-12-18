@@ -49,10 +49,11 @@ seen from CI: no emulator, no camera, no hardware video decoder, no lock screen.
    it a release build refuses every purchase rather than granting one it cannot
    check. There is no function to deploy and no Firebase plan to upgrade — see
    [payments.md](payments.md).
-4. **Firestore rules.** `firebase deploy --only firestore:rules`. Account
-   deletion depends on the rules in `firestore.rules`: it can only clear the
-   receipt ledger during the window when the account document is gone. Deploy
-   them, or deletion fails with `permission-denied` and says so.
+4. **Firestore rules.** `firebase deploy --only firestore:rules`. These rules
+   are deployed to the Firebase project, not packaged in the APK. Account
+   deletion removes saves, achievements and messages first, deletes
+   `players/{uid}`, then clears `purchases` and `purchaseFailures` in the only
+   window the rules allow. Deploy the checked-in rules before releasing.
 5. **Billing library deadline.** Play refuses new builds on Billing 7 or lower
    (deadline passed 31 Aug 2026). This build is on Billing 8.0.0. The next
    deadline in that cycle is 31 Aug 2027.
@@ -63,8 +64,9 @@ seen from CI: no emulator, no camera, no hardware video decoder, no lock screen.
    * encrypted in transit — yes;
    * deletable — **say "yes, in-app"**. The path is the player's own dossier:
      account controls at the foot of the page → *Delete my account* → tick the
-     box, type `delete`. It erases `players/{uid}`, its four subcollections, the
-     phone's mirror, and the Google sign-in itself.
+     box, type `delete`. It erases `players/{uid}`, all five child collections
+     (`saves`, `achievements`, `messages`, `purchases`, and `purchaseFailures`),
+     the phone's mirror, and the Google sign-in itself.
 7. **Privacy policy URL.** Required, and it must be reachable without signing in.
    It is not in the app; it does not have to be, but the console needs one.
 8. **Say it's episodic.** Episode 1 is the whole of what ships, and episode 2 is

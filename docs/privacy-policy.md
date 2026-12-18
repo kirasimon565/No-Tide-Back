@@ -38,6 +38,7 @@ this document.
 | Google account identifier, display name, email address | You choose **Sign in with Google** | Creating your game account, syncing saves, restoring purchases |
 | Game progress — chapter position, choices made, collected evidence, achievements | While you play | Saving and syncing your game |
 | In-game coin balance and purchase records (product id, order id, purchase token, timestamp) | When you buy an in-app product | Granting what you bought, and restoring it |
+| Failed-grant reports (product id, order id, reason, timestamp) | If a Play payment succeeds but the game cannot grant the product | Resolving purchase problems |
 | Display name you type | If you set one | Showing your name in the game's own interface |
 | **Profile photo** — the single image you pick from your gallery or take with your camera | Only when you choose an avatar | Showing your avatar in the game's own interface |
 | **Camera** — the photo you take, and only if you tap "take a photo" | Only when you choose to take the avatar with the camera | Choosing your avatar. The camera is never opened for any other reason |
@@ -83,9 +84,9 @@ In the game: open **your dossier** (the profile page), scroll to the foot of the
 page, choose **Delete my account**, tick the confirmation and type `delete`.
 
 This deletes your account document, your saves, your achievements, your chat
-history, your coin and purchase records, and the local copy on your phone. It
-also revokes the game's hold on your Google sign-in. It is immediate and it
-cannot be undone.
+history, your coin and purchase records (including failed-grant reports), and
+the local copy on your phone. It also revokes the game's hold on your Google
+sign-in. It is immediate and it cannot be undone.
 
 If you cannot use the in-game route — for example you have uninstalled the game —
 email the address at the top of this page from the Google account you used, and

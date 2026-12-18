@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
-/// A deletion that did not happen, with a sentence for the player.
+/// An account deletion that did not finish, with a sentence for the player.
 class AccountDeletionException implements Exception {
   const AccountDeletionException(this.message);
 
@@ -20,15 +20,15 @@ class AccountDeletionException implements Exception {
 ///
 /// ## The order, and why it is this order
 ///
-///   1. **The receipts.** `players/{uid}/purchases` is append-only by rule while
-///      the account is alive, so the rows have to go first, before the parent
-///      document exists. See `firestore.rules` — a receipt can only be deleted
-///      while there is no parent, which is exactly this window.
-///   2. **The subcollections.** Saves, achievements and chat are removed the
-///      same way Firestore requires: no server here, so each document is
-///      deleted explicitly. Firestore does not cascade a document delete.
-///   3. **The account document.** `players/{uid}` itself. After this the ledger
-///      rule stops allowing creates, so nothing can grow back during step 4.
+///   1. **The content.** Saves, achievements and chat are deleted while the
+///      parent document exists. Firestore does not cascade a document delete,
+///      so each child document must be removed explicitly.
+///   2. **The account document.** `players/{uid}` itself. Removing it closes
+///      the purchase-write gate and is required before ledger rows can be
+///      deleted under `firestore.rules`.
+///   3. **The ledgers.** Purchases and failed-purchase reports are deleted only
+///      after the parent is gone; that is the only state in which the rules
+///      permit their deletion.
 ///   4. **The login.** `deleteUser` needs a recent sign-in. If Google considers
 ///      the session stale it refuses with `requires-recent-login`, and the
 ///      screen asks the player to sign in again rather than pretending.
@@ -59,18 +59,24 @@ class AccountDeletion {
 
   static const String _players = 'players';
 
-  /// Subcollections under `players/{uid}` that hold the player's content.
-  /// The ledger is handled first and separately — see [deleteAccount].
+  /// Player content collections that can be removed while the parent exists.
   static const List<String> contentCollections = <String>[
     'saves',
     'achievements',
     'messages',
   ];
 
-  /// The purchase receipts. Append-only by rule while the account exists, which
-  /// is why [deleteAccount] clears it before the account document and again
-  /// after.
+  /// Purchase receipts are append-only while the player document exists.
   static const String ledgerCollection = 'purchases';
+
+  /// Failed-grant reports follow the same parent-exists rule as the ledger.
+  static const String purchaseFailuresCollection = 'purchaseFailures';
+
+  /// Collections whose rules allow deletion only after `players/{uid}` is gone.
+  static const List<String> collectionsDeletedAfterPlayerDocument = <String>[
+    ledgerCollection,
+    purchaseFailuresCollection,
+  ];
 
   /// True when there is an account to delete. The dossier shows the control on
   /// the same condition, so a signed-out player never sees a dead button.
@@ -79,9 +85,9 @@ class AccountDeletion {
   static const String _notSignedIn = 'You are not signed in, so there is no '
       'account to delete.';
 
-  static const String _staleSession = 'Google needs you to sign in again before '
-      'the account can be deleted — it is a check that nobody else is using '
-      'this phone. Sign in, then choose Delete my account again.';
+  static const String _staleSession = 'Your game data was deleted, but Google '
+      'needs a fresh sign-in before it will remove this login. Sign in again, '
+      'then choose Delete my account again.';
 
   /// Deletes the account. Returns normally only when everything above is done.
   ///
@@ -96,24 +102,24 @@ class AccountDeletion {
         _firestore.collection(_players).doc(uid);
 
     try {
-      // 1. Receipts, while the parent still exists to be checked against.
-      await _deleteCollection(player.collection(ledgerCollection));
-
-      // 2. Everything the player wrote or was sent.
+      // 1. Delete content while the player document still exists.
       for (final String name in contentCollections) {
         await _deleteCollection(player.collection(name));
       }
 
-      // 3. The account document. Its removal is what closes the ledger rule.
+      // 2. The rules refuse ledger deletes until this document is gone. Its
+      // removal also closes the create gates for purchases and failure reports.
       await player.delete();
 
-      // Anything written between step 1 and step 3 would be a receipt created
-      // by a purchase finishing mid-deletion. Clear the ledger once more now
-      // that the parent is gone — the rule still allows delete, and no longer
-      // allows create, so this cannot loop.
-      await _deleteCollection(player.collection(ledgerCollection));
+      // 3. Firestore does not cascade. These two child collections explicitly
+      // allow delete only after the parent has been removed.
+      for (final String name in collectionsDeletedAfterPlayerDocument) {
+        await _deleteCollection(player.collection(name));
+      }
     } on FirebaseException catch (error) {
-      // The data is still there; say so and leave the phone alone.
+      // Firestore work spans several requests, so a later failure can leave
+      // cloud data partly removed. The local copy is deliberately kept until
+      // all remote steps finish, and the message must not promise otherwise.
       throw AccountDeletionException(readableFirestoreError(error));
     }
 
@@ -162,16 +168,22 @@ class AccountDeletion {
   static String readableFirestoreError(FirebaseException error) {
     switch (error.code) {
       case 'permission-denied':
-        return 'The server refused the deletion. Firestore rules may not be '
-            'deployed for this build; nothing was deleted.';
+        return 'The server refused a deletion step. Firestore rules for this '
+            'Firebase project may need to be deployed or updated. Cloud '
+            'deletion may be incomplete; your local data remains on this phone.';
       case 'unavailable':
       case 'network-request-failed':
-        return 'Could not reach the server. Nothing was deleted; check your '
-            'connection and try again.';
+        return 'The server connection failed during deletion. Some cloud data '
+            'may already have been removed; your local copy remains on this '
+            'phone. Check your connection and try again.';
       case 'unauthenticated':
-        return _notSignedIn;
+        return 'Your sign-in expired during deletion. Some cloud data may '
+            'already have been removed; your local copy remains. Sign in again '
+            'and retry.';
       default:
-        return 'The account was not deleted (${error.code}). Try again.';
+        return 'The server could not complete deletion (${error.code}). Some '
+            'cloud data may already have been removed; your local copy remains. '
+            'Try again or contact support.';
     }
   }
 
