@@ -89,6 +89,11 @@ jobs:
             while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=failing::${line}"
             done < <(grep -a -A 12 'Failing tests:' /tmp/test.log | head -14)
+            # The hosted log download can be unavailable from the PR UI. Publish
+            # a bounded tail as one annotation so assertion messages and stack
+            # traces remain inspectable through the Checks API as well.
+            tailcontext=$(tail -n 100 /tmp/test.log | tr -d '\r' | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
+            echo "::notice title=flutter test log tail::${tailcontext}"
             exit "$status"
           fi
 

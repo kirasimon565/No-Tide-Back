@@ -206,6 +206,14 @@ class _RecordingRuntime implements NtbRuntime {
       _stuck = true;
       return null;
     }
+    // A multimedia-owned run must exercise a locked branch at least once;
+    // alternating first/last happened to choose the free reply at both paid
+    // choices, so the test claimed to cover the branch without ever entering it.
+    if (premiumUnlocked) {
+      final int locked =
+          options.indexWhere((NtbNode option) => option.name == 'choice_locked');
+      if (locked >= 0) return options[locked];
+    }
     // Alternate between the first and last option so both the forward path and
     // the branch tails get exercised across the passes.
     return choiceCount.isEven ? options.first : options.last;
@@ -547,6 +555,8 @@ void main() {
       print('PLAYTHROUGH messages=${run.messages.length} choices=${run.choiceCount} '
           'scenes=${run.scenes.length} evidence=${run.evidence.length} '
           'pings=${run.notifications.length} sounds=${run.sounds.length} '
+          'achievements=${run.achievements} premiumChoices=${run.premiumChoices} '
+          'faults=${run.faults} skipped=${run.choicesSkipped} '
           'ended=${run.ended} endTitle=${run.endTitle} '
           'typed=${run.typingCharacters.length} '
           'choiceThreads=${run.choiceThreads.toSet().length}');
