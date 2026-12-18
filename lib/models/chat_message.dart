@@ -72,6 +72,8 @@ class ChatMessage {
   final String senderId;
   final MessageType messageType;
   final String bodyText;
+
+  /// Source-order position used to sort this thread's timeline.
   final int sequenceOrder;
 
   /// Bare file name as written in the script (e.g. `img_maya_pier_selfie.jpg`).
@@ -93,6 +95,14 @@ class ChatMessage {
   /// indistinguishable from the first one without this. It is what lets the cloud
   /// copy refuse to hand a finished run back to a fresh one.
   final String runId;
+
+  /// Identity of one delivered script instruction.
+  ///
+  /// Script ids are useful labels, but they are not guaranteed unique: Part 3
+  /// reuses `m137_17` and `m137_18` for two different group-chat lines. The
+  /// source order distinguishes those instructions, and a replay of the same
+  /// instruction retains the same key.
+  String get deliveryKey => '$scriptMessageId\u0000$sequenceOrder';
 
   bool get isPlayer => senderId == 'player';
 

@@ -472,7 +472,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       final Set<String> seen = <String>{};
       final List<ChatMessage> unique = <ChatMessage>[];
       for (final ChatMessage message in entry.value) {
-        if (!seen.add(message.scriptMessageId)) continue;
+        if (!seen.add(message.deliveryKey)) continue;
         unique.add(message);
       }
       if (unique.length != entry.value.length) {
@@ -1716,19 +1716,24 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (_disposed) return;
     final List<ChatMessage> bucket =
         _messages.putIfAbsent(message.threadId, () => <ChatMessage>[]);
-    // The same script line never arrives twice.
+    // The same source instruction never arrives twice.
     //
     // A resume replays the scene from the last checkpoint, and the checkpoint
     // sits *before* the lines that follow it — so a player who closed the app
-    // mid-conversation got the tail of that conversation a second time, with
-    // the two copies interleaved by whichever thread the beats ran on. The
-    // restore path already collapses duplicates on load; this is the same rule
-    // where the lines actually arrive. Keyed on the script id, which is stable
-    // across a replay, rather than on the text, so two characters saying
-    // "Thank you." both survive.
-    if (message.scriptMessageId.isNotEmpty &&
+    // mid-conversation could otherwise get the tail of that conversation twice.
+    // Script ids alone are not unique, though: Part 3 reuses `m137_17` and
+    // `m137_18` for different lines in the same group. The instruction order
+    // separates those authored lines, while a replay of the same source line
+    // retains the same key.
+    // Key on that identity, not on the text, so repeated deliveries are dropped
+    // without deleting legitimate messages that happen to share an id.
+    final String currentRun = state.save?.runId ?? '';
+    final ChatMessage identified = message.runId.isEmpty && currentRun.isNotEmpty
+        ? message.copyWith(runId: currentRun)
+        : message;
+    if (identified.scriptMessageId.isNotEmpty &&
         bucket.any((ChatMessage existing) =>
-            existing.scriptMessageId == message.scriptMessageId)) {
+            existing.deliveryKey == identified.deliveryKey)) {
       return;
     }
     // Every bubble gets its own stamp, but the *pace* belongs to the scene.
@@ -1755,11 +1760,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // Stamp the playthrough too. Without it a line is indistinguishable from the
     // same line in a previous run, and the cloud copy hands the finished run back
     // to a replay — the bug this whole change exists for.
-    final String currentRun = state.save?.runId ?? '';
-    final ChatMessage stamped = message.copyWith(
-      inGameTimestamp: stamp,
-      runId: message.runId.isEmpty ? currentRun : message.runId,
-    );
+    final ChatMessage stamped = identified.copyWith(inGameTimestamp: stamp);
     bucket.add(stamped);
     // The environment readout (phone, chat header, save file) shows story time,
     // so it moves with the conversation instead of lagging behind the bubbles.
@@ -2120,9 +2121,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
     //
     // The cloud mirrors the conversation (see [CloudSaveService.pullMessages]),
     // and on a resumed run the interpreter re-emits from the checkpoint onward.
-    // Without this the restored history would appear twice. Keyed on
-    // (thread, scriptMessageId) rather than the id alone: 43 ids repeat across
-    // the four parts, but never twice within one conversation.
+    // Without this the restored history would appear twice. The delivery key
+    // includes the script id and instruction order: separate instructions can
+    // reuse an id, while the same instruction replayed from a checkpoint
+    // retains its key.
     _dedupeRestored();
 
     // Where the player was, for the crash report. No message text, no name:
@@ -2370,6 +2372,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
     await _drive();
   }
 
+  int _nextSequenceOrderFor(String threadId) {
+    int greatest = -1;
+    for (final ChatMessage message in messagesFor(threadId)) {
+      if (message.sequenceOrder > greatest) greatest = message.sequenceOrder;
+    }
+    return greatest + 1;
+  }
+
   @override
   void onPackageLocked(String part) {
     if (_disposed) return;
@@ -2385,7 +2395,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
       messageType: MessageType.system,
       bodyText: 'MULTIMEDIA PACKAGE — the rest of this find is behind the pack. '
           'Every file note, every private DM, for this episode.',
-      sequenceOrder: messagesFor(threadId).length,
+      // The interpreter's pointer is the same order space as scripted lines.
+      // A bucket length is not: using it put the notice near the start of a long
+      // DM when the player sorted the conversation by sequenceOrder.
+      sequenceOrder: _interpreter?.instructionPointer ??
+          _nextSequenceOrderFor(threadId),
       inGameTimestamp: state.environmentTime,
     );
     onMessage(message);

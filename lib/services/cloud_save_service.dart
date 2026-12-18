@@ -290,10 +290,12 @@ class CloudSaveService {
 
   /// Uploads a thread, keeping the document in sync with the local feed.
   ///
-  /// Only the lines that are *not already in the document* are appended, so a
-  /// checkpoint costs one small write instead of rewriting the whole
-  /// conversation. Firestore's own `arrayUnion` would be simpler but it cannot
-  /// cap the array, and a thread document must stay well under 1 MiB.
+  /// Only the deliveries that are *not already in the document* are appended,
+  /// so a checkpoint costs one small write instead of rewriting the whole
+  /// conversation. Identity includes script id and source order: script ids
+  /// can repeat for distinct lines in one thread. Firestore's own
+  /// `arrayUnion` would be simpler but it cannot cap the array, and a thread
+  /// document must stay well under 1 MiB.
   Future<void> pushThreadMessages(
     String uid,
     String threadId,
@@ -307,11 +309,15 @@ class CloudSaveService {
           (snapshot.data()?[_messageLines] as List<dynamic>?) ?? const <dynamic>[];
       final Set<String> known = <String>{
         for (final dynamic line in existing)
-          if (line is Map) '${line['scriptMessageId']}',
+          if (line is Map)
+            ChatMessage.fromJson(
+              line.map((Object? k, Object? v) =>
+                  MapEntry<String, dynamic>('$k', v)),
+            ).deliveryKey,
       };
       final List<Map<String, dynamic>> fresh = <Map<String, dynamic>>[
         for (final ChatMessage message in messages)
-          if (!known.contains(message.scriptMessageId)) message.toJson(),
+          if (!known.contains(message.deliveryKey)) message.toJson(),
       ];
       if (fresh.isEmpty) return;
       await doc.set(<String, dynamic>{
