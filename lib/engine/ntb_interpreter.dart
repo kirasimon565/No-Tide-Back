@@ -586,6 +586,14 @@ class NtbInterpreter {
   /// the rest of the scene continues the same window instead of restarting it at
   /// the anchor.
   void _openWindow(String time, int at) {
+    // Some scripts use this field as a prose label ("Morning", "Later",
+    // "Connection Lost"). Those reset the conversation segment but are not
+    // clock anchors; fall back to the runtime's ordinary pacing instead of
+    // creating a window whose start silently defaults to 08:00 AM.
+    if (StoryClock.parse(time) == null) {
+      _window = null;
+      return;
+    }
     final int end = _sceneEnd(at);
     int total = 0;
     int alreadyDelivered = 0;
@@ -639,8 +647,9 @@ class NtbInterpreter {
   String? _nextAnchorAfter(int from) {
     for (int i = from + 1; i < program.instructions.length; i++) {
       final NtbNode node = program.instructions[i];
-      if (node.name == 'environment' && node.param('time').isNotEmpty) {
-        return node.param('time');
+      final String time = node.param('time');
+      if (node.name == 'environment' && StoryClock.parse(time) != null) {
+        return time;
       }
     }
     return null;

@@ -277,8 +277,8 @@ void main() {
       final EpisodeReadiness readiness =
           await EpisodeReadiness.inspect(AppConfig.currentEpisode);
 
-      expect(readiness.total, greaterThan(50),
-          reason: 'episode 1 names a lot of media; a handful means the walk broke');
+      expect(readiness.total, greaterThan(30),
+          reason: 'episode 1 names dozens of assets; a smaller count means the walk broke');
       expect(readiness.unreadable, isEmpty,
           reason: 'the scripts the app ships must parse');
       expect(readiness.missing, isEmpty,

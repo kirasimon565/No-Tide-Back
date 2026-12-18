@@ -31,6 +31,24 @@ void main() {
   });
 
   group('the window fits the scene to its anchors', () {
+    test('a prose environment label clears the numeric clock window', () async {
+      const String source = '''
+@environment time="07:42 AM"
+@environment time="Morning"
+''';
+      final NtbProgram program = NtbParser().parseSource(source);
+      final NtbInterpreter interpreter = NtbInterpreter(
+        program: program,
+        runtime: _SilentRuntime(),
+        paceMultiplier: 10000,
+      );
+
+      await interpreter.run();
+
+      expect(interpreter.sceneWindow, isNull,
+          reason: 'Morning is a scene label, not a clock anchor');
+    });
+
     test('a long scene is compressed, not stretched', () {
       final StoryClockWindow window = StoryClock.windowFor(
         anchor: '12:04 AM',
@@ -259,7 +277,9 @@ void main() {
         files: AppConfig.allScripts,
       );
       final List<String> times = program.instructions
-          .where((NtbNode n) => n.name == 'environment' && n.param('time').isNotEmpty)
+          .where((NtbNode n) =>
+              n.name == 'environment' &&
+              StoryClock.parse(n.param('time')) != null)
           .map((NtbNode n) => n.param('time'))
           .toList();
       expect(times.length, greaterThan(5));
@@ -285,31 +305,39 @@ void main() {
       }
     });
 
-    test('the tester\'s scene cannot claim 3 AM', () async {
-      // The exact report: part 3 opens at 12:04 AM and the next anchor is 12:22 AM,
-      // while the old flat step carried the same scene to 03:38 AM.
+    test('a long real scene stays before its next clock anchor', () async {
+      // The script uses descriptive labels such as "Later" and "Morning" in
+      // `@environment time=` too. Only numeric clock values bound a scene; Part
+      // 1's 10:48 PM finale is bounded by the real 11:24 PM opening of Part 2.
       final NtbProgram program = await NtbParser().parseEpisode(
         files: AppConfig.allScripts,
       );
       final int anchor = program.instructions.indexWhere(
-        (NtbNode n) => n.name == 'environment' && n.param('time') == '12:04 AM',
+        (NtbNode n) => n.name == 'environment' && n.param('time') == '10:48 PM',
       );
       expect(anchor, greaterThanOrEqualTo(0));
       final StoryClockWindow window = windowForAt(program, anchor)!;
-      expect(window.cap, isNotNull);
+      expect(window.cap, StoryClock.parse('11:24 PM'));
 
-      int messages = 0;
+      int bubbles = 0;
       for (int j = anchor + 1; j < program.instructions.length; j++) {
         final NtbNode inner = program.instructions[j];
+        if (inner.partNumber != program.instructions[anchor].partNumber) break;
         if (inner.name == 'environment' && inner.has('time')) break;
-        if (inner.name == 'message') messages++;
+        if (inner.name == 'message' ||
+            inner.name == 'image' ||
+            inner.name == 'audio' ||
+            inner.name == 'video' ||
+            inner.name == 'notification') {
+          bubbles++;
+        }
       }
-      expect(messages, greaterThan(50),
-          reason: 'this is the long scene the report is about');
-      final DateTime last = StoryClock.parse(window.stampAt(messages))!;
-      expect(last.hour, 0,
-          reason: 'every bubble of the 12:04 scene is still in the midnight hour');
-      expect(StoryClock.format(last), isNot('03:38 AM'));
+      expect(bubbles, greaterThan(20),
+          reason: 'this is the long scene whose clock must be bounded');
+      final DateTime last = StoryClock.parse(window.stampAt(bubbles))!;
+      expect(last.isAfter(StoryClock.parse('10:48 PM')!), isTrue);
+      expect(last.isBefore(StoryClock.parse('11:24 PM')!), isTrue,
+          reason: 'a bubble must not reach the next part\'s authored time');
     });
   });
 
@@ -434,8 +462,9 @@ StoryClockWindow? windowForAt(NtbProgram program, int anchorIndex) {
   }
   for (int i = anchorIndex + 1; i < program.instructions.length; i++) {
     final NtbNode node = program.instructions[i];
-    if (node.name == 'environment' && node.param('time').isNotEmpty) {
-      next = node.param('time');
+    final String time = node.param('time');
+    if (node.name == 'environment' && StoryClock.parse(time) != null) {
+      next = time;
       break;
     }
   }

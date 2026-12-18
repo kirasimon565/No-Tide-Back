@@ -83,17 +83,36 @@ jobs:
             # hundred lines. Window each marker instead of taking one window, and
             # print the names separately: taking the tail of a single window showed
             # the "Failing tests:" list and nothing about why.
+            # Publish one compact annotation per failing test. A single log-tail
+            # annotation is truncated by GitHub at 4 KB, which hid every failure
+            # except the last one when several suites failed together.
+            python3 - <<'PY' > /tmp/test-failure-summaries
+          import re
+          from pathlib import Path
+
+          text = Path('/tmp/test.log').read_text(errors='replace')
+          text = re.sub(r'\x1b\[[0-9;]*m', '', text).replace('\r', '\n')
+          lines = text.splitlines()
+          markers = [i for i, line in enumerate(lines) if '[E]' in line]
+          for index, start in enumerate(markers, 1):
+              header = lines[start].strip()
+              details = []
+              for line in lines[start + 1:start + 45]:
+                  value = line.strip()
+                  if not value:
+                      continue
+                  if re.search(r'Expected:|Actual:|Which:|reason:|Exception|Error:|test/[^ ]+\.dart \d+:\d+', value):
+                      details.append(value)
+                  if len(details) == 5:
+                      break
+              summary = f'{index}. {header} | ' + ' | '.join(details)
+              print(summary.replace('%', '%25')[:1800])
+          if not markers:
+              print('No [E] markers found; final test output follows: ' + ' '.join(lines[-20:])[:1800])
+          PY
             while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error title=test::${line}"
-            done < <(awk '/\[E\]/{c=45} c>0{print; c--}' /tmp/test.log | tail -120)
-            while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error title=failing::${line}"
-            done < <(grep -a -A 12 'Failing tests:' /tmp/test.log | head -14)
-            # The hosted log download can be unavailable from the PR UI. Publish
-            # a bounded tail as one annotation so assertion messages and stack
-            # traces remain inspectable through the Checks API as well.
-            tailcontext=$(tail -n 100 /tmp/test.log | tr -d '\r' | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
-            echo "::notice title=flutter test log tail::${tailcontext}"
+              [ -n "$line" ] && echo "::notice title=test failure summary::${line}"
+            done < /tmp/test-failure-summaries
             exit "$status"
           fi
 
