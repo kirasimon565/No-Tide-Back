@@ -919,16 +919,23 @@ class NtbInterpreter {
     final String sender = _resolveSender(node, threadId);
     final String text = runtime.interpolate(node.param('text'));
 
+    final bool authoredByPlayer = sender == 'player';
     final ChatMessage message = ChatMessage(
       scriptMessageId: node.param('id', 'msg_${node.lineNumber}'),
       threadId: threadId,
       senderId: sender,
-      messageType: MessageType.text,
+      messageType:
+          authoredByPlayer ? MessageType.playerReply : MessageType.text,
       bodyText: text,
       sequenceOrder: _index,
       inGameTimestamp: runtime.currentTime,
     );
-    await _awaitDelivery(node, threadId, typingCharacter: sender);
+    if (authoredByPlayer) {
+      // A fixed player line is authored text, not a character typing indicator.
+      await _awaitEntry(threadId);
+    } else {
+      await _awaitDelivery(node, threadId, typingCharacter: sender);
+    }
     runtime.onMessage(message);
     runtime.onThreadUpdate(threadId, message: message);
     _noteLineDelivered(threadId);

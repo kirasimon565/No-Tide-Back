@@ -307,6 +307,27 @@ Future<_RecordingRuntime> _play({
 }
 
 void main() {
+  group('player reply interpolation', () {
+    test('the sent bubble uses the chosen profile name', () async {
+      const String source = '''
+:: start
+@choice id="kathy_intro"
+  @reply text="Hi. I'm {player_name}"
+''';
+      final NtbProgram program = NtbParser().parseSource(source);
+      final _RecordingRuntime runtime = _RecordingRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      final List<ChatMessage> replies = runtime.messages
+          .where((ChatMessage message) =>
+              message.messageType == MessageType.playerReply)
+          .toList();
+      expect(replies, hasLength(1));
+      expect(replies.single.senderId, 'player');
+      expect(replies.single.bodyText, "Hi. I'm Rae");
+    });
+  });
+
   // The read-through exercises ~3,000 instructions in five passes.
   group('Episode 1 playthrough (real scripts)', () {
     test('no conversation goes quiet for more than 30 bubbles', () async {
@@ -403,6 +424,26 @@ void main() {
       );
 
       expect(run.messages, isNotEmpty, reason: 'no dialogue was emitted');
+
+      final List<ChatMessage> photoQuestions = run.messages
+          .where((ChatMessage message) =>
+              message.bodyText == 'can I take photos outside, Kathy?')
+          .toList();
+      expect(photoQuestions, hasLength(1),
+          reason: 'the photo request should be sent once by the player');
+      final ChatMessage photoQuestion = photoQuestions.single;
+      expect(photoQuestion.scriptMessageId, 'm046a_1');
+      expect(photoQuestion.messageType, MessageType.playerReply);
+      expect(photoQuestion.senderId, 'player');
+      expect(photoQuestion.threadId, 'group_island');
+      final List<ChatMessage> kathyPhotoAnswers = run.messages
+          .where((ChatMessage message) =>
+              message.scriptMessageId == 'm046a_2')
+          .toList();
+      expect(kathyPhotoAnswers, hasLength(1));
+      expect(photoQuestion.sequenceOrder,
+          lessThan(kathyPhotoAnswers.single.sequenceOrder));
+
       expect(run.choiceCount, greaterThan(10), reason: 'choices never fired');
       expect(run.scenes.length, greaterThan(20),
           reason: 'too few scenes visited (${run.scenes.length})');

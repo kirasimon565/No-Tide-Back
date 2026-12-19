@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../engine/ntb_markup.dart';
 import '../../models/ntb_ast_node.dart';
 import '../../models/player_profile.dart';
 import '../../providers/auth_store_provider.dart';
@@ -85,6 +86,7 @@ class ChoiceDrawer extends StatelessWidget {
                         child: _ChoiceButton(
                           option: option,
                           economy: economy,
+                          profile: profile,
                           busy: busyChoiceId == option.param('id'),
                           onTap: () => onSelected(option),
                         ),
@@ -332,12 +334,14 @@ class _ChoiceButton extends StatelessWidget {
   const _ChoiceButton({
     required this.option,
     required this.economy,
+    required this.profile,
     required this.onTap,
     this.busy = false,
   });
 
   final NtbNode option;
   final PlayerEconomyState economy;
+  final PlayerProfile profile;
   final VoidCallback onTap;
   final bool busy;
 
@@ -348,8 +352,11 @@ class _ChoiceButton extends StatelessWidget {
     final bool freeWithPack = locked && economy.multimediaUnlocked;
     final bool affordable =
         locked && !economy.multimediaUnlocked && economy.coins >= cost;
-    final String rawText = option.param('text');
-    final String text = rawText.replaceFirst(
+    String resolvedText = option.param('text');
+    profile.interpolationTokens.forEach((String token, String value) {
+      resolvedText = resolvedText.replaceAll('{$token}', value);
+    });
+    final String text = NtbMarkup.clean(resolvedText).replaceFirst(
       RegExp(r'^\s*\[[^\]]*\]\s*'),
       '',
     );

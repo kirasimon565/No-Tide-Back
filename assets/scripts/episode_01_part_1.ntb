@@ -559,8 +559,7 @@
   @message id="m046_alt_2" chat="group_island" sender="kathy" text="hi, stranger"
 @endif
 @comment NEW
-@typing character="kathy" duration="3"
-@message id="m046a_1" chat="group_island" sender="kathy" text="can I take photos outside, Kathy?"
+@message id="m046a_1" chat="group_island" sender="player" text="can I take photos outside, Kathy?"
 @typing character="kathy" duration="1"
 @message id="m046a_2" chat="group_island" sender="kathy" text="yes. paths please, ground's wet"
 @typing character="maya" duration="2"

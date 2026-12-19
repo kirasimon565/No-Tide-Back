@@ -71,8 +71,8 @@ group but thinking about a DM:
 - `id` — unique across the whole build. Two scripts may not reuse one.
 - `chat` — the thread: `group_island`, `dm_kai`, `dm_abigail`, `dm_beatrice`,
   `dm_maya`, `dm_kathy`, `dm_jessica`, `dm_mom`.
-- `sender` — lowercase character id.
-- `text` — what they typed. `{player_name}` is replaced with the player's name.
+- `sender` — lowercase character id; use `player` for a fixed outgoing player line.
+- `text` — what the sender typed. Profile tokens such as `{player_name}` are replaced.
 
 ```ntb
 @message id="m137_16a" chat="group_island" sender="abigail" text="{player_name}. you were talking to her. when did she stop?"
@@ -86,8 +86,10 @@ group but thinking about a DM:
 @offline character="maya"                       # and drops the banner "maya went offline."
 ```
 
-`@typing` before every message is what makes the chat breathe. Two or three seconds
-for a sentence, `1` for a fragment, `3` for a long alarming one — no more than that.
+`@typing` before a character's message is what makes the chat breathe. Two or three
+seconds for a sentence, `1` for a fragment, `3` for a long alarming one — no more than
+that. An authored `sender="player"` line is already the player's outgoing bubble and
+does not need a typing beat.
 
 ```ntb
 @environment location="Home - Bedroom" time="07:42 AM" weather="Clear"
@@ -131,6 +133,8 @@ A phone notification while the player is in another thread.
 
 - `@reply text=` is **only the message the player sends.** Never a description of an
   action — *"she just walked in"* is not something a player can say in a chat.
+- Profile tokens such as `{player_name}` are expanded in the option and in the sent
+  bubble.
 - Indented lines under a reply are what that choice does: `@set`, `@goto`, a whole
   nested block of messages.
 - Every `@goto` must name a `:: label` that exists.
