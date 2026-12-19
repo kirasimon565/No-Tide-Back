@@ -416,25 +416,35 @@ void main() {
       expect(answer.param('sender'), 'kathy');
     });
 
-    test('Abigail shares the flower photo on the outside path', () async {
+    test('Abigail shares the flower photo after the path permission', () async {
       final NtbProgram program = await _parseRealEpisode();
       final int permissionIndex = program.instructions.indexWhere(
         (NtbNode node) => node.param('id') == 'm046a_2',
+      );
+      final int contextIndex = program.instructions.indexWhere(
+        (NtbNode node) => node.param('id') == 'm054_path_context',
       );
       final int photoIndex = program.instructions.indexWhere(
         (NtbNode node) => node.name == 'image' && node.param('id') == 'm054',
       );
       final int reactionIndex = program.instructions.indexWhere(
-        (NtbNode node) => node.param('id') == 'm046a_photo_reaction',
+        (NtbNode node) =>
+            node.name == 'react_message' && node.param('target') == 'm054',
       );
       final int windowIndex = program.instructions.indexWhere(
         (NtbNode node) => node.param('id') == 'm053_1',
       );
 
       expect(permissionIndex, greaterThanOrEqualTo(0));
-      expect(photoIndex, greaterThan(permissionIndex));
+      expect(contextIndex, greaterThan(permissionIndex));
+      expect(photoIndex, greaterThan(contextIndex));
       expect(reactionIndex, greaterThan(photoIndex));
-      expect(windowIndex, greaterThan(photoIndex));
+      expect(windowIndex, greaterThan(reactionIndex));
+
+      final NtbNode context = program.instructions[contextIndex];
+      expect(context.name, 'message');
+      expect(context.param('sender'), 'abigail');
+      expect(context.param('text'), 'found these along the path');
 
       final NtbNode photo = program.instructions[photoIndex];
       expect(photo.param('chat'), 'group_island');
@@ -443,9 +453,8 @@ void main() {
       expect(photo.param('caption'), 'red flowers all over a rusty fence');
 
       final NtbNode reaction = program.instructions[reactionIndex];
-      expect(reaction.name, 'message');
       expect(reaction.param('sender'), 'maya');
-      expect(reaction.param('text'), 'those red flowers are gorgeous');
+      expect(reaction.param('emoji'), '❤️');
     });
 
     test('every @goto target resolves to a scene label', () async {

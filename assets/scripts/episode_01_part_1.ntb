@@ -563,9 +563,6 @@
 @message id="m046a_1" chat="group_island" sender="abigail" text="can I take photos outside, Kathy?"
 @typing character="kathy" duration="1"
 @message id="m046a_2" chat="group_island" sender="kathy" text="yes. paths please, ground's wet"
-@image id="m054" chat="group_island" sender="abigail" file="img_abigail_red_flowers.jpg" caption="red flowers all over a rusty fence"
-@typing character="maya" duration="2"
-@message id="m046a_photo_reaction" chat="group_island" sender="maya" text="those red flowers are gorgeous"
 @typing character="maya" duration="2"
 @message id="m046a_3" chat="group_island" sender="maya" text="she'll fall for a photo"
 @typing character="jessica" duration="2"
@@ -640,6 +637,10 @@
 @message id="c008r3_2" chat="group_island" sender="beatrice" text="Logs later. Work first."
 @goto ep1_afternoon_split
 :: ep1_afternoon_split
+@typing character="abigail" duration="2"
+@message id="m054_path_context" chat="group_island" sender="abigail" text="found these along the path"
+@image id="m054" chat="group_island" sender="abigail" file="img_abigail_red_flowers.jpg" caption="red flowers all over a rusty fence"
+@react_message target="m054" sender="maya" emoji="❤️"
 @typing character="abigail" duration="4"
 @message id="m053_1" chat="group_island" sender="abigail" text="my room. look at the window"
 @typing character="abigail" duration="2"
