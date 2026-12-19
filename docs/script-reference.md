@@ -199,13 +199,16 @@ is the one family the app itself shows, on the cast dossier.
 
 ```ntb
 @image id="m054" chat="group_island" sender="abigail" file="img_abigail_red_flowers.jpg" caption="Red flowers tangled around a rusty fence."
+@image id="sample_01" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" caption="A free sample photo." sample="true"
 @audio id="m166" chat="group_island" sender="abigail" file="aud_hallway_scream_01.mp3" duration="00:06" caption="Muffled audio: heavy pounding on wood, a man screaming."
 @video id="vid_01" chat="group_island" sender="abigail" file="vid_abigail_corrupted_01.mp4" caption="The frame is distorted."
 ```
 
 The `caption` is what the player reads before opening the file — write it in the
 sender's voice. File names follow their prefix; the table is in
-`docs/writing-the-story.md`.
+`docs/writing-the-story.md`. `sample="true"` files the image as a free sample
+while still sending it as a normal chat bubble. `document="true"` is reserved for
+a vault-only file note; it does not produce a bubble.
 
 ### An exhibit — a photo that files into the vault
 
@@ -214,7 +217,10 @@ sender's voice. File names follow their prefix; the table is in
 ```
 
 `learned` says **how the player came by it**, and it is shown in the vault. Without
-it the exhibit has no provenance and reads as a reward for nothing.
+it the exhibit has no provenance and reads as a reward for nothing. A sent `doc_`
+image is filed automatically as a package note; when an explicit `@add_evidence`
+files that same image as a story exhibit, set `evidence="false"` on the `@image`
+bubble to avoid a second, separate file-note entry.
 
 ### The paid pack
 

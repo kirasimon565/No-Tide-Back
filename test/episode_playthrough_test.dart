@@ -90,7 +90,7 @@ class _RecordingRuntime implements NtbRuntime {
   }
 
   /// Every exhibit filed, so the free sample can be distinguished from the pack
-  /// without reading the bubble list (the sample files its finds quietly).
+  /// and checked against the image bubble that delivered it.
   final List<EvidenceItem> filed = <EvidenceItem>[];
 
   @override
@@ -499,15 +499,21 @@ void main() {
           reason: 'a free player got none of the package sample');
       expect(free.packageLocks, isNotEmpty,
           reason: 'the free run was never told the rest needs the pack');
-      // The sample is filed quietly: no bubble is invented for a line the writer
-      // never wrote.
-      final Set<String> freeBubbles = free.messages
-          .map((ChatMessage m) => m.mediaFile ?? '')
-          .toSet();
+      // The free sample is both filed and sent: the image is a real message in
+      // Abigail's DM, not a vault-only item that appears from nowhere.
+      final List<ChatMessage> sampleBubbles = free.messages
+          .where((ChatMessage m) => m.scriptMessageId == 'mm_p1_f2_img')
+          .toList();
+      expect(sampleBubbles, hasLength(1),
+          reason: 'the free sample image never arrived in chat');
+      final ChatMessage sampleBubble = sampleBubbles.single;
+      expect(sampleBubble.threadId, 'dm_abigail');
+      expect(sampleBubble.messageType, MessageType.image);
+      expect(sampleBubble.mediaFile, 'img_abigail_exif_pack.jpg');
       expect(
-        freeSample.any((EvidenceItem e) => freeBubbles.contains(e.imageAsset)),
-        isFalse,
-        reason: 'the free sample invented a message for a file nobody sent',
+        freeSample.any((EvidenceItem e) => e.imageAsset == sampleBubble.mediaFile),
+        isTrue,
+        reason: 'the visible sample bubble and its sample file are no longer linked',
       );
 
       final _RecordingRuntime paid = await _play(premiumUnlocked: true);
@@ -526,6 +532,29 @@ void main() {
       );
       expect(paid.packageLocks, isEmpty,
           reason: 'a buyer was told content was withheld from them');
+    });
+
+    test('Kai sends the inlet chart as a bubble and files that same exhibit',
+        timeout: const Timeout(Duration(minutes: 4)), () async {
+      final _RecordingRuntime run = await _play();
+      final List<ChatMessage> chartBubbles = run.messages
+          .where((ChatMessage m) => m.scriptMessageId == 'm134_13')
+          .toList();
+      expect(chartBubbles, hasLength(1),
+          reason: 'Kai filed a chart without sending it in chat');
+      final ChatMessage chartBubble = chartBubbles.single;
+      expect(chartBubble.threadId, 'dm_kai');
+      expect(chartBubble.messageType, MessageType.image);
+      expect(chartBubble.mediaFile, 'doc_kai_inlet_map.jpg');
+
+      final List<EvidenceItem> chartExhibits = run.filed
+          .where((EvidenceItem item) =>
+              item.imageAsset == 'doc_kai_inlet_map.jpg')
+          .toList();
+      expect(chartExhibits, hasLength(1),
+          reason: 'the sent chart was filed twice or not at all');
+      expect(chartExhibits.single.evidenceId, 'ev_southwest_inlet');
+      expect(chartExhibits.single.isMultimediaBonus, isFalse);
     });
 
     test('multimedia-owned run unlocks the premium branches', timeout: const Timeout(Duration(minutes: 4)), () async {

@@ -247,6 +247,7 @@
 @typing character="beatrice" duration="2"
 @message id="c018r2_2" chat="group_island" sender="beatrice" text="texting her now"
 :: ep1_evening_2
+@music file="bgm_dread_silence.mp3" loop="true" volume="0.3"
 @typing character="maya" duration="2"
 @message id="m101_14" chat="group_island" sender="maya" text="Jess? you still there?"
 @typing character="maya" duration="2"
@@ -268,6 +269,7 @@
 @typing character="maya" duration="2"
 @message id="m105_9" chat="group_island" sender="maya" text="I am. nothing"
 :: ep1_part2_bridge
+@sound file="distant_alarm.mp3"
 @system_message chat="group_island" text="Alarm in the corridor."
 @typing character="maya" duration="2"
 @message id="m108_1" chat="group_island" sender="maya" text="what is that"
@@ -398,6 +400,7 @@
 @typing character="maya" duration="2"
 @message id="ack_p2_m_2" chat="group_island" sender="maya" text="Jess in morning, please"
 @typing character="maya" duration="2"
+@sound file="wall_knock.mp3"
 @message id="ack_p2_d_1" chat="group_island" sender="maya" text="[wall knock]"
 @comment MULTIMEDIA PACKAGE - PART 2 - PERSONAL PHOTOS
 @typing character="abigail" duration="2"

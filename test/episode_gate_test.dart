@@ -277,12 +277,16 @@ void main() {
       final EpisodeReadiness readiness =
           await EpisodeReadiness.inspect(AppConfig.currentEpisode);
 
-      expect(readiness.total, greaterThan(30),
-          reason: 'episode 1 names dozens of assets; a smaller count means the walk broke');
+      // The approved 42-path inventory remains intact; the eight distinct
+      // cue assets raise the full Episode 1 resolver inventory to 50 paths.
+      // Missing assets stay a separate hard failure below.
+      expect(readiness.total, 50,
+          reason: 'the Episode 1 script media inventory changed; review it explicitly');
       expect(readiness.unreadable, isEmpty,
           reason: 'the scripts the app ships must parse');
       expect(readiness.missing, isEmpty,
-          reason: 'missing from the real bundle: ${readiness.missing.take(5).toList()}');
+          reason: 'missing from the real bundle (${readiness.missing.length}): '
+              '${readiness.missing.join(', ')}');
       expect(readiness.isWhole, isTrue,
           reason: 'a chapter that cannot assemble cannot be opened: ${readiness.label}');
       expect(readiness.bytes, greaterThan(1024 * 1024),

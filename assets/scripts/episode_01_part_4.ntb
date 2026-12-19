@@ -30,6 +30,7 @@
 @message id="m148_8" chat="group_island" sender="beatrice" text="locked. I'm right here"
 :: ep1_p4_s1_2
 @typing character="abigail" duration="2"
+@sound file="door_lock_click.mp3"
 @message id="m148_9" chat="group_island" sender="abigail" text="lock clicked outside"
 @typing character="beatrice" duration="2"
 @message id="m148_10" chat="group_island" sender="beatrice" text="our door locked. Bea here"
@@ -37,6 +38,7 @@
 @message id="m148_11" chat="group_island" sender="maya" text="sorry, charging"
 @delay seconds="3"
 @typing character="abigail" duration="2"
+@music file="bgm_dread_silence.mp3" loop="true" volume="0.3"
 @message id="m148_12" chat="group_island" sender="abigail" text="shadow under door, across dresser. stopped"
 @typing character="beatrice" duration="2"
 @message id="m148_13" chat="group_island" sender="beatrice" text="book down. no talking"
@@ -466,9 +468,11 @@
 @delay seconds="4"
 @comment handle slow down, stops
 @typing character="abigail" duration="2"
+@sound file="door_handle_jiggle.mp3"
 @message id="m153_4" chat="group_island" sender="abigail" text="handle moved slow. floor, camera"
 @delay seconds="4"
 @comment handle again, breathing outside
+@sound file="breathing_muffled.mp3"
 @typing character="beatrice" duration="2"
 @message id="m153_5" chat="group_island" sender="beatrice" text="someone there. door locked, Bea here"
 @choice id="ack_p4_n"
@@ -510,6 +514,7 @@
 @comment failed player text: protect Mom, say sleep
 :: ep1_p4_end
 @comment typing indicators freeze
+@sound file="signal_lost_tone.mp3"
 @environment time="Connection Lost"
 @unlock_achievement id="ach_ep1_clear" title="The Contract" description="Complete Episode 1."
 @end_scene title="END OF EPISODE 1: THE CONTRACT"

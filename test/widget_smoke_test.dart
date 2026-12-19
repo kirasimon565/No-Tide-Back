@@ -804,8 +804,8 @@ void main() {
     });
 
     test('every audio cue in all four parts points at a file that exists', () {
-      // Asked: the four parts name their audio by bare filename
-      // ("hack_success.mp3"), not by a path, so does anything break?
+      // The four parts name their audio by bare filename
+      // ("notification_chime.mp3"), not by a path, so does resolution break?
       //
       // The scripts are right to be bare — a writer should not have to know
       // which folder a cue lives in — but that only works if the resolver puts
@@ -814,21 +814,19 @@ void main() {
       final RegExp cue = RegExp(
         r'@(sound|music|audio)\b[^\n]*?file="([^"]+)"',
       );
-      // Every installed script: an appended episode's cues are part of the same
-      // promise, and listing four files was how episode two would have shipped
-      // with unchecked audio.
+      // Every installed script is part of the same audio contract. Validate
+      // each authored cue; the source inventory, not an arbitrary cue-count
+      // floor, determines how many there should be.
       final List<File> parts = <File>[
         for (final String path in AppConfig.allScripts) File(path),
       ];
 
-      int seen = 0;
       for (final File part in parts) {
         expect(part.existsSync(), isTrue, reason: '${part.path} is missing');
         for (final RegExpMatch match
             in cue.allMatches(part.readAsStringSync())) {
           final String reference = match.group(2)!;
           final String resolved = AssetCatalog.audio(reference);
-          seen++;
           expect(
             File(resolved).existsSync(),
             isTrue,
@@ -838,8 +836,6 @@ void main() {
           );
         }
       }
-      expect(seen, greaterThanOrEqualTo(20),
-          reason: 'the four parts should carry their cues');
     });
 
     test('a cue with a path is left alone, and a stray name still resolves', () {
@@ -2153,11 +2149,36 @@ void main() {
               ),
               isGroup: true,
             ),
+            MessageBubble(
+              message: ChatMessage(
+                scriptMessageId: 'mm_p1_f2_img',
+                threadId: 'dm_abigail',
+                senderId: 'abigail',
+                messageType: MessageType.image,
+                bodyText: '',
+                sequenceOrder: 3,
+                mediaFile: 'img_abigail_exif_pack.jpg',
+                mediaCaption: 'Boat photo — Maya at the back, holding her bag',
+              ),
+              isGroup: false,
+            ),
           ],
         ),
       )));
-      await tester.pump();
-      expect(find.byType(MessageBubble), findsNWidgets(2));
+      await tester.pumpAndSettle();
+      expect(find.byType(MessageBubble), findsNWidgets(3));
+      expect(find.text('Boat photo — Maya at the back, holding her bag'), findsOneWidget);
+      final Image sampleImage = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(MessageBubble).last,
+          matching: find.byType(Image),
+        ).first,
+      );
+      expect(sampleImage.image, isA<AssetImage>());
+      expect(
+        (sampleImage.image as AssetImage).assetName,
+        'assets/images/evidence/img_abigail_exif_pack.jpg',
+      );
       expect(tester.takeException(), isNull);
     });
   });

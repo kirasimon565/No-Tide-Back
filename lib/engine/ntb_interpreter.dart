@@ -1185,8 +1185,12 @@ class NtbInterpreter {
     final String sender = _resolveSender(node, threadId);
     final String file = node.param('file');
     final bool encrypted = node.boolParam('encrypted', false);
-    // `@image document=true` files the exhibit without sending a bubble.
+    // `document=true` is a vault-only file note. A free sample is different:
+    // `sample=true` files the find but must still be delivered as a chat bubble.
     final bool documentOnly = node.boolParam('document', false);
+    final bool sample = node.boolParam('sample', false);
+    final bool fromSample = sample;
+    final bool fileAsEvidence = node.boolParam('evidence', true);
 
     final MessageType type = switch (node.name) {
       'image' => MessageType.image,
@@ -1209,7 +1213,7 @@ class NtbInterpreter {
       inGameTimestamp: runtime.currentTime,
     );
 
-    if (!documentOnly) {
+    if (!documentOnly || sample) {
       await _awaitDelivery(node, threadId);
       runtime.onMessage(message);
       runtime.onThreadUpdate(threadId, message: message);
@@ -1219,14 +1223,11 @@ class NtbInterpreter {
     }
 
     // A media file also becomes a vault entry when it is a document/scene
-    // artefact (the scripts tag those ids with `doc_` or `img_`).
-    //
-    // The exhibits used to be attached with `image=` on `@add_evidence`, which put
-    // B.H. Contract Page 4 in the case file with no message anywhere — the
-    // player found a document in the vault that nobody had ever sent them. The
-    // paid path now says the line and files the file; the free sample files it
-    // quietly, so the pack still has something in the morning.
-    if (documentOnly || file.startsWith('doc_') || encrypted) {
+    // artefact, a free package sample, or an encrypted find. `evidence=false`
+    // lets a visible media bubble point at an explicit `@add_evidence` record
+    // without filing a second, bonus copy under the bubble's message id.
+    if (fileAsEvidence &&
+        (documentOnly || sample || file.startsWith('doc_') || encrypted)) {
       runtime.onEvidence(
         EvidenceItem(
           evidenceId: node.param('id', file),
