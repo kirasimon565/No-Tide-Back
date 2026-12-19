@@ -416,6 +416,38 @@ void main() {
       expect(answer.param('sender'), 'kathy');
     });
 
+    test('Abigail shares the flower photo on the outside path', () async {
+      final NtbProgram program = await _parseRealEpisode();
+      final int permissionIndex = program.instructions.indexWhere(
+        (NtbNode node) => node.param('id') == 'm046a_2',
+      );
+      final int photoIndex = program.instructions.indexWhere(
+        (NtbNode node) => node.name == 'image' && node.param('id') == 'm054',
+      );
+      final int reactionIndex = program.instructions.indexWhere(
+        (NtbNode node) => node.param('id') == 'm046a_photo_reaction',
+      );
+      final int windowIndex = program.instructions.indexWhere(
+        (NtbNode node) => node.param('id') == 'm053_1',
+      );
+
+      expect(permissionIndex, greaterThanOrEqualTo(0));
+      expect(photoIndex, greaterThan(permissionIndex));
+      expect(reactionIndex, greaterThan(photoIndex));
+      expect(windowIndex, greaterThan(photoIndex));
+
+      final NtbNode photo = program.instructions[photoIndex];
+      expect(photo.param('chat'), 'group_island');
+      expect(photo.param('sender'), 'abigail');
+      expect(photo.param('file'), 'img_abigail_red_flowers.jpg');
+      expect(photo.param('caption'), 'red flowers all over a rusty fence');
+
+      final NtbNode reaction = program.instructions[reactionIndex];
+      expect(reaction.name, 'message');
+      expect(reaction.param('sender'), 'maya');
+      expect(reaction.param('text'), 'those red flowers are gorgeous');
+    });
+
     test('every @goto target resolves to a scene label', () async {
       final NtbParser parser = NtbParser(
         assetLoader: (String path) async => File(path).readAsString(),
