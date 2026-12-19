@@ -393,6 +393,29 @@ void main() {
       expect(starts, orderedEquals(starts.toSet().toList()));
     });
 
+    test('Abigail asks Kathy about taking photos outside', () async {
+      final NtbProgram program = await _parseRealEpisode();
+      final List<NtbNode> questionNodes = program.instructions
+          .where((NtbNode node) => node.param('id') == 'm046a_1')
+          .toList();
+      expect(questionNodes, hasLength(1));
+      final NtbNode question = questionNodes.single;
+      expect(question.name, 'message');
+      expect(question.param('sender'), 'abigail');
+
+      final int questionIndex = program.instructions.indexOf(question);
+      expect(questionIndex, greaterThan(0));
+      final NtbNode typing = program.instructions[questionIndex - 1];
+      expect(typing.name, 'typing');
+      expect(typing.param('character'), 'abigail');
+      expect(typing.param('duration'), '3');
+
+      final NtbNode answer = program.instructions.singleWhere(
+        (NtbNode node) => node.param('id') == 'm046a_2',
+      );
+      expect(answer.param('sender'), 'kathy');
+    });
+
     test('every @goto target resolves to a scene label', () async {
       final NtbParser parser = NtbParser(
         assetLoader: (String path) async => File(path).readAsString(),
@@ -433,8 +456,8 @@ void main() {
           reason: 'the photo request should be sent once by the player');
       final ChatMessage photoQuestion = photoQuestions.single;
       expect(photoQuestion.scriptMessageId, 'm046a_1');
-      expect(photoQuestion.messageType, MessageType.playerReply);
-      expect(photoQuestion.senderId, 'player');
+      expect(photoQuestion.messageType, MessageType.text);
+      expect(photoQuestion.senderId, 'abigail');
       expect(photoQuestion.threadId, 'group_island');
       final List<ChatMessage> kathyPhotoAnswers = run.messages
           .where((ChatMessage message) =>
