@@ -1,0 +1,1042 @@
+@version 1.0
+@metadata title="No Tide Back - Episode 1" author="EyesWatching Games" episode="1"
+@comment v12 voice fix (18 Dec 2026) - pier + arrival/Kathy first chat applied from Ashley-approved samples. Rest of Part 1 still v11 until approved section by section.
+@comment SEARCH FOR NEW TO SEE ALL ADDED LINES
+
+@set trust_jessica = 5
+@set trust_abigail = 7
+@set trust_beatrice = 6
+@set trust_maya = 7
+@set trust_kathy = 3
+@set trust_kai = 4
+@comment HOOK: home_safe -> episode_02
+@set home_safe = true
+@set evidence_count = 0
+@set maya_photo_clue = false
+@set sister_suspicious = false
+@set multimedia_package_owned = false
+@character id="jessica" name="Jessica" avatar="avatar_jessica.png" status="Online"
+@character id="abigail" name="Abigail" avatar="avatar_abigail.png" status="Online"
+@character id="beatrice" name="Beatrice" avatar="avatar_beatrice.png" status="Online"
+@character id="maya" name="Maya" avatar="avatar_maya.png" status="Online"
+@character id="kai" name="Kai" avatar="avatar_kai.png" status="Offline"
+@character id="kathy" name="Kathy" avatar="avatar_kathy.png" status="Offline"
+@character id="mom" name="Mom" avatar="avatar_mom.png" status="Online"
+@character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
+
+:: ep1_start
+@environment location="Home - Bedroom" time="07:42 AM" weather="Clear"
+@sound file="notification_chime.mp3"
+@notification chat="group_island" sender="Abigail" text="please tell me you're awake. boat in 20"
+
+@ui open="group_island"
+@online character="abigail"
+@typing character="abigail" duration="1"
+@message id="m001_1" chat="group_island" sender="abigail" text="ok. are you awake??"
+@typing character="abigail" duration="1"
+@message id="m001_2" chat="group_island" sender="abigail" text="say you're awake"
+@typing character="abigail" duration="2"
+@message id="m001_4" chat="group_island" sender="abigail" text="if you went back to sleep I will actually cry"
+@typing character="abigail" duration="2"
+@message id="m001_5" chat="group_island" sender="abigail" text="ALSO look at this fog. Kai's boat is just... gone in it"
+@typing character="abigail" duration="3"
+@message id="m001_7" chat="group_island" sender="abigail" text="I took forty photos of the pier. that's too many, I know"
+@choice id="ack_p1_a"
+  @reply text="forty is a lot, Abi"
+  @reply text="send me one fog photo"
+
+@comment NEW
+
+@online character="maya"
+@typing character="maya" duration="2"
+@message id="m003" chat="group_island" sender="maya" text="she'll send you twenty. Abi, please, one photo"
+@typing character="maya" duration="1"
+@message id="m003_2" chat="group_island" sender="maya" text="it's cold here. my hands hurt"
+@typing character="maya" duration="3"
+@message id="m003_3" chat="group_island" sender="maya" text="{player_name}, did you sleep?"
+@typing character="maya" duration="3"
+@message id="m003_4" chat="group_island" sender="maya" text="we're just standing here freezing"
+@react_message target="m003" sender="abigail" emoji="🙄"
+
+@online character="beatrice"
+@typing character="beatrice" duration="1"
+@message id="m004_1" chat="group_island" sender="beatrice" text="Abi, those aren't even seagulls"
+@typing character="abigail" duration="1"
+@message id="m004_6" chat="group_island" sender="abigail" text="they look like seagulls in the photo"
+@typing character="beatrice" duration="2"
+@message id="m004_8" chat="group_island" sender="beatrice" text="come on, boat's here soon. bags ready?"
+@typing character="maya" duration="2"
+@message id="st_p1_001" chat="group_island" sender="maya" text="Jessica made a packing list. with colours. I only brought snacks"
+
+@choice id="c001"
+  @reply text="I'm awake. send proof you're at the pier"
+    @set trust_abigail +1
+    @goto c001_r1
+  @reply text="I'm home and warm. I win"
+    @set trust_maya +1
+    @goto c001_r2
+  @reply text="is Jessica there, or is she late?"
+    @set trust_beatrice +1
+    @goto c001_r3
+
+:: c001_r1
+@typing character="abigail" duration="1"
+@message id="c001r1_1" chat="group_island" sender="abigail" text="wait, sending proof"
+@typing character="abigail" duration="2"
+@message id="c001r1_2" chat="group_island" sender="abigail" text="it's mostly fog. pier's behind it, I promise"
+@choice id="ack_p1_l"
+  @reply text="that's just fog, Abi"
+
+@typing character="abigail" duration="1"
+@message id="c001r1_3" chat="group_island" sender="abigail" text="I know. wait, you can see the boat light now"
+@goto ep1_pier_banter
+
+:: c001_r2
+@typing character="maya" duration="1"
+@message id="c001r2_1" chat="group_island" sender="maya" text="warm? we're freezing here"
+@typing character="maya" duration="2"
+@message id="c001r2_2" chat="group_island" sender="maya" text="I'll send you the sunrise. it's grey, but still"
+@goto ep1_pier_banter
+
+:: c001_r3
+@typing character="beatrice" duration="2"
+@message id="c001r3_1" chat="group_island" sender="beatrice" text="she packed last night. I saw the bag"
+@typing character="beatrice" duration="2"
+@message id="c001r3_2" chat="group_island" sender="beatrice" text="she's here. just quiet"
+@typing character="jessica" duration="2"
+@message id="c001r3_3" chat="group_island" sender="jessica" text="I'm here. need coffee, that's all"
+@goto ep1_pier_banter
+:: ep1_pier_banter
+@online character="jessica"
+@typing character="jessica" duration="2"
+@message id="m006_1" chat="group_island" sender="jessica" text="got here at 5:40"
+@typing character="jessica" duration="1"
+@message id="m006_2" chat="group_island" sender="jessica" text="didn't sleep"
+@choice id="ack_p1_m"
+  @reply text="Jess, did you sleep at all?"
+
+@typing character="jessica" duration="2"
+@message id="m006_4" chat="group_island" sender="jessica" text="not really. coffee first"
+@typing character="maya" duration="2"
+@message id="m006_5" chat="group_island" sender="maya" text="eat something too, Jess"
+@typing character="maya" duration="1"
+@message id="m006_7" chat="group_island" sender="maya" text="my hair's already bad from the wet air"
+@typing character="maya" duration="2"
+@message id="m006_8" chat="group_island" sender="maya" text="look at it. it won't stay down"
+@typing character="maya" duration="2"
+@message id="m006_9" chat="group_island" sender="maya" text="I look like a dandelion"
+@typing character="abigail" duration="2"
+@message id="st_p1_003" chat="group_island" sender="abigail" text="wait, don't move"
+@typing character="maya" duration="2"
+@message id="st_p1_004" chat="group_island" sender="maya" text="Abi, no"
+@image id="m009" chat="group_island" sender="maya" file="img_maya_pier_selfie.jpg" caption="pier. grey everything."
+@choice id="ack_p1_b"
+  @reply text="you do. a dandelion"
+  @reply text="send the photo, I need to see"
+
+@comment NEW
+@typing character="abigail" duration="2"
+@message id="m009a_1" chat="group_island" sender="abigail" text="told you. I'll send you the photo"
+@typing character="abigail" duration="2"
+@message id="m009a_2" chat="group_island" sender="abigail" text="it looks fine in the photo. messy, but fine"
+@typing character="maya" duration="1"
+@message id="m009a_4" chat="group_island" sender="maya" text="thanks?? that's not helping"
+@typing character="beatrice" duration="2"
+@message id="m009a_5" chat="group_island" sender="beatrice" text="Maya, you're cold. jacket on"
+@typing character="maya" duration="1"
+@message id="m009a_6" chat="group_island" sender="maya" text="jacket's in my bag, with my snacks"
+@typing character="abigail" duration="2"
+@message id="m009a_7" chat="group_island" sender="abigail" text="everyone look. that's our boat"
+@image id="m011" chat="group_island" sender="abigail" file="img_abigail_boat_harbor.jpg" caption="our ride 🛥️ pray for us"
+@choice id="ack_p1_c"
+  @reply text="it looks small for all of you"
+
+@comment NEW
+@typing character="abigail" duration="2"
+@message id="m011a_1" chat="group_island" sender="abigail" text="it's bigger close up. I think"
+@typing character="maya" duration="2"
+@message id="m011a_2" chat="group_island" sender="maya" text="touched a rope by mistake. sorry Kai"
+@typing character="abigail" duration="2"
+@message id="st_p1_005" chat="group_island" sender="abigail" text="he saw you. he's smiling a little"
+@typing character="beatrice" duration="3"
+@message id="m011a_3" chat="group_island" sender="beatrice" text="wait. crates have no labels?"
+@choice id="ack_p1_n"
+  @reply text="no labels at all?"
+
+@typing character="beatrice" duration="2"
+@message id="m011a_5" chat="group_island" sender="beatrice" text="no labels. I checked the ones near us"
+@typing character="jessica" duration="1"
+@message id="m011a_6" chat="group_island" sender="jessica" text="whatever. I'm too tired to care about crates"
+@typing character="beatrice" duration="1"
+@message id="m011a_7" chat="group_island" sender="beatrice" text="still strange though"
+@typing character="jessica" duration="1"
+@message id="m011a_8" chat="group_island" sender="jessica" text="Kai said we leave at seven, right?"
+@typing character="jessica" duration="4"
+@message id="m011a_9" chat="group_island" sender="jessica" text="don't want to miss the boat"
+@typing character="maya" duration="2"
+@message id="m011a_12" chat="group_island" sender="maya" text="are you cold, Jess? you're holding your arms"
+@typing character="abigail" duration="1"
+@message id="m011a_13" chat="group_island" sender="abigail" text="I'm cold. my hands are bad for photos now"
+
+@choice id="c002"
+  @reply text="Jess, eat before the boat. please"
+    @set trust_jessica +1
+    @goto c002_r1
+  @reply text="Bea, bags ready?"
+    @set trust_beatrice +1
+    @goto c002_r2
+
+:: c002_r1
+@typing character="jessica" duration="2"
+@message id="c002r1_1" chat="group_island" sender="jessica" text="I'll eat on the boat"
+@typing character="jessica" duration="2"
+@message id="c002r1_2" chat="group_island" sender="jessica" text="Maya has snacks. she always has snacks"
+@set nda_discussed = false
+@goto ep1_nda_talk
+
+:: c002_r2
+@typing character="beatrice" duration="1"
+@message id="c002r2_1" chat="group_island" sender="beatrice" text="I read it"
+@typing character="beatrice" duration="2"
+@message id="c002r2_2" chat="group_island" sender="beatrice" text="bags ready. do Maya's snacks count as packing?"
+@typing character="jessica" duration="2"
+@message id="c002r2_3" chat="group_island" sender="jessica" text="snacks don't count"
+@set nda_discussed = true
+@goto ep1_nda_talk
+:: ep1_nda_talk
+@comment Both c002 branches converge here, so the scene has to know which one happened.
+@comment Beatrice answering "I read every clause" was firing even for the player who
+@comment ribbed Jessica about getting rich — a reply to a question nobody asked.
+@if nda_discussed == true
+  @typing character="beatrice" duration="2"
+  @message id="m016_1" chat="group_island" sender="beatrice" text="bags are ready, by the way"
+@else
+  @comment She volunteers it instead of answering it, which is who she is: the one
+  @comment who read the paperwork nobody asked her about.
+  @typing character="beatrice" duration="2"
+  @message id="m016_1" chat="group_island" sender="beatrice" text="I checked the bags, by the way. Maya packed snacks"
+@endif
+@typing character="beatrice" duration="3"
+@message id="m016_2" chat="group_island" sender="beatrice" text="she packed three kinds"
+@choice id="ack_p1_o"
+  @reply text="Maya, snacks are not dinner"
+
+@typing character="jessica" duration="2"
+@message id="m016_3" chat="group_island" sender="jessica" text="snacks are dinner if you're tired"
+@typing character="beatrice" duration="1"
+@message id="m016_4" chat="group_island" sender="beatrice" text="I know. I saw you sign"
+@typing character="abigail" duration="1"
+@message id="m016_6" chat="group_island" sender="abigail" text="what does it say, Bea?"
+@typing character="beatrice" duration="3"
+@message id="m016_7" chat="group_island" sender="beatrice" text="what happens if we touch the wrong things. it's very detailed"
+@typing character="maya" duration="2"
+@message id="m016_8" chat="group_island" sender="maya" text="that sounds bad, Bea"
+@typing character="beatrice" duration="3"
+@message id="m016_9" chat="group_island" sender="beatrice" text="at least we can text home"
+@choice id="ack_p1_p"
+  @reply text="I'm here, Bea"
+
+@typing character="maya" duration="2"
+@message id="m018" chat="group_island" sender="maya" text="good. stay awake with us a little?"
+@choice id="ack_p1_k"
+  @reply text="text me when you dock"
+  @reply text="send a photo from the boat"
+
+@react_message target="m018" sender="jessica" emoji="👍"
+@react_message target="m018" sender="abigail" emoji="❤️"
+
+@typing character="abigail" duration="2"
+@message id="m019_1" chat="group_island" sender="abigail" text="we will. Kai's waving, that's us"
+@typing character="jessica" duration="2"
+@message id="m019_3" chat="group_island" sender="jessica" text="Kai has a wife and two kids, Abi"
+@typing character="jessica" duration="1"
+@message id="m019_4" chat="group_island" sender="jessica" text="please don't flirt with the captain"
+@typing character="abigail" duration="1"
+@message id="m019_6" chat="group_island" sender="abigail" text="I was only looking. he has a nice face"
+@typing character="maya" duration="1"
+@message id="m019_7" chat="group_island" sender="maya" text="Abi, he can hear you"
+@typing character="abigail" duration="3"
+@message id="m019_9" chat="group_island" sender="abigail" text="water looks black here"
+@typing character="beatrice" duration="2"
+@message id="m019_10" chat="group_island" sender="beatrice" text="it's deep. that's why"
+@typing character="beatrice" duration="3"
+@music file="bgm_ambient_dread.mp3" loop="true" volume="0.3"
+@message id="m019_11" chat="group_island" sender="beatrice" text="we're boarding. signal might stop after the harbour"
+@typing character="maya" duration="2"
+@message id="m019_12" chat="group_island" sender="maya" text="I'll text when we dock"
+
+@choice id="ack_p1_d"
+  @reply text="promise me"
+  @reply text="be careful on the boat"
+@typing character="maya" duration="2"
+@message id="m016_14" chat="group_island" sender="maya" text="I promise. dock first, then text"
+
+@offline character="jessica"
+@offline character="beatrice"
+@offline character="maya"
+@delay seconds="2"
+
+@comment HOME THREAD - EXPANDED
+@sound file="notification_chime.mp3"
+@notification chat="dm_sister" sender="Chloe (Sister)" text="hey. can you hear Mom downstairs??"
+@ui open="dm_sister"
+@typing character="sister" duration="1"
+@message id="m023_3" chat="dm_sister" sender="sister" text="pancakes. she's yelling your name"
+@typing character="sister" duration="2"
+@message id="m023_4" chat="dm_sister" sender="sister" text="she said come down or she eats your share"
+@typing character="sister" duration="2"
+@message id="st_p1_006" chat="dm_sister" sender="sister" text="she made enough for the whole street. again"
+@comment NEW
+
+@choice id="c003"
+  @reply text="tell her I'm coming! I was saying goodbye to Bea and the girls"
+    @goto c003_r1
+  @reply text="headphones. sorry. what does she want?"
+    @goto c003_r2
+
+:: c003_r1
+@typing character="sister" duration="2"
+@message id="c003r1_1" chat="dm_sister" sender="sister" text="good. come before she finishes them all"
+@typing character="sister" duration="1"
+@message id="c003r1_2" chat="dm_sister" sender="sister" text="you know she will, watch"
+@goto ep1_sister_chat
+
+:: c003_r2
+@typing character="sister" duration="1"
+@message id="c003r2_1" chat="dm_sister" sender="sister" text="of course"
+@typing character="sister" duration="2"
+@message id="c003r2_2" chat="dm_sister" sender="sister" text="headphones don't count and she knows it"
+@goto ep1_sister_chat
+:: ep1_sister_chat
+@typing character="sister" duration="2"
+@message id="m025_1" chat="dm_sister" sender="sister" text="she needs her prescription before noon, don't forget"
+@typing character="sister" duration="2"
+@message id="m025_8" chat="dm_sister" sender="sister" text="no address, no phone number. that's weird, right?"
+
+@choice id="c004"
+  @reply text="it's private work stuff, Chloe. go study"
+    @set home_safe = true
+    @goto c004_r1
+  @reply text="I know. it's strange to me too"
+    @set sister_suspicious = true
+    @goto c004_r2
+
+:: c004_r1
+@typing character="sister" duration="1"
+@message id="c004r1_1" chat="dm_sister" sender="sister" text="ok ok. studying. happy?"
+@typing character="sister" duration="3"
+@message id="c004r1_2" chat="dm_sister" sender="sister" text="but if it's weird there, I told you so"
+@goto ep1_mom_ping
+
+:: c004_r2
+@typing character="sister" duration="3"
+@message id="c004r2_1" chat="dm_sister" sender="sister" text="a boat to nowhere?? that's not normal, come on"
+@typing character="sister" duration="2"
+@message id="c004r2_2" chat="dm_sister" sender="sister" text="ok now I'm looking into it for sure"
+@goto ep1_mom_ping
+:: ep1_mom_ping
+@if sister_suspicious == true
+  @typing character="sister" duration="2"
+  @message id="m028_1" chat="dm_sister" sender="sister" text="send me the company name. I want to dig a little"
+@else
+  @typing character="sister" duration="2"
+  @message id="m028_alt_1" chat="dm_sister" sender="sister" text="fine. Mom first. pharmacy, don't forget"
+@endif
+@comment NEW
+@typing character="sister" duration="2"
+@message id="m028b_1" chat="dm_sister" sender="sister" text="and don't tell Mom I was snooping. she'll worry"
+
+@sound file="notification_chime.mp3"
+@notification chat="dm_mom" sender="Mom" text="morning sweetheart ❤️"
+@ui open="dm_mom"
+@typing character="mom" duration="2"
+@message id="m029_1" chat="dm_mom" sender="mom" text="morning sweetheart ❤️"
+@typing character="mom" duration="3"
+@message id="m029_2" chat="dm_mom" sender="mom" text="Did you sleep? Your sister says phone, half the night."
+@typing character="mom" duration="3"
+@message id="m029_3" chat="dm_mom" sender="mom" text="Has Beatrice texted? Tell me she got on that boat safe. You know me and water."
+@typing character="mom" duration="3"
+@message id="m029_4" chat="dm_mom" sender="mom" text="She gets seasick. Middle of the boat, tell her."
+@typing character="mom" duration="3"
+@message id="m029_5" chat="dm_mom" sender="mom" text="Oh — Maya's blue scarf is still here. I keep forgetting it."
+
+@choice id="c005"
+  @reply text="she boarded, Mom. everyone is fine"
+    @goto c005_r1
+  @reply text="Bea is fine. if something is wrong, she'll be first to see it"
+    @goto c005_r2
+
+:: c005_r1
+@typing character="mom" duration="1"
+@message id="c005r1_1" chat="dm_mom" sender="mom" text="thank you honey. eat your pancakes before they're cold"
+@typing character="mom" duration="3"
+@message id="c005r1_2" chat="dm_mom" sender="mom" text="Tell Beatrice to text when they land. One word is enough."
+@goto ep1_mom_end
+
+:: c005_r2
+@typing character="mom" duration="3"
+@message id="c005r2_1" chat="dm_mom" sender="mom" text="Thank you. Prescription is on the kitchen counter, so you won't forget."
+@typing character="mom" duration="2"
+@message id="c005r2_2" chat="dm_mom" sender="mom" text="She is. That's the worry. She notices everything."
+@goto ep1_mom_end
+:: ep1_mom_end
+@typing character="mom" duration="3"
+@message id="m031" chat="dm_mom" sender="mom" text="Have a good morning, sweetheart. I'm downstairs if you need me."
+@typing character="mom" duration="2"
+@message id="m031_2" chat="dm_mom" sender="mom" text="And eat. You always forget to eat."
+@typing character="mom" duration="2"
+@message id="st_p1_007" chat="dm_mom" sender="mom" text="Coffee is not breakfast, by the way."
+@react_message target="m031" sender="player" emoji="❤️"
+
+@delay seconds="3"
+@environment time="08:55 AM"
+@sound file="notification_chime.mp3"
+@notification chat="group_island" sender="Abigail" text="everyone awake?"
+
+@comment ABIGAIL BOAT DM - EXPANDED
+@ui open="dm_abigail"
+@online character="abigail"
+@typing character="abigail" duration="1"
+@message id="m032_1" chat="dm_abigail" sender="abigail" text="psst. hey"
+@typing character="abigail" duration="1"
+@message id="m032_2" chat="dm_abigail" sender="abigail" text="you free for a second?"
+@typing character="abigail" duration="2"
+@message id="m032_3" chat="dm_abigail" sender="abigail" text="don't tell the group. I'm behind the crates"
+@typing character="abigail" duration="2"
+@message id="m032_4" chat="dm_abigail" sender="abigail" text="Kai's steering. he pretends he doesn't see me"
+@choice id="ack_p1_q"
+  @reply text="stay there, then"
+
+@typing character="abigail" duration="3"
+@message id="m032_5" chat="dm_abigail" sender="abigail" text="I'm staying. we're halfway now"
+@typing character="abigail" duration="2"
+@message id="m032_6" chat="dm_abigail" sender="abigail" text="water's very dark. can't see the bottom"
+@typing character="abigail" duration="4"
+@message id="m032_8" chat="dm_abigail" sender="abigail" text="Jess is on her tablet. Bea and Maya are talking near the front"
+@typing character="abigail" duration="3"
+@message id="m032_9" chat="dm_abigail" sender="abigail" text="Jess has three pens with her. three"
+@typing character="abigail" duration="2"
+@message id="m032_10" chat="dm_abigail" sender="abigail" text="Maya keeps nodding at Bea"
+@typing character="abigail" duration="2"
+@message id="st_p1_008" chat="dm_abigail" sender="abigail" text="she's being polite. I can tell"
+
+@choice id="c006"
+  @choice_locked id="c006_prem" cost="15" text="take a photo of everyone on deck"
+    @set trust_abigail +2
+    @goto ep1_abigail_prem_photo
+  @reply text="enjoy the ride, Abi. photos when you land"
+    @set trust_abigail +1
+    @goto ep1_abigail_normal
+
+:: ep1_abigail_prem_photo
+@typing character="abigail" duration="1"
+@message id="m035_1" chat="dm_abigail" sender="abigail" text="okay. one photo"
+@typing character="abigail" duration="1"
+@message id="m035_2" chat="dm_abigail" sender="abigail" text="phone on silent"
+@typing character="abigail" duration="1"
+@message id="m035_3" chat="dm_abigail" sender="abigail" text="wait. Maya moved"
+@typing character="abigail" duration="2"
+@message id="m035_4" chat="dm_abigail" sender="abigail" text="Jess will be angry if she sees me"
+@delay seconds="2"
+@image id="m036" chat="dm_abigail" sender="abigail" file="img_abigail_candid_deck.jpg" caption="sneaky one: Jess and Bea talking at the front, Maya turned away at the back"
+@comment NEW
+@typing character="abigail" duration="3"
+@message id="m036a_1" chat="dm_abigail" sender="abigail" text="look at Maya at the back. she turned away from everyone"
+@typing character="abigail" duration="2"
+@message id="m036a_2" chat="dm_abigail" sender="abigail" text="Jess and Bea are talking at the front"
+@typing character="abigail" duration="2"
+@message id="m036a_3" chat="dm_abigail" sender="abigail" text="nobody saw me take it"
+@thought text="Maya is turned away. Not looking at her phone. Looking at something else."
+@set maya_photo_clue = true
+@comment The dossier's hidden line unlocks on this flag now. It used to hang off
+@comment an evidence card titled "Candid Deck Photo" whose description told the
+@comment player Maya had a second phone - the vault was solving the mystery for
+@comment them, one hour in. The photo is a thing you noticed, not a charge.
+@set ev_maya_burner = true
+@goto ep1_abigail_wrap
+
+:: ep1_abigail_normal
+@typing character="abigail" duration="1"
+@message id="m035_alt_1" chat="dm_abigail" sender="abigail" text="okay. silent phone, many photos"
+@typing character="abigail" duration="2"
+@message id="m035_alt_2" chat="dm_abigail" sender="abigail" text="I'll send them when we land"
+@typing character="abigail" duration="2"
+@message id="m035_alt_3" chat="dm_abigail" sender="abigail" text="wait. I can see the island in the fog"
+@typing character="abigail" duration="1"
+@message id="m035_alt_4" chat="dm_abigail" sender="abigail" text="there's the dock"
+@goto ep1_abigail_wrap
+
+:: ep1_abigail_wrap
+@typing character="abigail" duration="2"
+@message id="m037b_1" chat="dm_abigail" sender="abigail" text="we're docking. back to group chat"
+@typing character="abigail" duration="3"
+@message id="m037b_2" chat="dm_abigail" sender="abigail" text="battery's at 40 percent. forgot my power bank"
+@choice id="ack_p1_r"
+  @reply text="save your battery, Abi"
+
+@comment ARRIVAL AND KATHY - EXPANDED
+@ui open="group_island"
+@online character="jessica"
+@online character="beatrice"
+@online character="maya"
+@online character="kathy"
+@typing character="abigail" duration="1"
+@message id="m038_1" chat="group_island" sender="abigail" text="okay, saving battery. we're here, look"
+@typing character="maya" duration="3"
+@message id="m038_4" chat="group_island" sender="maya" text="I feel sick. don't photo me"
+@typing character="beatrice" duration="2"
+@message id="st_p1_009" chat="group_island" sender="beatrice" text="sit here, Maya. bag down"
+@typing character="abigail" duration="1"
+@message id="m038_5" chat="group_island" sender="abigail" text="too late"
+@image id="m039" chat="group_island" sender="abigail" file="img_island_compound_cliff.jpg" caption="concrete and glass, stuck into the cliff"
+@choice id="ack_p1_e"
+  @reply text="is it warm inside?"
+
+@comment NEW
+@typing character="jessica" duration="2"
+@message id="m039a_1" chat="group_island" sender="jessica" text="don't know yet. I need food"
+@typing character="maya" duration="2"
+@message id="m039a_6" chat="group_island" sender="maya" text="hi Kathy. is food close?"
+@typing character="jessica" duration="2"
+@message id="m039a_9" chat="group_island" sender="jessica" text="lab tomorrow?"
+@choice id="ack_p1_s"
+  @reply text="are your rooms near each other?"
+
+@typing character="beatrice" duration="2"
+@message id="m039a_15" chat="group_island" sender="beatrice" text="that's what I'm asking Kathy"
+
+@system_message chat="group_island" text="Kathy joined the group"
+@typing character="kathy" duration="1"
+@message id="m039a_18" chat="group_island" sender="kathy" text="hi everyone"
+@typing character="kathy" duration="3"
+@message id="m039a_19" chat="group_island" sender="kathy" text="I'm Kathy. sorry, I was at the desk"
+@typing character="kathy" duration="3"
+@message id="m039a_20" chat="group_island" sender="kathy" text="yes, left side. you okay?"
+@typing character="beatrice" duration="3"
+@message id="m039a_21" chat="group_island" sender="beatrice" text="boat made her sick"
+@typing character="kathy" duration="2"
+@message id="m039a_22" chat="group_island" sender="kathy" text="sit a bit. water first"
+@typing character="kathy" duration="1"
+@message id="m039a_23" chat="group_island" sender="kathy" text="wristbands at the desk, they open your rooms"
+@typing character="kathy" duration="3"
+@message id="m039a_24" chat="group_island" sender="kathy" text="please keep them on"
+@typing character="abigail" duration="2"
+@message id="m039a_25" chat="group_island" sender="abigail" text="so it tracks us. normal"
+@typing character="kathy" duration="2"
+@message id="m039a_26" chat="group_island" sender="kathy" text="ha. it opens doors, that's the main thing"
+
+@choice id="c007"
+  @reply text="hi Kathy, I'm {player_name}"
+    @set trust_kathy +1
+    @goto c007_r1
+  @reply text="Kathy, Maya needs water"
+    @set trust_kathy -1
+    @goto c007_r2
+
+:: c007_r1
+@typing character="kathy" duration="1"
+@message id="c007r1_1" chat="group_island" sender="kathy" text="wait. who is this?"
+@typing character="beatrice" duration="2"
+@message id="c007r1_2" chat="group_island" sender="beatrice" text="that's {player_name}. our friend, at home"
+@goto ep1_kathy_response
+
+:: c007_r2
+@typing character="kathy" duration="2"
+@message id="c007r2_1" chat="group_island" sender="kathy" text="who— okay, water first. Maya, stay sitting"
+@typing character="maya" duration="2"
+@message id="c007r2_2" chat="group_island" sender="maya" text="it's okay Kathy, {player_name} is our friend"
+@goto ep1_kathy_response
+:: ep1_kathy_response
+@if trust_kathy >= 4
+  @typing character="kathy" duration="2"
+  @message id="m046_1" chat="group_island" sender="kathy" text="oh. okay. hi"
+  @typing character="kathy" duration="2"
+  @message id="m046_2" chat="group_island" sender="kathy" text="sorry, didn't know you were in here"
+@else
+  @typing character="kathy" duration="2"
+  @message id="m046_alt_1" chat="group_island" sender="kathy" text="right. okay then"
+  @typing character="kathy" duration="3"
+  @message id="m046_alt_2" chat="group_island" sender="kathy" text="hi, stranger"
+@endif
+@comment NEW
+@typing character="abigail" duration="3"
+@message id="m046a_1" chat="group_island" sender="abigail" text="can I take photos outside, Kathy?"
+@typing character="kathy" duration="1"
+@message id="m046a_2" chat="group_island" sender="kathy" text="yes. paths please, ground's wet"
+@typing character="maya" duration="2"
+@message id="m046a_3" chat="group_island" sender="maya" text="she'll fall for a photo"
+@typing character="jessica" duration="2"
+@message id="m046a_4" chat="group_island" sender="jessica" text="fine with me. if Wing A matches the spec sheet"
+@typing character="jessica" duration="2"
+@message id="m046a_5" chat="group_island" sender="jessica" text="four centrifuges, two freezers. checking today"
+@typing character="kathy" duration="3"
+@message id="m046a_6" chat="group_island" sender="kathy" text="text me first then. I'll bring bandages"
+@typing character="kathy" duration="3"
+@message id="m046a_7" chat="group_island" sender="kathy" text="tomorrow. today food and rooms"
+@typing character="beatrice" duration="2"
+@message id="m046a_8" chat="group_island" sender="beatrice" text="I'm not her assistant, Kathy."
+@typing character="beatrice" duration="3"
+@message id="m046a_9" chat="group_island" sender="beatrice" text="lab work, grey sleeves. Jess knows that"
+@typing character="kathy" duration="1"
+@message id="m046a_10" chat="group_island" sender="kathy" text="Noted. Consultant."
+@typing character="jessica" duration="2"
+@message id="m046a_11" chat="group_island" sender="jessica" text="ok. consultant. sorry. stress talking"
+@typing character="jessica" duration="3"
+@message id="m046a_12" chat="group_island" sender="jessica" text="can the reagent logs at least be right this time"
+@typing character="jessica" duration="3"
+@message id="m046a_13" chat="group_island" sender="jessica" text="last time, twelve vials off. twelve. that's not small"
+@typing character="beatrice" duration="3"
+@message id="m046a_14" chat="group_island" sender="beatrice" text="One vial, Jess. Six months ago. Supplier's label, not mine."
+@typing character="beatrice" duration="2"
+@message id="m046a_15" chat="group_island" sender="beatrice" text="Let it go. Every job, you bring it up."
+@typing character="jessica" duration="3"
+@message id="m046a_16" chat="group_island" sender="jessica" text="test samples, black jacket. I get to remember that"
+@typing character="beatrice" duration="3"
+@message id="m046a_17" chat="group_island" sender="beatrice" text="Remember, yes. Score points, no."
+@typing character="maya" duration="2"
+@message id="m046a_18" chat="group_island" sender="maya" text="guys please. we just got off a boat"
+@typing character="maya" duration="3"
+@message id="m046a_19" chat="group_island" sender="maya" text="can we eat first? I'll cry if you fight. serious, I will"
+@typing character="abigail" duration="3"
+@message id="m046a_20" chat="group_island" sender="abigail" text="food. yes. I'll stop photos for five whole minutes"
+@typing character="abigail" duration="1"
+@message id="m046a_21" chat="group_island" sender="abigail" text="ten, no promises"
+
+@choice id="c008"
+  @reply text="Bea earned the lead role, Jess. let it go"
+    @set trust_beatrice +1
+    @set trust_jessica -1
+    @goto c008_r1
+  @reply text="Jess has a point. one wrong label ruins a lab"
+    @set trust_jessica +1
+    @set trust_beatrice -1
+    @goto c008_r2
+  @reply text="both stop. you're there to get paid, not fight"
+    @set trust_jessica +1
+    @set trust_beatrice +1
+    @goto c008_r3
+
+:: c008_r1
+@typing character="beatrice" duration="1"
+@message id="c008r1_1" chat="group_island" sender="beatrice" text="Thank you. Really."
+@typing character="beatrice" duration="3"
+@message id="c008r1_2" chat="group_island" sender="beatrice" text="I'm not her assistant anymore. I wish she would stop."
+@goto ep1_afternoon_split
+
+:: c008_r2
+@typing character="jessica" duration="1"
+@message id="c008r2_1" chat="group_island" sender="jessica" text="thank you. see"
+@typing character="jessica" duration="3"
+@message id="c008r2_2" chat="group_island" sender="jessica" text="one wrong vial can wreck everything. that's all I said"
+@goto ep1_afternoon_split
+
+:: c008_r3
+@typing character="beatrice" duration="1"
+@message id="c008r3_1" chat="group_island" sender="beatrice" text="You're right. Okay."
+@typing character="beatrice" duration="2"
+@message id="c008r3_2" chat="group_island" sender="beatrice" text="Logs later. Work first."
+@goto ep1_afternoon_split
+:: ep1_afternoon_split
+@typing character="abigail" duration="2"
+@message id="m054_path_context" chat="group_island" sender="abigail" text="found these along the path"
+@image id="m054" chat="group_island" sender="abigail" file="img_abigail_red_flowers.jpg" caption="red flowers all over a rusty fence"
+@react_message target="m054" sender="maya" emoji="❤️"
+@typing character="abigail" duration="4"
+@message id="m053_1" chat="group_island" sender="abigail" text="my room. look at the window"
+@typing character="abigail" duration="2"
+@message id="m053_2" chat="group_island" sender="abigail" text="big window, sea right there"
+@comment NEW
+@typing character="maya" duration="2"
+@message id="m054a_1" chat="group_island" sender="maya" text="I'm next to Bea. I can knock on her wall"
+@typing character="beatrice" duration="1"
+@message id="m054a_2" chat="group_island" sender="beatrice" text="please don't"
+@typing character="maya" duration="2"
+@message id="m054a_3" chat="group_island" sender="maya" text="who showers first? my hair needs help"
+@typing character="jessica" duration="3"
+@message id="m054a_4" chat="group_island" sender="jessica" text="I just want lunch, then a nap"
+@typing character="maya" duration="2"
+@message id="m053_4" chat="group_island" sender="maya" text="food first, Jess. then nap"
+@typing character="maya" duration="1"
+@message id="m054a_5" chat="group_island" sender="maya" text="Kathy, is there a hair dryer?"
+@typing character="kathy" duration="2"
+@message id="m054a_6" chat="group_island" sender="kathy" text="sorry, busy at desk. showers are hot, don't worry"
+@typing character="abigail" duration="3"
+@message id="m054a_7" chat="group_island" sender="abigail" text="lunch is soup and bread. actually good"
+@typing character="jessica" duration="2"
+@message id="m054a_8" chat="group_island" sender="jessica" text="I'm going to lie down after lunch. wake me later"
+@typing character="beatrice" duration="2"
+@message id="st_p1_011" chat="group_island" sender="beatrice" text="set an alarm, Jess"
+@typing character="jessica" duration="2"
+@message id="st_p1_012" chat="group_island" sender="jessica" text="I will"
+@typing character="maya" duration="3"
+@message id="m054a_9" chat="group_island" sender="maya" text="shower first, then more food. hair dryer still??"
+@choice id="ack_p1_f"
+  @reply text="Maya, shower first. save the hair"
+  @reply text="eat first, all of you"
+
+@offline character="kathy"
+@offline character="maya"
+@offline character="jessica"
+@offline character="beatrice"
+@offline character="abigail"
+
+@delay seconds="3"
+@environment time="03:15 PM"
+@sound file="notification_chime.mp3"
+@notification chat="group_island" sender="Kai" text="hi, it's Kai"
+
+@comment KAI FIRST CONTACT - EXPANDED
+@ui open="dm_kai"
+@online character="kai"
+@typing character="kai" duration="2"
+@message id="m058_1" chat="group_island" sender="kai" text="hi, it's Kai. Abigail gave me this chat"
+@typing character="beatrice" duration="3"
+@message id="m058_2" chat="group_island" sender="beatrice" text="wait, why is Kai in our chat?"
+@typing character="kai" duration="2"
+@message id="m058_3" chat="group_island" sender="kai" text="Abigail said text here if weather turns. sorry, should've asked"
+@typing character="abigail" duration="1"
+@message id="m058_4" chat="group_island" sender="abigail" text="I took a photo of your boat, Kai. it looks tired"
+@typing character="kai" duration="1"
+@message id="m058_5" chat="group_island" sender="kai" text="it is tired. so am I"
+
+@choice id="c009"
+  @reply text="wind bad tonight, Kai?"
+    @set trust_kai +1
+    @goto c009_r1
+  @reply text="you staying on the boat tonight?"
+    @goto c009_r2
+
+:: c009_r1
+@typing character="kai" duration="3"
+@message id="c009r1_1" chat="group_island" sender="kai" text="not bad. just loud"
+@typing character="kai" duration="2"
+@message id="c009r1_2" chat="group_island" sender="kai" text="I'll check the ropes later"
+@goto ep1_kai_talk
+
+:: c009_r2
+@typing character="kai" duration="2"
+@message id="c009r2_1" chat="group_island" sender="kai" text="yes, staying on the boat tonight"
+@typing character="kai" duration="2"
+@message id="c009r2_2" chat="group_island" sender="kai" text="small bed, big sea. I sleep fine"
+@goto ep1_kai_talk
+:: ep1_kai_talk
+@typing character="maya" duration="2"
+@message id="m060a_1" chat="group_island" sender="maya" text="did you eat, Kai? we had soup"
+@typing character="kai" duration="3"
+@message id="m060a_2" chat="group_island" sender="kai" text="ate on the boat. thanks, Maya"
+@typing character="abigail" duration="1"
+@message id="m060a_3" chat="group_island" sender="abigail" text="crates all off?"
+@typing character="kai" duration="2"
+@message id="st_p1_013" chat="group_island" sender="kai" text="all off. heavy ones today. my back knows"
+@typing character="maya" duration="3"
+@message id="m060a_4" chat="group_island" sender="maya" text="sit down then. tea on the boat?"
+@typing character="kai" duration="2"
+@message id="m060a_5" chat="group_island" sender="kai" text="tea sounds good. kettle's on"
+@choice id="ack_p1_t"
+  @reply text="gloves for Abi. noted"
+  @reply text="text us if weather turns"
+
+@typing character="kai" duration="3"
+@message id="m060a_10" chat="group_island" sender="kai" text="wind's picking up a bit"
+@typing character="abigail" duration="2"
+@message id="st_p1_014" chat="group_island" sender="abigail" text="photo of the sea for you, {player_name}"
+@typing character="maya" duration="2"
+@message id="m060a_12" chat="group_island" sender="maya" text="it's cold in that photo. I can feel it"
+@typing character="kai" duration="2"
+@message id="m060a_13" chat="group_island" sender="kai" text="cold is right. jacket weather tomorrow"
+@typing character="abigail" duration="2"
+@message id="m060a_14" chat="group_island" sender="abigail" text="tomorrow photos then. if my hands work"
+@typing character="kai" duration="2"
+@message id="m060a_15" chat="group_island" sender="kai" text="gloves, Abigail. trust me"
+@typing character="kai" duration="2"
+@message id="m060a_16" chat="group_island" sender="kai" text="text me if you need the boat, okay?"
+@choice id="ack_p1_g"
+  @reply text="is Jess awake yet?"
+  @reply text="text Jess, Maya"
+
+@offline character="kai"
+
+@delay seconds="3"
+@environment time="06:40 PM"
+@sound file="notification_chime.mp3"
+@notification chat="group_island" sender="Maya" text="Jess? you awake?"
+
+@comment EVENING TENSION - EXPANDED
+@ui open="group_island"
+@online character="beatrice"
+@online character="abigail"
+@online character="maya"
+@typing character="maya" duration="2"
+@message id="m064_1" chat="group_island" sender="maya" text="Jess? you awake?"
+@typing character="maya" duration="2"
+@message id="m064_2" chat="group_island" sender="maya" text="Jess??"
+@typing character="beatrice" duration="2"
+@message id="m064_3" chat="group_island" sender="beatrice" text="she said wake her. that was over an hour ago"
+@typing character="abigail" duration="2"
+@message id="m064_4" chat="group_island" sender="abigail" text="she's probably asleep— wait. she's offline"
+@typing character="abigail" duration="1"
+@message id="m064_5" chat="group_island" sender="abigail" text="sorry. not funny. try again, Maya"
+@choice id="ack_p1_u"
+  @reply text="text her again, Maya"
+
+@typing character="maya" duration="2"
+@message id="m064_7" chat="group_island" sender="maya" text="I did. three times. nothing"
+@typing character="beatrice" duration="3"
+@message id="m064_8" chat="group_island" sender="beatrice" text="she went alone. and she didn't answer you, Maya"
+@typing character="maya" duration="2"
+@message id="m064_9" chat="group_island" sender="maya" text="she didn't answer me. that's why I'm worried"
+@typing character="maya" duration="1"
+@message id="m064_17" chat="group_island" sender="maya" text="Abi, don't"
+@typing character="abigail" duration="2"
+@message id="m064_18" chat="group_island" sender="abigail" text="sorry. brain doing its thing"
+
+@choice id="c010"
+  @reply text="ask Kathy, please"
+    @goto c010_r1
+  @reply text="she's probably asleep"
+    @goto c010_r2
+
+:: c010_r1
+@typing character="maya" duration="1"
+@message id="c010r1_1" chat="group_island" sender="maya" text="Kathy? Jess isn't answering"
+@typing character="kathy" duration="2"
+@message id="c010r1_2" chat="group_island" sender="kathy" text="sorry, at desk. give me a minute"
+@goto ep1_jessica_returns
+
+:: c010_r2
+@typing character="abigail" duration="1"
+@message id="c010r2_1" chat="group_island" sender="abigail" text="trying her again"
+@typing character="abigail" duration="2"
+@message id="c010r2_2" chat="group_island" sender="abigail" text="nothing. voicemail again"
+@goto ep1_jessica_returns
+:: ep1_jessica_returns
+@online character="jessica"
+@typing character="jessica" duration="1"
+@message id="m069_1" chat="group_island" sender="jessica" text="I'm here. sorry"
+@typing character="jessica" duration="1"
+@message id="m069_2" chat="group_island" sender="jessica" text="fell asleep. that's it"
+@typing character="beatrice" duration="2"
+@message id="m069_3" chat="group_island" sender="beatrice" text="over an hour, Jess. and you went alone"
+@typing character="beatrice" duration="2"
+@message id="m069_4" chat="group_island" sender="beatrice" text="Maya texted you. you didn't answer her"
+@typing character="jessica" duration="2"
+@message id="m069_5" chat="group_island" sender="jessica" text="I know. sorry, Maya"
+@typing character="maya" duration="1"
+@message id="m069_10" chat="group_island" sender="maya" text="Jess!! okay. food, now. I'll bring you soup"
+@typing character="abigail" duration="2"
+@message id="m069_14" chat="group_island" sender="abigail" text="she lives. soup first, teasing later"
+@typing character="kathy" duration="1"
+@message id="m069_15" chat="group_island" sender="kathy" text="oh good. sorry, desk was busy. Jess, eat something"
+@typing character="maya" duration="2"
+@message id="st_p1_015" chat="group_island" sender="maya" text="okay. breathing again"
+@typing character="jessica" duration="3"
+@message id="m069_16" chat="group_island" sender="jessica" text="room. sleep properly tonight"
+@typing character="jessica" duration="2"
+@message id="m069_17" chat="group_island" sender="jessica" text="lab tomorrow. I need my brain back"
+@typing character="beatrice" duration="2"
+@message id="m069_18" chat="group_island" sender="beatrice" text="sleep then. I'll knock in the morning"
+@choice id="ack_p1_h"
+  @reply text="back to your rooms, please"
+  @reply text="Maya, hair photo or it didn't happen"
+
+@offline character="jessica"
+@typing character="abigail" duration="1"
+@message id="m075_1" chat="group_island" sender="abigail" text="going. photo done, promise"
+@comment Maya would not call Jessica a liar in a chat Jessica is sitting in — she has
+@comment known her too long for that, and it is not how a frightened friend talks
+@comment about someone who just walked out. The group gets a question; the suspicion
+@comment goes where suspicion actually goes, which is a private message.
+@typing character="maya" duration="2"
+@message id="m075_2" chat="group_island" sender="maya" text="showered. hair is better. I'm tired though"
+@typing character="beatrice" duration="2"
+@message id="m075_3" chat="group_island" sender="beatrice" text="wait. door at the end is locked"
+@typing character="maya" duration="2"
+@message id="m075_4" chat="group_island" sender="maya" text="don't go closer, Abi"
+@typing character="abigail" duration="2"
+@message id="m075_5" chat="group_island" sender="abigail" text="I'm not. back to you, see"
+@typing character="jessica" duration="1"
+@message id="m075_6" chat="group_island" sender="jessica" text="same. sleep soon, lab tomorrow"
+@typing character="kathy" duration="2"
+@message id="m075_7" chat="group_island" sender="kathy" text="sorry, busy day. please don't go past red markers, okay?"
+@typing character="beatrice" duration="2"
+@message id="st_p1_016" chat="group_island" sender="beatrice" text="we didn't. we turned back"
+
+@delay seconds="2"
+@typing character="kathy" duration="3"
+@message id="m075_dm_1" chat="group_island" sender="kathy" text="curfew ten tonight. I'm tired, rooms please"
+
+@delay seconds="3"
+@environment time="10:48 PM"
+@sound file="notification_chime.mp3"
+@notification chat="group_island" sender="Abigail" text="everyone awake?"
+@ui open="dm_abigail"
+@online character="abigail"
+@typing character="abigail" duration="1"
+@message id="m077_1" chat="group_island" sender="abigail" text="everyone awake?"
+@typing character="abigail" duration="1"
+@message id="m077_2" chat="group_island" sender="abigail" text="couldn't sleep. heard wheels in the corridor"
+@typing character="abigail" duration="2"
+@message id="m077_3" chat="group_island" sender="abigail" text="look. I filmed through the door gap"
+@music file="bgm_dread_silence.mp3" loop="true" volume="0.3"
+@video id="m084" chat="group_island" sender="abigail" file="vid_abigail_corrupted_01.mp4" encrypted="true" caption="[short clip: two men pushing a gurney past]"
+@typing character="abigail" duration="3"
+@message id="m077_4" chat="group_island" sender="abigail" text="two men. a person on it. I think the person moved"
+
+@choice id="c011"
+  @reply text="Abi, lock your door now"
+    @goto c011_r1
+  @reply text="send the clip again"
+    @goto c011_r2
+
+:: c011_r1
+@typing character="abigail" duration="2"
+@message id="c011r1_1" chat="group_island" sender="abigail" text="locked. I'm staying in here"
+@typing character="beatrice" duration="2"
+@message id="c011r1_2" chat="group_island" sender="beatrice" text="good. stay there"
+@goto ep1_abigail_night_clip
+
+:: c011_r2
+@typing character="abigail" duration="3"
+@message id="c011r2_1" chat="group_island" sender="abigail" text="sending. my hands are shaking"
+@typing character="maya" duration="2"
+@message id="c011r2_2" chat="group_island" sender="maya" text="don't send more. please"
+@goto ep1_abigail_night_clip
+:: ep1_abigail_night_clip
+@typing character="beatrice" duration="2"
+@message id="m079_1" chat="group_island" sender="beatrice" text="where was that, Abi? what time?"
+@typing character="abigail" duration="2"
+@message id="m079_2" chat="group_island" sender="abigail" text="corridor. near the locked door. just now"
+@typing character="jessica" duration="2"
+@message id="m079_3" chat="group_island" sender="jessica" text="Abi, it's late. I'm trying to sleep"
+@typing character="jessica" duration="2"
+@message id="m079_4" chat="group_island" sender="jessica" text="wait. the person moved?"
+@typing character="abigail" duration="2"
+@message id="m079_5" chat="group_island" sender="abigail" text="yes. I saw it move"
+@typing character="maya" duration="2"
+@message id="m079_6" chat="group_island" sender="maya" text="Kathy?"
+@system_message chat="group_island" text="Kathy is offline"
+@typing character="beatrice" duration="3"
+@message id="m079_7" chat="group_island" sender="beatrice" text="she's off duty. no answer"
+@typing character="jessica" duration="2"
+@message id="m079_8" chat="group_island" sender="jessica" text="Maya, lock your door"
+@typing character="jessica" duration="2"
+@message id="m079_9" chat="group_island" sender="jessica" text="mine's locked"
+@typing character="maya" duration="2"
+@message id="m079_10" chat="group_island" sender="maya" text="stay in chat, please"
+@typing character="abigail" duration="2"
+@message id="m079_11" chat="group_island" sender="abigail" text="I'm staying. not going anywhere"
+
+@comment NEW
+@system_message chat="dm_abigail" text="⚠️ File is corrupted. Decryption Tool can fix the frame."
+
+@comment MULTIMEDIA PACKAGE - PART 1 - FIRST TWO FINDS ARE FREE
+  @comment NEW FILE NOTE 1
+  @ui open="dm_jessica"
+  @comment NEW FILE NOTE 2
+  @ui open="dm_abigail"
+  @typing character="abigail" duration="3"
+  @message id="mm_p1_f2_msg_1" chat="group_island" sender="abigail" text="boat photos. look at Maya in the back"
+  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" caption="Boat photo — Maya at the back, holding her bag" sample="true"
+  @typing character="abigail" duration="3"
+  @message id="mm_p1_f2_msg2_1" chat="group_island" sender="abigail" text="she held her bag like that whole ride"
+@choice id="ack_p1_j"
+  @reply text="Maya looks cold there"
+    @goto ack_p1_j_r1
+  @reply text="send more boat photos"
+    @goto ack_p1_j_r2
+:: ack_p1_j_r1
+@typing character="abigail" duration="1"
+@message id="mm_p1_abi_01_1" chat="dm_abigail" sender="abigail" text="she was cold. I gave her my gloves after"
+@goto ack_p1_j_done
+:: ack_p1_j_r2
+@typing character="abigail" duration="1"
+@message id="mm_p1_abi_01_2" chat="dm_abigail" sender="abigail" text="sending two more. fog in all of them"
+:: ack_p1_j_done
+@package_notice part="1"
+@comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
+@if multimedia_package_owned == true
+  @system_message chat="system" text="MULTIMEDIA PACKAGE: rest of Part 1 open now."
+  @comment NEW FILE NOTE 3
+  @ui open="dm_kathy"
+  @typing character="kathy" duration="3"
+  @message id="mm_p1_f3_msg_1" chat="group_island" sender="kathy" text="my desk tonight. keys and tea"
+  @image id="mm_p1_f3_img" chat="dm_kathy" sender="kathy" file="doc_kathy_rules_sheet.jpg" caption="Kathy desk — keys and a cup of tea"
+  @typing character="kathy" duration="3"
+  @message id="mm_p1_f3_msg2_1" chat="group_island" sender="kathy" text="tea went cold again"
+@choice id="ack_p1_i"
+  @reply text="Kathy, desk looks busy"
+    @goto ack_p1_i_r1
+  @reply text="thanks for looking after them"
+    @goto ack_p1_i_r2
+:: ack_p1_i_r1
+@typing character="kathy" duration="1"
+@message id="mm_p1_kathy_01_1" chat="dm_kathy" sender="kathy" text="busy day. cold tea helps, apparently"
+@goto ack_p1_i_done
+:: ack_p1_i_r2
+@typing character="kathy" duration="1"
+@message id="mm_p1_kathy_01_2" chat="dm_kathy" sender="kathy" text="trying. they make it easy, mostly"
+:: ack_p1_i_done
+  @comment NEW FILE NOTE 4
+  @ui open="dm_jessica"
+  @typing character="jessica" duration="3"
+  @message id="mm_p1_f4_msg_1" chat="group_island" sender="jessica" text="my desk already. don't judge"
+  @image id="mm_p1_f4_img" chat="dm_jessica" sender="jessica" file="doc_jessica_prep_note.jpg" caption="Jessica desk — coffee, three pens in a row"
+  @typing character="jessica" duration="3"
+  @message id="mm_p1_f4_msg2_1" chat="group_island" sender="jessica" text="three pens. yes, I know"
+  @comment NEW FILE NOTE 5
+  @ui open="dm_maya"
+  @typing character="maya" duration="3"
+  @message id="mm_p1_f5_msg_1" chat="group_island" sender="maya" text="my sketchbook page from the boat"
+  @image id="mm_p1_f5_img" chat="dm_maya" sender="maya" file="doc_maya_mockup_blue.jpg" caption="Maya sketchbook — pier drawing, huge hair"
+  @typing character="maya" duration="3"
+  @message id="mm_p1_f5_msg2_1" chat="group_island" sender="maya" text="I drew my hair wrong. it's worse in real life"
+  @comment NEW PRIVATE DM KATHY
+  @ui open="dm_kathy"
+  @online character="kathy"
+    @set trust_kathy +1
+  @comment NEW PRIVATE DM JESSICA
+  @ui open="dm_jessica"
+  @online character="jessica"
+  @set trust_jessica +1
+  @comment NEW PRIVATE DM ABIGAIL
+  @ui open="dm_abigail"
+  @online character="abigail"
+  @set trust_abigail +1
+  @comment NEW PRIVATE DM MAYA
+  @ui open="dm_maya"
+  @online character="maya"
+  @set trust_maya +1
+  @comment NEW PRIVATE DM KAI
+  @ui open="dm_kai"
+  @online character="kai"
+  @typing character="kai" duration="3"
+  @message id="mm_p1_kai_01_1" chat="group_island" sender="kai" text="wind's loud tonight"
+  @typing character="kai" duration="3"
+  @message id="mm_p1_kai_01_2" chat="group_island" sender="kai" text="boat's tied well. checked twice"
+  @typing character="kai" duration="3"
+  @message id="mm_p1_kai_01_3" chat="group_island" sender="kai" text="tired day. crates were heavy"
+    @set trust_kai +1
+@endif
+
+@comment JUMP TO PART 2
+@goto ep1_hacking_puzzle_1
+
+:: ep1_hacking_puzzle_1
+@ui open="dm_abigail"
+@custom action="launch_hacking_tool" puzzle_id="ep1_vid_frame_01" difficulty="easy" target_file="vid_abigail_corrupted_01.mp4"
+@wait_input
+@if puzzle_result == "success"
+  @set hack_1_success = true
+@else
+  @set hack_1_success = false
+@endif
+@if hack_1_success == true
+  @system_message chat="dm_abigail" text="Frame 03 of 04 fixed."
+  @choice id="ack_hack1_success"
+    @reply text="I fixed it"
+@else
+  @system_message chat="dm_abigail" text="PARTIAL FIX"
+  @choice id="ack_hack1_failure"
+    @reply text="signal destroyed it"
+@endif
+@goto ep1_part2_morning

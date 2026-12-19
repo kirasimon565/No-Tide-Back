@@ -1,0 +1,645 @@
+// Captures the REAL screens for the Google Play listing.
+//
+// Not a test: a renderer, run from .github/workflows/store-assets.yml. It mounts
+// the actual screens the player gets - ChatRoomScreen, PhoneInboxScreen,
+// EvidenceVaultScreen, HackingToolScreen, CharacterProfileScreen - against a
+// seeded local mirror, so the store shows the app rather than a mockup of it.
+//
+// Everything here exists to get round one fact of the Flutter test host: async
+// work never completes inside testWidgets. Fonts, image art and rasterisation
+// therefore all run through tester.runAsync.
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:no_tide_back/app.dart' show buildNoTideBackTheme;
+import 'package:no_tide_back/models/ntb_ast_node.dart';
+import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/chat_thread.dart';
+import 'package:no_tide_back/models/evidence_item.dart';
+import 'package:no_tide_back/models/player_profile.dart';
+import 'package:no_tide_back/providers/app_providers.dart';
+import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/services/isar_service.dart';
+import 'package:no_tide_back/services/local_store.dart';
+import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
+import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
+import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
+import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
+import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
+import 'package:no_tide_back/ui/widgets/choice_drawer.dart';
+
+const Size _logical = Size(360, 640);
+const double _pixelRatio = 3.0;
+const Size _raster = Size(1080, 1920);
+const String _outDir = 'store_assets/generated';
+
+// ---------------------------------------------------------------------------
+// Host
+// ---------------------------------------------------------------------------
+
+Future<void> _loadFonts() async {
+  const Map<String, List<String>> families = <String, List<String>>{
+    'Michroma': <String>['assets/fonts/Michroma-Regular.ttf'],
+    'Inter': <String>[
+      'assets/fonts/Inter-Regular.ttf',
+      'assets/fonts/Inter-Medium.ttf',
+      'assets/fonts/Inter-SemiBold.ttf',
+      'assets/fonts/Inter-Bold.ttf',
+      'assets/fonts/Inter-Italic.ttf',
+    ],
+    'Caveat': <String>['assets/fonts/Caveat-Variable.ttf'],
+    'JetBrainsMono': <String>[
+      'assets/fonts/JetBrainsMono-Regular.ttf',
+      'assets/fonts/JetBrainsMono-Bold.ttf',
+    ],
+  };
+  // The icon font matters more than it sounds: every bit of real chrome - the
+  // bottom navigator, the back arrow, the coin badge - is an Icons.* glyph, and
+  // the test host substitutes a placeholder that draws an empty square. The
+  // workflow copies MaterialIcons out of the Flutter SDK to this path first.
+  const String iconFont = 'build/material_fonts/MaterialIcons-Regular.otf';
+  if (!File(iconFont).existsSync()) {
+    fail('$iconFont is missing - every icon would render as a box');
+  }
+  final FontLoader icons = FontLoader('MaterialIcons')
+    ..addFont(
+      Future<ByteData>.value(
+        ByteData.sublistView(File(iconFont).readAsBytesSync()),
+      ),
+    );
+  await icons.load();
+
+  for (final MapEntry<String, List<String>> entry in families.entries) {
+    final FontLoader loader = FontLoader(entry.key);
+    for (final String path in entry.value) {
+      final File file = File(path);
+      if (!file.existsSync()) fail('missing bundled font $path');
+      loader.addFont(
+        Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())),
+      );
+    }
+    await loader.load();
+  }
+}
+
+/// The app's real theme, so screens wear the same shape in the store as on the
+/// phone. No MaterialApp: each capture is the screen itself, edge to edge.
+Widget _host(Widget child) {
+  return ProviderScope(
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildNoTideBackTheme(),
+      home: child,
+    ),
+  );
+}
+
+/// The last line of each captured conversation, used to open the viewport at
+/// the bottom the way the app does.
+String lastLineOf(Widget screen) => switch (screen) {
+      ChatRoomScreen(threadId: 'group_island') =>
+        'woman standing by the keypad',
+      // The newest line is now the photograph's caption-less message; the
+      // picture itself is the bottom of the thread.
+      ChatRoomScreen(threadId: 'dm_kai') =>
+        'that is the inlet. you can just see the gap in the rock',
+      _ => '',
+    };
+
+Future<void> _capture(
+  WidgetTester tester,
+  String file,
+  Widget screen, {
+  Future<void> Function()? prepare,
+}) async {
+  final GlobalKey key = GlobalKey();
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: key,
+      child: SizedBox(
+        width: _logical.width,
+        height: _logical.height,
+        child: _host(screen),
+      ),
+    ),
+  );
+  // Let the screens' own post-frame work run: providers hydrate, the chat
+  // scrolls to the newest bubble.
+  for (int i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+  await tester.runAsync(() => Future<void>.delayed(
+        const Duration(milliseconds: 260),
+      ));
+  await tester.pump(const Duration(milliseconds: 120));
+
+  // Open on the newest line, which is where a conversation actually opens.
+  // scrollUntilVisible drives the real ListView rather than poking at its
+  // controller, and does nothing when the history already fits.
+  final Finder newest = find.textContaining(lastLineOf(screen));
+  if (newest.evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(
+      newest.first,
+      300,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 80,
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+  }
+
+  if (prepare != null) {
+    await tester.runAsync(prepare);
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+  }
+
+  final RenderRepaintBoundary boundary =
+      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final Uint8List? png = await tester.runAsync<Uint8List?>(() async {
+    final ui.Image image = await boundary.toImage(pixelRatio: _pixelRatio);
+    expect(image.width, 1080, reason: 'Play wants 1080px wide');
+    expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
+    final ByteData? data =
+        await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data?.buffer.asUint8List();
+  });
+  expect(png, isNotNull, reason: 'could not encode $file');
+  File('$_outDir/$file.png').writeAsBytesSync(png!, flush: true);
+}
+
+// ---------------------------------------------------------------------------
+// Seeded history
+// ---------------------------------------------------------------------------
+
+int _order = 0;
+
+/// Minute offset from 02:00, so every line lands after the one before it. A
+/// fixed timestamp made the thread read backwards: the player's reply showed
+/// 02:44 above an incoming line stamped 02:43.
+int _clock = 0;
+
+String _stamp({bool player = false}) {
+  _clock += player ? 1 : 0;
+  final int total = 2 * 60 + _clock;
+  final int hour = (total ~/ 60) % 24;
+  final int minute = total % 60;
+  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+}
+
+ChatMessage _line(
+  String sender,
+  String text, {
+  String thread = 'group_island',
+  String? media,
+  String? caption,
+  String? stamp,
+  bool encrypted = false,
+  bool decrypted = false,
+  String? overrideName,
+}) {
+  _order += 1;
+  return ChatMessage(
+    scriptMessageId: 'cap_${_order}_$sender',
+    threadId: thread,
+    senderId: sender,
+    messageType: sender == 'player'
+        ? MessageType.playerReply
+        : (media == null ? MessageType.text : MessageType.image),
+    bodyText: text,
+    sequenceOrder: _order,
+    mediaFile: media,
+    mediaCaption: caption,
+    inGameTimestamp: stamp ?? _stamp(player: sender == 'player'),
+    isEncrypted: encrypted,
+    isDecrypted: decrypted,
+    senderNameOverride: overrideName,
+  );
+}
+
+ChatMessage _player(String text, {String thread = 'group_island'}) =>
+    _line('player', text, thread: thread);
+
+ChatMessage _system(String text, {String thread = 'group_island'}) =>
+    _line('system', text, thread: thread);
+
+/// The first find of part one: Abi's hazmat video, already decrypted, so the
+/// thread reads like a player who is three finds into the episode.
+List<ChatMessage> _groupThread() => <ChatMessage>[
+      _line('abigail', "ok I'm in the east treeline. give me a second"),
+      _line('maya', 'Abi you are going to get us all killed'),
+      _line('abigail', 'I wanted owls. I got nightmares'),
+      _line('beatrice', 'Abigail. Get inside. Now.'),
+      _player('Abi. send me the clip'),
+      _line(
+        'abigail',
+        'there were two guys in hazmat gear. wheeling a metal gurney toward '
+            'Sub-Level B',
+      ),
+      _line(
+        'abigail',
+        'someone was strapped to it. thrashing so hard the straps were '
+            'rubbing them raw',
+      ),
+      _system('FILE RECEIVED — img_abigail_candid_deck.jpg (corrupted)'),
+      _line(
+        'abigail',
+        'they have a jammer out there. why would they need a jammer',
+        media: 'img_abigail_candid_deck.jpg',
+        caption: 'gurney, two figures, Sub-Level B door',
+        decrypted: true,
+      ),
+      _player("I'm on it. give me a minute"),
+      _line('jessica', 'the vents in Wing B are leaking gas'),
+      _line('maya', "ok that's a little creepy"),
+      _line('beatrice', 'Abi, slow down. Are you sure it said Sub-Level B?'),
+      _player("she's sure. I'm looking at the frame right now"),
+      _line(
+        'abigail',
+        'there is a woman standing by the keypad. she is not helping. she is '
+            'just watching',
+      ),
+    ];
+
+List<ChatMessage> _kaiThread() => <ChatMessage>[
+      _line('kai', "I'm anchored off the south cove. I haven't moved.",
+          thread: 'dm_kai', overrideName: 'Captain Kai'),
+      _line(
+        'kai',
+        "I'm looking at the island through my binoculars. All the lights just "
+            'went out',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+      ),
+      _line('kai', 'Not one room. All of them.',
+          thread: 'dm_kai', overrideName: 'Captain Kai'),
+      _player("don't move the boat", thread: 'dm_kai'),
+      _line(
+        'kai',
+        'Two armed guards just walked down to the main pier and chained the '
+            'gate',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+      ),
+      _line(
+        'kai',
+        "There's an old rocky inlet on the southwest shore. I can get a "
+            'dinghy in there. It\'s tight, but I can do it',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+      ),
+      _player("remember that. when we need it, that's our way out",
+          thread: 'dm_kai'),
+      _line(
+        'kai',
+        "I've been on the water my whole life. I've never heard an animal make "
+            'that sound',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+      ),
+      // One photograph, so the thread shows what the gallery is filled from.
+      _line(
+        'kai',
+        'that is the inlet. you can just see the gap in the rock',
+        thread: 'dm_kai',
+        overrideName: 'Captain Kai',
+        media: 'img_kai_binocular_red_lights.jpg',
+        caption: 'Through the binoculars, 02:06.',
+      ),
+    ];
+
+List<ChatMessage> _sisterThread() => <ChatMessage>[
+      _line('sister', "I couldn't sleep either",
+          thread: 'dm_sister', overrideName: 'Chloe'),
+      _line('sister', 'I looked up B.H. on an offshore company registry',
+          thread: 'dm_sister', overrideName: 'Chloe'),
+      _line('sister', 'three of their board members used to run defense shell '
+          'companies', thread: 'dm_sister', overrideName: 'Chloe'),
+      _player('screenshot all of it. now. before it moves',
+          thread: 'dm_sister'),
+      _line('sister', 'the page is gone', thread: 'dm_sister',
+          overrideName: 'Chloe'),
+      _line('sister', 'like 404 gone', thread: 'dm_sister',
+          overrideName: 'Chloe'),
+      _line('sister', "they are scrubbing the site while I'm looking at it",
+          thread: 'dm_sister', overrideName: 'Chloe'),
+      _player('close the laptop. Chloe, I mean it', thread: 'dm_sister'),
+    ];
+
+List<ChatMessage> _thread(String thread, String name, List<String> lines) {
+  final String sender = switch (thread) {
+    'dm_abigail' => 'abigail',
+    'dm_beatrice' => 'beatrice',
+    'dm_maya' => 'maya',
+    'dm_mom' => 'mom',
+    _ => 'sister',
+  };
+  return <ChatMessage>[
+    for (final String line in lines)
+      _line(sender, line, thread: thread, overrideName: name),
+  ];
+}
+
+/// Every thread that shows history in the inbox list.
+Map<String, List<ChatMessage>> _allHistory() => <String, List<ChatMessage>>{
+      'group_island': _groupThread(),
+      'dm_kai': _kaiThread(),
+      'dm_sister': _sisterThread(),
+      'dm_abigail': <ChatMessage>[
+        _line('abigail', 'you there?', thread: 'dm_abigail',
+            overrideName: 'Abigail'),
+        _line('abigail', 'I keep thinking about the woman by the keypad',
+            thread: 'dm_abigail', overrideName: 'Abigail'),
+        _line('abigail', "she wasn't running. she was waiting for something",
+            thread: 'dm_abigail', overrideName: 'Abigail'),
+        _line(
+          'abigail',
+          'and these were wound through the fence by the pier',
+          thread: 'dm_abigail',
+          overrideName: 'Abigail',
+          media: 'img_abigail_red_flowers.jpg',
+          caption: 'Red flowers tangled around a rusty fence.',
+        ),
+      ],
+      'dm_beatrice': _thread('dm_beatrice', 'Beatrice', <String>[
+        'I logged the inventory before dinner',
+        'the labels said biohazard. not sample',
+        "I'm not putting this in the group yet",
+      ]),
+      'dm_maya': <ChatMessage>[
+        _line('maya', 'are you awake', thread: 'dm_maya', overrideName: 'Maya'),
+        _line('maya', 'I can hear something in the vents again',
+            thread: 'dm_maya', overrideName: 'Maya'),
+        _line('maya', "it's slower this time", thread: 'dm_maya',
+            overrideName: 'Maya'),
+        _line(
+          'maya',
+          'this is from the pier, before the shift change',
+          thread: 'dm_maya',
+          overrideName: 'Maya',
+          media: 'img_maya_pier_selfie.jpg',
+          caption: 'Pier, 22:10.',
+        ),
+        _line(
+          'maya',
+          'I took this from the west fence. the clouds came in after',
+          thread: 'dm_maya',
+          overrideName: 'Maya',
+          media: 'img_island_compound_cliff.jpg',
+          caption: 'West fence, 23:40.',
+        ),
+        _line(
+          'maya',
+          'this is where it comes out. I counted the doors',
+          thread: 'dm_maya',
+          overrideName: 'Maya',
+          media: 'img_maya_vent_hallway.jpg',
+          caption: 'Vent access, Wing B.',
+        ),
+      ],
+      'dm_mom': _thread('dm_mom', 'Mom', <String>[
+        'did you eat something, honey',
+        'call me when you can',
+      ]),
+    };
+
+List<EvidenceItem> _evidence() {
+  final DateTime base = DateTime(2026, 8, 14, 2, 40);
+  return <EvidenceItem>[
+    EvidenceItem(
+      evidenceId: 'ev_jammer_frame',
+      episodeNumber: 1,
+      title: 'Damaged Frame — Sub-Level B',
+      description: 'Two figures in hazmat gear wheeling a gurney. A third '
+          'figure at the keypad, watching. Recovered at 02:41, decrypted.',
+      unlockedAt: base,
+      imageAsset: 'img_abigail_candid_deck.jpg',
+      sourceCharacter: 'abigail',
+    ),
+    EvidenceItem(
+      evidenceId: 'ev_bh_contract',
+      episodeNumber: 1,
+      title: 'B.H. Contract — Page 4',
+      description: 'Medical testing clause. NDA penalties on all 22 pages.',
+      unlockedAt: base.add(const Duration(minutes: 6)),
+      imageAsset: 'doc_bh_contract_p4.jpg',
+      sourceCharacter: 'jessica',
+    ),
+    EvidenceItem(
+      evidenceId: 'ev_kathy_rules',
+      episodeNumber: 1,
+      title: 'Kathy Rules Sheet',
+      description: 'Handwritten at the bottom: DO NOT TRUST EAST WING.',
+      unlockedAt: base.add(const Duration(minutes: 12)),
+      imageAsset: 'doc_kathy_rules_sheet.jpg',
+      sourceCharacter: 'kathy',
+    ),
+    EvidenceItem(
+      evidenceId: 'ev_kathy_rules_hit',
+      episodeNumber: 1,
+      title: 'Kathy Rules Sheet — Handwritten Note',
+      description: 'DO NOT TRUST EAST WING. Written by Kathy herself, at the '
+          'bottom of the sheet she hands every team.',
+      unlockedAt: base.add(const Duration(minutes: 30)),
+      imageAsset: 'doc_kathy_curfew_log.jpg',
+      sourceCharacter: 'kathy',
+    ),
+    EvidenceItem(
+      evidenceId: 'ev_chloe_registry',
+      episodeNumber: 1,
+      title: "Chloe's Registry Screenshot",
+      description: 'Three board members, defense shell companies. The page was '
+          'deleted while she was reading it.',
+      unlockedAt: base.add(const Duration(minutes: 20)),
+      imageAsset: 'img_abigail_wristband_red.jpg',
+      sourceCharacter: 'sister',
+    ),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+Future<void> main() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await LocalStore.open();
+    await IsarService.open();
+  });
+
+  testWidgets('capture the app', (WidgetTester tester) async {
+    await tester.runAsync(_loadFonts);
+    tester.view.physicalSize = _raster;
+    tester.view.devicePixelRatio = _pixelRatio;
+    addTearDown(tester.view.reset);
+    Directory(_outDir).createSync(recursive: true);
+
+    // Seed the mirror the screens hydrate from.
+    final IsarService isar = IsarService.instance;
+    final Map<String, List<ChatMessage>> history = _allHistory();
+    for (final MapEntry<String, List<ChatMessage>> entry in history.entries) {
+      await isar.saveMessages(entry.key, entry.value);
+    }
+    // The inbox reads its preview from the thread ROW, not from the messages
+    // table, so the rows are seeded as well; otherwise every conversation says
+    // "Open the relay" however much history sits behind it.
+    await isar.saveThreads(<ChatThread>[
+      for (final ChatThread thread in ChatThreads.seed)
+        switch (thread.threadId) {
+          'group_island' => thread.copyWith(
+              onlineStatus: ThreadStatus.typing,
+              lastMessagePreview:
+                  'there is a woman standing by the keypad. she is just watching',
+              lastUpdatedInGameTime: '02:48 AM',
+              unreadCount: 2,
+            ),
+          'dm_kai' => thread.copyWith(
+              lastMessagePreview:
+                  'that is the inlet. you can just see the gap in the rock',
+              lastUpdatedInGameTime: '02:36 AM',
+              unreadCount: 1,
+            ),
+          'dm_sister' => thread.copyWith(
+              lastMessagePreview: 'they are scrubbing the site while I watch',
+              lastUpdatedInGameTime: '02:52 AM',
+              unreadCount: 1,
+            ),
+          // The row's preview must be the same line the thumbnail belongs to:
+          // the card pairs the two, and mismatched copy reads as a broken
+          // screen in a store screenshot.
+          'dm_abigail' => thread.copyWith(
+              lastMessagePreview:
+                  'and these were wound through the fence by the pier',
+              lastUpdatedInGameTime: '02:41 AM',
+              unreadCount: 2,
+            ),
+          'dm_beatrice' => thread.copyWith(
+              lastMessagePreview: "I'm not putting this in the group yet",
+              lastUpdatedInGameTime: '01:58 AM',
+            ),
+          'dm_maya' => thread.copyWith(
+              lastMessagePreview: 'this is where it comes out',
+              lastUpdatedInGameTime: '02:44 AM',
+              unreadCount: 1,
+            ),
+          'dm_mom' => thread.copyWith(
+              lastMessagePreview: 'call me when you can',
+              lastUpdatedInGameTime: '11:31 PM',
+            ),
+          _ => thread,
+        },
+    ]);
+    // The board draws its thumbnails from the last image per thread, which is
+    // the record the game's own autosave writes. Without it the two DMs above
+    // would show their text and no photograph, and the screenshot would sell
+    // the wrong screen.
+    await isar.saveInboxLastMedia(<String, dynamic>{
+      for (final MapEntry<String, List<ChatMessage>> entry in history.entries)
+        if (entry.value.last.mediaFile != null)
+          entry.key: <String, dynamic>{
+            'senderId': entry.value.last.senderId,
+            'messageType': entry.value.last.messageType.name,
+            'mediaFile': entry.value.last.mediaFile,
+            'mediaCaption': entry.value.last.mediaCaption,
+            'isEncrypted': entry.value.last.isEncrypted,
+            'isDecrypted': true,
+            'sequenceOrder': entry.value.last.sequenceOrder,
+          },
+    });
+    await isar.saveEvidence(_evidence());
+    await isar.saveProfile(const PlayerProfile(playerName: 'Dana'));
+
+    // Capture order is store order: phone-1 is the first image a browsing
+    // player sees, so it has to be the most striking one. The choice drawer
+    // leads — a conversation, the horror on screen, and the player's own
+    // answers in their handwriting, which is what this game is.
+    //
+    // The inbox, which is the honest first screen but the least interesting
+    // picture, moves to the back where it explains rather than sells.
+
+    // 1. THE OPENER: the choice drawer, mid-episode.
+    await _capture(
+      tester,
+      'phone-1',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      prepare: () async {
+        final BuildContext context = tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        // Deliberately NOT awaited: requestChoice returns a future that only
+        // completes when the player taps an option, so awaiting it here hangs
+        // the capture until the 10-minute test timeout.
+        unawaited(container.read(gameStateProvider.notifier).requestChoice(
+          <NtbNode>[
+            _reply(1, "I'm not leaving you out there, Kai"),
+            _reply(2, 'how long can you hold that inlet?'),
+            _reply(3, "if the guards come back, you go. don't wait for us"),
+          ],
+          'dm_kai',
+        ));
+      },
+    );
+
+    // 2. The group relay mid-horror.
+    await _capture(
+      tester,
+      'phone-2',
+      const ChatRoomScreen(threadId: 'group_island'),
+    );
+
+    // 3. The evidence board.
+    await _capture(tester, 'phone-3', const EvidenceVaultScreen());
+
+    // 4. The decryption tool.
+    await _capture(
+      tester,
+      'phone-4',
+      const HackingToolScreen(
+        puzzleId: 'p_maya_vent',
+        difficulty: 'medium',
+        targetFile: 'img_maya_vent_hallway.jpg',
+        manual: true,
+      ),
+    );
+
+    // 5. A one-to-one relay.
+    await _capture(tester, 'phone-5', const ChatRoomScreen(threadId: 'dm_kai'));
+
+    // 6. The inbox. The screen the player lives in: the cliff behind it, the
+    //    relays pinned to a slab of glass over the fog.
+    await _capture(tester, 'phone-6', const PhoneInboxScreen());
+
+    // 7. A dossier. Not in the upload list — the listing is capped at six — but
+    //    captured so the page can be reviewed as a screen rather than as code,
+    //    and kept current for whenever the cap allows a seventh.
+    await _capture(
+      tester,
+      'phone-7',
+      const CharacterProfileScreen(characterId: 'maya'),
+    );
+
+  });
+}
+
+/// A `@reply` as the drawer receives it from the script.
+NtbNode _reply(int line, String text) => NtbNode(
+      name: 'reply',
+      params: <String, String>{'text': text},
+      freeArgs: '',
+      children: const <NtbNode>[],
+      lineNumber: line,
+      partNumber: 1,
+    );
