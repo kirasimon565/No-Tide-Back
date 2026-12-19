@@ -393,6 +393,50 @@ void main() {
       expect(starts, orderedEquals(starts.toSet().toList()));
     });
 
+    test('morning photo and breakfast lines match the scene', () async {
+      final NtbProgram program = await _parseRealEpisode();
+      final NtbNode photo = program.instructions.singleWhere(
+        (NtbNode node) => node.name == 'image' && node.param('id') == 'm009',
+      );
+      expect(photo.param('sender'), 'abigail');
+      expect(photo.param('file'), 'img_maya_pier_selfie.jpg');
+
+      final NtbNode photoChoice = program.instructions.singleWhere(
+        (NtbNode node) =>
+            node.name == 'choice' && node.param('id') == 'ack_p1_b',
+      );
+      expect(
+        program.instructions.indexOf(photo),
+        lessThan(program.instructions.indexOf(photoChoice)),
+      );
+      expect(
+        photoChoice.children.map((NtbNode node) => node.param('text')),
+        orderedEquals(<String>[
+          'you do. a dandelion',
+          'Maya, you look frozen',
+        ]),
+      );
+
+      final NtbNode photoFollowUp = program.instructions.singleWhere(
+        (NtbNode node) => node.param('id') == 'm009a_1',
+      );
+      expect(photoFollowUp.param('text'), 'told you. messy, but fine');
+
+      final NtbNode snackChoice = program.instructions.singleWhere(
+        (NtbNode node) =>
+            node.name == 'choice' && node.param('id') == 'ack_p1_o',
+      );
+      expect(
+        snackChoice.children.single.param('text'),
+        'Maya, snacks are not breakfast',
+      );
+      final NtbNode snackReply = program.instructions.singleWhere(
+        (NtbNode node) => node.param('id') == 'm016_3',
+      );
+      expect(snackReply.param('sender'), 'jessica');
+      expect(snackReply.param('text'), 'snacks are breakfast if you\'re tired');
+    });
+
     test('Abigail asks Kathy about taking photos outside', () async {
       final NtbProgram program = await _parseRealEpisode();
       final List<NtbNode> questionNodes = program.instructions
