@@ -313,7 +313,7 @@ class _EmptyVault extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             bonusOnly
-                ? 'Unlock the Multimedia Package to open the recovered Episode 1 '
+                ? 'Unlock the Multimedia Package to open the recovered case '
                     'records and file notes here.'
                 : 'Everything you find lands on this page. Nothing has been '
                     'filed yet.',

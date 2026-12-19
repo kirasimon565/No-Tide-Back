@@ -1240,7 +1240,7 @@ class NtbInterpreter {
           isMultimediaBonus: true,
           // A free sample is a bonus, but it is not the pack's; keep the vault
           // honest about which half of the file came from where.
-          fromSample: documentOnly,
+          fromSample: fromSample,
           // Numbered like every other exhibit. These used to be filed with no
           // number, which the board printed as the literal "exhibit 00".
           caseNumber: _nextCaseNumber(),
