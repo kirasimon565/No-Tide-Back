@@ -2313,7 +2313,12 @@ void main() {
       // The abort has already resolved the puzzle into a failure result, so
       // system back should now pop the route instead of trapping the player.
       debugPrint('LAYOUT ERROR back-test pageback starting');
-      await tester.pageBack();
+      try {
+        await tester.pageBack();
+      } catch (error) {
+        debugPrint('LAYOUT ERROR back-test pageback threw $error');
+        rethrow;
+      }
       debugPrint('LAYOUT ERROR back-test pageback returned');
       await tester.pump();
       debugPrint('LAYOUT ERROR back-test after-first-pump '
