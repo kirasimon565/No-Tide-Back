@@ -2176,7 +2176,7 @@ void main() {
       // dispose its timer without leaving a pending frame.
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(HackingToolScreen), findsOneWidget);
-      expect(find.text('Auto-decrypt · included'), findsOneWidget);
+      expect(find.text('Auto-decrypt · 10 coins'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
       tester.takeException();
@@ -2583,8 +2583,8 @@ void main() {
       // account reference. The cast list moved into the chats, so there is
       // deliberately no cast section here any more.
       expect(find.text('Notes'), findsOneWidget);
-      expect(find.textContaining('Multimedia included'), findsOneWidget);
-      expect(find.textContaining('Multimedia locked'), findsNothing);
+      expect(find.textContaining('Multimedia included'), findsNothing);
+      expect(find.textContaining('Multimedia locked'), findsOneWidget);
       // The account reference is labelled ID, not "vault", and it must never
       // be the Google address.
       expect(find.textContaining('ID '), findsWidgets);
