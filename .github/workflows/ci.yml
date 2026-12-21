@@ -103,11 +103,16 @@ jobs:
           for index, start in enumerate(markers, 1):
               header = lines[start].strip()
               details = []
-              before = [value for line in lines[max(0, start - 24):start]
+              previous_failure = max((i for i in markers if i < start), default=-1)
+              before = [value for line in lines[max(previous_failure + 1, start - 60):start]
                         if (value := line.strip())]
               context = [value for line in lines[start + 1:start + 12]
                          if (value := line.strip())]
-              for line in lines[start + 1:start + 45]:
+              diagnostic_window = (
+                  lines[max(previous_failure + 1, start - 60):start]
+                  + lines[start + 1:start + 45]
+              )
+              for line in diagnostic_window:
                   value = line.strip()
                   if not value:
                       continue
