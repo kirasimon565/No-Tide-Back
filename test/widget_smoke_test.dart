@@ -2292,9 +2292,6 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      debugPrint('LAYOUT ERROR back-test ready '
-          'tool=${find.byType(HackingToolScreen).evaluate().length} '
-          'abort=${find.text('abort · leave it scrambled').evaluate().length}');
       final Finder abortAction = find.text('abort · leave it scrambled');
       expect(abortAction, findsOneWidget,
           reason: 'the unresolved puzzle should expose its abort action');
@@ -2304,29 +2301,15 @@ void main() {
       await tester.pump();
       await tester.tap(abortAction);
       await tester.pump(const Duration(milliseconds: 100));
-      debugPrint('LAYOUT ERROR back-test resolved '
-          'tool=${find.byType(HackingToolScreen).evaluate().length} '
-          'result=${find.text('Back to the conversation').evaluate().length}');
       expect(find.text('Back to the conversation'), findsOneWidget,
           reason: 'aborting should show the resolved result screen');
 
       // The abort has already resolved the puzzle into a failure result, so
       // system back should now pop the route instead of trapping the player.
-      debugPrint('LAYOUT ERROR back-test pageback starting');
-      try {
-        await tester.pageBack();
-      } catch (error) {
-        debugPrint('LAYOUT ERROR back-test pageback threw $error');
-        rethrow;
-      }
-      debugPrint('LAYOUT ERROR back-test pageback returned');
+      expect(await tester.binding.handlePopRoute(), isTrue,
+          reason: 'the navigator should consume the system-back request');
       await tester.pump();
-      debugPrint('LAYOUT ERROR back-test after-first-pump '
-          'tool=${find.byType(HackingToolScreen).evaluate().length}');
       await tester.pump(const Duration(milliseconds: 300));
-      debugPrint('LAYOUT ERROR back-test after-back '
-          'tool=${find.byType(HackingToolScreen).evaluate().length} '
-          'home=${find.text('phone home').evaluate().length}');
       expect(find.byType(HackingToolScreen), findsNothing);
       expect(find.text('phone home'), findsOneWidget);
     });
