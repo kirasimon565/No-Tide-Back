@@ -11,7 +11,6 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getFirestore,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -53,7 +52,7 @@ async function seedPlayer(uid, extra = {}) {
 }
 
 test('player creation allows only default economy and the story/profile allowlist', async () => {
-  const alice = getFirestore(testEnv.authenticatedContext('alice'));
+  const alice = testEnv.authenticatedContext('alice').firestore();
 
   await assertSucceeds(setDoc(playerDoc(alice, 'alice'), {
     coins: 0,
@@ -67,7 +66,7 @@ test('player creation allows only default economy and the story/profile allowlis
     evidenceIndex: [],
   }));
 
-  const partial = getFirestore(testEnv.authenticatedContext('partial'));
+  const partial = testEnv.authenticatedContext('partial').firestore();
   await assertSucceeds(setDoc(playerDoc(partial, 'partial'), {
     activeSave: { slotId: 'active' },
     updatedAt: serverTimestamp(),
@@ -79,14 +78,14 @@ test('player creation allows only default economy and the story/profile allowlis
     ['forged-list', { unlockedEntitlements: ['multimedia'], updatedAt: serverTimestamp() }],
     ['unexpected-field', { isAdmin: true, updatedAt: serverTimestamp() }],
   ]) {
-    const owner = getFirestore(testEnv.authenticatedContext(uid));
+    const owner = testEnv.authenticatedContext(uid).firestore();
     await assertFails(setDoc(playerDoc(owner, uid), data));
   }
 });
 
 test('player updates allow story fields but never economy or identity fields', async () => {
   await seedPlayer('alice', { profile: { playerName: 'Alice' } });
-  const alice = getFirestore(testEnv.authenticatedContext('alice'));
+  const alice = testEnv.authenticatedContext('alice').firestore();
   const player = playerDoc(alice, 'alice');
 
   await assertSucceeds(updateDoc(player, {
@@ -117,7 +116,7 @@ test('player updates allow story fields but never economy or identity fields', a
     updatedAt: serverTimestamp(),
   }));
 
-  const bob = getFirestore(testEnv.authenticatedContext('bob'));
+  const bob = testEnv.authenticatedContext('bob').firestore();
   await assertFails(getDoc(playerDoc(bob, 'alice')));
   await assertFails(updateDoc(playerDoc(bob, 'alice'), {
     profile: { playerName: 'Bob' },
@@ -127,8 +126,8 @@ test('player updates allow story fields but never economy or identity fields', a
 
 test('story child writes require the owner and an existing parent', async () => {
   await seedPlayer('alice');
-  const alice = getFirestore(testEnv.authenticatedContext('alice'));
-  const bob = getFirestore(testEnv.authenticatedContext('bob'));
+  const alice = testEnv.authenticatedContext('alice').firestore();
+  const bob = testEnv.authenticatedContext('bob').firestore();
 
   await assertSucceeds(setDoc(doc(alice, 'players/alice/saves/save_slot_1'), {
     slotId: 'save_slot_1',
@@ -139,7 +138,7 @@ test('story child writes require the owner and an existing parent', async () => 
   await assertSucceeds(setDoc(doc(alice, 'players/alice/messages/thread'), {
     lines: [],
   }));
-  const charlie = getFirestore(testEnv.authenticatedContext('charlie'));
+  const charlie = testEnv.authenticatedContext('charlie').firestore();
   await assertFails(setDoc(doc(charlie, 'players/charlie/saves/save_slot_1'), {
     slotId: 'save_slot_1',
   }));
@@ -156,7 +155,7 @@ test('purchase ledgers are client read-only and deletable only after parent remo
     await setDoc(doc(admin, 'players/alice/purchaseFailures/failure-1'), { sku: 'coins_100' });
   });
 
-  const alice = getFirestore(testEnv.authenticatedContext('alice'));
+  const alice = testEnv.authenticatedContext('alice').firestore();
   const player = playerDoc(alice, 'alice');
   const purchase = doc(alice, 'players/alice/purchases/order-1');
   const failure = doc(alice, 'players/alice/purchaseFailures/failure-1');
