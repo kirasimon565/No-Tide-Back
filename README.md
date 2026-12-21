@@ -193,16 +193,18 @@ untouched.
 
 The installed home-screen icon is loaded from the native Android mipmap resources,
 not directly from Flutter's asset bundle. Replace `assets/images/branding/app_icon.png`
-with the new square PNG, then regenerate the Android launcher files:
+with the new square PNG. GitHub Actions runs the generator automatically for APK and
+release builds. For a local build, regenerate the launcher resources with:
 
 ```bash
 dart run flutter_launcher_icons
 ```
 
 The generator settings live in `pubspec.yaml`; it writes the `ic_launcher` mipmap
-resources and adaptive icon using the configured red background (`#A81212`). Commit
-the regenerated `android/app/src/main/res/mipmap-*` files, then rebuild and reinstall
-the app. The manifest already points to `@mipmap/ic_launcher`.
+resources and adaptive icon using the configured red background (`#A81212`). The
+manifest points to `@mipmap/ic_launcher`. Commit locally regenerated
+`android/app/src/main/res/mipmap-*` files if you want the checked-in resources to
+match the source icon too.
 
 ---
 
