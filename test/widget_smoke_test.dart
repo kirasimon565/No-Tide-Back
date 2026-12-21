@@ -2303,28 +2303,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Back to the conversation'), findsOneWidget,
           reason: 'aborting should show the resolved result screen');
-      debugPrint('LAYOUT ERROR back-test result visible');
-
       // The abort has already resolved the puzzle into a failure result, so
       // system back should now pop the route instead of trapping the player.
       final bool backHandled = await tester.binding.handlePopRoute();
-      debugPrint('LAYOUT ERROR back-test system back '
-          'handled=$backHandled '
-          'tool=${find.byType(HackingToolScreen).evaluate().length}');
       expect(backHandled, isTrue,
           reason: 'the navigator should consume the system-back request');
       await tester.pump();
-      debugPrint('LAYOUT ERROR back-test after initial back pump '
-          'tool=${find.byType(HackingToolScreen).evaluate().length}');
-      try {
-        await tester.pump(const Duration(milliseconds: 300));
-      } catch (error) {
-        debugPrint('LAYOUT ERROR back-test transition pump threw $error');
-        rethrow;
-      }
-      debugPrint('LAYOUT ERROR back-test after transition '
-          'tool=${find.byType(HackingToolScreen).evaluate().length} '
-          'home=${find.text('phone home').evaluate().length}');
+      await tester.pump(const Duration(milliseconds: 300));
+      // Use bounded pumps: the tool's scanline animation does not settle.
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(HackingToolScreen), findsNothing);
       expect(find.text('phone home'), findsOneWidget);
