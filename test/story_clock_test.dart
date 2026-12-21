@@ -5,6 +5,7 @@ import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/player_profile.dart';
