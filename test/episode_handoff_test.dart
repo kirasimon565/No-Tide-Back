@@ -132,9 +132,9 @@ void main() {
         variables: <String, dynamic>{
           'sister_trust': 7,
           'home_safe': true,
-          // A legacy save must not override the current free entitlement at the
-          // episode boundary.
-          'multimedia_package_owned': false,
+          // A save created in free mode must not keep granting a package that
+          // is not owned under the current paid economy.
+          'multimedia_package_owned': true,
           'episode_complete': true,
         },
       ),
@@ -166,8 +166,8 @@ void main() {
     // The whole point of a season: Episode 2 remembers Episode 1.
     expect(save.variables['sister_trust'], 7);
     expect(save.variables['home_safe'], isTrue);
-    expect(save.variables['multimedia_package_owned'], isTrue,
-        reason: 'safe-mode entitlement must override stale save state');
+    expect(save.variables['multimedia_package_owned'], isFalse,
+        reason: 'an unowned package from a legacy free-mode save must not persist');
 
     final List<String> bodies = notifier
         .messagesFor('group_island')

@@ -32,10 +32,9 @@ void main() {
       expect(StoreSkus.coinsForSku(StoreSkus.multimediaPack), isNull);
     });
 
-    test('every reserved SKU is known to the local metadata checker', () {
-      // This release sells no paid products. Keep the future SKU inventory
-      // aligned with the local metadata checker without treating that check as
-      // trusted verification or a grant authorization.
+    test('every active SKU is known to the local metadata checker', () {
+      // Keep the active product inventory aligned with the local metadata
+      // checker without treating that check as server-authoritative verification.
       expect(
         <String>[
           for (final CoinPack pack in StoreSkus.coinPacks) pack.sku,
@@ -74,7 +73,7 @@ void main() {
 
     // No licensing key is compiled into this test binary. These assertions
     // exercise only the client-side metadata and signature-diagnostic behavior;
-    // paid economy remains disabled in the release app.
+    // they do not authorize a purchase grant.
     test('the local metadata check accepts the fixture and reports its anomaly', () async {
       // A BillingClient PURCHASED field is not a trusted server verdict or proof
       // that the order cannot later be reversed. This test exercises no grant.

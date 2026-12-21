@@ -155,25 +155,27 @@ F6 - THE NETWORK GOING AWAY  (this game is played on a bad connection, on purpos
   [ ] Kill WiFi mid-message-send. The UI must say so, not silently drop it.
 
 -----------------------------------------------------------------------------
-F7 - SIGN-IN AND SAFE-MODE STORE
+F7 - SIGN-IN AND GOOGLE PLAY STORE
   [ ] Sign in with Google on a clean install. No "sign_in_failed" (that error
       means the release certificate's SHA-1 is not registered in Firebase).
-  [ ] Open the shop. It clearly says purchases are disabled and premium story
-      content is included. It must not load prices or offer a checkout button.
-  [ ] Do not make a real purchase or test a purchase restore in this release.
-      Paid checkout, grants, and restore are deliberately disabled until a
-      trusted server verifies purchases and enforces grants.
+  [ ] Install from the Play test track with an eligible license-tester account.
+      Confirm the configured product IDs and localized prices appear.
+  [ ] Test one coin pack and the Multimedia Package end-to-end: purchase,
+      client verification, grant, coin consumption/package acknowledgement,
+      and restore. Record cloud sync separately from the Play result.
+  [ ] Test pending and cancelled purchases; neither may grant content.
   [ ] Sign out, then sign back into the same account. Its local story should
       remain parked while signed out and restore only to that account.
 
 -----------------------------------------------------------------------------
-F8 - INCLUDED STORY CONTENT AND ACCOUNT ISOLATION
-  [ ] On a clean account, the balance is zero and Multimedia is shown as
-      included. Legacy cloud coin balances and package flags must not change
-      what this safe-mode build presents.
-  [ ] All formerly premium coin choices and Multimedia files are available
-      without checkout. No lock notice, purchase prompt, or unreadable premium
-      content should block the story.
+F8 - PURCHASE-GATED STORY CONTENT AND ACCOUNT ISOLATION
+  [ ] On a clean account, the balance is zero and the Multimedia Package is
+      unowned; the free sample remains readable.
+  [ ] Confirm premium choices, boosts, and non-sample Multimedia findings stay
+      gated until the account owns the package or spends coins.
+  [ ] Confirm a successful Play purchase unlocks the matching content and that
+      the grant does not leak to another Google/Firebase account.
+
   [ ] The Part 4 bonus DMs appear at their intended story point, not early or
       under the wrong Google account.
   [ ] After signing into a second test account, the first account's profile,

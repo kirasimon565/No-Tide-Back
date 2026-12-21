@@ -60,8 +60,8 @@ void main() {
   });
 
   test('one altered character of the local fixture invalidates its signature', () async {
-    // Tampering stays refused. This protects the helper's expected behavior, not
-    // a player's paid entitlement; the release switch remains disabled.
+    // Tampering stays refused. This protects the helper's expected behavior;
+    // entitlement grants are exercised separately through GameStore.
     final String tampered = payload.replaceFirst('coins_100', 'coins_500');
     expect(tampered, isNot(payload));
     expect(

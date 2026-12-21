@@ -21,8 +21,8 @@ import '../widgets/store_modal_sheet.dart';
 ///
 /// Launched either by `@custom action="launch_hacking_tool"` (script pause) or
 /// by tapping an encrypted attachment. The signal-alignment puzzle scales with
-/// the script's `difficulty`, and the auto-bypass button follows the two-way
-/// unlock rule (included in safe mode, otherwise a package or coin spend).
+/// the script's `difficulty`; auto-bypass follows the current economy (included
+/// in an explicitly free build, otherwise a package entitlement or coin spend).
 class HackingToolScreen extends ConsumerStatefulWidget {
   const HackingToolScreen({
     required this.puzzleId,

@@ -1791,12 +1791,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('the relay store'), findsOneWidget);
-      expect(find.textContaining('Everything is included'), findsOneWidget);
+      expect(find.textContaining('Spend once.'), findsOneWidget);
       expect(
         find.textContaining('All premium choices and Multimedia content are included'),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.textContaining('Restore purchases'), findsNothing);
+      expect(find.textContaining('Restore purchases'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // Scroll the sheet to the bottom, one screen at a time.
@@ -1807,17 +1807,17 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'overflow at page $i');
       }
 
-      // The safe-mode footer states the release policy instead of implying
-      // that there is a purchase balance to sync.
+      // The paid store accurately explains the signed-out state instead of
+      // promising that balances sync to an account that is not connected.
       await tester.scrollUntilVisible(
-        find.textContaining('No coin balance or purchases in this version'),
+        find.textContaining('Not signed in — coins stay on this phone only.'),
         300,
         scrollable: find.byType(Scrollable).first,
         maxScrolls: 30,
       );
       await tester.pump(const Duration(milliseconds: 120));
       expect(
-        find.textContaining('No coin balance or purchases in this version'),
+        find.textContaining('Not signed in — coins stay on this phone only.'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

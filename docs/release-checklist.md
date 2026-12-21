@@ -1,10 +1,11 @@
 # Release checklist
 
 What has to be true before this app goes to Play, split into code checks,
-project-owner configuration, and manual Play Console steps. This build has no
-trusted purchase-grant or coin-spending backend, so paid products are disabled
-in code and premium story content is included free. See
-[payments.md](payments.md) before re-enabling sales.
+project-owner configuration, and manual Play Console steps. Google Play Billing
+is active in this branch (`StoreSkus.paidEconomyEnabled == true`). The project
+owner has confirmed the purchase, verification, grant, and finish flow was tested
+end-to-end by a real tester. This checklist does not replace testing the exact
+release build and Play Console configuration.
 
 A personal developer account may also have a closed-test requirement. Confirm
 its current status in Play Console; do not assume that the testing period is the
@@ -18,14 +19,15 @@ only release blocker.
 | A release build is **unsigned** rather than debug-signed when no keystore is present | `build.gradle` refuses the debug fallback |
 | The `.aab` is checked against the production certificate before publishing | `tool/verify_release_signature.sh`, run by both release workflows |
 | Crashes and non-fatal faults reach Crashlytics, tagged with scene and thread | `lib/core/util/crash.dart` |
-| Paid checkout, restore, client grants, and coin spending are fail-closed by default | `StoreSkus.paidEconomyEnabled` and `GameStore` |
-| The Play verifier is only client-side validation, not trusted server verification | `lib/services/play_verifier.dart`; do not enable paid products on this basis |
+| Paid checkout and purchase recovery use direct Google Play Billing | `StoreSkus`, `GameStore`, `PlayBilling.kt` |
+| Client checks validate purchase state/package/product; the signature check is diagnostic, not server-authoritative | `lib/services/play_verifier.dart` |
+| Purchase grants are journaled locally and the Firestore mirror status is reported separately | `lib/services/game_store.dart`, `PurchaseResult.cloudSynced` |
 | `debuggable=false`, `allowBackup=false`, no cleartext traffic | `AndroidManifest.xml` |
 | No raw exceptions, stack traces or script diagnostics on screen | `lib/core/util/report.dart` — the log gets the detail, the player gets a sentence |
 | Every media file a script names exists on disk | CI job *Validate .ntb scripts* |
 | No authoring markup or unexpanded `{tokens}` in dialogue | same job |
 | Player replies and filed documents survive save/reload | `test/chat_message_roundtrip_test.dart` |
-| The episode plays start to finish and ends | `test/episode_playthrough_test.dart` |
+| The episode plays start to finish and purchase-gated branches are tested | `test/episode_playthrough_test.dart` |
 | Store graphics meet Play's exact dimensions and alpha rules | *Store graphics* workflow, `verify_play_assets.py` |
 | In-app account deletion exists, and wipes the server before the phone | `lib/services/account_deletion.dart` |
 | Firestore owner-scope, economy-denial, ledger, and delete-order rules pass the emulator suite | `firestore-rules-tests/firestore.rules.test.mjs` in CI |
@@ -34,8 +36,11 @@ only release blocker.
 
 `tool/qa_device.sh` prints the full pass. Run the normal launch, account,
 Airplane Mode, lock-screen, call interruption, font-size, and episode-ending
-checks. No checked-in IAP call path is currently enabled; do not make a real
-charge during this release unless the trusted backend gate below has been met.
+checks. Also install from the intended Play test track and verify product lookup,
+checkout, purchase-state validation, grant, coin consumption/package
+acknowledgement, restore, cancellation, and pending orders. Record whether each
+grant reports `cloudSynced`; the Firestore mirror is separate from the Play
+transaction finishing successfully.
 
 ## In the Play Console (a person must do these)
 
@@ -43,29 +48,24 @@ charge during this release unless the trusted backend gate below has been met.
    `tool/setup_signing.sh <keystore>` installs the keystore and prints the
    secrets. Both workflows refuse to publish anything unsigned or debug-signed.
    Set `NTB_EXPECTED_SHA256` so the check is an exact match.
-2. **Products.** The IDs `coins_100`, `coins_500`, `coins_1500`, and
-   `multimedia_pack` are reserved for a future backend-backed implementation.
-   Keep production sales inactive. Before installing restrictive rules, also
-   check whether an older live app can still charge against active products;
-   disable them first if it can.
-3. **Licensing key.** `NTB_PLAY_LICENSING_KEY` is public client-side
-   verification material. It is not needed to open checkout in this disabled
-   build, is not a server credential, and does not make a paid grant secure.
-4. **Firestore rules.** `firestore.rules` now prevents client economy writes,
-   client purchase-ledger creation, and writes to deleted account children.
-   Confirm these rules are tested and deployed to the intended Firebase project.
-   Do not enable paid IAP until a trusted grant/spend backend, backend-only
-   economy writes, emulator rule tests, and end-to-end billing tests exist; see
-   [payments.md](payments.md).
+2. **Products.** Configure `coins_100`, `coins_500`, `coins_1500`, and
+   `multimedia_pack` with the intended type and price. Confirm active status,
+   regional availability, test-track eligibility and license-tester setup.
+3. **Licensing key.** `NTB_PLAY_LICENSING_KEY` is public client-side material
+   used by the current release checkout check. Supply it to the build. It is not
+   a server credential and does not by itself verify current purchase status.
+4. **Firestore rules.** The checked-in `firestore.rules` denies client economy
+   writes and purchase-ledger creation. Compare those rules with the live/test
+   project that passed the end-to-end purchase test; confirm the mirror behavior
+   rather than inferring it from the repository copy. Do not disable Play
+   monetization solely because checked-in rules and the deployed test setup may
+   differ.
 5. **Billing library.** Play Billing is 8.0.0. Check the current Play Console
    requirement before uploading.
 6. **Data safety form.** The app signs in with Google and stores a display name,
    email address and player story/profile data in Firestore. Declare the
-   collected data and purpose accurately for the build being released. If
-   purchase history is retained from an earlier version, include it as
-   applicable. Confirm encryption and deletion answers against the live setup.
-   In-app account deletion is under account controls and erases the player's
-   Firestore data, device mirror and Google sign-in.
+   collected data and purpose accurately for the build being released. Confirm
+   encryption and deletion answers against the live setup.
 7. **Privacy policy URL.** Required, and it must be reachable without signing in.
    It is not in the app; the Play Console needs a URL.
 8. **Say it's episodic.** Episode 1 is the whole of what ships, and episode 2 is

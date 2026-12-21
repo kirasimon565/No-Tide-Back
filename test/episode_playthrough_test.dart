@@ -21,7 +21,10 @@ import 'package:no_tide_back/models/player_profile.dart';
 /// bodies, directive argument regressions and interpolation crashes.
 class _RecordingRuntime implements NtbRuntime {
   _RecordingRuntime({
-    this.premiumUnlocked = !StoreSkus.paidEconomyEnabled,
+    // The main playthrough suite simulates an account that owns the package so
+    // it can validate the complete story; dedicated cases pass false to cover
+    // the purchase gates.
+    this.premiumUnlocked = true,
     this.puzzleResult = 'success',
   });
 
@@ -170,7 +173,7 @@ class _RecordingRuntime implements NtbRuntime {
   @override
   void onDatabaseLookup(String query) {}
 
-  /// Parts reported as locked after a sample; safe release runs must report none.
+  /// Parts reported as locked after a sample when the package is not owned.
   final List<String> packageLocks = <String>[];
 
   @override
@@ -271,7 +274,7 @@ Future<NtbProgram> _parseRealEpisode() {
 /// Runs the episode with a hard instruction budget so a control-flow bug fails
 /// the test instead of hanging CI.
 Future<_RecordingRuntime> _play({
-  bool premiumUnlocked = !StoreSkus.paidEconomyEnabled,
+  bool premiumUnlocked = true,
   String puzzleResult = 'success',
 }) async {
   final NtbProgram program = await _parseRealEpisode();
@@ -279,9 +282,9 @@ Future<_RecordingRuntime> _play({
     premiumUnlocked: premiumUnlocked,
     puzzleResult: puzzleResult,
   );
-  // Mirror the controller's entitlement seed. In this release the safe-mode
-  // default includes Multimedia content for signed-out and signed-in players;
-  // the script's preamble cannot overwrite that runtime value.
+  // Mirror the controller's entitlement seed. The test defaults to an account
+  // that owns the package so the full story can be traversed; the script's
+  // preamble cannot overwrite that runtime value.
   final NtbInterpreter interpreter = NtbInterpreter(
     program: program,
     runtime: runtime,
@@ -526,7 +529,7 @@ void main() {
     });
 
     test(
-      'safe release plays from the first scene to the stinger',
+      'a package owner plays from the first scene to the stinger',
       timeout: const Timeout(Duration(minutes: 4)),
       () async {
         final _RecordingRuntime run = await _play();
@@ -643,26 +646,24 @@ void main() {
       );
     });
 
-    test('safe release includes the Multimedia sample and remaining findings',
+    test('paid mode keeps the free Multimedia sample and gates the rest',
         timeout: const Timeout(Duration(minutes: 4)), () async {
-      expect(StoreSkus.paidEconomyEnabled, isFalse);
-      final _RecordingRuntime run = await _play();
+      expect(StoreSkus.paidEconomyEnabled, isTrue);
+      final _RecordingRuntime run = await _play(premiumUnlocked: false);
       final List<EvidenceItem> sample =
           run.filed.where((EvidenceItem e) => e.fromSample).toList();
       expect(sample, isNotEmpty,
-          reason: 'the sample should remain marked and filed for everyone');
-      expect(run.packageLocks, isEmpty,
-          reason: 'safe mode must not tell players included content is locked');
-      expect(run.premiumChoices, greaterThan(0),
-          reason: 'included premium choices should execute in the release run');
+          reason: 'the free sample should remain marked and filed');
+      expect(run.packageLocks, isNotEmpty,
+          reason: 'unowned Multimedia parts should be reported as locked');
       expect(
         run.finalVariables.keys.where((String key) => key.startsWith('coins_spent_')),
         isEmpty,
-        reason: 'safe-mode choices must not write fictional coin deductions',
+        reason: 'a rejected purchase must not deduct coins',
       );
 
-      // The sample is both filed and sent: the image is a real message in
-      // Abigail's DM, not a vault-only item that appears from nowhere.
+      // The free sample is a real message in Abigail's DM, not a vault-only
+      // item that appears from nowhere.
       final List<ChatMessage> sampleBubbles = run.messages
           .where((ChatMessage m) => m.scriptMessageId == 'mm_p1_f2_img')
           .toList();
@@ -678,18 +679,16 @@ void main() {
         reason: 'the visible sample bubble and its sample file are no longer linked',
       );
 
-      // Remaining pack files are included too, and still appear as the story's
-      // own media bubbles rather than unannounced vault entries.
       expect(
         run.messages.any((ChatMessage m) => m.scriptMessageId == 'mm_p1_f3_img'),
-        isTrue,
-        reason: 'the included Kathy desk image never arrived in chat',
+        isFalse,
+        reason: 'a package-only message leaked into an unowned run',
       );
       expect(
         run.filed.any((EvidenceItem e) =>
             !e.fromSample && e.imageAsset == 'doc_kathy_rules_sheet.jpg'),
-        isTrue,
-        reason: 'the included Multimedia finding was not filed',
+        isFalse,
+        reason: 'a package-only Multimedia finding leaked into an unowned run',
       );
     });
 

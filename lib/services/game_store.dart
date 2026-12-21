@@ -180,11 +180,10 @@ class PurchaseResult {
 /// The single place that talks to Firebase Auth, Firestore (economy +
 /// entitlements) and the billing rail.
 ///
-/// Legacy product code stores balances and entitlements under `players/{uid}`
-/// with a UID-scoped device journal. Neither the journal nor client-side Play
-/// checks is trusted payment authority. Current Firestore rules deny client
-/// economy writes, and paid economy is disabled by default until a trusted
-/// grant/spend backend exists; see `docs/payments.md`.
+/// Product balances and entitlements are account-scoped and mirrored locally
+/// and to Firestore. Play Billing is enabled for the current product SKUs. The
+/// receipt checks run in the client; see `docs/payments.md` for the exact
+/// verification and persistence boundaries.
 class GameStore {
   GameStore({
     FirebaseAuth? auth,
@@ -1284,8 +1283,8 @@ class GameStore {
   /// Buys a SKU through Google Play and returns the client-checked result.
   ///
   /// The method journals accepted orders locally, attempts the Firestore mirror,
-  /// and returns `cloudSynced` separately. It does not call a trusted Play
-  /// verification service; see `docs/payments.md` before enabling paid products.
+  /// and returns `cloudSynced` separately. Verification is performed by the
+  /// existing client-side Play flow; see `docs/payments.md` for its boundaries.
   Future<PurchaseResult> buy(String sku) async {
     final String? accountUid = uid;
     if (accountUid == null) {

@@ -41,7 +41,7 @@ void main() {
         paidEconomyEnabledOverride: true,
       );
 
-  test('legacy cloud economy is ignored in the no-backend release mode', () async {
+  test('an explicit disabled override ignores legacy cloud economy', () async {
     final _FakeFirestore firestore = _FakeFirestore()
       ..documents['players/$uid'] = <String, dynamic>{
         FirestoreFields.coins: 1200,
@@ -55,6 +55,7 @@ void main() {
       playBilling: _FakePlayBilling(
         _purchase(sku: StoreSkus.coins100, orderId: 'GPA.legacy'),
       ),
+      paidEconomyEnabledOverride: false,
     );
 
     final Map<String, dynamic>? player = await store.fetchPlayer();
@@ -65,7 +66,32 @@ void main() {
     expect(firestore.transactionAttempts, 0);
   });
 
-  test('paid purchases are disabled by default before Play checkout', () async {
+  test('paid purchases reach Play and grant by default', () async {
+    expect(StoreSkus.paidEconomyEnabled, isTrue);
+    final _FakePlayBilling billing = _FakePlayBilling(
+      _purchase(sku: StoreSkus.coins100, orderId: 'GPA.default-enabled'),
+    );
+    final _FakeFirestore firestore = _FakeFirestore();
+    final GameStore store = GameStore(
+      auth: _FakeAuth(_FakeUser(uid)),
+      firestore: firestore,
+      verifier: _AcceptingVerifier(),
+      playBilling: billing,
+    );
+
+    final PurchaseResult result = await store.buy(StoreSkus.coins100);
+
+    expect(result.success, isTrue);
+    expect(billing.buyCalls, 1);
+    expect(billing.finishCalls, hasLength(1));
+    expect(billing.finishCalls.single.consume, isTrue);
+    expect(
+      firestore.documents['players/$uid']?[FirestoreFields.coins],
+      StoreSkus.coins100Amount,
+    );
+  });
+
+  test('an explicit disabled override stops before Play checkout', () async {
     final _FakePlayBilling billing = _FakePlayBilling(
       _purchase(sku: StoreSkus.coins100, orderId: 'GPA.no-charge'),
     );
@@ -75,6 +101,7 @@ void main() {
       firestore: firestore,
       verifier: _AcceptingVerifier(),
       playBilling: billing,
+      paidEconomyEnabledOverride: false,
     );
 
     final PurchaseResult result = await store.buy(StoreSkus.coins100);

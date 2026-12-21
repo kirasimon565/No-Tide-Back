@@ -266,8 +266,8 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
 
   void _applyPlayerData(Map<String, dynamic> data) {
     if (!StoreSkus.paidEconomyEnabled) {
-      // The safe no-backend release mode makes premium story content free and
-      // ignores any legacy client-held/cloud economy state.
+      // A build that explicitly disables paid economy includes premium story
+      // content and ignores any legacy client-held/cloud economy state.
       state = state.copyWith(
         coins: 0,
         multimediaUnlocked: true,
@@ -515,12 +515,12 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
   /// Resolves a `@choice_locked` or Hacking Tool boost.
   ///
   /// Returns:
-  ///   true  → included in safe mode, covered by the package, or coins spent;
+  ///   true  → covered by the package or coins were spent;
   ///   false → not enough coins, the caller may open the store sheet;
   ///   null  → account/balance could not be confirmed.
   Future<bool?> unlockPremiumAction(int coinCost) {
-    // No account or balance is required while paid products are disabled: the
-    // release includes every premium action for offline and signed-out players.
+    // An explicitly free build includes every premium action for offline and
+    // signed-out players; the production paid-economy switch is enabled.
     if (!StoreSkus.paidEconomyEnabled) return Future<bool?>.value(true);
     if (_deletionLockIsActive) return Future<bool?>.value();
     return _trackAccountOperation<bool?>(
@@ -529,8 +529,8 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
   }
 
   Future<bool?> _unlockPremiumAction(int coinCost) async {
-    // Safe release mode includes every premium choice and the decryption bypass;
-    // it must work for signed-out/offline players without consulting a balance.
+    // An explicitly free build includes every premium action; it must work for
+    // signed-out/offline players without consulting a balance.
     if (!StoreSkus.paidEconomyEnabled) return true;
     final String? expectedUid = _store.uid;
     if (expectedUid == null || state.user?.uid != expectedUid) return null;

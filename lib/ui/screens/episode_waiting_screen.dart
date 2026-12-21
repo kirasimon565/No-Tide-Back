@@ -79,7 +79,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
           'files are rebuilt as you play, and different choices surface '
           'different evidence.\n\n'
           'Your account profile stays. Story messages and case files are rebuilt '
-          'as you play again; premium story content is included free in this version.',
+          'as you play again; premium choices and Multimedia findings remain tied '
+          'to their purchases.',
           style: AppTypography.scriptBody.copyWith(
             fontSize: 18,
             height: 1.4,
@@ -113,8 +114,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
       final NtbParserResult parsed = await ref.read(ntbProgramProvider.future);
       final program = parsed.program;
-      // Refresh the account state before replay. In the current safe mode this
-      // intentionally means zero legacy coins and included premium content.
+      // Refresh the account state before replay so the player's current balance
+      // and Multimedia entitlement are applied to the new story run.
       await ref.read(economyProvider.notifier).refresh();
       // **Replay restarts the episode, not the season.** `startNewGame` opens the
       // whole installed program at its first line, which with a later episode

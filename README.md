@@ -3,7 +3,7 @@
 **Episode 1: The Contract** — a dark maritime psychological thriller told entirely through a
 simulated phone. Built with Flutter + Riverpod 3, Firebase (Auth + Firestore) for accounts and
 cloud saves, and a custom `.ntb` script engine that drives every message, choice and haptic.
-Paid economy is disabled in the current safe release; premium story content is included free.
+Paid economy is enabled through the existing Google Play Billing flow; premium story content remains purchase-gated.
 
 ```
 Package / Application ID : com.eyeswatchinggames.no_tide_back
@@ -23,7 +23,7 @@ assert that an unvalidated worktree is green.
 
 ```bash
 flutter pub get
-flutter run                             # debug game (paid store disabled, Firebase live)
+flutter run                             # debug game (Google Play Billing store active, Firebase live)
 tool/build.sh debug                     # debug APK, versioned from ./version.yml
 tool/build.sh apk                       # release APK (android/key.properties if present)
 tool/build.sh aab                       # Play App Bundle
@@ -52,26 +52,21 @@ name are all the same string; there is no second place to edit and no `v1.0.0` l
 in the Dart source. The Android build number is `NTB_BUILD_NUMBER` when CI sets it,
 otherwise derived from the version (`major*10000 + minor*100 + patch`).
 
-## In-app purchases — safe release mode
+## In-app purchases — Google Play Billing
 
-No trusted Play purchase-grant or coin-spending backend exists in this repository.
-`StoreSkus.paidEconomyEnabled` is `false`: checkout, restore, client grants and coin
-spending fail closed. Legacy cloud balances and entitlements are ignored, and the
-Multimedia Package plus coin-gated story choices are included free. The checked-in
-`firestore.rules` denies client writes to economy fields and purchase rows; the rules
-have not been emulator-validated or confirmed deployed to the live project.
+`StoreSkus.paidEconomyEnabled` is `true`. The store uses the direct Google Play
+Billing integration for the coin packs and permanent Multimedia Package. Checkout,
+restore, local receipt processing, grants, and Play acknowledgement/consumption are
+active; product IDs are `coins_100`, `coins_500`, `coins_1500`, and
+`multimedia_pack`. Release checkout requires the public Play licensing key and
+products configured for the Play-distributed build.
 
-Do not activate the reserved products for production sales. If an older live app can
-still charge against active products, disable those products before deploying
-restrictive rules. A client-side receipt check or licensing key is not trusted server
-verification. Paid products may be re-enabled only after a trusted backend verifies
-Play tokens, grants purchases idempotently, spends coins server-side, and passes
-Firestore rule and end-to-end tests. See [payments.md](docs/payments.md).
-
-The app still resolves Android install source for diagnostics. The product IDs
-`coins_100`, `coins_500`, `coins_1500`, and `multimedia_pack` remain reserved in code
-for a future backend-backed implementation. `NTB_PLAY_LICENSING_KEY` is optional
-public client-side verification material and does not authorize a grant.
+The purchase flow journals a grant locally and reports its Firestore mirror status
+separately. The checked-in rules deny client writes to economy fields and purchase
+rows, so confirm the deployed rules and tested environment when diagnosing a cloud
+sync issue. This is separate from Play checkout and is not a reason to make premium
+content free. See [payments.md](docs/payments.md) for the current flow and its
+specific verification boundary.
 
 ---
 
@@ -228,8 +223,8 @@ list per run, so the stinger replays exactly what the script emitted (with
   (Suite A-2 signal lost, Jessica severed, Kathy unreachable, Kai standing by, Mom & Chloe
   unaware) — each card opens that thread in **read-only archive mode**.
 * While You Wait: Review Chat Logs, Open Evidence Vault (`n/5 COLLECTED`), Replay Episode 1,
-  Follow EyesWatching Games (copies the studio link). The current safe release includes all
-  Multimedia content and has no in-app purchase upsell.
+  Follow EyesWatching Games (copies the studio link), or open the relay store to manage
+  Google Play purchases.
 
 `ChatRoomScreen(readOnly: true)` suppresses the composer, the choice drawer and the puzzle
 push, so re-reading history can never advance the script or spend coins.
@@ -239,29 +234,25 @@ Home Hub's RESUME RELAY detects a completed save and becomes `WAITING FOR SIGNAL
 
 ---
 
-## 5. Unlocks & economy (safe release mode)
+## 5. Unlocks & economy (Google Play Billing)
 
 * `players/{uid}` stores the player's profile, active save and story-owned fields.
-  The client cannot write `coins`, `multimediaUnlocked`, or other economy fields.
 * `players/{uid}/saves/{slotId}` holds full snapshots (`save_slot_1..3`, `ep1_complete`).
 * `players/{uid}/achievements/{id}` holds achievements.
-* Purchase and failed-purchase rows are server-owned; clients cannot create them.
+* The app journals accepted Play purchases locally and attempts a Firestore mirror;
+  `PurchaseResult.cloudSynced` distinguishes a confirmed mirror from a local grant.
 
-`StoreSkus.paidEconomyEnabled` is `false` in this build. `EconomyNotifier`
-ignores legacy balances and presents zero coins plus an included Multimedia
-Package, so premium choices, the Hacking Tool and Multimedia story content do not
-become dead ends. The store does not load the Play catalogue or offer checkout,
-restore, or paid coin spending.
+`StoreSkus.paidEconomyEnabled` is `true`. An unowned account starts with zero
+coins and no Multimedia entitlement. Premium dialogue, decryption boosts and
+Multimedia archive content are unlocked through the package or coin packs bought
+with Google Play Billing. The first two Multimedia findings in each part remain
+free samples; the remaining content is inside `@if multimedia_package_owned == true`
+with a `@package_notice part="N"` after the sample.
 
-Do not enable paid products based only on local receipt checks or a licensing
-key. A trusted backend must verify Play tokens, grant purchases idempotently and
-spend coins before paid economy can be re-enabled. See
-[payments.md](docs/payments.md) for the release gate and Firestore rules design.
-
-Each part's Multimedia Package block is split in two: the first two finds are
-free for everyone, and the rest sits inside `@if multimedia_package_owned == true`
-with a `@package_notice part="N"` right after the sample. In this build, the
-included-package entitlement makes the full set available to every player.
+The checked-in Firestore rules deny client writes to economy fields and purchase
+rows. Confirm the deployed rules against the environment used for real Play tests;
+cloud-mirror status is distinct from the Play purchase/grant/acknowledgement flow.
+See [payments.md](docs/payments.md) for the current behavior and verification limits.
 
 ---
 
@@ -329,10 +320,10 @@ flutter test          # run the current suite; use CI for the latest result
 | File | What it covers |
 | --- | --- |
 | `test/ntb_engine_test.dart` | pronoun interpolation, the expression evaluator, scene indexing, `@choice` nesting, `@if` block skipping, the nine-thread seed |
-| `test/episode_playthrough_test.dart` | drives the **real** four-part script from `:: ep1_start` to `END OF EPISODE 1: THE CONTRACT` with a scripted player: verifies all `@goto` targets resolve, no `{token}` leaks into a message, and the safe release includes Multimedia findings and premium branches without coin deductions |
+| `test/episode_playthrough_test.dart` | drives the **real** four-part script from `:: ep1_start` to `END OF EPISODE 1: THE CONTRACT` with a scripted player: verifies all `@goto` targets resolve, no `{token}` leaks into a message, and package-owned plus unowned purchase-gate branches |
 | `test/widget_smoke_test.dart` | mounts every screen plus `MessageBubble`, **drives `BEGIN DEVICE` to the phone** (the boot-freeze regression), checks the asset tree, the declared fonts, and the four script files |
-| `test/game_store_purchase_flow_test.dart` | verifies default purchase refusal before Play checkout, ignores legacy cloud balances in safe mode, and keeps legacy client billing behavior isolated behind a test-only override |
-| `test/safe_release_mode_test.dart` | checks that signed-out players can use included premium actions with zero coins and no Firebase dependency |
+| `test/game_store_purchase_flow_test.dart` | verifies Play checkout, verification, grants, cloud-sync reporting, coin consumption, package acknowledgement, and explicit disabled-mode behavior |
+| `test/paid_economy_mode_test.dart` | checks that paid economy is enabled and premium actions are not granted to signed-out players without a balance |
 | `test/account_deletion_test.dart` | checks UID binding, deletion order, retry behavior and readable failures |
 | `firestore-rules-tests/firestore.rules.test.mjs` | runs Firestore emulator allow/deny checks for safe player fields, owner isolation, server-only ledgers and deletion order |
 

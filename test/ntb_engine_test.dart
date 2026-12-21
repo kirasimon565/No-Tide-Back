@@ -220,8 +220,8 @@ void main() {
   group('Multimedia Package entitlement', () {
     test('a script @set cannot turn the pack off', () async {
       // Part 1's preamble contains `@set multimedia_package_owned = false`.
-      // The runtime owns this flag: the current safe release seeds it true for
-      // everyone, and script data must not be able to overwrite that policy.
+      // The runtime owns this flag based on the account's actual entitlement;
+      // script data must not be able to overwrite that policy.
       final NtbInterpreter interpreter = NtbInterpreter(
         program: NtbProgram(
           instructions: <NtbNode>[

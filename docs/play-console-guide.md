@@ -5,18 +5,18 @@ Console labels and requirements change; ask the project owner to confirm this
 account's current merchant, testing, review and release requirements before
 acting. No launch date or payout eligibility is inferred here.
 
-> **Current release: paid products are disabled.** There is no trusted purchase
-> grant/spend backend in this repository. `StoreSkus.paidEconomyEnabled` is
-> `false`, the app does not load Play products or open checkout/restore, and all
-> premium story content is included free. The checked-in `firestore.rules` now
-> denies client economy and ledger writes, but has not been emulator-validated or
-> confirmed deployed to the live project. Do not activate products for production.
-> If an older live app can still charge against active products, disable those
-> products before deploying restrictive rules. Re-enable paid sales only after a
-> trusted backend and rule tests exist; see [payments.md](payments.md).
+> **Current release: Google Play Billing is enabled.**
+> `StoreSkus.paidEconomyEnabled` is `true`; the store loads the configured Play
+> products and supports checkout, restore, grants, and Play acknowledgement or
+> consumption. The project owner has confirmed a real-tester end-to-end purchase
+> test. The checked-in `firestore.rules` deny client economy writes, so compare
+> them with the deployed rules and the environment used for that test when
+> checking cloud sync. Do not disable the Play storefront based on an assumption
+> about rules that have not been verified against the live setup.
 >
-> Play merchant/payout setup is separate from Firebase authorization. Confirm any
-> hosting/billing requirement for a future trusted backend with the project owner.
+> Play merchant/payout setup is separate from Firebase authorization. A future
+> server-side verification path is a hardening option, not the condition for
+> keeping the currently tested billing flow enabled.
 
 ---
 
@@ -28,11 +28,11 @@ Two different Google accounts get confused constantly, so before anything:
 | --- | --- | --- |
 | **Play Console** (developer account) | Products, prices, merchant setup, testing and review. | Project owner must confirm current access and account status. |
 | **Firebase** | The app uses Firebase Auth and Firestore for account and cloud data. | Confirm the live project and plan with the project owner. |
-| **Trusted backend hosting** | Required for the paid-economy architecture described above. | Not configured in this repository; confirm project eligibility and costs before selecting a backend. |
+| **Optional verification backend** | Future server-side purchase-token and coin-spend hardening. | Not configured in this repository; it is not a prerequisite for the currently enabled Play flow. |
 
-Merchant setup, Firebase plan eligibility, and trusted-backend hosting are
-separate questions. Confirm each for this project; resolving one does not remove
-the paid-economy security gate described above.
+Merchant setup, Firebase plan eligibility, and optional backend hosting are
+separate questions. Confirm any future hosting and billing requirements with the
+project owner; none of these questions changes the current paid-store switch.
 
 ---
 
@@ -70,62 +70,44 @@ purchase grants or coin spending in the app.
 
 ---
 
-## 2. Reserved product IDs — do not activate for production
+## 2. Active product IDs
 
-The app source retains these identifiers for a future trusted-backend billing
-implementation. The current release does not query Play for them and does not
-charge for them; the coin packs and Multimedia story content are not paid in
-this build.
+The app queries Play for these in-app products and uses the returned localized
+price in the store sheet. Confirm each ID, product type, status, and regional
+price in the project's Play Console listing and test track.
 
-| Product id | Intended future product | Intended future effect |
-| --- | --- | --- |
-| `coins_100` | Starter Pack | 100 coins after trusted grant |
-| `coins_500` | Relay Pack | 500 coins after trusted grant |
-| `coins_1500` | Deep Water Pack | 1,500 coins after trusted grant |
-| `multimedia_pack` | The Multimedia Package | Permanent package entitlement after trusted grant |
+| Product id | Product | Effect | Type |
+| --- | --- | --- | --- |
+| `coins_100` | Starter Pack | 100 coins | Consumable |
+| `coins_500` | Relay Pack | 500 coins | Consumable |
+| `coins_1500` | Deep Water Pack | 1,500 coins | Consumable |
+| `multimedia_pack` | The Multimedia Package | Permanent package entitlement | Non-consumable |
 
-Do not create or activate these products for production sales until the backend,
-Firestore authorization tests, and release switch are implemented and reviewed.
-If products already exist, keep them inactive. Check whether an older app
-version still in circulation can reach them before changing live product status.
-
-Future product/merchant prerequisites are account-specific and may change. Ask
-the owner to confirm the current Console requirements before any future
-activation; product setup does not authorize economy writes in the app.
-
-### Future product setup (after the backend gate)
-
-Only after [payments.md](payments.md)'s trusted-backend steps and tests are
-complete should an owner create or activate products. Then verify the current
-Play Console flow, exact product IDs, regional prices, account status, and test
-track requirements. Do not use these source identifiers as permission to accept
-real money in the current build.
+Product setup and merchant requirements are account-specific. Verify the active
+catalogue and test with a Play-eligible tester account; source identifiers alone
+do not confirm product availability.
 
 ### What the current app should show
 
-The store is closed by design: it does not ask Play for a catalogue, and it says
-all premium choices and Multimedia content are included. An empty Play product
-list is not a setup error in this release. If the app offers a checkout button or
-shows a paid price, stop release and investigate the build/version before
-publishing.
+The store queries Play and offers the products Play returns. It shows a clear
+unavailable-product or unavailable-checkout message when the catalogue, install
+source, or required licensing key is missing. A paid price and checkout button
+are expected on an eligible Play test install with products configured.
 
 ---
 
-## 3. Licensing key (optional client diagnostic)
+## 3. Licensing key (required for release checkout)
 
-The licensing key is public client-side material. `PlayVerifier` can run a
-local signature diagnostic with it, but neither that check nor key presence is
-trusted server verification. It does not authorize writes to Firestore.
+The licensing key is public client-side material. The release purchase flow
+requires `NTB_PLAY_LICENSING_KEY` to be configured so the local signature check
+can run. The key and local check are not server-authoritative purchase-state
+verification and do not authorize Firestore writes.
 
-No key is needed for this safe release: the store is disabled regardless, and
-both CI workflows allow a release build without the key. Do not configure or
-publish it as a prerequisite for enabling paid products.
-
-If a future backend-backed release uses the diagnostic, obtain the key from the
-Play Console licensing page and pass it as `NTB_PLAY_LICENSING_KEY` (a repository
-variable, not a server credential). The build validates a supplied key; a bad
-value fails the build. See [payments.md](payments.md) for the actual trusted
-verification requirement.
+Obtain the key from the Play Console licensing page and pass it as a repository
+variable or secret to the release workflow. The workflow validates a supplied
+key; a bad value fails the build. If no key is configured, a release build can
+still complete, but checkout is unavailable. See [payments.md](payments.md) for
+the exact client-verification boundary.
 
 ---
 
@@ -140,39 +122,32 @@ verification requirement.
 3. Use the current Play Console flow to upload the bundle to a suitable test
    track and confirm any account-specific test/review requirements.
 
-### Verify this safe release
+### Verify active billing
 
-Install the build from the intended track and check the store says premium story
-content is included and in-app purchases are disabled. Confirm the coin-gated
-story choices, Hacking Tool and Multimedia content remain available without a
-purchase. There should be no Play catalogue lookup or checkout button. Do not
-activate products or place a test order in this build.
-
-### Future billing validation
-
-Only after the trusted backend, restrictive Firestore authorization, emulator
-rule tests, and end-to-end purchase handling are deployed should a project owner
-configure a test track and license testers. Then verify token validation,
-account binding, idempotent grant/spend, recovery, acknowledgement/consumption,
-refund handling and deletion behavior. A local signature test alone is not proof
-of secure billing.
+Install the signed build from the intended Play test track with a license-tester
+account. Confirm Play returns the configured products and localized prices; then
+test a purchase, the client verification result, grant, coin consumption or
+package acknowledgement, restore, pending state, cancellation, and duplicate
+re-delivery. Record `PurchaseResult.cloudSynced` separately from whether the Play
+transaction completed. A local signature diagnostic does not prove current
+refund/revocation status; see [payments.md](payments.md).
 
 ---
 
 ## 5. The rest of the listing (not payments, but it blocks release)
 
-Paid checkout is disabled in this release. Complete the Play forms against the
-actual app version and live Firebase data, not the future product table above.
+Paid checkout is enabled in this release. Complete the Play forms against the
+actual app version, active product catalogue, and live Firebase data.
 
 ### Data safety — the form that needs a deletion route
 
 Play Console → **Policy → App content → Data safety**. Confirm every answer with
 the project owner and the data actually retained by the deployed Firebase
 project. Google account details and story progress are used for account and
-cloud-save functionality. Purchase history may remain from earlier versions;
-this build does not create new paid orders or purchase-ledger rows. Declare any
-legacy data that is still retained, and revisit the form before enabling future
-sales.
+cloud-save functionality. The app also processes Google Play purchase data and
+retains account-scoped purchase/grant records; declare the data and purpose
+accurately for the deployed build, and confirm retention/deletion against the live
+setup.
 
 * Encrypted in transit: verify against the live setup.
 * Users can request deletion: confirm the deployed in-app route and server rules.
@@ -496,59 +471,43 @@ This is a project checklist, not a statement of current Play Console policy.
 Confirm account-specific Play requirements with the project owner. Do not infer a
 launch date or payout eligibility from this sequence.
 
-1. Confirm the intended release uses `StoreSkus.paidEconomyEnabled == false`.
-   The store must not query products or open checkout, and all premium story
-   content must remain playable for free.
-2. Review `firestore.rules`, then require the Firestore emulator suite in
-   `firestore-rules-tests/` to pass. It covers player creation/update, economy
-   fields, story subcollections, ledgers and deletion ordering. This workspace
-   cannot run the emulator, so confirm the branch's CI result before release.
-   Deploy only after validating the rules against the live app's writes, and
-   confirm deployment with the project owner.
-3. Check whether any older live app can still charge against products. Disable
-   those products before deploying restrictive rules if it can.
-4. Verify account deletion in the live project. The client deletes story
+1. Confirm the intended release keeps `StoreSkus.paidEconomyEnabled == true` and
+   uses the four active product IDs in §2.
+2. Review `firestore.rules` and the Firestore emulator suite in
+   `firestore-rules-tests/`. The checked-in rules deny client economy writes;
+   compare them with the deployed rules/backend used for the real-tester purchase
+   flow and confirm account-mirror behavior. Do not disable the Play store based
+   on an unverified mismatch between checked-in and deployed rules.
+3. Verify account deletion in the live project. The client deletes story
    collections, then the player document, then purchase/failure ledgers, then the
    Auth user. Retry behavior and partial failures must be tested.
-5. Configure production signing, build an AAB, and upload to a suitable test
-   track (§4 and [release-signing.md](release-signing.md)). A licensing key is
-   optional and does not authorize purchase grants.
-6. Complete data safety, privacy policy, content rating, screenshots and app
+4. Configure production signing, build an AAB, and upload to a suitable test
+   track (§4 and [release-signing.md](release-signing.md)). Supply the licensing
+   key required for release checkout.
+5. Complete data safety, privacy policy, content rating, screenshots and app
    access fields using the actual current data practices (§5).
-7. Confirm any current testing/review requirements in Play Console; do not rely
+6. Confirm any current testing/review requirements in Play Console; do not rely
    on old durations or assumed dates.
-8. Run device QA and the release checklist. Do not enable paid sales until a
-   trusted grant/spend backend and end-to-end tests are deployed.
+7. Run device QA and the end-to-end Play purchase checks in §4 on the intended
+   release build. Verify grant, consume/acknowledge, restore, and cloud-sync
+   reporting separately.
 
-### Launching without payments
+### Current billing behavior
 
-This branch implements a free safe mode: paid checkout, restore, client grants
-and coin spending are disabled; balances are ignored; all premium choices and
-Multimedia content are included. The checked-in rules also deny client writes to
-economy fields and purchase rows. This does not by itself prove the rules have
-been deployed to the live project; verify deployment before release.
+The active release path queries Google Play, processes purchases and restores,
+grants locally, attempts the Firestore mirror, and consumes/acknowledges the Play
+order. The project owner has confirmed this flow was tested end-to-end by a real
+tester. An absent or mismatched Play catalogue, missing release key, or failed
+cloud mirror should be diagnosed directly; do not replace the paid store with a
+free entitlement as a workaround.
 
-A free app launch still depends on the project's account-specific Play, privacy,
-signing, data-safety and review requirements. Product activation is not required
-for the current build and must stay off if an older client could still charge.
+### Optional verification hardening
 
-### Future purchase testing
-
-Do not make a test order with this build. After a trusted backend is deployed,
-use a suitable internal test track and license tester to validate purchase-token
-verification, account binding, duplicate delivery, grants, spending, refunds,
-restore, consumption/acknowledgement and account deletion. A licensing key or
-client receipt test alone is not proof of trusted verification.
-
----
-
-### Premium story content in the current free release
-
-The app defaults the Multimedia Package entitlement to included for every
-player. Premium choices and Hacking Tool boosts therefore bypass coin spending,
-and the full Multimedia archive is available. This is intentional free-release
-behavior, not a purchase grant and not proof of any paid economy. Keep the
-`paidEconomyEnabled` switch off until a trusted backend and verified rules exist.
+The checked-in client verifier does not call Play's Developer API; signature
+mismatch is currently diagnostic rather than fatal, and refunds/revocations may
+not be re-queried server-side. A trusted backend could close that gap, but this
+is a separate hardening project and not a gate that turns off the existing
+purchase flow. See [payments.md](payments.md).
 
 ---
 
@@ -556,24 +515,19 @@ behavior, not a purchase grant and not proof of any paid economy. Keep the
 
 | What you see | What it means |
 | --- | --- |
-| Store says premium content is included and purchases are disabled | Expected in this release. No Play catalogue lookup or checkout should occur. |
-| A paid price or checkout button appears | Unexpected: confirm the installed version and `StoreSkus.paidEconomyEnabled`; do not make a purchase. |
-| A coin-gated choice appears unavailable | The free-mode entitlement should unlock it. Check `EconomyNotifier` initialization and the saved interpreter flag. |
-| Account deletion says the server refused | The deployed rules may be missing or may not match the ordered teardown. Check rules/deployment and account-deletion logs; do not broaden economy writes. |
+| Store says premium content is included and purchases are disabled | Check the installed version and `StoreSkus.paidEconomyEnabled`; this is not expected for the active release. |
+| Play products are missing | Confirm the Play-delivered install, exact product IDs, product status, tester eligibility, and catalogue response. |
+| A paid purchase reports no grant | Preserve the Play order ID; inspect the client purchase trace, local journal, grant result, and `cloudSynced` status before asking the player to buy again. |
+| A coin-gated choice appears unavailable | Check account sign-in, coin balance, Multimedia entitlement, and economy-provider initialization. |
+| Account deletion says the server refused | The deployed rules may be missing or may not match the ordered teardown. Check rules/deployment and account-deletion logs; do not broaden economy writes blindly. |
 | Account deletion asks you to sign in again | Google requires a recent sign-in to delete an account. Sign in, then retry deletion. |
 
-## 8. Trusted server-side economy
+## 8. Optional server-side verification
 
-Trusted server-side grant and spend authorization is required before paid
-products can return. The current client checks and device ledger are not
-payment authority. Checked-in Firestore rules deny client writes to economy
-fields and purchase rows. The automated emulator suite is configured in CI;
-this workspace has not run it and live deployment is unconfirmed. Do not claim
-paid products are secure on that basis.
-
-A future service must verify each Play purchase token with Google's Android
-Publisher API, bind it to the expected product/package/account, grant idempotently
-with server credentials, and spend coins server-side. Keep rules deny-by-default
-for economy values and purchase rows. Coordinate backend identity, account
-deletion, Play acknowledgement/consumption, hosting costs and recovery behavior
-as one architecture. See [payments.md](payments.md).
+A trusted backend can verify Play purchase tokens against Google's Android
+Publisher API, bind purchases to expected products/accounts, and handle refunds
+and revocations. The current client checks and local journal are not
+server-authoritative. The checked-in Firestore rules deny client writes to
+economy fields and purchase rows; confirm the live rules and cloud-mirror behavior
+against the project owner's tested configuration. This hardening work should not
+be confused with the already-enabled Google Play checkout and grant path.

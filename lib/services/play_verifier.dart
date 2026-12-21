@@ -6,21 +6,20 @@ import '../core/constants/store_skus.dart';
 import 'play_billing.dart';
 import 'play_signature.dart';
 
-/// Performs client-side sanity checks on a Google Play purchase callback.
+/// Performs client-side checks on a Google Play purchase callback.
 ///
 /// It checks the Play Billing purchase state, app package, and product ID. The
 /// licensing-key signature check is diagnostic only: a mismatch is reported but
 /// is not treated as a server-authoritative verdict. This class does not call
 /// the Play Developer API or a trusted backend, and its checks can be bypassed
-/// by a modified client. Restrictive Firestore rules deny client economy writes;
-/// the paid-economy switch remains off until a trusted grant/spend backend exists.
-/// Presence of the licensing key does not establish trusted verification. See
-/// `docs/payments.md` before enabling paid products.
+/// by a modified client. The paid-economy switch is enabled; checked-in Firestore
+/// rules deny client economy writes, so cloud-mirror behavior should be verified
+/// against the deployed rules separately. See `docs/payments.md` for boundaries.
 class PlayVerifier {
   PlayVerifier();
 
-  /// Reserved products whose metadata this local checker recognizes. This set
-  /// does not authorize paid grants; the current release sells no products.
+  /// Product SKUs whose metadata this local checker recognizes. This set is
+  /// not a substitute for current purchase-state verification.
   static const Set<String> knownProducts = <String>{
     StoreSkus.coins100,
     StoreSkus.coins500,
@@ -33,8 +32,8 @@ class PlayVerifier {
   static const String _productField = 'productId';
   static const String _stateField = 'purchaseState';
 
-  /// True when the local signature diagnostic has a usable key. A configured
-  /// key does not authorize purchase grants or enable the release store.
+  /// True when the local signature check has a usable key. Release checkout
+  /// requires a configured key, but key presence alone is not proof of a sale.
   static bool get isConfigured => PlaySignature.isConfigured;
 
   Future<bool> verify(PlayPurchase purchase) async {

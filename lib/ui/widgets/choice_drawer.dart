@@ -19,9 +19,8 @@ import '../../providers/auth_store_provider.dart';
 /// conversation and half on the sheet. The options are then written in the same
 /// hand as the dossiers, in the player's own voice.
 ///
-/// Premium options are marked in prose. Safe release mode labels them
-/// "included"; future backend-backed sales can distinguish pack-owned and
-/// coin-priced choices.
+/// Premium options are marked in prose. Their labels and unlock behavior follow
+/// the player's Multimedia entitlement and coin balance.
 class ChoiceDrawer extends StatelessWidget {
   const ChoiceDrawer({
     required this.options,

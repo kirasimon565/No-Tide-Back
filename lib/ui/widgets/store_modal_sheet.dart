@@ -16,11 +16,9 @@ import 'common_widgets.dart';
 
 /// Screen 8 — the relay store surface.
 ///
-/// In the current safe release it is an information sheet: all premium story
-/// content is included, no Play catalogue is loaded, and checkout/restore are
-/// disabled. The legacy purchase pipeline remains behind
-/// `StoreSkus.paidEconomyEnabled`; client-side Play checks are not trusted server
-/// verification. See `docs/payments.md` before enabling paid products.
+/// The active store uses Google Play Billing for product discovery, checkout,
+/// purchase acknowledgement, and restore. Client-side receipt checks and the
+/// account/local grant path are described in `docs/payments.md`.
 Future<void> showStoreModalSheet(
   BuildContext context, {
   bool focusMultimedia = false,
@@ -128,8 +126,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   }
 
   /// One predicate for the notice and every buy button, so they can never
-  /// disagree. A key only enables a local diagnostic; this switch remains off
-  /// until a trusted grant/spend backend is deployed.
+  /// disagree. Release checkout requires the configured Play licensing key for
+  /// the client-side receipt checks used by this purchase flow.
   bool get _canVerifyReceipts =>
       StoreSkus.paidEconomyEnabled && PlayVerifier.isConfigured;
 
@@ -170,8 +168,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
 
   Future<void> _buy(String sku) async {
     if (_busySku != null) return;
-    // The normal UI has no checkout button in safe mode; retain a hard guard
-    // for stale taps or future callers rather than creating purchase state.
+    // Retain a hard guard when a build explicitly disables the paid economy,
+    // so stale taps or future callers cannot create purchase state.
     if (!StoreSkus.paidEconomyEnabled) return;
     // Last line of defence. The button is disabled and reads OWNED, but a stored
     // tap, a rebuilt sheet with a stale state, or a future caller must not be

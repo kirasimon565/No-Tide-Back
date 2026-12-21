@@ -1125,7 +1125,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final Map<String, dynamic> carried = <String, dynamic>{
       ...save.variables,
       // Entitlements come from the current economy, never a potentially stale
-      // save from before free safe mode (or a future verified purchase).
+      // save from an earlier release.
       'multimedia_package_owned':
           ref.read(economyProvider).multimediaUnlocked,
       // The old run is over; the new episode's own script sets this again when it

@@ -9,10 +9,10 @@ abstract final class StoreSkus {
   static const String coins1500 = 'coins_1500';
   static const String multimediaPack = 'multimedia_pack';
 
-  /// Fail-closed release policy until a trusted Play grant/spend backend is
-  /// deployed and Firestore rules have a server-owned authorization path.
-  /// Changing this requires the backend, not just a client build.
-  static const bool paidEconomyEnabled = false;
+  /// Google Play Billing is the active purchase rail for the configured SKUs.
+  /// Keep this enabled in production builds so premium content remains gated by
+  /// purchases and the Play store remains available to players.
+  static const bool paidEconomyEnabled = true;
 
   static const int coins100Amount = 100;
   static const int coins500Amount = 500;
@@ -63,9 +63,8 @@ abstract final class StoreSkus {
 
   // ------------------------------------------------------------ Play billing
   // Purchases go directly through Google Play Billing in `PlayBilling.kt`.
-  // `PlayVerifier` performs client-side metadata checks only; there is no
-  // trusted Developer API verification endpoint in this repository. See
-  // `docs/payments.md` before enabling paid products.
+  // `PlayVerifier` performs client-side checks; the app does not call the Play
+  // Developer API. See `docs/payments.md` for the active flow's limitations.
 
   /// The Android package name embedded in Play purchase data and used by the
   /// local checks (and by any future trusted Play Developer API verifier).

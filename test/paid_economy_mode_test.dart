@@ -6,21 +6,21 @@ import 'package:no_tide_back/providers/auth_store_provider.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('included premium actions work for signed-out players without a balance',
+  test('paid economy is enabled and premium unlocks are not granted for free',
       () async {
-    expect(StoreSkus.paidEconomyEnabled, isFalse);
+    expect(StoreSkus.paidEconomyEnabled, isTrue);
     final ProviderContainer container = ProviderContainer();
     addTearDown(container.dispose);
 
     final PlayerEconomyState economy = container.read(economyProvider);
     expect(economy.isSignedIn, isFalse);
     expect(economy.coins, 0);
-    expect(economy.multimediaUnlocked, isTrue);
+    expect(economy.multimediaUnlocked, isFalse);
 
     expect(
       await container.read(economyProvider.notifier).unlockPremiumAction(10),
-      isTrue,
-      reason: 'safe-mode content must not depend on Firebase Auth or Firestore',
+      isNull,
+      reason: 'a paid unlock needs an account and confirmed balance',
     );
   });
 }

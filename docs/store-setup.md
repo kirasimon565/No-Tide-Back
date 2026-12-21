@@ -1,47 +1,49 @@
 # Google Play store setup
 
-## Current release policy: purchases disabled
+## Current release policy: Google Play Billing enabled
 
-No trusted Play purchase-grant or coin-spending backend exists in this
-repository. `StoreSkus.paidEconomyEnabled` is therefore `false`: the app does not
-load the Play catalogue, open checkout, or restore purchases. All premium story
-choices and Multimedia content are included free, and coin-gated choices do not
-require a balance. Do not activate the reserved products for production sales.
+`StoreSkus.paidEconomyEnabled` is `true`. The app uses the direct Google Play
+Billing implementation in
+`android/app/src/main/kotlin/com/eyeswatchinggames/no_tide_back/PlayBilling.kt` for
+coin packs and the permanent Multimedia Package. The purchase path loads the Play
+catalogue, starts checkout, verifies the callback in the client, applies the
+grant, then consumes coin packs or acknowledges the package. Restore is available
+from the store sheet. The project owner has confirmed a real tester completed the
+purchase/verification/grant/finish path end-to-end.
 
-The checked-in Firestore rules deny client writes to economy fields and purchase
-rows. They are not proof that the live Firebase project has deployed these
-rules; verify the project before release. If an older app version can still
-reach active Play products, disable those products before deploying restrictive
-rules, or players could pay without receiving a grant.
-
-See [payments.md](payments.md) for the required trusted-backend work to re-enable
-paid products. A client-side signature/key check is not trusted server
-verification and does not authorize Firestore writes.
-
-## Reserved Play product IDs
-
-These IDs and their intended effects are retained for future backend-backed
-sales, but must not be enabled for production now:
-
-| Product id | Intended effect | Type |
+| Product id | Effect | Type |
 | --- | --- | --- |
 | `coins_100` | 100 coins | Consumable |
 | `coins_500` | 500 coins | Consumable |
 | `coins_1500` | 1,500 coins | Consumable |
 | `multimedia_pack` | Permanent Multimedia Package | Non-consumable |
 
-## Future billing setup
+## Play Console and build requirements
 
-After the trusted backend and rules tests described in [payments.md](payments.md)
-are deployed and reviewed, configure Play products and testing tracks. Play
-Billing is currently `8.0.0`; check current Play Console requirements before
-uploading. A Play-delivered test install is required for real billing tests; a
-sideloaded APK is not a valid billing test.
+1. Create/maintain these exact product IDs and their prices in the app's Play
+   Console listing. Verify the test track and tester account are eligible.
+2. Install the signed release from Google Play or a valid Play test track before
+   testing real checkout. Sideloaded builds do not receive the Play catalogue.
+3. Provide `NTB_PLAY_LICENSING_KEY` to the release build so the client-side
+   signature check is configured. The key is public client material, not a
+   server credential. CI accepts it from the repository variable or secret and
+   validates its format.
+4. Test purchase, callback verification, grant, acknowledgement/consumption,
+   restore, pending orders, cancellation, and account switching using the live
+   Play test track. Do not infer the live product state from the source IDs alone.
 
-`NTB_PLAY_LICENSING_KEY` is public client-side verification material only. Its
-presence does not make a purchase or Firestore grant trusted. The current release
-workflow still carries existing key validation; it is no longer required to
-open a purchase flow because the flow is disabled.
+The checked-in Firestore rules deny client writes to economy fields and purchase
+rows. The live rules/backend may differ from the checked-in copy; verify the
+account persistence path against the same environment used for the successful
+real-tester flow. A failed Firestore mirror is reported separately from the Play
+grant (`PurchaseResult.cloudSynced`). Do not disable the Play storefront just
+because the checked-in rules have not been confirmed against the live project.
+
+The client verifier is not server-authoritative: it checks purchase state,
+package, and product metadata locally; the local signature mismatch is currently
+diagnostic, and there is no Play Developer API token lookup in this repository.
+That is a concrete hardening opportunity, not evidence that the normal purchase
+flow is broken. See [payments.md](payments.md) for the exact boundary.
 
 ## Store graphics and signing
 
@@ -52,5 +54,5 @@ The `.aab` must carry the production certificate, and CI refuses to publish one
 that does not. Start at [release-signing.md](release-signing.md):
 `tool/setup_signing.sh <keystore>` installs the keystore and prints the secrets.
 
-See [release-checklist.md](release-checklist.md) for the current checks and
-manual Play Console steps.
+See [release-checklist.md](release-checklist.md) and
+[play-console-guide.md](play-console-guide.md) for the manual Play Console steps.

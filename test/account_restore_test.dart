@@ -40,7 +40,7 @@ void main() {
       required PlayerProfile profile,
       int coins = 0,
       bool multimedia = false,
-      bool paidEconomyEnabled = false,
+      bool paidEconomyEnabled = true,
     }) {
       if (profile.hasChosenName) return false;
       if (paidEconomyEnabled && (multimedia || coins > 0)) return false;
@@ -60,11 +60,15 @@ void main() {
       );
     });
 
-    test('the free default entitlement does not skip first-time registration', () {
-      // Safe mode presents the package as included for every account. That
-      // release default must not masquerade as a restored paid entitlement.
+    test('an explicitly included entitlement does not skip registration', () {
+      // A free-mode build's included entitlement must not masquerade as a
+      // restored paid entitlement on first launch.
       expect(
-        needsRegistration(profile: const PlayerProfile(), multimedia: true),
+        needsRegistration(
+          profile: const PlayerProfile(),
+          multimedia: true,
+          paidEconomyEnabled: false,
+        ),
         isTrue,
       );
     });

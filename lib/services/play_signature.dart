@@ -38,10 +38,9 @@ abstract final class PlaySignature {
   /// in Play Console, and because a key that ships in the source of a game
   /// someone else forks is a key someone else will forget to replace.
   ///
-  /// If absent, [verify] returns false because the local diagnostic cannot run.
-  /// This key does not control the current release policy: `StoreSkus` keeps paid
-  /// checkout and grants disabled until a trusted grant/spend backend exists.
-  /// A configured key alone never authorizes an economy write.
+  /// If absent, [verify] returns false because the local signature check cannot
+  /// run; release checkout also fails closed until the key is configured. A key
+  /// alone does not authorize a purchase or make client-side grants trusted.
   static const String licensingKey = String.fromEnvironment(
     'NTB_PLAY_LICENSING_KEY',
     defaultValue: '',
@@ -58,8 +57,8 @@ abstract final class PlaySignature {
     _exponent = null;
   }
 
-  /// True when the local signature diagnostic has a usable public key.
-  /// This is not an indication that paid products may be sold or granted.
+  /// True when the local signature check has a usable public key. It is a
+  /// prerequisite for release checkout, not proof that a purchase occurred.
   static bool get isConfigured => _keyMaterial() != null;
 
   /// Checks [signature] (base64, as Play sent it) against [originalJson].

@@ -134,7 +134,7 @@ class PlayOutcome {
 /// Finishing tells Play the order was delivered. The app records a UID-scoped
 /// local receipt before finishing, then attempts a Firestore mirror. That mirror
 /// can fail, and the client verifier is not server-authoritative; see
-/// `docs/payments.md` before enabling paid products.
+/// `docs/payments.md` for the active flow's verification and sync boundaries.
 class PlayBilling {
   PlayBilling({
     MethodChannel? channel,
@@ -294,9 +294,9 @@ class PlayBilling {
     if (checker == null) {
       if (kReleaseMode) {
         debugPrint(
-          'PlayBilling: no local purchase predicate is configured. This is not '
-          'trusted server verification; keep paid products disabled until a '
-          'trusted grant/spend backend exists.',
+          'PlayBilling: no local purchase predicate is configured. Release '
+          'checkout is refused until the Play verifier is configured; this '
+          'client-side check is not server-authoritative.',
         );
         return false;
       }

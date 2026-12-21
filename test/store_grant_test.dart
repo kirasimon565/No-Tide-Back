@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/constants/store_skus.dart';
 
-/// Guards the mapping retained for future trusted billing integration.
+/// Guards the SKU-to-grant mapping used by the active Play billing flow.
 ///
-/// This release sells no paid products. These pure mapping assertions do not
-/// exercise Play, a purchase grant, Firestore, or trusted payment verification.
+/// These pure mapping assertions do not exercise Play, a purchase grant,
+/// Firestore, or server-authoritative payment verification.
 void main() {
   group('store sku grants', () {
     test('every coin pack grants its advertised amount', () {

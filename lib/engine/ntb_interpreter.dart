@@ -103,8 +103,8 @@ abstract class NtbRuntime {
   /// `@custom action="database_lookup"`
   void onDatabaseLookup(String query);
 
-  /// Gate for `@choice_locked`. Returns `true` when included in safe mode, the
-  /// Multimedia Package is owned, or enough coins were spent.
+  /// Gate for `@choice_locked`. Returns `true` when the free-mode build includes
+  /// it, the Multimedia Package is owned, or enough coins were spent.
   Future<bool?> requestPremiumUnlock({required String choiceId, required int cost, required String text});
 
   /// Choice drawer. Returns the chosen node, or null when the script must
@@ -1405,8 +1405,8 @@ class NtbInterpreter {
         return await _executeChoice(node, retry: true);
       }
       _variables['last_premium_choice'] = chosen.param('id');
-      // Safe mode includes premium branches; do not write a fictional coin spend
-      // into saves when the current economy does not sell or spend coins.
+      // The package entitlement bypasses the coin cost. Otherwise record the
+      // successful coin-priced unlock in the run's variables.
       if (!multimediaOwned) {
         _variables['coins_spent_${chosen.param('id')}'] = cost;
       }
