@@ -3,9 +3,9 @@ rules_version = '2';
 // No Tide Back — economy + cloud saves.
 // Deploy with: firebase deploy --only firestore:rules
 //
-// Spark-plan architecture: Google Play receipt verification happens on-device,
-// and the client writes coins / multimediaUnlocked directly. The client is
-// trusted to write economy fields because there is no Blaze/Cloud Functions
+// Spark-plan architecture: Play purchase callbacks are checked on-device, and
+// the client writes coins / multimediaUnlocked directly. Firestore trusts the
+// signed-in owner for economy fields; there is no trusted server verification
 // backend on the current plan.
 service cloud.firestore {
   match /databases/{database}/documents {
