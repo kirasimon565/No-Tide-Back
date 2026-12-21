@@ -914,7 +914,7 @@ class _SheetRow extends StatelessWidget {
 /// "your data". The typed word is deliberate: a destructive action behind a
 /// single tap gets tapped by accident, and there is no undo here.
 class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog({super.key});
+  const _DeleteAccountDialog();
 
   @override
   State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();

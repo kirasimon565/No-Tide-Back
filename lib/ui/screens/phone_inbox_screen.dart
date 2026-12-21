@@ -862,7 +862,7 @@ class _RelayCardState extends State<_RelayCard>
     final bool typing = thread.onlineStatus == ThreadStatus.typing;
     final bool fresh = unread > 0;
     final ChatMessage? media =
-        (lastMessage != null && lastMessage!.isImage) ? lastMessage : null;
+        (lastMessage != null && lastMessage.isImage) ? lastMessage : null;
 
     // An unread card is lit from its left edge and carries a red rim; a read one
     // is plain glass. The glow is a soft outer shadow rather than a thicker
