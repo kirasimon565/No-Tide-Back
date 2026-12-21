@@ -170,6 +170,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         ChatThreads.seed.first;
     final List<ChatMessage> messages = ref.watch(threadMessagesProvider(widget.threadId));
     final PlayerEconomyState economy = ref.watch(economyProvider);
+    final bool typing = thread.onlineStatus == ThreadStatus.typing;
 
     if (messages.length != _lastMessageCount) {
       final bool grew = messages.length > _lastMessageCount;
@@ -199,7 +200,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _handlePremiumBudget(game));
     }
 
-    final bool typing = thread.onlineStatus == ThreadStatus.typing;
 
     // A typing indicator is a content change too: follow it when pinned.
     if (typing != _lastTyping && _pinnedToBottom) {
@@ -502,7 +502,6 @@ class _ChatHeader extends ConsumerWidget {
     final Color accent = AppColors.forCharacter(
       ChatThreads.characterForThread(thread.threadId),
     );
-    final bool typing = thread.onlineStatus == ThreadStatus.typing;
     final bool records = thread.threadId == 'system';
     // The sub-line under a name is written, not telegraphed: "online", "typing
     // back", "maya is typing" — the caps section it replaced was a status bar.

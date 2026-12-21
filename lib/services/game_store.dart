@@ -1464,7 +1464,7 @@ class GameStore {
             : purchase.purchaseToken,
         message: 'Google Play is still processing this order. Nothing has been '
             'unlocked yet. Check back after the order updates, and do not start '
-            another purchase while it is pending.',
+            'another purchase while it is pending.',
       );
     }
     if (!purchase.isPurchased) {

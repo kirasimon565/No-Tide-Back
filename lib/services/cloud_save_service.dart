@@ -442,7 +442,7 @@ class CloudSaveService {
     final String here = _local.activeSave?.runId ?? '';
     final Set<String> cloudRuns = <String>{
       for (final ChatMessage message in cloud)
-        if ((message.runId ?? '').isNotEmpty) message.runId!,
+        if (message.runId.isNotEmpty) message.runId,
     };
     if (here.isNotEmpty && cloudRuns.isNotEmpty && !cloudRuns.contains(here)) {
       return true;

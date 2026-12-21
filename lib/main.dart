@@ -10,7 +10,6 @@ import 'core/util/system_chrome.dart';
 import 'core/util/report.dart';
 import 'services/audio_service.dart';
 import 'providers/app_providers.dart';
-import 'services/game_store.dart';
 import 'services/isar_service.dart';
 
 /// Entry point.
