@@ -2325,6 +2325,7 @@ void main() {
       debugPrint('LAYOUT ERROR back-test after transition '
           'tool=${find.byType(HackingToolScreen).evaluate().length} '
           'home=${find.text('phone home').evaluate().length}');
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(HackingToolScreen), findsNothing);
       expect(find.text('phone home'), findsOneWidget);
     });
