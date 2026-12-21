@@ -2292,10 +2292,16 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      debugPrint('LAYOUT ERROR back-test ready '
+          'tool=${find.byType(HackingToolScreen).evaluate().length} '
+          'abort=${find.text('abort · leave it scrambled').evaluate().length}');
       expect(find.text('abort · leave it scrambled'), findsOneWidget,
           reason: 'the unresolved puzzle should expose its abort action');
       await tester.tap(find.text('abort · leave it scrambled'));
       await tester.pump(const Duration(milliseconds: 100));
+      debugPrint('LAYOUT ERROR back-test resolved '
+          'tool=${find.byType(HackingToolScreen).evaluate().length} '
+          'result=${find.text('Back to the conversation').evaluate().length}');
       expect(find.text('Back to the conversation'), findsOneWidget,
           reason: 'aborting should show the resolved result screen');
 
@@ -2304,6 +2310,9 @@ void main() {
       await tester.pageBack();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      debugPrint('LAYOUT ERROR back-test after-back '
+          'tool=${find.byType(HackingToolScreen).evaluate().length} '
+          'home=${find.text('phone home').evaluate().length}');
       expect(find.byType(HackingToolScreen), findsNothing);
       expect(find.text('phone home'), findsOneWidget);
     });
