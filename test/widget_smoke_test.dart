@@ -1797,18 +1797,33 @@ void main() {
         findsNothing,
       );
       // The paid restore action sits below the featured package and coin packs,
-      // so the lazy list does not build it until the player scrolls down.
-      await tester.scrollUntilVisible(
-        find.textContaining('Restore purchases'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-        maxScrolls: 30,
+      // so the lazy list does not build it until the player scrolls down. Walk
+      // the actual list instead of using scrollUntilVisible: that helper can
+      // lose its Scrollable finder when a lazy row is rebuilt mid-scroll.
+      final Finder sheet = find.byType(ListView).first;
+      final Finder restoreAction = find.textContaining('Restore purchases');
+      bool intersectsSheet(Finder finder) {
+        if (finder.evaluate().isEmpty) return false;
+        return tester.getRect(sheet).overlaps(tester.getRect(finder));
+      }
+
+      for (int i = 0; i < 12 && !intersectsSheet(restoreAction); i++) {
+        await tester.drag(sheet, const Offset(0, -260));
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'overflow while revealing restore at page $i',
+        );
+      }
+      expect(
+        intersectsSheet(restoreAction),
+        isTrue,
+        reason: 'the paid restore action should be reachable by scrolling',
       );
-      expect(find.textContaining('Restore purchases'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      expect(restoreAction, findsOneWidget);
 
       // Continue through the rest of the sheet to check every row for overflow.
-      final Finder sheet = find.byType(ListView).first;
       for (int i = 0; i < 6; i++) {
         await tester.drag(sheet, const Offset(0, -260));
         await tester.pump(const Duration(milliseconds: 120));
@@ -1817,17 +1832,23 @@ void main() {
 
       // The paid store accurately explains the signed-out state instead of
       // promising that balances sync to an account that is not connected.
-      await tester.scrollUntilVisible(
-        find.textContaining('Not signed in — coins stay on this phone only.'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-        maxScrolls: 30,
-      );
-      await tester.pump(const Duration(milliseconds: 120));
+      final Finder signedOutFooter =
+          find.textContaining('Not signed in — coins stay on this phone only.');
+      for (int i = 0; i < 12 && !intersectsSheet(signedOutFooter); i++) {
+        await tester.drag(sheet, const Offset(0, -260));
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'overflow while revealing signed-out footer at page $i',
+        );
+      }
       expect(
-        find.textContaining('Not signed in — coins stay on this phone only.'),
-        findsOneWidget,
+        intersectsSheet(signedOutFooter),
+        isTrue,
+        reason: 'the signed-out store note should be reachable by scrolling',
       );
+      expect(signedOutFooter, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
