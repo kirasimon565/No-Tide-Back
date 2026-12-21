@@ -1796,10 +1796,18 @@ void main() {
         find.textContaining('All premium choices and Multimedia content are included'),
         findsNothing,
       );
+      // The paid restore action sits below the featured package and coin packs,
+      // so the lazy list does not build it until the player scrolls down.
+      await tester.scrollUntilVisible(
+        find.textContaining('Restore purchases'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
       expect(find.textContaining('Restore purchases'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Scroll the sheet to the bottom, one screen at a time.
+      // Continue through the rest of the sheet to check every row for overflow.
       final Finder sheet = find.byType(ListView).first;
       for (int i = 0; i < 6; i++) {
         await tester.drag(sheet, const Offset(0, -260));
