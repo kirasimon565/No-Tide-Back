@@ -2295,9 +2295,14 @@ void main() {
       debugPrint('LAYOUT ERROR back-test ready '
           'tool=${find.byType(HackingToolScreen).evaluate().length} '
           'abort=${find.text('abort · leave it scrambled').evaluate().length}');
-      expect(find.text('abort · leave it scrambled'), findsOneWidget,
+      final Finder abortAction = find.text('abort · leave it scrambled');
+      expect(abortAction, findsOneWidget,
           reason: 'the unresolved puzzle should expose its abort action');
-      await tester.tap(find.text('abort · leave it scrambled'));
+      // The full puzzle controls can scroll on a phone-sized viewport. Finder
+      // text remains in the tree below the fold, but a direct tap would miss.
+      await tester.ensureVisible(abortAction);
+      await tester.pump();
+      await tester.tap(abortAction);
       await tester.pump(const Duration(milliseconds: 100));
       debugPrint('LAYOUT ERROR back-test resolved '
           'tool=${find.byType(HackingToolScreen).evaluate().length} '
