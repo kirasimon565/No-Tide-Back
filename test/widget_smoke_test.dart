@@ -2312,8 +2312,12 @@ void main() {
 
       // The abort has already resolved the puzzle into a failure result, so
       // system back should now pop the route instead of trapping the player.
+      debugPrint('LAYOUT ERROR back-test pageback starting');
       await tester.pageBack();
+      debugPrint('LAYOUT ERROR back-test pageback returned');
       await tester.pump();
+      debugPrint('LAYOUT ERROR back-test after-first-pump '
+          'tool=${find.byType(HackingToolScreen).evaluate().length}');
       await tester.pump(const Duration(milliseconds: 300));
       debugPrint('LAYOUT ERROR back-test after-back '
           'tool=${find.byType(HackingToolScreen).evaluate().length} '
