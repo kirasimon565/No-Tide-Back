@@ -95,8 +95,13 @@ abstract final class StoryClock {
   }) {
     final DateTime? start = parse(anchor);
     final DateTime? end = parse(nextAnchor);
+    final int floorLast = alreadyDelivered < 0 ? 0 : alreadyDelivered;
     if (start == null) {
-      return StoryClockWindow.fixed(fallback, start: null);
+      return StoryClockWindow.fixed(
+        fallback,
+        start: null,
+        floorLast: floorLast,
+      );
     }
     if (end == null) {
       // No next anchor: the scene runs at the fallback pace, and the episode's own
@@ -107,6 +112,7 @@ abstract final class StoryClock {
         fallback,
         start: start,
         cap: start.add(StoryClockWindow.episodeEnd),
+        floorLast: floorLast,
       );
     }
     // The gap is measured to the *rolled* ceiling, not the raw one: a scene that runs
@@ -116,7 +122,12 @@ abstract final class StoryClock {
     final DateTime rolled = _rollAfter(end, start);
     final Duration gap = rolled.difference(start);
     if (gap.inSeconds <= 0) {
-      return StoryClockWindow.fixed(fallback, start: start, cap: rolled);
+      return StoryClockWindow.fixed(
+        fallback,
+        start: start,
+        cap: rolled,
+        floorLast: floorLast,
+      );
     }
     final int steps = messageCount < 1 ? 1 : messageCount;
     final Duration fitted = Duration(seconds: (gap.inSeconds / steps).floor());
@@ -133,7 +144,7 @@ abstract final class StoryClock {
       start: start,
       step: step,
       cap: rolled,
-      floorLast: alreadyDelivered < 0 ? 0 : alreadyDelivered,
+      floorLast: floorLast,
     );
   }
 
@@ -189,8 +200,18 @@ final class StoryClockWindow {
   });
 
   /// A window with an even step and no next anchor.
-  factory StoryClockWindow.fixed(Duration step, {DateTime? start, DateTime? cap}) =>
-      StoryClockWindow(start: start, step: step, cap: cap);
+  factory StoryClockWindow.fixed(
+    Duration step, {
+    DateTime? start,
+    DateTime? cap,
+    int floorLast = 0,
+  }) =>
+      StoryClockWindow(
+        start: start,
+        step: step,
+        cap: cap,
+        floorLast: floorLast,
+      );
 
   /// Where the scene opens, from its `@environment time=`.
   final DateTime? start;

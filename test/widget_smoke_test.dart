@@ -2290,7 +2290,8 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('abort · leave it scrambled'));
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Back to the conversation'), findsOneWidget);
@@ -2299,7 +2300,8 @@ void main() {
       // failure branch. Once a result is visible, the same back must pop rather
       // than leaving the player trapped on the result card.
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(HackingToolScreen), findsNothing);
       expect(find.text('phone home'), findsOneWidget);
     });
