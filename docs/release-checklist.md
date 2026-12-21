@@ -30,7 +30,7 @@ only release blocker.
 | The episode plays start to finish and purchase-gated branches are tested | `test/episode_playthrough_test.dart` |
 | Store graphics meet Play's exact dimensions and alpha rules | *Store graphics* workflow, `verify_play_assets.py` |
 | In-app account deletion exists, and wipes the server before the phone | `lib/services/account_deletion.dart` |
-| Firestore owner-scope, economy-denial, ledger, and delete-order rules pass the emulator suite | `firestore-rules-tests/firestore.rules.test.mjs` in CI |
+| Firestore owner-scoped economy writes, append-only ledgers, and delete-order rules pass the emulator suite | `firestore-rules-tests/firestore.rules.test.mjs` in CI |
 
 ## On a real phone, before upload
 
@@ -54,12 +54,13 @@ transaction finishing successfully.
 3. **Licensing key.** `NTB_PLAY_LICENSING_KEY` is public client-side material
    used by the current release checkout check. Supply it to the build. It is not
    a server credential and does not by itself verify current purchase status.
-4. **Firestore rules.** The checked-in `firestore.rules` denies client economy
-   writes and purchase-ledger creation. Compare those rules with the live/test
-   project that passed the end-to-end purchase test; confirm the mirror behavior
-   rather than inferring it from the repository copy. Do not disable Play
-   monetization solely because checked-in rules and the deployed test setup may
-   differ.
+4. **Firestore rules.** The checked-in Spark-plan rules allow each authenticated
+   owner to write their own player document, including economy fields. Purchase
+   and failure rows are owner-readable and append-only while the parent exists;
+   updates are denied and deletion is allowed after parent removal. Confirm these
+   rules are deployed to the live/test project used for the end-to-end purchase
+   test. This is a client-trusted mirror, not server-side Play receipt validation;
+   keep the deployed project and checked-in rules aligned.
 5. **Billing library.** Play Billing is 8.0.0. Check the current Play Console
    requirement before uploading.
 6. **Data safety form.** The app signs in with Google and stores a display name,

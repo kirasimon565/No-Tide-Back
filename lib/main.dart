@@ -60,7 +60,7 @@ Future<void> main() async {
     // checks purchase metadata and records a local signature diagnostic; that is
     // not trusted purchase verification. Account deletion also runs directly
     // from the client under Firestore rules. See docs/payments.md for the
-    // production security gate.
+    // client-trusted economy model and its security boundary.
   } catch (error) {
     Report.log('Store rail resolve failed, keeping build default: $error');
   } finally {

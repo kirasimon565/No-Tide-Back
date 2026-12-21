@@ -12,9 +12,10 @@ import 'play_signature.dart';
 /// licensing-key signature check is diagnostic only: a mismatch is reported but
 /// is not treated as a server-authoritative verdict. This class does not call
 /// the Play Developer API or a trusted backend, and its checks can be bypassed
-/// by a modified client. The paid-economy switch is enabled; checked-in Firestore
-/// rules deny client economy writes, so cloud-mirror behavior should be verified
-/// against the deployed rules separately. See `docs/payments.md` for boundaries.
+/// by a modified client. The paid-economy switch is enabled; checked-in Spark-plan
+/// Firestore rules allow owner writes to economy fields but cannot validate a
+/// Play receipt. Verify deployed mirror behavior separately. See
+/// `docs/payments.md` for boundaries.
 class PlayVerifier {
   PlayVerifier();
 

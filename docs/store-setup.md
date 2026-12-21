@@ -32,12 +32,16 @@ purchase/verification/grant/finish path end-to-end.
    restore, pending orders, cancellation, and account switching using the live
    Play test track. Do not infer the live product state from the source IDs alone.
 
-The checked-in Firestore rules deny client writes to economy fields and purchase
-rows. The live rules/backend may differ from the checked-in copy; verify the
-account persistence path against the same environment used for the successful
-real-tester flow. A failed Firestore mirror is reported separately from the Play
-grant (`PurchaseResult.cloudSynced`). Do not disable the Play storefront just
-because the checked-in rules have not been confirmed against the live project.
+The checked-in Spark-plan Firestore rules allow an authenticated owner to write
+their own `players/{uid}` document, including economy fields. Purchase and failure
+rows are owner-readable and append-only while the parent exists; updates are
+forbidden and deletion is allowed after the parent is removed. This is a
+client-trusted persistence model, not server-authoritative Play verification:
+Firestore rules cannot validate Play receipts, and a modified client can change
+its own economy values. Confirm the deployed rules match this file and verify the
+account mirror against the same environment used for the successful real-tester
+flow. A failed mirror is reported separately from the Play grant
+(`PurchaseResult.cloudSynced`); it is not a reason to disable the Play storefront.
 
 The client verifier is not server-authoritative: it checks purchase state,
 package, and product metadata locally; the local signature mismatch is currently

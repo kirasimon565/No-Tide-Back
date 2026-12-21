@@ -1,13 +1,15 @@
 rules_version = '2';
 
-// No Tide Back — owner-scoped cloud story data, with the economy fail-closed.
+// No Tide Back — economy + cloud saves.
 // Deploy with: firebase deploy --only firestore:rules
 //
-// There is no trusted purchase/grant/spend backend in this repository. Clients
-// must never write coins, multimediaUnlocked, entitlement lists, or purchase
-// receipts. Paid products stay disabled until a trusted backend is deployed.
+// Spark-plan architecture: Google Play receipt verification happens on-device,
+// and the client writes coins / multimediaUnlocked directly. The client is
+// trusted to write economy fields because there is no Blaze/Cloud Functions
+// backend on the current plan.
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
@@ -20,95 +22,47 @@ service cloud.firestore {
       return exists(playerPath(uid));
     }
 
-    // Client creation is limited to a blank/default economy plus non-economic
-    // player data. A profile/save write may create a partial player document,
-    // so coins and the package fields are optional but may only have defaults.
-    function safePlayerCreate() {
-      let data = request.resource.data;
-      return data.keys().hasOnly([
-          'coins',
-          'multimediaUnlocked',
-          'createdAt',
-          'updatedAt',
-          'displayName',
-          'email',
-          'profile',
-          'activeSave',
-          'evidenceIndex'
-        ])
-        && 'updatedAt' in data
-        && data.updatedAt == request.time
-        && (!('coins' in data) || data.coins == 0)
-        && (!('multimediaUnlocked' in data) || data.multimediaUnlocked == false)
-        && (!('createdAt' in data) || data.createdAt == request.time)
-        && (!('profile' in data) || data.profile is map)
-        && (!('activeSave' in data) || data.activeSave is map)
-        && (!('evidenceIndex' in data) || data.evidenceIndex is list)
-        && (!('displayName' in data) || data.displayName is string)
-        && (!('email' in data) || data.email == null || data.email is string);
-    }
-
-    // Story/profile updates can never alter economy or purchase fields, even
-    // when a client includes them beside an otherwise valid save write.
-    function safePlayerUpdate() {
-      let data = request.resource.data;
-      return data.diff(resource.data).affectedKeys().hasOnly([
-          'profile',
-          'activeSave',
-          'evidenceIndex',
-          'updatedAt'
-        ])
-        && 'updatedAt' in data
-        && data.updatedAt == request.time
-        && (!('profile' in data) || data.profile is map)
-        && (!('activeSave' in data) || data.activeSave is map)
-        && (!('evidenceIndex' in data) || data.evidenceIndex is list);
-    }
-
     // players/{uid}
-    //   client-owned: profile, activeSave, evidenceIndex, updatedAt
-    //   server-only: coins, multimediaUnlocked, unlockedEntitlements
+    //   coins, multimediaUnlocked, profile, activeSave, evidenceIndex
+    // players/{uid}/saves/{slotId}         full save snapshots
+    // players/{uid}/achievements/{id}      unlocked achievements
+    // players/{uid}/messages/{threadId}    chat history the player has seen
+    // players/{uid}/purchases/{orderId}    idempotent purchase ledger
     match /players/{uid} {
-      allow get, list: if isOwner(uid);
-      allow create: if isOwner(uid) && safePlayerCreate();
-      allow update: if isOwner(uid) && safePlayerUpdate();
-      // A player may remove their own account. AccountDeletion removes content
-      // first, this parent next, and restricted ledgers only after the parent.
-      allow delete: if isOwner(uid);
+      allow read, write: if isOwner(uid);
 
       match /saves/{slotId} {
-        allow read: if isOwner(uid);
-        allow create, update: if isOwner(uid) && hasPlayer(uid);
-        allow delete: if isOwner(uid);
+        allow read, write: if isOwner(uid);
       }
 
       match /achievements/{achievementId} {
-        allow read: if isOwner(uid);
-        allow create, update: if isOwner(uid) && hasPlayer(uid);
-        allow delete: if isOwner(uid);
+        allow read, write: if isOwner(uid);
       }
 
+      // The chat the player has already seen, one document per conversation.
+      // Without this a reinstall restores the save pointer but shows an empty
+      // thread, because the messages live only in the on-device mirror.
       match /messages/{threadId} {
-        allow read: if isOwner(uid);
-        allow create, update: if isOwner(uid) && hasPlayer(uid);
-        allow delete: if isOwner(uid);
+        allow read, write: if isOwner(uid);
       }
 
-      // Clients have no trusted way to prove a charge or grant failure. Read
-      // remains available for support tooling; a trusted backend may write these
-      // rows with Admin SDK credentials. Deletion is permitted after parent
-      // removal so the client-side account teardown can finish.
+      // Money Google Play took that this app did not manage to honour.
+      // Append-only while the account exists; deletable only during teardown
+      // after the parent document is gone.
       match /purchaseFailures/{failureId} {
         allow read: if isOwner(uid);
-        allow create, update: if false;
+        allow create: if isOwner(uid) && hasPlayer(uid);
+        allow update: if false;
         allow delete: if isOwner(uid) && !hasPlayer(uid);
       }
 
-      // Purchase rows are server-only. Owners can read their records, and the
-      // deletion flow may remove them only after deleting the parent document.
+      // Purchase ledger: append-only while the account exists, deletable only
+      // during teardown after the parent document is gone. Nothing here lets a
+      // client remove a receipt from a live account.
       match /purchases/{orderId} {
         allow read: if isOwner(uid);
-        allow create, update: if false;
+        allow create: if isOwner(uid) && hasPlayer(uid);
+        allow update: if false;
         allow delete: if isOwner(uid) && !hasPlayer(uid);
       }
     }

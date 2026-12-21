@@ -9,10 +9,13 @@ acting. No launch date or payout eligibility is inferred here.
 > `StoreSkus.paidEconomyEnabled` is `true`; the store loads the configured Play
 > products and supports checkout, restore, grants, and Play acknowledgement or
 > consumption. The project owner has confirmed a real-tester end-to-end purchase
-> test. The checked-in `firestore.rules` deny client economy writes, so compare
-> them with the deployed rules and the environment used for that test when
-> checking cloud sync. Do not disable the Play storefront based on an assumption
-> about rules that have not been verified against the live setup.
+> test. The checked-in Spark-plan `firestore.rules` allow an authenticated
+> owner to write their own player document, including economy fields. Purchase
+> and failure rows are owner-readable; creates require the parent, updates are
+> denied, and deletes are allowed only after parent removal. Confirm the live
+> project uses these rules when checking cloud sync. This is client-trusted
+> persistence, not server-side Play receipt verification, and is not a reason to
+> disable the tested Play storefront.
 >
 > Play merchant/payout setup is separate from Firebase authorization. A future
 > server-side verification path is a hardening option, not the condition for
@@ -474,10 +477,13 @@ launch date or payout eligibility from this sequence.
 1. Confirm the intended release keeps `StoreSkus.paidEconomyEnabled == true` and
    uses the four active product IDs in §2.
 2. Review `firestore.rules` and the Firestore emulator suite in
-   `firestore-rules-tests/`. The checked-in rules deny client economy writes;
-   compare them with the deployed rules/backend used for the real-tester purchase
-   flow and confirm account-mirror behavior. Do not disable the Play store based
-   on an unverified mismatch between checked-in and deployed rules.
+   `firestore-rules-tests/`. The checked-in Spark-plan rules allow each
+   authenticated owner to write their own player document, including economy
+   fields. Purchase and failure rows are owner-readable and append-only while the
+   parent exists; updates are denied and deletion is allowed after parent removal.
+   Confirm these rules are deployed in the live/test project used for the
+   end-to-end purchase test. This client-trusted mirror is not server-side Play
+   receipt verification.
 3. Verify account deletion in the live project. The client deletes story
    collections, then the player document, then purchase/failure ledgers, then the
    Auth user. Retry behavior and partial failures must be tested.
@@ -519,7 +525,7 @@ purchase flow. See [payments.md](payments.md).
 | Play products are missing | Confirm the Play-delivered install, exact product IDs, product status, tester eligibility, and catalogue response. |
 | A paid purchase reports no grant | Preserve the Play order ID; inspect the client purchase trace, local journal, grant result, and `cloudSynced` status before asking the player to buy again. |
 | A coin-gated choice appears unavailable | Check account sign-in, coin balance, Multimedia entitlement, and economy-provider initialization. |
-| Account deletion says the server refused | The deployed rules may be missing or may not match the ordered teardown. Check rules/deployment and account-deletion logs; do not broaden economy writes blindly. |
+| Account deletion says the server refused | Check that the deployed rules match the ordered teardown: story children first, parent next, and purchase/failure ledgers after the parent is gone. Review account-deletion logs and the rules emulator suite. |
 | Account deletion asks you to sign in again | Google requires a recent sign-in to delete an account. Sign in, then retry deletion. |
 
 ## 8. Optional server-side verification
@@ -527,7 +533,9 @@ purchase flow. See [payments.md](payments.md).
 A trusted backend can verify Play purchase tokens against Google's Android
 Publisher API, bind purchases to expected products/accounts, and handle refunds
 and revocations. The current client checks and local journal are not
-server-authoritative. The checked-in Firestore rules deny client writes to
-economy fields and purchase rows; confirm the live rules and cloud-mirror behavior
-against the project owner's tested configuration. This hardening work should not
-be confused with the already-enabled Google Play checkout and grant path.
+server-authoritative. The checked-in Spark-plan Firestore rules intentionally let
+a signed-in owner write their own economy fields; they do not prove that a Play
+purchase occurred, and a modified client can change its own economy state. Confirm
+the rules are deployed and treat server-side verification as separate hardening,
+not as evidence that the already-enabled Google Play checkout and grant path is
+absent.

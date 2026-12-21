@@ -62,11 +62,15 @@ active; product IDs are `coins_100`, `coins_500`, `coins_1500`, and
 products configured for the Play-distributed build.
 
 The purchase flow journals a grant locally and reports its Firestore mirror status
-separately. The checked-in rules deny client writes to economy fields and purchase
-rows, so confirm the deployed rules and tested environment when diagnosing a cloud
-sync issue. This is separate from Play checkout and is not a reason to make premium
-content free. See [payments.md](docs/payments.md) for the current flow and its
-specific verification boundary.
+separately. The checked-in Spark-plan rules allow an authenticated owner to write
+their own `players/{uid}` document, including economy fields; purchase and failure
+rows are owner-readable and append-only while the parent exists (create allowed,
+update denied, delete only after parent removal). This intentionally trusts the
+signed-in client for its Firestore economy mirror. Firestore rules do not verify a
+Google Play receipt or prevent a modified client from changing its own balance.
+Confirm the deployed rules and tested environment when diagnosing cloud sync;
+this is separate from Play checkout and not a reason to make premium content free.
+See [payments.md](docs/payments.md) for the current flow and verification boundary.
 
 ---
 
@@ -249,10 +253,15 @@ with Google Play Billing. The first two Multimedia findings in each part remain
 free samples; the remaining content is inside `@if multimedia_package_owned == true`
 with a `@package_notice part="N"` after the sample.
 
-The checked-in Firestore rules deny client writes to economy fields and purchase
-rows. Confirm the deployed rules against the environment used for real Play tests;
-cloud-mirror status is distinct from the Play purchase/grant/acknowledgement flow.
-See [payments.md](docs/payments.md) for the current behavior and verification limits.
+The checked-in Firestore rules let an authenticated owner write their own player
+document, including `coins` and `multimediaUnlocked`. Purchase and failure rows may
+be created by their owner while the parent player exists, cannot be updated, and
+can be deleted only after the parent is gone. This is the current Spark-plan
+client-trusted mirror model, not server-side Play verification: Firestore rules do
+not validate receipts, and a modified client can still write its own economy state.
+Confirm deployed rules against the environment used for real Play tests; cloud
+mirror status is distinct from Play purchase/grant/acknowledgement. See
+[payments.md](docs/payments.md) for the current behavior and verification limits.
 
 ---
 
@@ -325,7 +334,7 @@ flutter test          # run the current suite; use CI for the latest result
 | `test/game_store_purchase_flow_test.dart` | verifies Play checkout, verification, grants, cloud-sync reporting, coin consumption, package acknowledgement, and explicit disabled-mode behavior |
 | `test/paid_economy_mode_test.dart` | checks that paid economy is enabled and premium actions are not granted to signed-out players without a balance |
 | `test/account_deletion_test.dart` | checks UID binding, deletion order, retry behavior and readable failures |
-| `firestore-rules-tests/firestore.rules.test.mjs` | runs Firestore emulator allow/deny checks for safe player fields, owner isolation, server-only ledgers and deletion order |
+| `firestore-rules-tests/firestore.rules.test.mjs` | runs Firestore emulator checks for owner economy writes, UID isolation, append-only purchase ledgers and deletion order |
 
 The playthrough is the interesting one — CI publishes its summary as a check notice:
 

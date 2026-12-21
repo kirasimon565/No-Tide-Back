@@ -1801,7 +1801,7 @@ void main() {
       // the actual list instead of using scrollUntilVisible: that helper can
       // lose its Scrollable finder when a lazy row is rebuilt mid-scroll.
       final Finder sheet = find.byType(ListView).first;
-      final Finder restoreAction = find.textContaining('Restore purchases');
+      final Finder restoreAction = find.textContaining('RESTORE PURCHASES');
       bool restoreBuilt = restoreAction.evaluate().isNotEmpty;
       for (int i = 0; i < 12 && !restoreBuilt; i++) {
         await tester.drag(sheet, const Offset(0, -260));

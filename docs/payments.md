@@ -40,12 +40,17 @@ client billing path unless a verified release blocker is found.
 
 ## Firestore mirror and account persistence
 
-The checked-in `firestore.rules` deny client writes to economy fields and
-purchase rows. `GameStore` treats the Firestore mirror separately from the local
-grant and exposes whether the mirror succeeded. If a test or release reports
-`cloudSynced == false`, compare the deployed rules and backend used by that test
-with the checked-in rules; do not infer from the repository copy alone that Play
-checkout, verification, grant, or acknowledgement is broken.
+The checked-in Spark-plan `firestore.rules` allow an authenticated owner to
+write their own `players/{uid}` document, including economy fields. Owners can
+read/create purchase and failure ledger rows while their player document exists;
+ledger updates are denied, and deletion is allowed only after the parent is gone.
+This is an intentional client-trusted Firestore mirror model, not Play receipt
+verification: the rules cannot validate a Google Play token, and a modified
+client can write its own economy fields. `GameStore` reports the Firestore mirror
+separately from the local grant through `cloudSynced`. If a test or release reports
+`cloudSynced == false`, compare the deployed rules and environment with this
+checked-in model; do not infer from the mirror status alone that Play checkout,
+verification, grant, or acknowledgement is broken.
 
 Because coin packs are consumable, a failed account mirror can affect balance
 recovery after reinstall or on another device. Confirm the actual deployed

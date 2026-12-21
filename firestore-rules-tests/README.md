@@ -12,6 +12,8 @@ npm run test:emulator
 ```
 
 CI runs the same `node --test` suite through `firebase emulators:exec`. The suite
-checks allowed owner story writes, rejected client economy/ledger writes, and the
-ordered account-deletion permissions. A passing emulator run does not deploy the
-rules; deployment must still be confirmed separately with the project owner.
+checks owner-scoped economy writes, cross-account isolation, story subcollections,
+append-only purchase/failure ledger rules, and the ordered account-deletion
+permissions. The Spark-plan rules trust authenticated clients to write their own
+economy fields; they do not verify Play receipts. A passing emulator run does not
+deploy the rules, so deployment must still be confirmed separately.

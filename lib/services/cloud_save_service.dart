@@ -14,8 +14,9 @@ import 'isar_service.dart';
 /// Keeps the local mirror and Firestore in sync.
 ///
 /// Cloud schema:
-///   players/{uid}                     profile, activeSave, evidenceIndex;
-///                                     legacy economy fields are server-only
+///   players/{uid}                     profile, activeSave, evidenceIndex,
+///                                     coins, multimediaUnlocked (client-written
+///                                     under the Spark-plan owner rules)
 ///   players/{uid}/saves/{slotId}      full save snapshots (3 slots + the
 ///                                     completion slot, `ep1_complete`)
 ///   players/{uid}/achievements/{id}   unlocked achievements

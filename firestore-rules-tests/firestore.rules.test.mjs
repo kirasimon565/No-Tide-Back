@@ -51,80 +51,42 @@ async function seedPlayer(uid, extra = {}) {
   });
 }
 
-test('player creation allows only default economy and the story/profile allowlist', async () => {
-  const alice = testEnv.authenticatedContext('alice').firestore();
-
-  await assertSucceeds(setDoc(playerDoc(alice, 'alice'), {
-    coins: 0,
-    multimediaUnlocked: false,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    displayName: 'Alice',
-    email: 'alice@example.test',
-    profile: { playerName: 'Alice' },
-    activeSave: { slotId: 'active' },
-    evidenceIndex: [],
-  }));
-
-  const partial = testEnv.authenticatedContext('partial').firestore();
-  await assertSucceeds(setDoc(playerDoc(partial, 'partial'), {
-    activeSave: { slotId: 'active' },
-    updatedAt: serverTimestamp(),
-  }));
-
-  for (const [uid, data] of [
-    ['forged-coins', { coins: 1, updatedAt: serverTimestamp() }],
-    ['forged-pack', { multimediaUnlocked: true, updatedAt: serverTimestamp() }],
-    ['forged-list', { unlockedEntitlements: ['multimedia'], updatedAt: serverTimestamp() }],
-    ['unexpected-field', { isAdmin: true, updatedAt: serverTimestamp() }],
-  ]) {
-    const owner = testEnv.authenticatedContext(uid).firestore();
-    await assertFails(setDoc(playerDoc(owner, uid), data));
-  }
-});
-
-test('player updates allow story fields but never economy or identity fields', async () => {
-  await seedPlayer('alice', { profile: { playerName: 'Alice' } });
+test('owners can write their player economy fields; other users cannot', async () => {
   const alice = testEnv.authenticatedContext('alice').firestore();
   const player = playerDoc(alice, 'alice');
 
-  await assertSucceeds(updateDoc(player, {
-    profile: { playerName: 'Rae' },
-    activeSave: { slotId: 'active', instructionPointerIndex: 8 },
-    evidenceIndex: [{ evidenceId: 'evidence_1' }],
-    updatedAt: serverTimestamp(),
-  }));
-
-  await assertFails(updateDoc(player, {
-    coins: 9000,
-    updatedAt: serverTimestamp(),
-  }));
-  await assertFails(updateDoc(player, {
+  await assertSucceeds(setDoc(player, {
+    coins: 750,
     multimediaUnlocked: true,
-    updatedAt: serverTimestamp(),
-  }));
-  await assertFails(updateDoc(player, {
     unlockedEntitlements: ['multimedia'],
+    clientMetadata: { source: 'play-purchase' },
     updatedAt: serverTimestamp(),
   }));
-  await assertFails(updateDoc(player, {
-    email: 'changed@example.test',
+  const created = await assertSucceeds(getDoc(player));
+  assert.equal(created.data().coins, 750);
+  assert.equal(created.data().multimediaUnlocked, true);
+
+  await assertSucceeds(updateDoc(player, {
+    coins: 1200,
+    multimediaUnlocked: false,
     updatedAt: serverTimestamp(),
   }));
-  await assertFails(updateDoc(player, {
-    profile: 'not-a-map',
-    updatedAt: serverTimestamp(),
-  }));
+  const updated = await assertSucceeds(getDoc(player));
+  assert.equal(updated.data().coins, 1200);
+  assert.equal(updated.data().multimediaUnlocked, false);
 
   const bob = testEnv.authenticatedContext('bob').firestore();
   await assertFails(getDoc(playerDoc(bob, 'alice')));
-  await assertFails(updateDoc(playerDoc(bob, 'alice'), {
-    profile: { playerName: 'Bob' },
-    updatedAt: serverTimestamp(),
-  }));
+  await assertFails(setDoc(playerDoc(bob, 'alice'), { coins: 999999 }));
+  await assertFails(updateDoc(playerDoc(bob, 'alice'), { coins: 999999 }));
+  await assertFails(deleteDoc(playerDoc(bob, 'alice')));
+
+  const anonymous = testEnv.unauthenticatedContext().firestore();
+  await assertFails(getDoc(playerDoc(anonymous, 'alice')));
+  await assertFails(setDoc(playerDoc(anonymous, 'alice'), { coins: 1 }));
 });
 
-test('story child writes require the owner and an existing parent', async () => {
+test('owner story subcollections are scoped by uid and permit owner writes', async () => {
   await seedPlayer('alice');
   const alice = testEnv.authenticatedContext('alice').firestore();
   const bob = testEnv.authenticatedContext('bob').firestore();
@@ -138,16 +100,20 @@ test('story child writes require the owner and an existing parent', async () => 
   await assertSucceeds(setDoc(doc(alice, 'players/alice/messages/thread'), {
     lines: [],
   }));
+
+  // The supplied rules authorize an owner's story subcollections directly;
+  // purchase ledgers below are the only child collections requiring a parent.
   const charlie = testEnv.authenticatedContext('charlie').firestore();
-  await assertFails(setDoc(doc(charlie, 'players/charlie/saves/save_slot_1'), {
+  await assertSucceeds(setDoc(doc(charlie, 'players/charlie/saves/save_slot_1'), {
     slotId: 'save_slot_1',
   }));
   await assertFails(setDoc(doc(bob, 'players/alice/saves/forged'), {
     slotId: 'forged',
   }));
+  await assertFails(getDoc(doc(bob, 'players/alice/messages/thread')));
 });
 
-test('purchase ledgers are client read-only and deletable only after parent removal', async () => {
+test('purchase ledgers allow owner creates, forbid updates, and delete after parent removal', async () => {
   await seedPlayer('alice');
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const admin = context.firestore();
@@ -159,15 +125,26 @@ test('purchase ledgers are client read-only and deletable only after parent remo
   const player = playerDoc(alice, 'alice');
   const purchase = doc(alice, 'players/alice/purchases/order-1');
   const failure = doc(alice, 'players/alice/purchaseFailures/failure-1');
+  const secondPurchase = doc(alice, 'players/alice/purchases/order-2');
+  const secondFailure = doc(alice, 'players/alice/purchaseFailures/failure-2');
 
   assert.equal((await assertSucceeds(getDoc(purchase))).exists(), true);
   assert.equal((await assertSucceeds(getDoc(failure))).exists(), true);
-  await assertFails(setDoc(doc(alice, 'players/alice/purchases/forged'), { sku: 'coins_1500' }));
+  await assertSucceeds(setDoc(secondPurchase, { sku: 'coins_1500' }));
+  await assertSucceeds(setDoc(secondFailure, { reason: 'local grant failed' }));
+  const bob = testEnv.authenticatedContext('bob').firestore();
+  await assertFails(getDoc(doc(bob, 'players/alice/purchases/order-1')));
+  await assertFails(getDoc(doc(bob, 'players/alice/purchaseFailures/failure-1')));
   await assertFails(updateDoc(purchase, { sku: 'multimedia_pack' }));
-  await assertFails(setDoc(doc(alice, 'players/alice/purchaseFailures/forged'), { reason: 'fake' }));
   await assertFails(updateDoc(failure, { reason: 'changed' }));
   await assertFails(deleteDoc(purchase));
   await assertFails(deleteDoc(failure));
+
+  // A ledger row cannot be created without an existing owner player document.
+  const charlie = testEnv.authenticatedContext('charlie').firestore();
+  await assertFails(setDoc(doc(charlie, 'players/charlie/purchases/order'), { sku: 'coins_100' }));
+  await assertFails(setDoc(doc(charlie, 'players/charlie/purchaseFailures/failure'), { reason: 'fake' }));
+  await assertFails(setDoc(doc(bob, 'players/alice/purchases/forged'), { sku: 'coins_1500' }));
 
   // AccountDeletion order: remove story children while the parent exists,
   // delete the parent, then remove the now-orphaned ledger collections.
@@ -176,4 +153,6 @@ test('purchase ledgers are client read-only and deletable only after parent remo
   await assertSucceeds(deleteDoc(player));
   await assertSucceeds(deleteDoc(purchase));
   await assertSucceeds(deleteDoc(failure));
+  await assertSucceeds(deleteDoc(secondPurchase));
+  await assertSucceeds(deleteDoc(secondFailure));
 });
