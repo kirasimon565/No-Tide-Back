@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/core/constants/store_skus.dart';
 import 'package:no_tide_back/services/game_store.dart';
 import 'package:no_tide_back/services/local_store.dart';
