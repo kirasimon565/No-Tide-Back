@@ -2316,7 +2316,12 @@ void main() {
       await tester.pump();
       debugPrint('LAYOUT ERROR back-test after initial back pump '
           'tool=${find.byType(HackingToolScreen).evaluate().length}');
-      await tester.pump(const Duration(milliseconds: 300));
+      try {
+        await tester.pump(const Duration(milliseconds: 300));
+      } catch (error) {
+        debugPrint('LAYOUT ERROR back-test transition pump threw $error');
+        rethrow;
+      }
       debugPrint('LAYOUT ERROR back-test after transition '
           'tool=${find.byType(HackingToolScreen).evaluate().length} '
           'home=${find.text('phone home').evaluate().length}');
