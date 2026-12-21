@@ -175,7 +175,7 @@ untouched.
 | Folder | Contents |
 | --- | --- |
 | `assets/scripts/` | `episode_01_part_1.ntb` … `part_4.ntb` |
-| `assets/images/branding/` | `studio_logo.png` (Screen 0), `app_icon.png` (launcher, from `ico.png`) |
+| `assets/images/branding/` | `studio_logo.png` (Screen 0), `app_icon.png` (launcher source and Play listing icon) |
 | `assets/images/title/` | `bg_title_screen.png` |
 | `assets/images/chat/` | `bg_chat_dark.png` |
 | `assets/images/hacking/` | `bg_hacking_grid.png` |
@@ -189,9 +189,20 @@ untouched.
 | `assets/audio/voice/` | `aud_hallway_scream_01.ogg` |
 | `assets/fonts/` | Inter + JetBrains Mono (SIL OFL 1.1, see `OFL.txt`) |
 
-Launcher icons in `android/app/src/main/res/mipmap-*` were generated from `ico.png`
-(legacy + adaptive + monochrome). `android/app/src/main/res/values/colors.xml` holds the
-red adaptive-icon background.
+### Changing the Android launcher icon
+
+The installed home-screen icon is loaded from the native Android mipmap resources,
+not directly from Flutter's asset bundle. Replace `assets/images/branding/app_icon.png`
+with the new square PNG, then regenerate the Android launcher files:
+
+```bash
+dart run flutter_launcher_icons
+```
+
+The generator settings live in `pubspec.yaml`; it writes the `ic_launcher` mipmap
+resources and adaptive icon using the configured red background (`#A81212`). Commit
+the regenerated `android/app/src/main/res/mipmap-*` files, then rebuild and reinstall
+the app. The manifest already points to `@mipmap/ic_launcher`.
 
 ---
 
