@@ -103,6 +103,8 @@ jobs:
           for index, start in enumerate(markers, 1):
               header = lines[start].strip()
               details = []
+              context = [value for line in lines[start + 1:start + 12]
+                         if (value := line.strip())]
               for line in lines[start + 1:start + 45]:
                   value = line.strip()
                   if not value:
@@ -111,6 +113,11 @@ jobs:
                       details.append(value)
                   if len(details) == 5:
                       break
+              # An unexpected StateError/FlutterError may not contain the
+              # keywords above. Preserve nearby output rather than publishing
+              # an unhelpful empty failure summary.
+              if not details:
+                  details = context[:5]
               summary = f'{index}. {header} | ' + ' | '.join(details)
               print(summary.replace('%', '%25')[:1800])
           if not markers:
