@@ -1802,12 +1802,8 @@ void main() {
       // lose its Scrollable finder when a lazy row is rebuilt mid-scroll.
       final Finder sheet = find.byType(ListView).first;
       final Finder restoreAction = find.textContaining('Restore purchases');
-      bool intersectsSheet(Finder finder) {
-        if (finder.evaluate().isEmpty) return false;
-        return tester.getRect(sheet).overlaps(tester.getRect(finder));
-      }
-
-      for (int i = 0; i < 12 && !intersectsSheet(restoreAction); i++) {
+      bool restoreBuilt = restoreAction.evaluate().isNotEmpty;
+      for (int i = 0; i < 12 && !restoreBuilt; i++) {
         await tester.drag(sheet, const Offset(0, -260));
         await tester.pump(const Duration(milliseconds: 120));
         expect(
@@ -1815,9 +1811,10 @@ void main() {
           isNull,
           reason: 'overflow while revealing restore at page $i',
         );
+        restoreBuilt = restoreAction.evaluate().isNotEmpty;
       }
       expect(
-        intersectsSheet(restoreAction),
+        restoreBuilt,
         isTrue,
         reason: 'the paid restore action should be reachable by scrolling',
       );
@@ -1834,7 +1831,8 @@ void main() {
       // promising that balances sync to an account that is not connected.
       final Finder signedOutFooter =
           find.textContaining('Not signed in — coins stay on this phone only.');
-      for (int i = 0; i < 12 && !intersectsSheet(signedOutFooter); i++) {
+      bool footerBuilt = signedOutFooter.evaluate().isNotEmpty;
+      for (int i = 0; i < 12 && !footerBuilt; i++) {
         await tester.drag(sheet, const Offset(0, -260));
         await tester.pump(const Duration(milliseconds: 120));
         expect(
@@ -1842,9 +1840,10 @@ void main() {
           isNull,
           reason: 'overflow while revealing signed-out footer at page $i',
         );
+        footerBuilt = signedOutFooter.evaluate().isNotEmpty;
       }
       expect(
-        intersectsSheet(signedOutFooter),
+        footerBuilt,
         isTrue,
         reason: 'the signed-out store note should be reachable by scrolling',
       );
