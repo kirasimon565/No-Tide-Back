@@ -127,11 +127,21 @@ jobs:
 
       - name: Firestore rules emulator tests
         run: |
+          set +e
           ./firestore-rules-tests/node_modules/.bin/firebase emulators:exec \
             --only firestore \
             --project demo-no-tide-back-rules \
             --config firebase.json \
-            "npm test --prefix firestore-rules-tests"
+            "npm test --prefix firestore-rules-tests" 2>&1 | tee /tmp/firestore-rules.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            msg=$(tail -n 30 /tmp/firestore-rules.log \
+              | tr -d '\r' \
+              | sed -e 's/%/%25/g' \
+              | awk '{ printf "%s%%0A", $0 }')
+            echo "::error title=Firestore rules emulator tests (tail)::${msg}"
+            exit "$status"
+          fi
 
   flag-audit:
     name: Every remembered choice is read
