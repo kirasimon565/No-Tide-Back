@@ -2292,13 +2292,15 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('abort · leave it scrambled'), findsOneWidget,
+          reason: 'the unresolved puzzle should expose its abort action');
       await tester.tap(find.text('abort · leave it scrambled'));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Back to the conversation'), findsOneWidget);
+      expect(find.text('Back to the conversation'), findsOneWidget,
+          reason: 'aborting should show the resolved result screen');
 
-      // PopScope blocks the first back so an unanswered puzzle can report its
-      // failure branch. Once a result is visible, the same back must pop rather
-      // than leaving the player trapped on the result card.
+      // The abort has already resolved the puzzle into a failure result, so
+      // system back should now pop the route instead of trapping the player.
       await tester.pageBack();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

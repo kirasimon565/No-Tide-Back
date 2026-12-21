@@ -151,9 +151,8 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     bool abandoned = false,
   }) {
     if (_finished) {
-      // PopScope intercepted the first system-back while the result was on
-      // screen. The puzzle is already answered, so this second exit must leave
-      // the route rather than resolving it again or trapping the player here.
+      // The close affordance is also available on the result screen. Leaving
+      // there must pop the route without reporting a second puzzle outcome.
       if (abandoned && mounted) Navigator.of(context).pop();
       return;
     }
@@ -323,10 +322,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
         : 'Auto-decrypt · 10 coins';
 
     return PopScope(
-      // The script is parked waiting for an answer. Leaving by any route —
-      // system back, a nav reset, the swipe gesture — has to report one, or the
-      // story stays paused forever.
-      canPop: false,
+      // While the puzzle is open, leaving by any route — system back, a nav
+      // reset, the swipe gesture — has to report an answer or the story stays
+      // paused. Once a result is visible, let the route pop normally.
+      canPop: _finished,
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) return;
         _finish(success: false, abandoned: true);
