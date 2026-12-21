@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
@@ -11,8 +13,9 @@ import 'isar_service.dart';
 
 /// Keeps the local mirror and Firestore in sync.
 ///
-/// Cloud schema (unchanged from the design document):
-///   players/{uid}                     coins, multimediaUnlocked, profile, activeSave
+/// Cloud schema:
+///   players/{uid}                     profile, activeSave, evidenceIndex;
+///                                     legacy economy fields are server-only
 ///   players/{uid}/saves/{slotId}      full save snapshots (3 slots + the
 ///                                     completion slot, `ep1_complete`)
 ///   players/{uid}/achievements/{id}   unlocked achievements
@@ -25,11 +28,21 @@ class CloudSaveService {
 
   final IsarService _local;
   final FirebaseFirestore _firestore;
+  Future<void> _restoreTail = Future<void>.value();
 
   static const int maxSlots = 3;
 
   DocumentReference<Map<String, dynamic>> _playerDoc(String uid) =>
       _firestore.collection(StoreSkus.playersCollection).doc(uid);
+
+  void _requireActiveAccount(String uid) {
+    if (_local.activeAccountUid != uid) {
+      throw StateError(
+        'Local story data is not active for this account. Restore the account '
+        'before writing its save.',
+      );
+    }
+  }
 
   // ------------------------------------------------------------------- writes
   /// Pushes the active save as a merge so concurrent devices cannot clobber
@@ -39,6 +52,7 @@ class CloudSaveService {
     GameSaveState save, {
     PlayerProfile? profile,
   }) async {
+    _requireActiveAccount(uid);
     final DateTime now = DateTime.now().toUtc();
     final GameSaveState stamped = save.copyWith(updatedAt: now, lastSyncedAt: now);
     await _local.saveGame(save.slotId, stamped);
@@ -60,6 +74,7 @@ class CloudSaveService {
 
   /// Writes a named slot (save_slot_1..3 or AppConfig.completionSlot).
   Future<void> pushSlot(String uid, String slotId, GameSaveState save) async {
+    _requireActiveAccount(uid);
     final GameSaveState stamped = save.copyWith(
       slotId: slotId,
       updatedAt: DateTime.now().toUtc(),
@@ -78,6 +93,7 @@ class CloudSaveService {
   }
 
   Future<void> pushEvidence(String uid, List<EvidenceItem> items) async {
+    if (_local.activeAccountUid != uid) return;
     try {
       await _playerDoc(uid).set(<String, dynamic>{
         'evidenceIndex': items
@@ -102,6 +118,7 @@ class CloudSaveService {
     String title = '',
     String description = '',
   }) async {
+    if (_local.activeAccountUid != uid) return;
     try {
       await _playerDoc(uid)
           .collection(FirestoreFields.achievements)
@@ -121,8 +138,10 @@ class CloudSaveService {
   /// Pulls the cloud save into the local mirror. Returns null when the cloud
   /// has no active save yet (fresh install on a new device).
   Future<GameSaveState?> pullActiveSave(String uid) async {
+    _requireActiveAccount(uid);
     final DocumentSnapshot<Map<String, dynamic>> doc =
         await _playerDoc(uid).get();
+    if (_local.activeAccountUid != uid) return null;
     final Map<String, dynamic>? data = doc.data();
     if (data == null) return null;
     final Object? raw = data[FirestoreFields.activeSave];
@@ -140,10 +159,12 @@ class CloudSaveService {
     // first message when a purchase triggered a refresh. Play, then grant, then
     // restore is a normal order of events, and it must not cost progress.
     final GameSaveState? local = _local.activeSave;
-    if (local != null && _isAhead(local, save)) {
+    if (_local.activeAccountUid == uid &&
+        local != null &&
+        _isAhead(local, save)) {
       debugPrint(
-        'CloudSaveService.pullActiveSave: keeping the local pointer '
-        '(${local.instructionPointerIndex} > ${save.instructionPointerIndex}), '
+        'CloudSaveService.pullActiveSave: keeping the newer local checkpoint '
+        '(${local.instructionPointerIndex} vs ${save.instructionPointerIndex}), '
         'pushing it up instead of overwriting it',
       );
       // The cloud is the one that is behind: hand it the newer pointer so the
@@ -166,13 +187,25 @@ class CloudSaveService {
     return save;
   }
 
-  /// True when [local] has played further into the story than [cloud].
+  /// True when [local] is the newer checkpoint for the active account.
   ///
-  /// Pointer index is authoritative. As a second signal, a local save with a
-  /// later position in the same part wins even when the index is equal — the
-  /// index only moves at checkpoints, so two saves can share one while one of
-  /// them has read more of the part.
+  /// Within one run the instruction pointer, episode and part are authoritative.
+  /// At an equal position, `updatedAt` breaks the tie because state can change
+  /// between pointer checkpoints. A different local run can have a lower pointer
+  /// after replay, so its timestamp is compared before the pointer.
   bool _isAhead(GameSaveState local, GameSaveState cloud) {
+    final DateTime? localUpdatedAt = local.updatedAt;
+    final DateTime? cloudUpdatedAt = cloud.updatedAt;
+    final bool localTimestampIsNewer = localUpdatedAt != null &&
+        (cloudUpdatedAt == null || localUpdatedAt.isAfter(cloudUpdatedAt));
+
+    // A replay moves the pointer backwards. When the local run id is new, its
+    // newer save time is the signal that this is an intentional restart rather
+    // than a stale device; otherwise the old cloud run would undo the replay.
+    if (local.runId.isNotEmpty && local.runId != cloud.runId) {
+      return localTimestampIsNewer;
+    }
+
     final int localIndex = local.instructionPointerIndex;
     final int cloudIndex = cloud.instructionPointerIndex;
     if (localIndex != cloudIndex) return localIndex > cloudIndex;
@@ -184,14 +217,22 @@ class CloudSaveService {
     if (local.partNumber != cloud.partNumber) {
       return local.partNumber > cloud.partNumber;
     }
-    return false;
+    // The pointer is only checkpointed at scene boundaries, so changes made
+    // after that scene can produce a newer save with the same position. Both
+    // timestamps originate from this device's save writes; when available, the
+    // later snapshot wins. A legacy cloud save with no timestamp cannot erase a
+    // timestamped local checkpoint.
+    return localTimestampIsNewer;
   }
 
   Future<Map<String, GameSaveState>> pullSlots(String uid) async {
+    _requireActiveAccount(uid);
     final QuerySnapshot<Map<String, dynamic>> snapshot =
         await _playerDoc(uid).collection(FirestoreFields.saves).get();
+    if (_local.activeAccountUid != uid) return <String, GameSaveState>{};
     final Map<String, GameSaveState> slots = <String, GameSaveState>{};
     for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snapshot.docs) {
+      if (_local.activeAccountUid != uid) return <String, GameSaveState>{};
       final GameSaveState save = GameSaveState.fromJson(doc.data());
       slots[doc.id] = save.copyWith(slotId: doc.id);
       await _local.saveGame(doc.id, save.copyWith(slotId: doc.id));
@@ -200,10 +241,50 @@ class CloudSaveService {
   }
 
   /// Cloud → local restore for a fresh install: pulls the profile and the
-  /// active save so the player resumes exactly where they left off.
-  Future<PlayerProfile?> restoreInto(String uid) async {
+  /// active save so the player resumes exactly where they left off. The whole
+  /// operation is serialized because each account switch changes the shared
+  /// active local namespace, not just a UID-specific Firestore document.
+  Future<PlayerProfile?> restoreInto(
+    String uid, {
+    bool restoreCloud = true,
+  }) {
+    final Future<void> previous = _restoreTail;
+    final Completer<void> completed = Completer<void>();
+    _restoreTail = completed.future;
+    return _restoreAfter(
+      previous,
+      uid,
+      completed,
+      restoreCloud: restoreCloud,
+    );
+  }
+
+  Future<PlayerProfile?> _restoreAfter(
+    Future<void> previous,
+    String uid,
+    Completer<void> completed, {
+    required bool restoreCloud,
+  }) async {
+    try {
+      await previous.catchError((Object _) {});
+      return await _restoreAccount(uid, restoreCloud: restoreCloud);
+    } finally {
+      if (!completed.isCompleted) completed.complete();
+    }
+  }
+
+  Future<PlayerProfile?> _restoreAccount(
+    String uid, {
+    required bool restoreCloud,
+  }) async {
+    await _local.activateAccount(uid);
+    if (_local.activeAccountUid != uid) return null;
+    // A deletion retry may need to reactivate the owner's local namespace, but
+    // it must not push or pull data while the server deletion is incomplete.
+    if (!restoreCloud) return _local.loadProfile();
     final DocumentSnapshot<Map<String, dynamic>> doc =
         await _playerDoc(uid).get();
+    if (_local.activeAccountUid != uid) return null;
     final Map<String, dynamic>? data = doc.data();
     if (data == null) return null;
 
@@ -213,20 +294,26 @@ class CloudSaveService {
         profileRaw.map((Object? k, Object? v) => MapEntry<String, dynamic>(k.toString(), v)),
       );
       await _local.saveProfile(profile);
+      if (_local.activeAccountUid != uid) return null;
     }
 
     await pullActiveSave(uid);
+    if (_local.activeAccountUid != uid) return null;
     await pullSlots(uid);
+    if (_local.activeAccountUid != uid) return null;
     // The save carries the pointer, not the conversation: without this the
     // player resumes at the right line but with an empty chat above it.
     await pullMessages(uid);
+    if (_local.activeAccountUid != uid) return null;
     return _local.loadProfile();
   }
 
   /// Restores a specific slot into the active save (Saves & Chapters modal).
   Future<GameSaveState?> loadSlot(String uid, String slotId) async {
+    _requireActiveAccount(uid);
     final DocumentSnapshot<Map<String, dynamic>> doc =
         await _playerDoc(uid).collection(FirestoreFields.saves).doc(slotId).get();
+    if (_local.activeAccountUid != uid) return null;
     final Map<String, dynamic>? data = doc.data();
     if (data == null) {
       return _local.loadSave(slotId);
@@ -237,7 +324,9 @@ class CloudSaveService {
   }
 
   Future<void> deleteSlot(String uid, String slotId) async {
+    _requireActiveAccount(uid);
     await _local.deleteSave(slotId);
+    if (_local.activeAccountUid != uid) return;
     try {
       await _playerDoc(uid).collection(FirestoreFields.saves).doc(slotId).delete();
     } catch (error) {
@@ -248,7 +337,9 @@ class CloudSaveService {
   /// Writes every thread to the local mirror. Cloud mirroring is separate — see
   /// [pushThreadMessages].
   Future<void> mirrorMessagesSnapshot(String uid, Map<String, List<ChatMessage>> byThread) async {
+    _requireActiveAccount(uid);
     for (final MapEntry<String, List<ChatMessage>> entry in byThread.entries) {
+      if (_local.activeAccountUid != uid) return;
       await _local.saveMessages(entry.key, entry.value);
     }
     debugPrint('CloudSaveService: mirrored ${byThread.length} threads for $uid');
@@ -265,6 +356,7 @@ class CloudSaveService {
   /// fails, `pullMessages` still refuses the previous run by its run id.
   Future<void> clearCloudThreads(String uid) async {
     try {
+      _requireActiveAccount(uid);
       final QuerySnapshot<Map<String, dynamic>> snapshot =
           await _playerDoc(uid).collection(FirestoreFields.messages).get();
       for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snapshot.docs) {
@@ -303,6 +395,7 @@ class CloudSaveService {
   ) async {
     if (messages.isEmpty) return;
     try {
+      _requireActiveAccount(uid);
       final DocumentReference<Map<String, dynamic>> doc = _threadDoc(uid, threadId);
       final DocumentSnapshot<Map<String, dynamic>> snapshot = await doc.get();
       final List<dynamic> existing =
@@ -375,11 +468,14 @@ class CloudSaveService {
   /// from the cloud, and this brings the chat back with it so the player sees
   /// the story they left instead of a fresh feed from the checkpoint.
   Future<int> pullMessages(String uid) async {
+    _requireActiveAccount(uid);
     int restored = 0;
     try {
       final QuerySnapshot<Map<String, dynamic>> snapshot =
           await _playerDoc(uid).collection(FirestoreFields.messages).get();
+      if (_local.activeAccountUid != uid) return 0;
       for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snapshot.docs) {
+        if (_local.activeAccountUid != uid) return 0;
         final List<dynamic> raw =
             (doc.data()[_messageLines] as List<dynamic>?) ?? const <dynamic>[];
         if (raw.isEmpty) continue;

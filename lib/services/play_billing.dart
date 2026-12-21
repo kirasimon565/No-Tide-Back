@@ -54,23 +54,18 @@ class PlayPurchase {
   final List<String> productIds;
   final bool acknowledged;
 
-  /// Play's own state, in **BillingClient's** numbering.
+  /// Play's own state, in **BillingClient's** numbering: 0 is
+  /// `UNSPECIFIED_STATE`, 1 is `PURCHASED`, and 2 is `PENDING`.
   ///
-  ///   0 — UNSPECIFIED_STATE (Play omitted the field, or the order was cancelled)
-  ///   1 — PURCHASED
-  ///   2 — PENDING (waiting for payment to clear)
-  ///
-  /// These are *not* the numbers in the signed receipt. In the JSON, `1` means
-  /// cancelled and `0` means purchased — the reverse — and BillingClient's own
-  /// `getPurchaseState()` masks the JSON value down to 1 or 2, with 0 never
-  /// returned. Trusting the JSON's numbering cost a paying tester two purchases
-  /// and a night of guessing: every good purchase arrived here as "state 1",
-  /// which this code read as cancelled. Use [isPurchased] and friends rather
-  /// than comparing against a literal.
+  /// Checkout cancellation is reported separately as a [PlayOutcome] status; it
+  /// is not a purchase state. The signed JSON uses a different numbering, so
+  /// trust this field only as the value supplied by BillingClient and use
+  /// [isPurchased], [isPending], and [isUnspecified] rather than literals.
   final int purchaseState;
 
-  /// Play's signed payload. Verification talks to Play about the *token*; the
-  /// JSON and signature are kept so a server can check them too.
+  /// Payload and signature returned by BillingClient. This client inspects the
+  /// metadata locally; it does not call Play's Developer API with the token.
+  /// The fields are retained for diagnostics and possible trusted-server checks.
   final String originalJson;
   final String signature;
 
@@ -81,17 +76,11 @@ class PlayPurchase {
   /// re-delivers it once it transitions, so nothing is granted yet.
   bool get isPending => purchaseState == 2;
 
-  /// A state this app could not read at all (Play omitted the field, so the
-  /// parse above produced -1). Distinct from 0, which Play does use.
-  ///
-  /// Treated as "not paid" — the safe direction, because granting on an unknown
-  /// state is goods for free.
-  bool get isUnspecified =>
-      purchaseState != 0 && purchaseState != 1 && purchaseState != 2;
+  /// BillingClient explicitly reported `UNSPECIFIED_STATE`.
+  bool get isUnspecified => purchaseState == 0;
 
-  /// A cancelled or voided order. Play reports it as 0; a cancelled order is not
-  /// returned by `queryPurchases` at all.
-  bool get isCancelled => purchaseState == 0;
+  /// The state value was missing or is outside the states this client handles.
+  bool get isUnreadable => !isPurchased && !isPending && !isUnspecified;
 
   static PlayPurchase? fromMap(Object? raw) {
     if (raw is! Map) return null;
@@ -106,12 +95,8 @@ class PlayPurchase {
       purchaseToken: token,
       productIds: ids,
       acknowledged: raw['acknowledged'] == true,
-      // **-1 when Play did not say**, never 0.
-      //
-      // 0 means PURCHASED, and defaulting an unreadable state to it would grant
-      // goods off a field that failed to arrive. The failure mode of the other
-      // default is a purchase that is not granted until the next check, which is
-      // recoverable; this one is not.
+      // **-1 when Play did not say**, distinct from BillingClient's 0 value for
+      // UNSPECIFIED_STATE. Neither state is eligible for a grant.
       purchaseState: raw['purchaseState'] is int
           ? raw['purchaseState'] as int
           : int.tryParse('${raw['purchaseState'] ?? ''}') ?? -1,
@@ -142,15 +127,14 @@ class PlayOutcome {
 /// Google Play Billing, direct.
 ///
 /// Everything the store needs is behind this class: query the catalogue, open
-/// Play's own purchase sheet, verify what came back, and only then finish the
-/// transaction (consume a coin pack, acknowledge the pack's entitlement).
+/// Play's own sheet, pass the returned purchase to the configured client-side
+/// verifier, and finish the transaction (consume a coin pack, acknowledge the
+/// package entitlement).
 ///
-/// **Why verification matters here.** Once the purchase is finished — consumed
-/// or acknowledged — Play considers it delivered and the player cannot be
-/// refunded by replaying it. So the order is always: buy → verify with Play →
-/// grant locally and in Firestore → finish. A verification that cannot run
-/// leaves the purchase *unfinished*, which means Play re-delivers it later
-/// instead of the player losing the money.
+/// Finishing tells Play the order was delivered. The app records a UID-scoped
+/// local receipt before finishing, then attempts a Firestore mirror. That mirror
+/// can fail, and the client verifier is not server-authoritative; see
+/// `docs/payments.md` before enabling paid products.
 class PlayBilling {
   PlayBilling({
     MethodChannel? channel,
@@ -162,11 +146,12 @@ class PlayBilling {
 
   final MethodChannel _channel;
 
-  /// Confirms a purchase with the Play Developer API.
+  /// Client-side predicate applied to a Play Billing purchase callback.
   ///
-  /// Returns true only when Play itself says the token is a real, paid purchase.
-  /// A null verifier means "no verification configured" — which is only
-  /// acceptable in debug builds, and is reported as such by [canCharge].
+  /// The current GameStore supplies local metadata/signature checks here; no
+  /// Play Developer API or trusted backend is called. A null verifier means
+  /// "no predicate configured" — release builds fail closed in
+  /// [verifyPurchase].
   final Future<bool> Function(PlayPurchase purchase)? verify;
 
   /// Fired when Play re-delivers a purchase that was never finished.
@@ -302,15 +287,16 @@ class PlayBilling {
     }
   }
 
-  /// Verifies [purchase] with Play. Without a verifier this only succeeds in a
-  /// debug build: a release build must never grant on an unverified purchase.
+  /// Runs the configured local predicate on [purchase]. A missing verifier is
+  /// accepted only in debug builds; release builds refuse without any checks.
   Future<bool> verifyPurchase(PlayPurchase purchase) async {
     final Future<bool> Function(PlayPurchase)? checker = verify;
     if (checker == null) {
       if (kReleaseMode) {
         debugPrint(
-          'PlayBilling: refusing to grant an unverified purchase in release. '
-          'Configure Play Developer API verification.',
+          'PlayBilling: no local purchase predicate is configured. This is not '
+          'trusted server verification; keep paid products disabled until a '
+          'trusted grant/spend backend exists.',
         );
         return false;
       }

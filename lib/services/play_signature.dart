@@ -1,32 +1,27 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// Checks that Google Play signed a purchase, without asking a server.
+/// Performs a local RSA signature diagnostic on a Play Billing payload.
 ///
-/// Play signs every purchase with the private half of a key pair whose public
-/// half is the app's **licensing key** — the RSA public key cut and pasted out
-/// of Play Console. Play's own documentation on the Developer API assumes you
-/// verify server-side, but the same check is a signature verification and needs
-/// no network at all: SHA1 over the purchase JSON, RSA PKCS#1 v1.5, compared
-/// against the signature Play attached to it.
+/// The public licensing key is supplied by Play Console at build time. This
+/// helper does not query the Play Developer API or provide a server-authoritative
+/// purchase verdict; the current GameStore flow treats its result as diagnostic.
 ///
 /// ## What this does and does not prove
 ///
-/// It proves the purchase JSON arrived unmodified and was signed by Google's key
-/// for this app. It does **not** prove that the purchase is still valid: a
-/// refund, a chargeback or a cancelled order leaves the original signature
-/// intact, and only the Play Developer API can tell you about that. It also
-/// cannot stop a patched build that removes the check — the verification lives
-/// in the app.
+/// A valid signature does **not** prove that a purchase is still valid: a
+/// refund, chargeback, or cancellation can leave the original signed payload
+/// intact. This client does not query a trusted live purchase-state service, and
+/// a patched build can remove any check that runs inside the app.
 ///
-/// That trade-off was chosen deliberately. Verifying against the Developer API
-/// needs a service account and a Cloud Function, which needs Firebase Blaze,
-/// which needs a billing card that is not available here. Local verification is
-/// the honest alternative: it stops a forged or edited purchase being granted,
-/// and it costs the app nothing to run.
+/// This local check is diagnostic in the current purchase flow, not an enforced
+/// security boundary. A trusted verification design needs server-side access to
+/// Play purchase state, protected credentials, and a deployable backend; the
+/// project owner must confirm the available hosting and billing setup.
 ///
-/// The key is a **public** key: it is safe in the APK and safe in a build log.
-/// Publishing it lets someone check a purchase, not make one.
+/// The key is public material and is safe to embed. It can check signature
+/// math locally, but it does not prove current purchase status or authorize a
+/// grant to the player's account.
 abstract final class PlaySignature {
   /// The app's Play licensing key, passed in at build time:
   ///
@@ -43,12 +38,10 @@ abstract final class PlaySignature {
   /// in Play Console, and because a key that ships in the source of a game
   /// someone else forks is a key someone else will forget to replace.
   ///
-  /// **If it is absent, [verify] returns false and release builds refuse every
-  /// purchase.** That is deliberate: an unverifiable receipt is not a receipt.
-  /// `StoreModalSheet` checks [isConfigured] and closes the store with an
-  /// explanation rather than opening a payment sheet for something the app must
-  /// then refuse to grant. `tool/check_licensing_key.py` validates the value
-  /// before it reaches a build.
+  /// If absent, [verify] returns false because the local diagnostic cannot run.
+  /// This key does not control the current release policy: `StoreSkus` keeps paid
+  /// checkout and grants disabled until a trusted grant/spend backend exists.
+  /// A configured key alone never authorizes an economy write.
   static const String licensingKey = String.fromEnvironment(
     'NTB_PLAY_LICENSING_KEY',
     defaultValue: '',
@@ -65,14 +58,14 @@ abstract final class PlaySignature {
     _exponent = null;
   }
 
-  /// True when a key is configured, so the UI can be honest about whether a
-  /// purchase could possibly be granted.
+  /// True when the local signature diagnostic has a usable public key.
+  /// This is not an indication that paid products may be sold or granted.
   static bool get isConfigured => _keyMaterial() != null;
 
-  /// Verifies [signature] (base64, as Play sent it) against [originalJson].
+  /// Checks [signature] (base64, as Play sent it) against [originalJson].
   ///
-  /// Returns false on any malformed input — a purchase that cannot be verified
-  /// is not a purchase, and this never throws into the caller.
+  /// Returns false if the local check cannot complete. This diagnostic is not a
+  /// trusted order-status verdict or grant authorization, and never throws.
   static bool verify({
     required String originalJson,
     required String signature,
@@ -90,16 +83,9 @@ abstract final class PlaySignature {
     }
 
     final List<int> message = utf8.encode(originalJson);
-    // Both digests are tried, and the reason is not laziness.
-    //
-    // Play has always documented SHA1withRSA here, but the server that mints the
-    // signature is not something this app can inspect, and a wrong guess does
-    // not fail loudly — it refuses every genuine purchase, which is exactly the
-    // bug that shipped twice. Accepting either digest is strictly weaker than
-    // accepting one (an attacker who could forge under SHA-256 could not forge
-    // under SHA-1 anyway; the work is in the encoding, not the hash), and it
-    // removes a whole class of "the receipt did not verify on one device" that
-    // was invisible from here.
+    // Try the supported digest variants for compatibility with the local
+    // signature diagnostic. A failure here is not proof that Play did not issue
+    // an order; no paid grant is authorized by this client-side result.
     return _rsaVerifyPkcs1(key, _sha1(message), signatureBytes) ||
         _rsaVerifyPkcs1(key, _sha256(message), signatureBytes);
   }

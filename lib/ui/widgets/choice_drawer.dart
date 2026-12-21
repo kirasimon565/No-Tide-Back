@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../engine/ntb_markup.dart';
@@ -18,9 +19,9 @@ import '../../providers/auth_store_provider.dart';
 /// conversation and half on the sheet. The options are then written in the same
 /// hand as the dossiers, in the player's own voice.
 ///
-/// Premium options are marked the same way, in prose:
-///   free with the pack   (multimediaUnlocked == true)
-///   10 coins             (needs coins / store)
+/// Premium options are marked in prose. Safe release mode labels them
+/// "included"; future backend-backed sales can distinguish pack-owned and
+/// coin-priced choices.
 class ChoiceDrawer extends StatelessWidget {
   const ChoiceDrawer({
     required this.options,
@@ -352,6 +353,11 @@ class _ChoiceButton extends StatelessWidget {
     final bool freeWithPack = locked && economy.multimediaUnlocked;
     final bool affordable =
         locked && !economy.multimediaUnlocked && economy.coins >= cost;
+    final String unlockLabel = !StoreSkus.paidEconomyEnabled
+        ? 'included'
+        : freeWithPack
+            ? 'free with the pack'
+            : '$cost coins';
     String resolvedText = option.param('text');
     profile.interpolationTokens.forEach((String token, String value) {
       resolvedText = resolvedText.replaceAll('{$token}', value);
@@ -417,9 +423,7 @@ class _ChoiceButton extends StatelessWidget {
                         child: Row(
                           children: <Widget>[
                             Text(
-                              freeWithPack
-                                  ? 'free with the pack'
-                                  : '$cost coins',
+                              unlockLabel,
                               style: AppTypography.scriptCaption.copyWith(
                                 fontSize: 14,
                                 color: AppColors.accentPremium,

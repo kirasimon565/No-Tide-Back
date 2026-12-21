@@ -46,9 +46,10 @@ COMMON=(
 
 # The Play licensing key, if the caller has it in the environment. It is a
 # public key, so it is not a secret — but it does not exist until the app exists
-# in Play Console, which is why it is optional here and required before selling.
-# Without it a release build refuses every purchase rather than granting one it
-# cannot verify, and the store sheet says so.
+# in Play Console, which is why it is optional. Purchases are disabled by the
+# default safe-release switch regardless of this value. When the diagnostic is
+# used in a future backend-backed flow, this remains no substitute for trusted
+# server verification; see docs/payments.md.
 if [ -n "${NTB_PLAY_LICENSING_KEY:-}" ]; then
   COMMON+=(--dart-define=NTB_PLAY_LICENSING_KEY="$NTB_PLAY_LICENSING_KEY")
 fi

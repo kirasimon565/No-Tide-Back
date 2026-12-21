@@ -29,15 +29,12 @@ dependencies:
   shared_preferences: ^2.3.2
 
   # Billing: Google Play, direct — no third-party SDK. `PlayBilling.kt` holds
-  # the BillingClient and `play_verifier.dart` checks tokens with Play's API.
+  # the BillingClient; `play_verifier.dart` performs client-side checks only.
+  # A trusted Play Developer API verifier is not configured in this repository.
 
   # Player profile photo (system picker / camera). The chosen image is copied
   # into app storage by ProfilePhoto, so it survives the picker cache.
   image_picker: ^1.1.2
-
-  # Play verification talks to the callable endpoint directly (see
-  # play_verifier.dart); no extra Firebase plugin needed for one POST.
-  http: ^1.2.2
 
   # Media playback
   audioplayers: ^6.1.0

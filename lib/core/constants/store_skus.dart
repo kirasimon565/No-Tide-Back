@@ -9,6 +9,11 @@ abstract final class StoreSkus {
   static const String coins1500 = 'coins_1500';
   static const String multimediaPack = 'multimedia_pack';
 
+  /// Fail-closed release policy until a trusted Play grant/spend backend is
+  /// deployed and Firestore rules have a server-owned authorization path.
+  /// Changing this requires the backend, not just a client build.
+  static const bool paidEconomyEnabled = false;
+
   static const int coins100Amount = 100;
   static const int coins500Amount = 500;
   static const int coins1500Amount = 1500;
@@ -57,12 +62,13 @@ abstract final class StoreSkus {
       };
 
   // ------------------------------------------------------------ Play billing
-  // There is no billing key. Purchases go straight to Google Play through
-  // `PlayBilling.kt`: the store's own client asks Play for the catalogue and
-  // Play for the purchase, and `play_verifier.dart` checks the token with Play's
-  // API. Nothing between the app and the store, so nothing to configure here.
+  // Purchases go directly through Google Play Billing in `PlayBilling.kt`.
+  // `PlayVerifier` performs client-side metadata checks only; there is no
+  // trusted Developer API verification endpoint in this repository. See
+  // `docs/payments.md` before enabling paid products.
 
-  /// The Play package name, as the Developer API wants it in the request body.
+  /// The Android package name embedded in Play purchase data and used by the
+  /// local checks (and by any future trusted Play Developer API verifier).
   static const String androidPackageName =
       'com.eyeswatchinggames.no_tide_back';
 

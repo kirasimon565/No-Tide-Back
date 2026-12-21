@@ -48,6 +48,28 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      # The paid economy is disabled in the release client, so this public key
+      # is optional. If supplied it enables only a local diagnostic; it is not
+      # trusted server verification. Never gate release builds on it.
+      - name: Read and validate Play licensing key
+        id: licensing
+        env:
+          KEY_VAR: ${{ vars.NTB_PLAY_LICENSING_KEY }}
+          KEY_SECRET: ${{ secrets.NTB_PLAY_LICENSING_KEY }}
+        run: |
+          set -euo pipefail
+          key="${KEY_VAR:-}"
+          if [ -z "$key" ]; then key="${KEY_SECRET:-}"; fi
+          key=$(printf '%s' "$key" | tr -d '\n\r')
+          if [ -z "$key" ]; then
+            echo "### Licensing key: not set — paid purchases are disabled in this release" >> "$GITHUB_STEP_SUMMARY"
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 tool/check_licensing_key.py "$key"
+          echo "value=$key" >> "$GITHUB_OUTPUT"
+          echo "has_key=true" >> "$GITHUB_OUTPUT"
+
       - name: Generate Android launcher icons
         run: dart run flutter_launcher_icons
 
@@ -96,6 +118,7 @@ jobs:
       - name: Build split-per-ABI APKs
         env:
           NTB_BUILD_NUMBER: ${{ github.run_number }}
+          NTB_PLAY_LICENSING_KEY: ${{ steps.licensing.outputs.value }}
         run: |
           chmod +x tool/build.sh
           tool/build.sh apk --split-per-abi \
@@ -106,6 +129,7 @@ jobs:
       - name: Build universal APK
         env:
           NTB_BUILD_NUMBER: ${{ github.run_number }}
+          NTB_PLAY_LICENSING_KEY: ${{ steps.licensing.outputs.value }}
         run: |
           tool/build.sh apk \
             --dart-define=NTB_STORE=googleplay \
@@ -114,6 +138,7 @@ jobs:
       - name: Build Play bundle (AAB)
         env:
           NTB_BUILD_NUMBER: ${{ github.run_number }}
+          NTB_PLAY_LICENSING_KEY: ${{ steps.licensing.outputs.value }}
         run: |
           tool/build_aab.sh \
             --dart-define=NTB_STORE=googleplay \

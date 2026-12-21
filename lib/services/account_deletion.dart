@@ -14,9 +14,10 @@ class AccountDeletionException implements Exception {
 
 /// Deletes the player's account, and everything the game stored for it.
 ///
-/// This is the app's side of Google Play's account-deletion requirement, and it
-/// runs entirely on the device — there is no Cloud Function behind it, because
-/// this project is on the free Firebase plan and functions need the paid one.
+/// This is the app's client-side account-deletion flow. No trusted deletion
+/// backend is configured in this repository. That deployment fact is separate
+/// from the Firestore economy security gate; do not rely on owner-wide writes as
+/// a security design. See `docs/payments.md`.
 ///
 /// ## The order, and why it is this order
 ///
@@ -24,7 +25,7 @@ class AccountDeletionException implements Exception {
 ///      parent document exists. Firestore does not cascade a document delete,
 ///      so each child document must be removed explicitly.
 ///   2. **The account document.** `players/{uid}` itself. Removing it closes
-///      the purchase-write gate and is required before ledger rows can be
+///      parent-gated story writes and is required before ledger rows can be
 ///      deleted under `firestore.rules`.
 ///   3. **The ledgers.** Purchases and failed-purchase reports are deleted only
 ///      after the parent is gone; that is the only state in which the rules
@@ -34,8 +35,11 @@ class AccountDeletionException implements Exception {
 ///      screen asks the player to sign in again rather than pretending.
 ///
 /// The phone's copy is wiped by `GameStore.deleteAccount`, and only after this
-/// class returns cleanly. Wiping first would leave a player who lost signal with
-/// an empty game *and* an account still holding their coins.
+/// class returns cleanly. The caller records a UID-scoped pending-deletion marker
+/// before invoking this service; a failure keeps local data and the marker so a
+/// later retry can repeat already-completed delete steps without reopening writes.
+/// Wiping first would leave a player who lost signal with an empty game while
+/// their cloud account and story data were still present.
 ///
 /// ## What this cannot do
 ///
@@ -66,10 +70,11 @@ class AccountDeletion {
     'messages',
   ];
 
-  /// Purchase receipts are append-only while the player document exists.
+  /// Purchase receipts are server-owned; client deletion is allowed only
+  /// after the parent player document is gone.
   static const String ledgerCollection = 'purchases';
 
-  /// Failed-grant reports follow the same parent-exists rule as the ledger.
+  /// Failed-grant reports follow the same delete-after-parent rule as the ledger.
   static const String purchaseFailuresCollection = 'purchaseFailures';
 
   /// Collections whose rules allow deletion only after `players/{uid}` is gone.
@@ -93,9 +98,15 @@ class AccountDeletion {
   ///
   /// The caller wipes the local mirror afterwards; this class only touches the
   /// server and the login.
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount({required String expectedUid}) async {
     final User? user = _authClient.currentUser;
     if (user == null) throw const AccountDeletionException(_notSignedIn);
+    if (user.uid != expectedUid) {
+      throw const AccountDeletionException(
+        'The signed-in account changed before deletion began. No remote '
+        'deletion was sent; choose the intended account and try again.',
+      );
+    }
     final String uid = user.uid;
 
     final DocumentReference<Map<String, dynamic>> player =
@@ -196,9 +207,9 @@ class AccountDeletion {
         // signed in and are told exactly what to do.
         return _staleSession;
       case 'network-request-failed':
-        return 'The login could not be removed because the server was '
-            'unreachable. Your data is gone; sign out and back in, then try '
-            'again to finish removing the login.';
+        return 'Your cloud game data was deleted, but Google did not confirm '
+            'whether the login was removed. Reconnect and choose Delete my '
+            'account again to retry the remaining step.';
       case 'user-not-found':
         // Already deleted by an earlier attempt: that is the goal.
         return '';

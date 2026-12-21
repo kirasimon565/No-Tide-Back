@@ -1,18 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/services/play_signature.dart';
 
-/// Real receipts, signed by an implementation that is not this one.
+/// Play-shaped JSON signed locally with a test key.
 ///
-/// The key and both signatures below were produced with OpenSSL (`openssl dgst
-/// -sha1|-sha256 -sign`) over exactly [payload]. That matters: the earlier
-/// vectors were generated the same way but for SHA-1 only, so when receipts
-/// stopped verifying there was nothing in the suite that could say whether the
-/// fault was the digest, the key, or the receipt itself.
-///
-/// Two signatures exist over the *same* payload because Play does not promise
-/// which digest it signs with. A verifier that knows only one refuses every
-/// genuine purchase on the build where the other is used, and refuses silently —
-/// which is the failure this file exists to catch.
+/// The key and signatures below are test fixtures produced with OpenSSL
+/// (`openssl dgst -sha1|-sha256 -sign`) over exactly [payload]. They exercise
+/// the client's cryptographic helper only; they are not Google-issued receipts,
+/// proof of payment, or trusted server verification.
 void main() {
   const String key = '-----BEGIN PUBLIC KEY-----\n'
       'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyZdaoN96a5KUSKWhQwPU\n'
@@ -49,26 +43,25 @@ void main() {
   setUp(() => PlaySignature.overrideKey(key));
   tearDown(() => PlaySignature.overrideKey(null));
 
-  test('a SHA-1 signed receipt verifies', () async {
+  test('the SHA-1 signed local fixture verifies', () async {
     expect(
       PlaySignature.verify(originalJson: payload, signature: sha1Signature),
       isTrue,
     );
   });
 
-  test('a SHA-256 signed receipt verifies', () async {
-    // The case that was missing. If Play signs with SHA-256 for an account, a
-    // SHA-1-only verifier refuses every genuine purchase while every synthetic
-    // test still passes — and the player is charged for nothing.
+  test('a SHA-256 signed fixture verifies', () async {
+    // Exercises the supported local digest without asserting that Google issued
+    // this fixture or that a paid grant is authorized.
     expect(
       PlaySignature.verify(originalJson: payload, signature: sha256Signature),
       isTrue,
     );
   });
 
-  test('one altered character of the receipt invalidates it', () async {
-    // Tampering stays refused. Accepting two digests must not mean accepting
-    // anything, and this is the property a player's money rests on.
+  test('one altered character of the local fixture invalidates its signature', () async {
+    // Tampering stays refused. This protects the helper's expected behavior, not
+    // a player's paid entitlement; the release switch remains disabled.
     final String tampered = payload.replaceFirst('coins_100', 'coins_500');
     expect(tampered, isNot(payload));
     expect(

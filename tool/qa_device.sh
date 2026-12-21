@@ -155,24 +155,30 @@ F6 - THE NETWORK GOING AWAY  (this game is played on a bad connection, on purpos
   [ ] Kill WiFi mid-message-send. The UI must say so, not silently drop it.
 
 -----------------------------------------------------------------------------
-F7 - SIGN-IN AND PURCHASES  (Play reviewers test exactly this path)
+F7 - SIGN-IN AND SAFE-MODE STORE
   [ ] Sign in with Google on a clean install. No "sign_in_failed" (that error
       means the release certificate's SHA-1 is not registered in Firebase).
-  [ ] Open the shop. The four products load with real prices (not "$0.00").
-  [ ] Start a purchase, then CANCEL it. The app must return to normal, no stuck
-      spinner, no grant. Cancelling is the path most apps get wrong.
-  [ ] If you have a licence-testing account: complete one real purchase. Coins
-      appear within a few seconds and survive a restart.
-  [ ] "Restore purchases" on the same account gives a sensible answer, not an error.
+  [ ] Open the shop. It clearly says purchases are disabled and premium story
+      content is included. It must not load prices or offer a checkout button.
+  [ ] Do not make a real purchase or test a purchase restore in this release.
+      Paid checkout, grants, and restore are deliberately disabled until a
+      trusted server verifies purchases and enforces grants.
+  [ ] Sign out, then sign back into the same account. Its local story should
+      remain parked while signed out and restore only to that account.
 
 -----------------------------------------------------------------------------
-F8 - THE FREE / PAID LINE  (this is the business model; a leak here is revenue)
-  [ ] Free player, Part 2: you see the two free file notes, then a notice that
-      the rest needs the pack. The rest must NOT be readable.
-  [ ] Buy/unlock the pack. Without reinstalling, the rest of the files appear.
-  [ ] Free player must never see the Part 4 bonus DMs (the cloning reveal).
-  [ ] Nothing premium is visible through the case board, the dossier, or the
-      inbox before purchase. Check the character profiles too.
+F8 - INCLUDED STORY CONTENT AND ACCOUNT ISOLATION
+  [ ] On a clean account, the balance is zero and Multimedia is shown as
+      included. Legacy cloud coin balances and package flags must not change
+      what this safe-mode build presents.
+  [ ] All formerly premium coin choices and Multimedia files are available
+      without checkout. No lock notice, purchase prompt, or unreadable premium
+      content should block the story.
+  [ ] The Part 4 bonus DMs appear at their intended story point, not early or
+      under the wrong Google account.
+  [ ] After signing into a second test account, the first account's profile,
+      messages, evidence, and progress must not appear. Sign back into the first
+      account and verify its local/cloud restore is isolated.
 
 -----------------------------------------------------------------------------
 F9 - THE SCREENS THAT ONLY BREAK ON A DEVICE

@@ -116,10 +116,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
   Future<void> _onChoiceSelected(NtbNode option) async {
     if (option.name == 'choice_locked') {
-      final bool unlocked = await ref
+      final bool? unlocked = await ref
           .read(economyProvider.notifier)
           .unlockPremiumAction(option.intParam('cost', 10));
-      if (!unlocked) {
+      if (unlocked == false) {
         if (!mounted) return;
         await showStoreModalSheet(
           context,
@@ -132,6 +132,15 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             economy.coins >= option.intParam('cost', 10)) {
           await _onChoiceSelected(option);
         }
+        return;
+      }
+      if (unlocked == null) {
+        if (!mounted) return;
+        final String message = ref.read(economyProvider).lastError ??
+            'Sign in and reconnect to confirm your coin balance, then try again.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
         return;
       }
     }

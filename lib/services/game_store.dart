@@ -21,11 +21,11 @@ import '../models/player_profile.dart';
 /// Which store this install came from.
 ///
 /// One rail: **Google Play, billed directly.** The app talks to Play Billing in
-/// `PlayBilling.kt` and verifies every purchase with Play's own API; there is no
-/// third-party billing SDK, no hosted checkout and no server of ours in the
-/// path. A Galaxy or Amazon build used to be routed through RevenueCat, and
-/// that is gone — those installs are recognised and told plainly that purchases
-/// are Play-only rather than failing at the payment sheet.
+/// `PlayBilling.kt` and runs client-side checks on the returned purchase data.
+/// There is no third-party billing SDK, hosted checkout, or trusted server-side
+/// purchase verification in this repository. Galaxy and Amazon installs are
+/// recognised and told plainly that purchases are Play-only rather than failing
+/// at the payment sheet. See `docs/payments.md` for the security release gate.
 enum StoreType {
   googlePlay,
   amazon,
@@ -59,18 +59,31 @@ enum StoreType {
 }
 
 /// In-memory mirror of the player document, used when the app runs without a
-/// configured Firebase project (or offline). The authoritative copy always
-/// lives in Firestore; this only keeps the UI consistent within a session.
+/// configured Firebase project (or offline). Firestore is the intended
+/// cross-device copy; this cache is not an authority and its contents must not
+/// be used to authorize a paid unlock or spend.
 class _LocalPlayerCache {
+  String? accountUid;
   int coins = 0;
+  bool coinsLoaded = false;
   bool multimediaUnlocked = false;
   Map<String, dynamic>? profile;
   final Set<String> purchases = <String>{};
 
+  /// Clears all values when Firebase Auth changes accounts. A cache from one UID
+  /// must never make another UID appear to hold its balance or entitlements.
+  void activate(String? uid) {
+    if (accountUid == uid) return;
+    clear();
+    accountUid = uid;
+  }
+
   /// Forgets the cached profile. Called when the account behind it is deleted,
   /// so nothing can resurrect a deleted player from memory.
   void clear() {
+    accountUid = null;
     coins = 0;
+    coinsLoaded = false;
     multimediaUnlocked = false;
     profile = null;
     purchases.clear();
@@ -88,6 +101,18 @@ class PurchasePersistenceException implements Exception {
   String toString() => message;
 }
 
+enum CoinSpendStatus { spent, insufficientFunds, unavailable }
+
+class CoinSpendResult {
+  const CoinSpendResult(this.status, {this.balance});
+
+  final CoinSpendStatus status;
+
+  /// Effective balance after the attempted spend, including any device-ledger
+  /// credits that have not yet reached Firestore.
+  final int? balance;
+}
+
 class PurchaseResult {
   const PurchaseResult({
     required this.success,
@@ -98,6 +123,7 @@ class PurchaseResult {
     this.message,
     this.simulated = false,
     this.cloudSynced = false,
+    this.accountUid,
     this.diagnostic,
   });
 
@@ -106,9 +132,8 @@ class PurchaseResult {
   final String? transactionId;
   final bool cancelled;
 
-  /// Play has the order but not the money yet. Nothing was granted; nothing
-  /// else will be charged. Distinct from a failure so the store does not invite
-  /// a second purchase.
+  /// Play reports an order as pending. Nothing was granted yet. Distinct from a
+  /// failure so the store does not invite a second purchase while it is open.
   final bool pending;
   final String? message;
 
@@ -119,6 +144,11 @@ class PurchaseResult {
   /// True once the entitlement is confirmed in `players/{uid}`. The UI must not
   /// tell the player their purchase is saved unless this is true.
   final bool cloudSynced;
+
+  /// Firebase account that initiated or restored this purchase. The auth user
+  /// may change while Play's sheet is open; never reassign that receipt to the
+  /// newly selected Google account.
+  final String? accountUid;
 
   /// The underlying error when a purchase failed, shown in the store's error
   /// dialog under the sentence a player can act on.
@@ -135,30 +165,38 @@ class PurchaseResult {
   static PurchaseResult failure(
     String message, {
     String? sku,
+    String? accountUid,
     String? diagnostic,
   }) =>
       PurchaseResult(
         success: false,
         message: message,
         sku: sku,
+        accountUid: accountUid,
         diagnostic: diagnostic,
       );
 }
 
 /// The single place that talks to Firebase Auth, Firestore (economy +
-/// entitlements) and the billing rails.
+/// entitlements) and the billing rail.
 ///
-/// Rule from the design document: balances and entitlements live in Cloud
-/// Firestore under players/{uid}. They are *never* stored only on device, and
-/// a purchase is only granted after the store confirms it.
+/// Legacy product code stores balances and entitlements under `players/{uid}`
+/// with a UID-scoped device journal. Neither the journal nor client-side Play
+/// checks is trusted payment authority. Current Firestore rules deny client
+/// economy writes, and paid economy is disabled by default until a trusted
+/// grant/spend backend exists; see `docs/payments.md`.
 class GameStore {
   GameStore({
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     PlayVerifier? verifier,
+    PlayBilling? playBilling,
+    @visibleForTesting bool? paidEconomyEnabledOverride,
   })  : _auth = auth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance,
-        _verifier = verifier ?? PlayVerifier() {
+        _verifier = verifier ?? PlayVerifier(),
+        _playBillingOverride = playBilling,
+        _paidEconomyEnabledOverride = paidEconomyEnabledOverride {
     // Play re-delivers a purchase that was paid for but never finished — the
     // player closed the app during the payment, the payment cleared later, or
     // verification failed on the first attempt. Nobody is watching a method
@@ -172,12 +210,19 @@ class GameStore {
 
   /// Google Play Billing, direct — the only rail.
   ///
-  /// [GameStore.buy] asks Play for the product, opens Play's sheet, verifies the
-  /// token against Play's own API, grants, and only then finishes the
-  /// transaction. Nothing sits between the app and the store.
-  late final PlayBilling play = PlayBilling(verify: _verifier.verify);
+  /// [GameStore.buy] asks Play for the product, opens Play's sheet, performs the
+  /// client-side receipt checks, records the grant locally and attempts the
+  /// Firestore mirror before finishing the transaction. This is not a call to
+  /// the Play Developer API and does not make the client authoritative.
+  late final PlayBilling play =
+      _playBillingOverride ?? PlayBilling(verify: _verifier.verify);
 
   final PlayVerifier _verifier;
+  final PlayBilling? _playBillingOverride;
+  final bool? _paidEconomyEnabledOverride;
+
+  bool get _paidEconomyEnabled =>
+      _paidEconomyEnabledOverride ?? StoreSkus.paidEconomyEnabled;
 
   /// Rail chosen at compile time. Only the fallback: [storeType] is the
   /// authority once the install source is known.
@@ -213,15 +258,20 @@ class GameStore {
   /// — and [GameStore.buy] says so before it takes a tap.
   StoreType get storeType => _storeType;
   final _LocalPlayerCache _local = _LocalPlayerCache();
+  final Set<String> _cloudConfirmedPurchaseKeys = <String>{};
 
-  /// Resolves the rail from the install source. Called once during bootstrap;
-  /// safe to call again (the installer never changes for a live install).
-  /// Mirrors the device's verified purchases into the cloud account.
+  String _purchaseReceiptKey(String accountUid, String orderId) =>
+      '$accountUid\u0000$orderId';
+
+  /// Replays client-accepted purchase journal entries for the active account.
   ///
   /// Public because the economy notifier calls it on launch and after sign-in:
-  /// the two moments when a purchase made on another device, or one whose cloud
-  /// write failed at the time, becomes visible again.
-  Future<void> replayVerifiedPurchases() => _syncLedgerToCloud();
+  /// the two moments when an entry whose cloud mirror failed may be retried.
+  /// Entries in this device journal are not trusted payment proof and cannot
+  /// restore a purchase on another device by themselves.
+  Future<void> replayVerifiedPurchases() => _paidEconomyEnabled
+      ? _syncLedgerToCloud()
+      : Future<void>.value();
 
   Future<StoreType> resolveStoreType() async {
     final String? installer = await StoreChannel.installerPackage();
@@ -246,7 +296,11 @@ class GameStore {
 
   // ---------------------------------------------------------------------- auth
   User? get currentUser => _auth.currentUser;
-  String? get uid => _auth.currentUser?.uid;
+  String? get uid {
+    final String? current = _auth.currentUser?.uid;
+    _local.activate(current);
+    return current;
+  }
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
   /// Google Sign-In → Firebase credential exchange.
@@ -260,10 +314,10 @@ class GameStore {
   ///   • `GoogleSignInException.canceled` — the player closed the account
   ///     picker. On Android a genuine configuration problem can also arrive as
   ///     "canceled", which is why the advice mentions both.
-  ///   • `[cloud_firestore/permission-denied]` — Firestore rules are not
-  ///     deployed, so `players/{uid}` cannot be created. Sign-in itself
-  ///     succeeded; we keep the session and let the economy fall back to the
-  ///     local mirror rather than bouncing the player back to the splash.
+  ///   • `[cloud_firestore/permission-denied]` — the deployed rules rejected
+  ///     the player bootstrap or another schema write. Sign-in itself succeeded;
+  ///     keep the session and local story available, then have the project owner
+  ///     verify the rules/deployment rather than bouncing back to the splash.
   ///
   /// On `google_sign_in` 7: the plugin is a singleton with a mandatory
   /// asynchronous `initialize()`, `authenticate()` replaces `signIn()`,
@@ -411,9 +465,9 @@ class GameStore {
 
   static String _firestoreErrorFor(FirebaseException error) {
     if (error.code == 'permission-denied') {
-      return 'Cloud save is locked: the Firestore rules are not deployed for '
-          'this project (\'permission-denied\'). Run '
-          '`firebase deploy --only firestore:rules`.';
+      return 'Cloud save was refused by this project\'s Firestore rules. Sign-in '
+          'still works locally; ask the project owner to verify the rules and '
+          'deployment for this app.';
     }
     if (error.code == 'unavailable') {
       return 'Cloud save unreachable — playing on the local relay.';
@@ -427,6 +481,7 @@ class GameStore {
       await GoogleSignIn.instance.signOut();
     } catch (_) {}
     await _auth.signOut();
+    _local.activate(null);
   }
 
   /// Deletes the account and everything stored for it — remote and local.
@@ -438,20 +493,38 @@ class GameStore {
   ///   2. Only then do we wipe the phone's copy.
   ///
   /// Wiping first would leave a player who lost signal mid-way with an empty
-  /// game and an account still holding their coins and their story — the worst
+  /// game while their cloud account and story were still present — the worst
   /// of both. If any remote step throws, the local copy remains intact; the
   /// error message allows for partial progress on the server.
   ///
   /// The ledger rows under `players/{uid}/purchases` and failed-grant reports
   /// under `purchaseFailures` are removed by [AccountDeletion] after
-  /// `players/{uid}` is deleted. Firestore rules make them append-only while
-  /// that parent document exists.
-  Future<void> deleteAccount({AccountDeletion? deletion}) async {
+  /// `players/{uid}` is deleted. Current rules make these ledgers server-owned
+  /// and allow client deletion only after that parent is gone.
+  Future<void> deleteAccount({
+    required String expectedUid,
+    AccountDeletion? deletion,
+  }) async {
     final AccountDeletion service = deletion ?? AccountDeletion();
+
+    final String? deletedUid = uid;
+    if (deletedUid != expectedUid) {
+      throw const AccountDeletionException(
+        'The signed-in account changed before deletion began. No remote '
+        'deletion was sent; choose the intended account and try again.',
+      );
+    }
+    final String? avatarPath = deletedUid == null
+        ? null
+        : LocalStore.instance
+            ?.readProfileForAccount(deletedUid)?['photoPath'] as String?;
 
     // Remote first. Any failure here is rethrown with the store untouched, so a
     // player who lost signal still has their game.
-    await service.deleteAccount();
+    // Bind the remote deletion to the UID captured above. The Auth session can
+    // change between the provider's guard and this call, so AccountDeletion
+    // checks the same target before issuing any Firestore mutation.
+    await service.deleteAccount(expectedUid: expectedUid);
 
     // The account is gone, so every read of it is now meaningless. Forget the
     // in-memory cache and end the session before touching storage, or a pending
@@ -459,26 +532,25 @@ class GameStore {
     _local.clear();
     await signOut();
 
-    // Local mirror. Both singletons are nullable before `open()` (tests, very
-    // early frames) and none of this can fail in a way the player can act on, so
-    // a failure is logged rather than thrown: the account is already deleted.
-    try {
-      await IsarService.available?.wipe();
-    } catch (error) {
-      debugPrint('GameStore.deleteAccount: isar wipe failed: $error');
-    }
-    try {
-      await LocalStore.wipeIfReady();
-    } catch (error) {
-      debugPrint('GameStore.deleteAccount: local wipe failed: $error');
+    // Remove only this UID's local namespace. Other Google accounts and app-wide
+    // settings may share the device and must survive this account deletion.
+    if (deletedUid != null) {
+      try {
+        final IsarService? local = IsarService.available;
+        if (local != null) {
+          await local.clearAccount(deletedUid);
+        } else {
+          await LocalStore.instance?.clearAccount(deletedUid);
+        }
+      } catch (error) {
+        debugPrint('GameStore.deleteAccount: local account wipe failed: $error');
+      }
     }
 
-    // The avatar is a file in the support directory — not a SharedPreferences
-    // key and not an Isar row — so it survives the two wipes above. Deleting it
-    // is what makes "this removes everything" true rather than approximately
-    // true: otherwise the player's own photo outlives the account it belonged
-    // to, and a fresh sign-in inherits a file it never asked for.
-    await ProfilePhoto.purge();
+    // The avatar is a file rather than a SharedPreferences value. Delete the
+    // removed account's current path only; clearing the whole directory would
+    // destroy photos belonging to other accounts parked on this device.
+    await ProfilePhoto.discard(avatarPath);
   }
 
   // ------------------------------------------------------------------ firestore
@@ -486,7 +558,21 @@ class GameStore {
       _firestore.collection(StoreSkus.playersCollection).doc(uid!);
 
   /// Creates players/{uid} on first sign-in with the documented defaults.
+  ///
+  /// A durable local deletion marker takes precedence: after a partial deletion,
+  /// recreating this document at sign-in would defeat the retry lock before the
+  /// restore path had a chance to notice it. Missing local marker state also
+  /// fails closed; the account can still authenticate, but no cloud document is
+  /// created until local recovery state is available.
   Future<void> ensurePlayerDocument(User user) async {
+    final LocalStore? local = LocalStore.instance;
+    if (local == null || local.isAccountDeletionPending(user.uid)) {
+      debugPrint(
+        'GameStore.ensurePlayerDocument: skipped for ${user.uid}; local '
+        'deletion recovery is pending or unavailable',
+      );
+      return;
+    }
     final DocumentReference<Map<String, dynamic>> doc =
         _firestore.collection(StoreSkus.playersCollection).doc(user.uid);
     final DocumentSnapshot<Map<String, dynamic>> snapshot = await doc.get();
@@ -517,31 +603,61 @@ class GameStore {
   /// The effective account: cloud values raised to whatever this device can prove
   /// was paid for.
   ///
-  /// A verified purchase must be visible immediately, even if the cloud write
-  /// that mirrors it is still failing — otherwise the app contradicts Play, and
-  /// the player sees a zeroed balance while holding a receipt. Cloud and device
-  /// are combined with `max` rather than either winning, because neither is
-  /// allowed to take away something the other can prove.
+  /// A purchase that passes the current client checks must be visible locally,
+  /// even if the cloud mirror is still failing — otherwise the app contradicts
+  /// Play and the player sees a zeroed balance while holding an order. Only unsynchronized
+  /// receipts are added to the mutable cloud balance; a receipt already applied
+  /// to Firestore is historical evidence and must not restore coins the player
+  /// has since spent.
   Future<Map<String, dynamic>?> fetchPlayer() async {
-    if (uid == null) return null;
+    final String? userId = uid;
+    if (userId == null) return null;
+
+    // Paid records are not loaded or replayed in the safe no-backend mode.
+    if (_paidEconomyEnabled) {
+      await _syncLedgerToCloud(accountUid: userId);
+    }
+    if (uid != userId) return null;
     final Map<String, dynamic> local = _localSnapshot();
     try {
       final DocumentSnapshot<Map<String, dynamic>> snap = await _playerDoc.get();
+      if (uid != userId) return null;
       final Map<String, dynamic> cloud = snap.data() ?? <String, dynamic>{};
-      final ({int coins, bool multimedia}) proved = _ledgerTotals();
-      final int cloudCoins = (cloud[FirestoreFields.coins] as num?)?.toInt() ?? 0;
+      if (!_paidEconomyEnabled) {
+        _local
+          ..coins = 0
+          ..coinsLoaded = true
+          ..multimediaUnlocked = true;
+        final Map<String, dynamic> storyData = Map<String, dynamic>.from(cloud)
+          ..remove(FirestoreFields.coins)
+          ..remove(FirestoreFields.multimediaUnlocked)
+          ..remove(FirestoreFields.unlockedEntitlements);
+        return <String, dynamic>{
+          ...local,
+          ...storyData,
+          FirestoreFields.coins: 0,
+          FirestoreFields.multimediaUnlocked: true,
+          FirestoreFields.unlockedEntitlements: const <String>[],
+        };
+      }
+      final ({int coins, bool multimedia}) pending =
+          await _pendingLedgerTotals(userId);
+      if (uid != userId) return null;
+      final int cloudCoins =
+          (cloud[FirestoreFields.coins] as num?)?.toInt() ?? 0;
       final bool cloudPack =
           (cloud[FirestoreFields.multimediaUnlocked] as bool?) ?? false;
-      final int coins = <int>[
-        cloudCoins,
-        proved.coins,
-        (local[FirestoreFields.coins] as num?)?.toInt() ?? 0,
-      ].reduce((int a, int b) => a > b ? a : b);
-      final bool pack =
-          cloudPack || proved.multimedia || local[FirestoreFields.multimediaUnlocked] == true;
+      final int coins = cloudCoins + pending.coins;
+      final bool pack = cloudPack || pending.multimedia;
       _local
         ..coins = coins
+        ..coinsLoaded = true
         ..multimediaUnlocked = pack;
+      await LocalStore.instance?.setAccountFlags(userId, <String, Object?>{
+        _balanceCacheKey: cloudCoins,
+        _multimediaCacheKey: cloudPack,
+      });
+      if (uid != userId) return null;
       return <String, dynamic>{
         ...local,
         ...cloud,
@@ -550,51 +666,122 @@ class GameStore {
       };
     } catch (error) {
       debugPrint('GameStore.fetchPlayer: $error');
-      return local;
+      return uid == userId ? local : null;
     }
   }
 
   Map<String, dynamic> _localSnapshot() {
-    final ({int coins, bool multimedia}) proved = _ledgerTotals();
-    return <String, dynamic>{
-        FirestoreFields.coins:
-            proved.coins > _local.coins ? proved.coins : _local.coins,
-        FirestoreFields.multimediaUnlocked:
-            _local.multimediaUnlocked || proved.multimedia,
+    if (!_paidEconomyEnabled) {
+      return <String, dynamic>{
+        FirestoreFields.coins: 0,
+        FirestoreFields.multimediaUnlocked: true,
         if (_local.profile != null) FirestoreFields.profile: _local.profile,
       };
+    }
+    final String? userId = uid;
+    final ({int coins, bool multimedia}) pending = _ledgerTotals(userId);
+    final int storedBalance = userId == null
+        ? 0
+        : (LocalStore.instance?.readAccountFlag(userId, _balanceCacheKey) as num?)
+                ?.toInt() ??
+            0;
+    final bool storedPack = userId != null &&
+        LocalStore.instance?.readAccountFlag(userId, _multimediaCacheKey) == true;
+    final int coins = _local.coinsLoaded
+        ? _local.coins
+        : storedBalance + pending.coins;
+    return <String, dynamic>{
+      FirestoreFields.coins: coins,
+      FirestoreFields.multimediaUnlocked:
+          _local.multimediaUnlocked || storedPack || pending.multimedia,
+      if (_local.profile != null) FirestoreFields.profile: _local.profile,
+    };
   }
 
   // ------------------------------------------------------------------- economy
   /// Atomically deducts [cost] coins. Returns false when the balance is short,
   /// which makes the caller open the store sheet instead of unlocking.
-  Future<bool> spendCoins(int cost) async {
+  Future<CoinSpendResult> spendCoins(int cost) async {
+    if (!_paidEconomyEnabled) {
+      return const CoinSpendResult(CoinSpendStatus.unavailable);
+    }
     final String? userId = uid;
-    if (userId == null || cost <= 0) return false;
+    if (userId == null || cost <= 0) {
+      return const CoinSpendResult(CoinSpendStatus.unavailable);
+    }
+
+    // A receipt may be present on this device before Firestore has accepted its
+    // grant. Retry it before spending so a verified local credit can become a
+    // cloud balance. If the network is still unavailable, the transaction below
+    // may spend only what Firestore itself can confirm.
+    await _syncLedgerToCloud(accountUid: userId);
+    if (uid != userId) {
+      return const CoinSpendResult(CoinSpendStatus.unavailable);
+    }
+
     final DocumentReference<Map<String, dynamic>> doc =
         _firestore.collection(StoreSkus.playersCollection).doc(userId);
 
     try {
-      return await _firestore.runTransaction<bool>((Transaction tx) async {
-        final DocumentSnapshot<Map<String, dynamic>> snap = await tx.get(doc);
-        final Map<String, dynamic> data = snap.data() ?? <String, dynamic>{};
-        final int coins = (data[FirestoreFields.coins] as num?)?.toInt() ?? 0;
-        if (coins < cost) return false;
-        tx.set(
-          doc,
-          <String, dynamic>{
-            FirestoreFields.coins: coins - cost,
-            FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
+      final ({bool spent, int balance}) result =
+          await _firestore.runTransaction<({bool spent, int balance})>(
+        (Transaction tx) async {
+          final DocumentSnapshot<Map<String, dynamic>> snap = await tx.get(doc);
+          final Map<String, dynamic> data = snap.data() ?? <String, dynamic>{};
+          final int coins =
+              (data[FirestoreFields.coins] as num?)?.toInt() ?? 0;
+          if (coins < cost) return (spent: false, balance: coins);
+          final int remaining = coins - cost;
+          tx.set(
+            doc,
+            <String, dynamic>{
+              FirestoreFields.coins: remaining,
+              FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+          return (spent: true, balance: remaining);
+        },
+      );
+
+      final ({int coins, bool multimedia}) pending = _ledgerTotals(userId);
+      final int effectiveBalance = result.balance + pending.coins;
+      if (!result.spent) {
+        final bool pendingCreditsWouldCover =
+            pending.coins > 0 && effectiveBalance >= cost;
+        return CoinSpendResult(
+          pendingCreditsWouldCover
+              ? CoinSpendStatus.unavailable
+              : CoinSpendStatus.insufficientFunds,
+          balance: effectiveBalance,
         );
-        return true;
-      });
+      }
+
+      if (uid == userId) {
+        _local
+          ..coins = effectiveBalance
+          ..coinsLoaded = true;
+        try {
+          await LocalStore.instance?.setAccountFlags(
+            userId,
+            <String, Object?>{_balanceCacheKey: result.balance},
+          );
+        } catch (error) {
+          // Firestore is authoritative for this spend. A cache-write failure
+          // must not report the successful debit as though it did not happen.
+          debugPrint('GameStore.spendCoins: local balance cache failed: $error');
+        }
+      }
+      return CoinSpendResult(
+        CoinSpendStatus.spent,
+        balance: effectiveBalance,
+      );
     } catch (error) {
-      debugPrint('GameStore.spendCoins failed, using local cache: $error');
-      if (_local.coins < cost) return false;
-      _local.coins -= cost;
-      return true;
+      debugPrint('GameStore.spendCoins failed; refusing an unpersisted spend: $error');
+      return CoinSpendResult(
+        CoinSpendStatus.unavailable,
+        balance: uid == userId ? _localSnapshot()[FirestoreFields.coins] as int? : null,
+      );
     }
   }
 
@@ -606,24 +793,36 @@ class GameStore {
   Future<Map<String, dynamic>?> grantSku(
     String sku, {
     String? orderId,
+    String? accountUid,
     bool simulated = false,
   }) async {
+    if (!_paidEconomyEnabled) return null;
+    final String? userId = accountUid ?? uid;
+    if (userId == null) return null;
     final int? coins = StoreSkus.coinsForSku(sku);
     if (coins != null) {
-      await grantCoins(coins, sku: sku, orderId: orderId, simulated: simulated);
+      await grantCoins(
+        coins,
+        sku: sku,
+        orderId: orderId,
+        accountUid: userId,
+        simulated: simulated,
+      );
     } else if (sku == StoreSkus.multimediaPack) {
       await grantMultimediaPackage(
         sku: sku,
         orderId: orderId,
+        accountUid: userId,
         simulated: simulated,
       );
     } else {
       return null;
     }
+    if (uid != userId) return null;
     return fetchPlayer();
   }
 
-  // ------------------------------------------------- verified-purchase ledger
+  // ------------------------------------------------ account-scoped purchase journal
   //
   // ## Why a local ledger exists
   //
@@ -637,36 +836,53 @@ class GameStore {
   // PURCHASED, and the app shows zero. The grant is then replayed on the next
   // launch and fails the same way forever.
   //
-  // A verified purchase is therefore written to the device *first*, in its own
-  // record, and that record is what the UI believes. Firestore becomes a mirror
-  // that is retried until it succeeds, instead of a gate that can refuse a sale.
+  // The client writes each locally accepted purchase to the device journal
+  // before attempting a Firestore mirror. This preserves a same-install recovery
+  // path after a temporary write failure; it is not independent payment proof,
+  // cannot survive uninstall reliably, and must not be treated as server authority.
 
   static const String _ledgerKey = 'purchases.verified';
+  static const String _balanceCacheKey = 'economy.server_balance';
+  static const String _multimediaCacheKey = 'economy.multimedia_unlocked';
 
-  /// Everything this device has proven was paid for, order id → record.
-  Map<String, Map<String, Object?>> _verifiedLedger() {
-    try {
-      final Object? raw = LocalStore.instance?.readFlag(_ledgerKey);
-      if (raw is Map) {
-        return <String, Map<String, Object?>>{
-          for (final MapEntry<Object?, Object?> e in raw.entries)
-            if (e.value is Map)
-              '${e.key}': (e.value as Map)
-                  .map((Object? k, Object? v) => MapEntry<String, Object?>('$k', v)),
-        };
-      }
-    } catch (error) {
-      debugPrint('GameStore._verifiedLedger: $error');
-    }
-    return <String, Map<String, Object?>>{};
+  /// Orders that passed the current client-side checks, order id → record,
+  /// scoped to the authenticated account. A purchase from one Google UID must
+  /// not be replayed into another UID on a shared device. This journal is not
+  /// trusted payment proof.
+  Map<String, Map<String, Object?>> _decodeVerifiedLedger(Object? raw) {
+    if (raw is! Map) return <String, Map<String, Object?>>{};
+    return <String, Map<String, Object?>>{
+      for (final MapEntry<Object?, Object?> entry in raw.entries)
+        if (entry.value is Map)
+          '${entry.key}': (entry.value as Map).map(
+            (Object? key, Object? value) =>
+                MapEntry<String, Object?>('$key', value),
+          ),
+    };
   }
 
-  /// Totals derived from the local ledger. Pure, and safe to call before any
-  /// network call, so the coin counter is right on the first frame.
-  ({int coins, bool multimedia}) _ledgerTotals() {
+  Map<String, Map<String, Object?>> _verifiedLedger([String? accountUid]) {
+    final String? owner = accountUid ?? uid;
+    if (owner == null) return <String, Map<String, Object?>>{};
+    try {
+      return _decodeVerifiedLedger(
+        LocalStore.instance?.readAccountFlag(owner, _ledgerKey),
+      );
+    } catch (error) {
+      debugPrint('GameStore._verifiedLedger: $error');
+      return <String, Map<String, Object?>>{};
+    }
+  }
+
+  /// Totals for purchase records not yet acknowledged by Firestore. Synced
+  /// receipts are historical evidence only; their value is already reflected in
+  /// the mutable cloud balance and must never be added back after a spend.
+  ({int coins, bool multimedia}) _ledgerTotals([String? accountUid]) {
     int coins = 0;
     bool multimedia = false;
-    for (final Map<String, Object?> record in _verifiedLedger().values) {
+    for (final Map<String, Object?> record
+        in _verifiedLedger(accountUid).values) {
+      if (record['cloudSynced'] == true) continue;
       final int amount = (record['coins'] as num?)?.toInt() ?? 0;
       coins += amount;
       if (record['multimedia'] == true) multimedia = true;
@@ -674,11 +890,97 @@ class GameStore {
     return (coins: coins, multimedia: multimedia);
   }
 
-  /// Records a purchase that has been verified, before anything else is tried.
+  /// Whether this exact client-accepted order has a Firestore acknowledgement.
+  ///
+  /// Callers use this after [applyPurchase]; a successful local journal write is
+  /// not the same as a successful cloud transaction, and the UI must distinguish
+  /// the two.
+  bool purchaseIsCloudSynced({
+    required String accountUid,
+    required String transactionId,
+  }) =>
+      _verifiedLedger(accountUid)[transactionId]?['cloudSynced'] == true ||
+      _cloudConfirmedPurchaseKeys
+          .contains(_purchaseReceiptKey(accountUid, transactionId));
+
+  String _purchaseDocumentId(String orderId) =>
+      orderId.contains('/') ? Uri.encodeComponent(orderId) : orderId;
+
+  /// If a Firestore transaction committed but the process died before persisting
+  /// its local acknowledgement, confirm the immutable order row before adding
+  /// its amount to the displayed cloud balance. The transaction writes the row
+  /// and balance atomically, so an existing matching row means that grant is
+  /// already in the fetched balance.
+  Future<({int coins, bool multimedia})> _pendingLedgerTotals(
+    String accountUid,
+  ) async {
+    final Map<String, Map<String, Object?>> ledger = _verifiedLedger(accountUid);
+    final List<String> committedOrders = <String>[];
+    final DocumentReference<Map<String, dynamic>> player =
+        _firestore.collection(StoreSkus.playersCollection).doc(accountUid);
+
+    for (final MapEntry<String, Map<String, Object?>> entry in ledger.entries) {
+      if (entry.value['cloudSynced'] == true) continue;
+      final String sku = '${entry.value['sku'] ?? ''}';
+      try {
+        final DocumentSnapshot<Map<String, dynamic>> receipt = await player
+            .collection('purchases')
+            .doc(_purchaseDocumentId(entry.key))
+            .get(const GetOptions(source: Source.server));
+        if (receipt.exists && receipt.data()?['sku'] == sku) {
+          committedOrders.add(entry.key);
+          _cloudConfirmedPurchaseKeys.add(
+            _purchaseReceiptKey(accountUid, entry.key),
+          );
+        }
+      } catch (_) {
+        // The next cloud fetch may be offline or permission-denied. Try the
+        // cache only as evidence of an atomic commit; otherwise leave the amount
+        // pending rather than silently discarding a verified local receipt.
+        try {
+          final DocumentSnapshot<Map<String, dynamic>> receipt = await player
+              .collection('purchases')
+              .doc(_purchaseDocumentId(entry.key))
+              .get(const GetOptions(source: Source.cache));
+          if (receipt.exists && receipt.data()?['sku'] == sku) {
+            committedOrders.add(entry.key);
+            _cloudConfirmedPurchaseKeys.add(
+              _purchaseReceiptKey(accountUid, entry.key),
+            );
+          }
+        } catch (_) {
+          // No cached receipt either: keep this client-accepted order pending.
+        }
+      }
+    }
+
+    if (committedOrders.isNotEmpty) {
+      final LocalStore store = LocalStore.instance ?? await LocalStore.open();
+      await store.updateAccountFlags<void>(
+        accountUid,
+        (Map<String, dynamic> flags) {
+          final Map<String, Map<String, Object?>> current =
+              _decodeVerifiedLedger(flags[_ledgerKey]);
+          for (final String orderId in committedOrders) {
+            final Map<String, Object?>? record = current[orderId];
+            if (record == null) continue;
+            record['cloudSynced'] = true;
+            current[orderId] = record;
+          }
+          flags[_ledgerKey] = current;
+        },
+      );
+    }
+    return _ledgerTotals(accountUid);
+  }
+
+  /// Records a Play order accepted by the current client checks before anything
+  /// else is tried. This local record is not trusted payment proof.
   ///
   /// Idempotent by order id: Play re-delivers, and a purchase must never pay out
   /// twice. Returns false when this order was already recorded.
   Future<bool> _recordVerified({
+    required String accountUid,
     required String orderId,
     required String sku,
     int coins = 0,
@@ -686,17 +988,25 @@ class GameStore {
     bool simulated = false,
   }) async {
     if (orderId.isEmpty) return false;
-    final Map<String, Map<String, Object?>> ledger = _verifiedLedger();
-    if (ledger.containsKey(orderId)) return false;
-    ledger[orderId] = <String, Object?>{
-      'sku': sku,
-      'coins': coins,
-      'multimedia': multimedia,
-      if (simulated) 'simulated': true,
-      'at': DateTime.now().toUtc().toIso8601String(),
-    };
-    await LocalStore.instance?.setFlag(_ledgerKey, ledger);
-    return true;
+    final LocalStore store = LocalStore.instance ?? await LocalStore.open();
+    return store.updateAccountFlags<bool>(
+      accountUid,
+      (Map<String, dynamic> flags) {
+        final Map<String, Map<String, Object?>> ledger =
+            _decodeVerifiedLedger(flags[_ledgerKey]);
+        if (ledger.containsKey(orderId)) return false;
+        ledger[orderId] = <String, Object?>{
+          'sku': sku,
+          'coins': coins,
+          'multimedia': multimedia,
+          'cloudSynced': false,
+          if (simulated) 'simulated': true,
+          'at': DateTime.now().toUtc().toIso8601String(),
+        };
+        flags[_ledgerKey] = ledger;
+        return true;
+      },
+    );
   }
 
   /// True when Play still has an unconfirmed order for this account.
@@ -706,7 +1016,9 @@ class GameStore {
   /// The store used to say nothing about this, so a player who had just paid saw
   /// an untouched balance and assumed the purchase had been stolen.
   Future<bool> hasPendingPlayOrders() async {
-    if (storeType != StoreType.googlePlay) return false;
+    if (!_paidEconomyEnabled || storeType != StoreType.googlePlay) {
+      return false;
+    }
     try {
       final List<PlayPurchase> owned = await play.restore();
       final Set<String> pendingSkus = <String>{
@@ -732,6 +1044,7 @@ class GameStore {
   /// before a charge is allowed — a reinstall on a new phone has the entitlement
   /// in Firestore and nothing in memory.
   Future<bool> ownsMultimediaPackage() async {
+    if (!_paidEconomyEnabled) return true;
     if (_local.multimediaUnlocked) return true;
     final Map<String, dynamic>? doc = await fetchPlayer();
     final bool owned =
@@ -740,74 +1053,47 @@ class GameStore {
     return owned;
   }
 
-  /// Credits a verified purchase. [orderId] makes the grant idempotent.
+  /// Credits an order accepted by the current client checks. [orderId] makes
+  /// local/cloud processing idempotent; it does not prove the order to a server.
   Future<void> grantCoins(
     int amount, {
     required String sku,
     String? orderId,
+    String? accountUid,
     bool simulated = false,
   }) async {
-    final String? userId = uid;
+    if (!_paidEconomyEnabled) return;
+    final String? userId = accountUid ?? uid;
+    final int? expectedAmount = StoreSkus.coinsForSku(sku);
+    if (userId == null || expectedAmount == null || amount != expectedAmount) {
+      debugPrint('GameStore.grantCoins: account or SKU amount mismatch');
+      return;
+    }
+    final String normalizedOrderId = orderId?.trim().isNotEmpty == true
+        ? orderId!.trim()
+        : 'local_${sku}_${DateTime.now().microsecondsSinceEpoch}';
 
-    // The device record comes first, and it is what the UI reads. A sale that
-    // Play approved and this app verified must not depend on a cloud write to be
-    // remembered — that dependency is what turned a refused Firestore write into
-    // a lost purchase.
-    await _recordVerified(
-      orderId: orderId ?? '',
+    // Record the locally accepted order first. A duplicate Play delivery is a
+    // no-op locally as well as in Firestore; otherwise the cache could be inflated even
+    // though the transaction correctly refused to add coins a second time.
+    final bool recorded = await _recordVerified(
+      accountUid: userId,
+      orderId: normalizedOrderId,
       sku: sku,
       coins: amount,
       simulated: simulated,
     );
-    _local.coins += amount;
-
-    if (userId == null) {
-      // Signed out mid-purchase: Play took the money for a uid we no longer have.
-      // The record survives, and `_syncLedgerToCloud` replays it on next sign-in.
-      debugPrint('GameStore.grantCoins: no uid; recorded only on the device');
-      await _syncLedgerToCloud();
+    if (!recorded) {
+      await _syncLedgerToCloud(accountUid: userId);
       return;
     }
 
-    final DocumentReference<Map<String, dynamic>> doc =
-        _firestore.collection(StoreSkus.playersCollection).doc(userId);
-    final DocumentReference<Map<String, dynamic>> ledger = doc
-        .collection('purchases')
-        .doc(orderId ?? '${sku}_${DateTime.now().millisecondsSinceEpoch}');
-
-    await _firestore.runTransaction<void>((Transaction tx) async {
-      final DocumentSnapshot<Map<String, dynamic>> existing = await tx.get(ledger);
-      if (existing.exists) return; // idempotent replay
-      final DocumentSnapshot<Map<String, dynamic>> snap = await tx.get(doc);
-      final int coins =
-          (snap.data()?[FirestoreFields.coins] as num?)?.toInt() ?? 0;
-      tx.set(
-        doc,
-        <String, dynamic>{
-          FirestoreFields.coins: coins + amount,
-          FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
-      );
-      tx.set(ledger, <String, dynamic>{
-        'sku': sku,
-        'coins': amount,
-        'store': storeType.name,
-        if (simulated) 'simulated': true,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    }).catchError((Object error) {
-      // The coin has already been recorded on the device, which is why this no
-      // longer has to re-add it (that would double it). The cloud copy is a
-      // mirror, so a failure here is retried rather than fatal: rethrowing told
-      // the store "payment failed" for a purchase that had been granted.
-      debugPrint('GameStore.grantCoins: cloud mirror failed, will retry: $error');
-    });
-    await _syncLedgerToCloud();
+    if (_local.accountUid == userId) _local.coins += expectedAmount;
+    await _syncLedgerToCloud(accountUid: userId);
   }
 
-  /// Replays every device-verified purchase that the account document does not
-  /// yet reflect.
+  /// Retries each locally journaled purchase the Firestore mirror may not
+  /// reflect yet. The journal is recovery state, not trusted purchase proof.
   ///
   /// This is the retry that was missing. Without it, a purchase whose Firestore
   /// write failed at the moment of sale was never mirrored again, so a reinstall
@@ -817,48 +1103,105 @@ class GameStore {
   /// Safe to call on every launch: the ledger document is keyed by order id, and
   /// the coin total is set to the ledger's own sum rather than incremented, so a
   /// replay cannot double anything.
-  Future<void> _syncLedgerToCloud() async {
-    final String? userId = uid;
-    final Map<String, Map<String, Object?>> ledger = _verifiedLedger();
-    if (userId == null || ledger.isEmpty) return;
-    try {
-      final DocumentReference<Map<String, dynamic>> doc =
-          _firestore.collection(StoreSkus.playersCollection).doc(userId);
-      final ({int coins, bool multimedia}) totals = _ledgerTotals();
-      final DocumentSnapshot<Map<String, dynamic>> snap = await doc.get();
-      final int cloudCoins =
-          (snap.data()?[FirestoreFields.coins] as num?)?.toInt() ?? 0;
-      final bool cloudPack =
-          (snap.data()?[FirestoreFields.multimediaUnlocked] as bool?) ?? false;
+  Future<void> _syncLedgerToCloud({String? accountUid}) async {
+    if (!_paidEconomyEnabled) return;
+    final String? userId = accountUid ?? uid;
+    if (userId == null || uid != userId) return;
 
-      // Never lower a balance: another device may have earned more than this
-      // ledger knows about.
-      final int target = totals.coins > cloudCoins ? totals.coins : cloudCoins;
-      await doc.set(<String, dynamic>{
-        FirestoreFields.coins: target,
-        if (totals.multimedia) FirestoreFields.multimediaUnlocked: true,
-        FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+    final LocalStore store = LocalStore.instance ?? await LocalStore.open();
+    final Map<String, Map<String, Object?>> ledger =
+        _verifiedLedger(userId);
+    if (ledger.isEmpty) return;
 
-      // One ledger row per order, written with `set`: replaying is harmless, and
-      // a row that already exists simply keeps its values.
-      for (final MapEntry<String, Map<String, Object?>> entry in ledger.entries) {
-        if (entry.key.isEmpty) continue;
-        await doc.collection('purchases').doc(entry.key).set(<String, dynamic>{
-          'sku': '${entry.value['sku'] ?? ''}',
-          'coins': (entry.value['coins'] as num?)?.toInt() ?? 0,
-          'store': storeType.name,
-          if (entry.value['simulated'] == true) 'simulated': true,
-          'createdAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+    final DocumentReference<Map<String, dynamic>> player =
+        _firestore.collection(StoreSkus.playersCollection).doc(userId);
+
+    for (final MapEntry<String, Map<String, Object?>> entry in ledger.entries) {
+      if (entry.value['cloudSynced'] == true) continue;
+      final String sku = '${entry.value['sku'] ?? ''}';
+      final int? grant = StoreSkus.coinsForSku(sku);
+      final bool grantsMultimedia = sku == StoreSkus.multimediaPack;
+      if (grant == null && !grantsMultimedia) {
+        debugPrint('GameStore._syncLedgerToCloud: unknown SKU in local ledger: $sku');
+        continue;
       }
-      if (totals.multimedia && !cloudPack) {
-        debugPrint('GameStore._syncLedgerToCloud: restored the package on the account');
+
+      final String orderId = entry.key;
+      final DocumentReference<Map<String, dynamic>> purchase =
+          player.collection('purchases').doc(_purchaseDocumentId(orderId));
+
+      try {
+        // Commit the receipt and its effect atomically. A crash after the cloud
+        // transaction but before the local acknowledgement is safe: replay sees
+        // the immutable receipt row and does not grant the same order again.
+        final int cloudBalance = await _firestore.runTransaction<int>(
+          (Transaction tx) async {
+            final DocumentSnapshot<Map<String, dynamic>> existing =
+                await tx.get(purchase);
+            final DocumentSnapshot<Map<String, dynamic>> snapshot =
+                await tx.get(player);
+            final Map<String, dynamic> data =
+                snapshot.data() ?? <String, dynamic>{};
+            final int coins =
+                (data[FirestoreFields.coins] as num?)?.toInt() ?? 0;
+
+            if (existing.exists) {
+              final String? existingSku = existing.data()?['sku'] as String?;
+              if (existingSku != null && existingSku != sku) {
+                throw StateError(
+                  'Purchase order $orderId already belongs to $existingSku.',
+                );
+              }
+              return coins;
+            }
+
+            tx.set(
+              player,
+              <String, dynamic>{
+                if (grant != null) FirestoreFields.coins: coins + grant,
+                if (grantsMultimedia) ...<String, dynamic>{
+                  FirestoreFields.multimediaUnlocked: true,
+                  FirestoreFields.unlockedEntitlements:
+                      FieldValue.arrayUnion(<String>[sku]),
+                },
+                FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
+              },
+              SetOptions(merge: true),
+            );
+            tx.set(purchase, <String, dynamic>{
+              'sku': sku,
+              if (grant != null) 'coins': grant,
+              'store': storeType.name,
+              if (entry.value['simulated'] == true) 'simulated': true,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+            return coins + (grant ?? 0);
+          },
+        );
+        _cloudConfirmedPurchaseKeys.add(_purchaseReceiptKey(userId, orderId));
+
+        // Preserve other ledger rows recorded while the transaction was in
+        // flight, and acknowledge only the specific order just committed.
+        await store.updateAccountFlags<void>(
+          userId,
+          (Map<String, dynamic> flags) {
+            final Map<String, Map<String, Object?>> current =
+                _decodeVerifiedLedger(flags[_ledgerKey]);
+            final Map<String, Object?>? record = current[orderId];
+            if (record == null) return;
+            record['cloudSynced'] = true;
+            current[orderId] = record;
+            flags[_ledgerKey] = current;
+            flags[_balanceCacheKey] = cloudBalance;
+            if (grantsMultimedia) flags[_multimediaCacheKey] = true;
+          },
+        );
+      } catch (error) {
+        // Rules not deployed, offline, or a conflicting receipt. The device
+        // record stays pending; the next launch retries without changing the
+        // cloud balance twice.
+        debugPrint('GameStore._syncLedgerToCloud($orderId): $error');
       }
-    } catch (error) {
-      // Rules not deployed, offline, no such document. None of it may throw away
-      // a purchase: the device record stays, and the next launch tries again.
-      debugPrint('GameStore._syncLedgerToCloud: $error');
     }
   }
 
@@ -866,44 +1209,32 @@ class GameStore {
   Future<void> grantMultimediaPackage({
     required String sku,
     String? orderId,
+    String? accountUid,
     bool simulated = false,
   }) async {
-    await _recordVerified(
-      orderId: orderId ?? '',
+    if (!_paidEconomyEnabled) return;
+    final String? userId = accountUid ?? uid;
+    if (userId == null || sku != StoreSkus.multimediaPack) return;
+    final String normalizedOrderId = orderId?.trim().isNotEmpty == true
+        ? orderId!.trim()
+        : 'local_${sku}_${DateTime.now().microsecondsSinceEpoch}';
+    final bool recorded = await _recordVerified(
+      accountUid: userId,
+      orderId: normalizedOrderId,
       sku: sku,
       multimedia: true,
       simulated: simulated,
     );
-    _local.multimediaUnlocked = true;
-    _local.purchases.add(orderId ?? 'local_$sku');
-    final String? userId = uid;
-    if (userId == null) {
-      await _syncLedgerToCloud();
+    if (!recorded) {
+      await _syncLedgerToCloud(accountUid: userId);
       return;
     }
-    final DocumentReference<Map<String, dynamic>> doc =
-        _firestore.collection(StoreSkus.playersCollection).doc(userId);
-    try {
-      await doc.set(<String, dynamic>{
-        FirestoreFields.multimediaUnlocked: true,
-        FirestoreFields.unlockedEntitlements: FieldValue.arrayUnion(<String>[sku]),
-        FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      // Ledger row: makes RESTORE / support able to prove the order, and lets a
-      // replayed transaction be detected instead of granting twice.
-      await doc
-          .collection('purchases')
-          .doc(orderId ?? '${sku}_${DateTime.now().millisecondsSinceEpoch}')
-          .set(<String, dynamic>{
-        'sku': sku,
-        'store': storeType.name,
-        if (simulated) 'simulated': true,
-        'createdAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (error) {
-      debugPrint('GameStore.grantMultimediaPackage: $error');
-      throw PurchasePersistenceException(error.toString());
+    if (_local.accountUid == userId) {
+      _local
+        ..multimediaUnlocked = true
+        ..purchases.add(normalizedOrderId);
     }
+    await _syncLedgerToCloud(accountUid: userId);
   }
 
   // ------------------------------------------------------------------ profile
@@ -947,29 +1278,46 @@ class GameStore {
 
   /// True when this install can actually charge, so the sheet can say so before
   /// the player taps BUY instead of failing after.
-  bool get hasConfiguredRail => storeType.canCharge && play.canCharge;
+  bool get hasConfiguredRail =>
+      _paidEconomyEnabled && storeType.canCharge && play.canCharge;
 
-  /// Buys a SKU from Google Play and returns the verified result.
+  /// Buys a SKU through Google Play and returns the client-checked result.
   ///
-  /// Entitlements are applied by [applyPurchase] only after Play confirms.
-  /// There is no second rail to fall through to: a failure here is the answer,
-  /// and it carries Play's own reason.
+  /// The method journals accepted orders locally, attempts the Firestore mirror,
+  /// and returns `cloudSynced` separately. It does not call a trusted Play
+  /// verification service; see `docs/payments.md` before enabling paid products.
   Future<PurchaseResult> buy(String sku) async {
+    final String? accountUid = uid;
+    if (accountUid == null) {
+      return PurchaseResult.failure(
+        'Sign in with Google first — purchases are saved to your account.',
+      );
+    }
+    if (!_paidEconomyEnabled) {
+      return PurchaseResult.failure(
+        'Purchases are disabled in this version. All premium story content is '
+        'included for free.',
+        sku: sku,
+        accountUid: accountUid,
+      );
+    }
+
     // An entitlement is permanent, so asking again is always a mistake. Caught
-    // here rather than only in the sheet: this is the one place every purchase
-    // funnels through, and being charged twice for a lifetime unlock is the one
-    // outcome that cannot be fixed by a refund.
+    // here rather than only in the sheet: every purchase funnels through this
+    // point, where we can avoid opening checkout for an account that already owns it.
     if (sku == StoreSkus.multimediaPack && await ownsMultimediaPackage()) {
       return PurchaseResult(
         success: false,
         sku: sku,
+        accountUid: accountUid,
         message: 'This account already owns the Multimedia Package. Nothing was '
             'charged.',
       );
     }
-    if (uid == null) {
+    if (uid != accountUid) {
       return PurchaseResult.failure(
-        'Sign in with Google first — purchases are saved to your account.',
+        'The signed-in account changed. Choose the account to use and try again.',
+        sku: sku,
       );
     }
 
@@ -983,9 +1331,9 @@ class GameStore {
       );
     }
 
-    // Without a licensing key a receipt cannot be verified, so a purchase would
-    // be charged and then refused. Refuse before Play's sheet opens instead: the
-    // player keeps their money and gets a sentence they can act on.
+    // A release build without the licensing key disables checkout because the
+    // local signature diagnostic is not configured. A key's presence does not
+    // provide trusted server verification or secure Firestore economy writes.
     if (!PlayVerifier.isConfigured && !kDebugMode) {
       return PurchaseResult.failure(
         'This build cannot confirm a purchase yet, so the store is closed. '
@@ -994,7 +1342,8 @@ class GameStore {
       );
     }
 
-    final PurchaseResult? played = await _buyWithPlayBilling(sku);
+    final PurchaseResult? played =
+        await _buyWithPlayBilling(sku, accountUid: accountUid);
     if (played != null) return played;
 
     // A debug build with no Play catalogue still needs to be walkable, and a
@@ -1006,6 +1355,7 @@ class GameStore {
         sku: sku,
         transactionId: 'SIM_${DateTime.now().millisecondsSinceEpoch}',
         simulated: true,
+        accountUid: accountUid,
         message: 'Sandbox grant (no Play catalogue in this build)',
       );
     }
@@ -1042,26 +1392,35 @@ class GameStore {
 
   /// The direct Google Play rail.
   ///
-  /// Returns null when Play could not even offer the product (so the caller can
-  /// say why), and a real result once Play's sheet has been through. The order
-  /// is deliberate and load-bearing:
+  /// Returns null when Play could not offer the product (so the caller can say
+  /// why), and a result once Play's sheet has returned. The current sequence is:
   ///
-  ///   buy → **verify with Play** → grant in Firestore → finish (consume or
-  ///   acknowledge)
+  ///   buy → client-side checks → local receipt journal → best-effort Firestore
+  ///   mirror → finish (consume or acknowledge)
   ///
-  /// A purchase that is finished before it is granted cannot be recovered: Play
-  /// treats it as delivered. A purchase that cannot be verified is left
-  /// unfinished so Play re-delivers it, which is why the verification step is
-  /// not optional in a release build.
-  Future<PurchaseResult?> _buyWithPlayBilling(String sku) async {
+  /// Finishing before the local journal is recorded risks losing a paid grant
+  /// after a crash. The Firestore mirror can still fail; the result must expose
+  /// that state instead of calling the receipt server-verified.
+  Future<PurchaseResult?> _buyWithPlayBilling(
+    String sku, {
+    required String accountUid,
+  }) async {
     _purchaseTrace
       ..clear()
       ..add('sku: $sku')
       ..add('rail: ${storeType.name} / canCharge: ${storeType.canCharge}')
       ..add('licensing key present: ${PlayVerifier.isConfigured}')
-      ..add('uid: ${uid ?? '(not signed in)'}');
+      ..add('uid: $accountUid');
 
     await play.loadProducts(<String>[sku]);
+    if (uid != accountUid) {
+      return PurchaseResult.failure(
+        'The signed-in account changed before checkout started. Nothing was '
+        'charged.',
+        sku: sku,
+        accountUid: accountUid,
+      );
+    }
     final PlayProduct? product = play.product(sku);
     _trace(product == null
         ? 'catalogue: Play did not return $sku'
@@ -1091,39 +1450,49 @@ class GameStore {
         'token=${purchase.purchaseToken.isEmpty ? '(empty)' : "${purchase.purchaseToken.substring(0, purchase.purchaseToken.length < 8 ? purchase.purchaseToken.length : 8)}…"} '
         'jsonBytes=${purchase.originalJson.length} '
         'signatureBytes=${purchase.signature.length}');
-    if (purchase.isCancelled) {
-      // Play reports a cancelled order as state 0 — NOT 1. State 1 is PURCHASED,
-      // and reading it as cancelled here refused every genuine purchase for an
-      // entire evening while the trace dutifully recorded `state=1`.
+    if (purchase.isPending) {
+      // Pending is a specific Play state, not a catch-all for a missing or
+      // unreadable state. Grant nothing and leave it unfinished for Play to
+      // deliver again if/when payment clears.
       return PurchaseResult(
         success: false,
         sku: sku,
-        cancelled: true,
-        transactionId: purchase.orderId.isNotEmpty
-            ? purchase.orderId
-            : purchase.purchaseToken,
-        message: 'Google Play cancelled this order, so nothing was charged and '
-            'nothing was unlocked. Google refunds any purchase the app does not '
-            'confirm within three days — if money did leave your account it comes '
-            'back on its own. Order ${purchase.orderId}.',
-      );
-    }
-    if (!purchase.isPurchased) {
-      // Pending: Play has a token but no money yet. Grant nothing, finish
-      // nothing — Play re-delivers once the payment clears. This is *not* a
-      // failure, and a tester who reads it as one buys again and is charged
-      // twice, so it is reported as its own state and the `sku` travels with
-      // it (the sheet keys its "watch this product" poll on that).
-      return PurchaseResult(
-        success: false,
-        sku: sku,
+        accountUid: accountUid,
         pending: true,
         transactionId: purchase.orderId.isNotEmpty
             ? purchase.orderId
             : purchase.purchaseToken,
-        message: 'Google Play is still processing this payment. Nothing has '
-            'been unlocked yet, and nothing more will be charged — it appears '
-            'on its own once the payment clears.',
+        message: 'Google Play is still processing this order. Nothing has been '
+            'unlocked yet. Check back after the order updates, and do not start '
+            another purchase while it is pending.',
+      );
+    }
+    if (!purchase.isPurchased) {
+      final String orderReference = purchase.orderId.isNotEmpty
+          ? purchase.orderId
+          : '(not provided)';
+      final String message = purchase.isUnspecified
+          ? 'Google Play did not confirm that this order completed. Nothing was '
+              'unlocked. Check the order in Google Play; if a charge appears, '
+              'contact support with order $orderReference.'
+          : 'Google Play returned an unreadable order status. Nothing was '
+              'unlocked or finished; check again later or contact support with '
+              'order $orderReference.';
+      return PurchaseResult.failure(
+        message,
+        sku: sku,
+        accountUid: accountUid,
+        diagnostic: 'purchase state ${purchase.purchaseState} is not purchased',
+      );
+    }
+    if (!purchase.productIds.contains(sku)) {
+      return PurchaseResult.failure(
+        'Google Play returned a different product than the one selected. The '
+        'order was not applied; contact support with order ${purchase.orderId}.',
+        sku: sku,
+        accountUid: accountUid,
+        diagnostic: 'checkout requested $sku but Play returned '
+            '${purchase.productIds.join(', ')}',
       );
     }
     _lastPurchase = purchase;
@@ -1131,7 +1500,8 @@ class GameStore {
       originalJson: purchase.originalJson,
       signature: purchase.signature,
     );
-    _trace('signature: ${signatureOk ? "verified" : "DID NOT VERIFY"}');
+    _trace('local signature diagnostic: '
+        '${signatureOk ? "valid" : "mismatch"}');
     final bool verified = await _verifyWithPlayCopy(purchase);
     _trace('verify(): ${verified ? "accepted" : "refused"}');
     if (!verified) {
@@ -1143,6 +1513,7 @@ class GameStore {
       return PurchaseResult.failure(
         _lastPurchaseError!,
         sku: sku,
+        accountUid: accountUid,
         diagnostic: 'receipt refused by the signature check for $sku '
             '(order ${purchase.orderId}, token ${purchase.purchaseToken})',
       );
@@ -1151,29 +1522,37 @@ class GameStore {
     final PurchaseResult result = PurchaseResult(
       success: true,
       sku: sku,
+      accountUid: accountUid,
       transactionId: purchase.orderId.isNotEmpty
           ? purchase.orderId
           : purchase.purchaseToken,
       message: 'Paid with Google Play (${product.price}).',
     );
 
-    // Grant first, then finish. `applyPurchase` is idempotent per order id, so a
-    // re-delivered purchase cannot pay out twice.
+    // Journal first, attempt the cloud mirror, then finish. `applyPurchase` is
+    // idempotent per order id, so a re-delivery cannot grant the order twice.
+    bool cloudSynced = false;
     try {
       await applyPurchase(result);
       final Map<String, dynamic>? after = await fetchPlayer();
-      _trace('grant: ok — coins=${after?['coins']} '
+      final String? transactionId = result.transactionId;
+      cloudSynced = transactionId != null &&
+          purchaseIsCloudSynced(
+            accountUid: accountUid,
+            transactionId: transactionId,
+          );
+      _trace('grant: ${cloudSynced ? "cloud confirmed" : "device ledger only"} '
+          '— coins=${after?['coins']} '
           'multimedia=${after?['multimediaUnlocked']}');
     } catch (error) {
       _trace('grant: FAILED — $error');
       debugPrint('GameStore: Play purchase could not be persisted: $error');
-      // The player has been charged. Leaving the purchase unfinishable but
-      // acknowledged stops Play auto-refunding it out from under them (three
-      // days, unacknowledged, is a refund — that is what produced a row of
-      // "Canceled" emails), and the failure is recorded so the grant can be
-      // completed by hand. A coin pack is still consumed, so the money is not
-      // stranded behind an item the account now "owns" but never received.
+      // The player has been charged. Record the grant failure before finishing
+      // the Play order, so support has a durable order reference if the cloud
+      // grant did not land. The current Play acknowledgement/consumption policy
+      // must be confirmed in the live Console and current Billing documentation.
       await _recordGrantFailure(
+        accountUid: accountUid,
         sku: sku,
         orderId: purchase.orderId,
         reason: '$error',
@@ -1186,11 +1565,11 @@ class GameStore {
       return PurchaseResult(
         success: false,
         sku: sku,
+        accountUid: accountUid,
         transactionId: result.transactionId,
-        message: 'Google Play took the payment, but saving it to your account '
-            'failed. Nothing lost — it is recorded against order '
-            '${purchase.orderId} and will be added by support. Do not buy it '
-            'again.',
+        message: 'Google Play reports a completed order, but the app could not '
+            'save the grant to your account. Do not buy it again. Contact support '
+            'with order ${purchase.orderId}.',
         diagnostic: 'grant failed after payment: $error',
       );
     }
@@ -1200,10 +1579,11 @@ class GameStore {
     // what Play already charged for.
     if (_verifier.signatureFailedFor(sku)) {
       await _recordGrantFailure(
+        accountUid: accountUid,
         sku: sku,
         orderId: purchase.orderId,
-        reason: "granted on Play's word; the receipt did not verify locally. "
-            'Check the licensing key and the signing digest.',
+        reason: 'current client policy accepted Play Billing metadata although '
+            'the local signature diagnostic failed; verify the key configuration.',
       );
     }
 
@@ -1220,18 +1600,22 @@ class GameStore {
     return PurchaseResult(
       success: true,
       sku: result.sku,
+      accountUid: result.accountUid,
       transactionId: result.transactionId,
       message: result.message,
-      cloudSynced: result.cloudSynced,
+      cloudSynced: cloudSynced,
     );
   }
 
   /// Finishes purchases Play handed back that were never completed.
   ///
-  /// Without this, a player who paid and then lost the app to a crash sees the
-  /// coins missing until Play happens to re-deliver again — and an acknowledged
-  /// entitlement could stay unfinished, which Play eventually refunds.
+  /// Without this, a player who paid and then lost the app to a crash may not
+  /// see the grant until Play reports the order again. This recovery path handles
+  /// only purchased orders returned by BillingClient.
   Future<void> _recoverDelivered(List<PlayPurchase> purchases) async {
+    if (!_paidEconomyEnabled) return;
+    final String? accountUid = uid;
+    if (accountUid == null) return;
     for (final PlayPurchase purchase in purchases) {
       if (!purchase.isPurchased) continue;
       for (final String sku in purchase.productIds) {
@@ -1247,6 +1631,7 @@ class GameStore {
             PurchaseResult(
               success: true,
               sku: sku,
+              accountUid: accountUid,
               transactionId: purchase.orderId.isNotEmpty
                   ? purchase.orderId
                   : purchase.purchaseToken,
@@ -1254,11 +1639,12 @@ class GameStore {
             ),
           );
         } catch (error) {
-          // Money has moved. Record why the grant did not land, then finish the
-          // purchase anyway: an unfinished one is auto-refunded after three days,
-          // which would take the purchase away from a player who paid.
+          // Money has moved. Record why the grant did not land before finishing
+          // the order, so the failure can be investigated without relying on the
+          // device's transient UI state.
           debugPrint('GameStore: re-delivered $sku could not be granted: $error');
           await _recordGrantFailure(
+            accountUid: accountUid,
             sku: sku,
             orderId: purchase.orderId,
             reason: 're-delivered: $error',
@@ -1273,30 +1659,11 @@ class GameStore {
     }
   }
 
-  /// Applies a verified purchase to the Firestore economy ledger.
-  /// Writes a paid purchase to `players/{uid}`.
+  /// Runs the configured client-side predicate, then retries against a matching
+  /// purchase returned by Play Billing's owned-purchases query if needed.
   ///
-  /// Returns the document snapshot the grant left behind, or null when the sku
-  /// is unknown. Throws `PurchasePersistenceException` when the payment went
-  /// through but the cloud write did not — the player has been charged, so the
-  /// caller must say so rather than pretend it succeeded.
-  /// Confirms [purchase] against a copy of itself that Play vouches for.
-  ///
-  /// Two things can make a perfectly good receipt fail verification, and both
-  /// look identical from the outside — "Play accepted the payment and then the
-  /// app granted nothing":
-  ///
-  ///   * **The bytes moved.** A receipt is signed over one exact JSON string. A
-  ///     purchase that travelled through a `MethodChannel`, a `Map` and back out
-  ///     again can be reserialised with different ordering or escaping, and the
-  ///     signature no longer matches anything. So when the copy Play returns
-  ///     from `queryPurchases` for the same token carries a receipt that differs,
-  ///     that copy is the one to trust: it has not been round-tripped by us.
-  ///   * **A second device or a reinstall.** `queryPurchases` is the account's
-  ///     own list, so it is also where an unfinished order reappears.
-  ///
-  /// Billing never asks for consent here — if Play answers with nothing for the
-  /// token, the original receipt is still checked on its own merits.
+  /// Neither check calls the Play Developer API or a trusted backend. This
+  /// helper is a recovery convenience, not server-authoritative verification.
   Future<bool> _verifyWithPlayCopy(PlayPurchase purchase) async {
     if (await play.verifyPurchase(purchase)) return true;
 
@@ -1323,9 +1690,10 @@ class GameStore {
     return false;
   }
 
-  /// Play's own copy of the purchase that just verified, when it replaced the
-  /// callback's copy. [PlayBilling.finish] takes the token, so only the token and
-  /// the acknowledged flag matter — but the flag must not be stale.
+  /// Play's own copy of the purchase that passed the current client checks,
+  /// when it replaced the callback's copy. [PlayBilling.finish] takes the token,
+  /// so only the token and the acknowledged flag matter — but the flag must not
+  /// be stale.
   PlayPurchase? _lastPurchase;
 
   /// Records money that Google Play took and this app did not honour.
@@ -1338,9 +1706,10 @@ class GameStore {
     required String sku,
     required String orderId,
     required String reason,
+    String? accountUid,
   }) async {
-    final String? userId = uid;
-    if (userId == null) return;
+    final String? userId = accountUid ?? uid;
+    if (userId == null || uid != userId) return;
     try {
       await _firestore
           .collection(StoreSkus.playersCollection)
@@ -1357,13 +1726,21 @@ class GameStore {
     }
   }
 
+  /// Applies a purchase result to the UID-scoped device journal and attempts
+  /// its Firestore mirror. Returns the fetched player document, or null for an
+  /// unsuccessful/unknown result. Firestore mirror failures are normally kept
+  /// pending for retry; a local receipt write failure can still throw.
   Future<Map<String, dynamic>?> applyPurchase(PurchaseResult result) async {
+    if (!_paidEconomyEnabled) return null;
     final String? sku = result.sku;
     if (!result.success || sku == null) return null;
     try {
+      final String? userId = result.accountUid ?? uid;
+      if (userId == null) return null;
       final Map<String, dynamic>? doc = await grantSku(
         sku,
         orderId: result.transactionId,
+        accountUid: userId,
         simulated: result.simulated,
       );
       if (doc == null) return null;
@@ -1382,6 +1759,9 @@ class GameStore {
   /// [applyPurchase] are the two records; between them a reinstall or a new
   /// device recovers the purchase. There is no third party to consult.
   Future<bool> restorePurchases() async {
+    if (!_paidEconomyEnabled) return false;
+    final String? accountUid = uid;
+    if (accountUid == null) return false;
     // Play first, when this is a Play install: `queryPurchases` is the account's
     // own list, so a reinstall or a new phone recovers everything without a
     // third party in between.
@@ -1389,7 +1769,7 @@ class GameStore {
       final List<PlayPurchase> owned = await play.restore();
       // Mirror anything the device has proven but the account does not yet show.
       // This is the retry that makes a long-forgotten failed write heal itself.
-      await _syncLedgerToCloud();
+      await _syncLedgerToCloud(accountUid: accountUid);
       _trace('restore(): Play holds ${owned.length} purchase(s)'
           '${owned.isEmpty ? "" : " — ${owned.map((PlayPurchase p) => "${p.productIds.join("+")}:state${p.purchaseState}").join(", ")}"}');
       bool restoredAny = false;
@@ -1406,6 +1786,7 @@ class GameStore {
               PurchaseResult(
                 success: true,
                 sku: sku,
+                accountUid: accountUid,
                 transactionId: purchase.orderId.isNotEmpty
                     ? purchase.orderId
                     : purchase.purchaseToken,
@@ -1413,10 +1794,11 @@ class GameStore {
               ),
             );
           } catch (error) {
-            // Play has the money and the account now owns the item; acknowledge
-            // it so Play does not refund it, and leave the grant to support.
+            // Play reports the order as purchased. Record the failed grant before
+            // finishing it; the order reference gives support a recovery trail.
             debugPrint('GameStore: restore grant failed for $sku: $error');
             await _recordGrantFailure(
+              accountUid: accountUid,
               sku: sku,
               orderId: purchase.orderId,
               reason: 'restore: $error',
@@ -1443,8 +1825,8 @@ class GameStore {
       if (restoredAny) return true;
     }
 
-    final String? userId = uid;
-    if (userId == null) return false;
+    if (uid != accountUid) return false;
+    final String userId = accountUid;
 
     // 1) Cloud Firestore — the source of truth.
     try {
@@ -1452,6 +1834,7 @@ class GameStore {
           .collection(StoreSkus.playersCollection)
           .doc(userId)
           .get();
+      if (uid != userId) return false;
       final Map<String, dynamic> data = snap.data() ?? <String, dynamic>{};
       final int coins = (data[FirestoreFields.coins] as num?)?.toInt() ?? 0;
       final bool pack = data[FirestoreFields.multimediaUnlocked] == true;

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
+import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
@@ -91,13 +92,16 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
   /// Decided from the *restored* state, not from the Google profile: the cloud
   /// profile is pulled during sign-in, so a returning player already has their
   /// chosen name here and a brand-new account only has the `'Player'` sentinel.
-  /// Coins or a purchase also mean the account is known, even if the name was
-  /// somehow lost.
+  /// In paid-economy builds, a balance or entitlement can also identify a known
+  /// account; the current free mode must not treat its universal entitlement as
+  /// a substitute for registering the player's name.
   bool _needsRegistration() {
     if (ref.read(gameStateProvider).profile.hasChosenName) return false;
     final PlayerEconomyState economy = ref.read(economyProvider);
-    if (economy.multimediaUnlocked) return false;
-    if (economy.coins > 0) return false;
+    if (StoreSkus.paidEconomyEnabled &&
+        (economy.multimediaUnlocked || economy.coins > 0)) {
+      return false;
+    }
     return true;
   }
 
@@ -187,6 +191,14 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
 
   Future<void> _continue() async {
     if (_busy) return;
+    if (!ref.read(economyProvider).isSignedIn) {
+      setState(() {
+        _noteIsError = true;
+        _note = 'Connect your Google account first — after that you are never '
+            'asked on this screen again.';
+      });
+      return;
+    }
     await _leaveTitleScreen();
     if (!mounted) return;
     setState(() => _busy = true);
@@ -234,8 +246,14 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
   Widget build(BuildContext context) {
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final GameScreenState game = ref.watch(gameStateProvider);
-    final bool hasRun = game.save != null;
     final bool signedIn = economy.isSignedIn;
+    final bool restoringAccount = signedIn && economy.isLoading;
+    // GameState is hydrated synchronously from device storage. Until the
+    // authenticated UID has selected its own namespace, do not treat that
+    // pre-restore snapshot as this account's save.
+    // A local mirror can still contain the last signed-in account after
+    // sign-out or process restart. It is not a resumable session without Auth.
+    final bool hasRun = signedIn && !restoringAccount && game.save != null;
     final double width = MediaQuery.of(context).size.width;
     // The wordmark is 2:1; clamp so it never crowds the plate on a short phone.
     final double logoWidth = (width * 0.78).clamp(200.0, 420.0);
@@ -306,15 +324,18 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                         // A signed-in account that already has a character is
                         // returning, not new: the line resumes rather than
                         // offering registration again.
-                        label: hasRun || (signedIn && !_needsRegistration())
-                            ? 'continue'
-                            : 'start the story',
-                        busy: _busy,
+                        label: restoringAccount
+                            ? 'restoring your relay...'
+                            : hasRun || (signedIn && !_needsRegistration())
+                                ? 'continue'
+                                : 'start the story',
+                        busy: _busy || restoringAccount,
                         // `_startGame` handles both remaining cases: it resumes
                         // for a returning account and opens registration for a
-                        // new one.
-                        onPressed:
-                            _busy ? null : (hasRun ? _continue : _startGame),
+                        // new one. Never enter a game before account activation.
+                        onPressed: _busy || restoringAccount
+                            ? null
+                            : (hasRun ? _continue : _startGame),
                       ),
                       // The login line is only for players who have never
                       // signed in. Once the uid is known it never appears again.

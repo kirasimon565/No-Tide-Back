@@ -14,25 +14,23 @@ version: 2.0.0
 # line on an exhibit. 1.0.3 was skipped rather than renumbered — the number in a
 # bug report has to mean exactly one build.
 #
-# 1.0.5 is the purchase-completion fix. 1.0.4 shipped and still granted nothing on
-# a real payment, because a purchase Play approved was never finished and Play
-# refunded it after three days - the "Canceled" order email. The receipt is now
-# checked against Play's own copy before it is refused, money that moved is always
-# finished, and the store prints the exact reason when a grant cannot land.
+# 1.0.5 addressed purchase-completion and grant-recovery paths after internal
+# test failures. The code now records accepted orders before attempting to finish
+# them and exposes a support diagnostic when a grant cannot be persisted. This
+# historical note does not assert Play's refund timing or explain every cancelled
+# test order; confirm current Billing requirements in Play's documentation.
 #
-# 1.0.6 stops the receipt check from being the thing that decides whether a paid
-# player gets their goods. 1.0.5 fixed the acknowledgement path but still refused
-# when the local signature check failed, and it was still failing on a real
-# purchase. Both signing digests are accepted now and a failed check is recorded
-# rather than enforced; a purchase Play reports as PURCHASED is granted on Play's
-# word. Anything Play still holds is also settled at launch, not only when the
-# store is opened.
+# 1.0.6's historical client-side flow stopped rejecting a callback solely
+# because its local signature diagnostic failed and retried unfinished orders.
+# That was not trusted server verification and did not make client grants secure.
+# The current release disables paid economy until a trusted grant/spend backend
+# and restrictive rules are in place.
 #
-# 1.0.7 separates the states Play actually reports. 1.0.6 showed "CANCELLED" over a
-# body describing a pending payment, because every non-purchased state took the
-# same path; a cancelled order now says it is dead, and a pending one gets its own
-# heading. An unreadable state also defaults to -1 rather than 0, so a missing
-# field can never grant goods.
+# 1.0.7 separates checkout cancellation from purchase-state handling. A previous
+# client build displayed a CANCELLED heading with pending-order text; that UI
+# mismatch is not evidence of an order's final settlement. BillingClient states
+# remain PURCHASED, PENDING, or UNSPECIFIED; missing state data maps to -1 and is
+# never eligible for a grant.
 #
 # While fixing this, builds are distinguished by **build number** (the CI run
 # number, which is also in the artifact and release names) and not by bumping this
@@ -41,15 +39,13 @@ version: 2.0.0
 # one build — that is what the rule was for, and a release tag carries the run
 # number for the same reason.
 #
-# 1.0.9 is the first build in which a purchase actually completes: BillingClient
-# numbers its states 1 = PURCHASED, 2 = PENDING, 0 = UNSPECIFIED, which is the
-# reverse of the signed receipt JSON, and the app was reading one convention with
-# the other's numbers. Everything else in this batch - offline notices, exhibit
+# 1.0.9 records the BillingClient state mapping separately from the signed JSON
+# payload's purchaseState representation: 1 = PURCHASED, 2 = PENDING, and
+# 0 = UNSPECIFIED. Do not compare the two integer fields as though they shared a
+# numbering scheme. Everything else in this batch - offline notices, exhibit
 # provenance, replay isolation, the device purchase ledger - is carried here too.
 #
-# 1.0.8 stops guessing. A cancellation on 1.0.6 proved that the receipt gate was
-# not the cause, and every explanation still fitted the evidence equally well, so
-# the store now records what Play actually returns - state, product ids, whether
-# the signature verified, whether the finish call was refused - and shows it under
-# a "WHAT PLAY SAID" button that can be copied from the phone. No computer, no log
-# viewer, no inference.
+# 1.0.8 added client-side diagnostics for purchase callbacks: reported state,
+# product IDs, local signature status, and whether the finish call was refused.
+# Those logs are not authoritative evidence of Google's server-side purchase,
+# refund, or chargeback state and are not a reason to enable paid grants.

@@ -36,3 +36,7 @@ android/app/upload-keystore.jks
 # .github/workflows/store-assets.yml; the artefact is the deliverable, not these.
 store_assets/generated/
 store_assets/play/
+
+# Local JavaScript tooling and downloaded test runtimes
+node_modules/
+.cache/

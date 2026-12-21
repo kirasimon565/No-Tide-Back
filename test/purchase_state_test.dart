@@ -1,14 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/services/play_billing.dart';
 
-/// Play reports four states on a purchase, and only one of them may be granted.
+/// BillingClient reports purchase-state values, and only PURCHASED may be granted.
 ///
-/// Getting this wrong is expensive in both directions. Granting on `PENDING` hands
-/// out goods for money that may never arrive. Reading `CANCELLED` as `PENDING`
-/// tells a player their order is "still processing ... nothing more will be
-/// charged", which is false: the order is dead. That exact muddle was on screen —
-/// a header reading CANCELLED above a body describing a pending payment — and it
-/// is what made a refund cycle look like a broken purchase.
+/// Checkout cancellation is a separate input from BillingClient purchase state.
+/// Only PURCHASED is eligible for a grant; PENDING, UNSPECIFIED, and unreadable
+/// states must not be presented as a completed order.
 void main() {
   PlayPurchase build(Object? state) {
     return PlayPurchase.fromMap(<String, Object?>{
@@ -21,12 +18,11 @@ void main() {
   }
 
   test('PURCHASED is 1 — BillingClient numbering, not the receipt JSON', () {
-    // This is the assertion that was wrong, and it cost two real purchases. In
-    // the signed receipt JSON, 0 means purchased; in BillingClient's constants,
-    // 1 does. The app reads BillingClient.
+    // BillingClient and the signed receipt JSON use different numbering: 0
+    // means purchased in the receipt JSON, while BillingClient uses 1. This app
+    // reads the BillingClient value from the platform channel.
     final PlayPurchase bought = build(1);
     expect(bought.isPurchased, isTrue);
-    expect(bought.isCancelled, isFalse);
     expect(bought.isPending, isFalse);
   });
 
@@ -37,26 +33,23 @@ void main() {
   });
 
   test('UNSPECIFIED is 0 and grants nothing', () {
-    // Play returns this when it has no usable state, and for a cancelled order.
     final PlayPurchase unspecified = build(0);
     expect(unspecified.isPurchased, isFalse);
-    // 0 is a known state — a cancelled or voided order — so it grants nothing and
-    // is not treated as an unknown one.
-    expect(unspecified.isCancelled, isTrue);
-    expect(unspecified.isUnspecified, isFalse);
+    expect(unspecified.isUnspecified, isTrue);
+    expect(unspecified.isUnreadable, isFalse);
   });
 
   test('a missing state becomes -1, never 0', () {
-    // 0 means "Play says you paid". Defaulting a state that failed to arrive to 0
-    // would grant goods off a missing field; defaulting to -1 means at worst the
-    // purchase is granted on the next check, which is recoverable.
+    // 0 is BillingClient's explicit UNSPECIFIED_STATE. A missing or malformed
+    // field uses -1 so it cannot be confused with any defined state.
     expect(build(null).purchaseState, -1);
     expect(build('').purchaseState, -1);
     expect(build('nonsense').purchaseState, -1);
     // And it must never read as purchased: -1 is an unknown state, and an
     // unknown state is not a sale.
     expect(build(null).isPurchased, isFalse);
-    expect(build(null).isUnspecified, isTrue);
+    expect(build(null).isUnspecified, isFalse);
+    expect(build(null).isUnreadable, isTrue);
   });
 
   test('a state that arrives as a string is still read', () {

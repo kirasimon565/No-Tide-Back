@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
+import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
@@ -24,8 +25,8 @@ import 'phone_inbox_screen.dart';
 /// Screen 9b — the Everbyte-style "next episode in development" waiting screen.
 ///
 /// Shown after the stinger and whenever a finished player taps RESUME RELAY.
-/// Everything here is read-only except REPLAY, which deliberately keeps the
-/// Firestore economy (coins + Multimedia Package) untouched.
+/// Everything here is read-only except REPLAY, which starts a new story run
+/// without changing the signed-in account's profile or saved archive.
 class EpisodeWaitingScreen extends ConsumerStatefulWidget {
   const EpisodeWaitingScreen({
     this.fromStinger = false,
@@ -77,8 +78,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
           'A new broadcast starts from the first scene. Your messages and case '
           'files are rebuilt as you play, and different choices surface '
           'different evidence.\n\n'
-          'Your coins and the multimedia pack stay exactly as they are — they '
-          'live on your account, not in this run.',
+          'Your account profile stays. Story messages and case files are rebuilt '
+          'as you play again; premium story content is included free in this version.',
           style: AppTypography.scriptBody.copyWith(
             fontSize: 18,
             height: 1.4,
@@ -112,8 +113,8 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
       final NtbParserResult parsed = await ref.read(ntbProgramProvider.future);
       final program = parsed.program;
-      // Coins/unlocks are re-asserted from Firestore into the fresh variables
-      // block, so the replay can never spend a stale local flag.
+      // Refresh the account state before replay. In the current safe mode this
+      // intentionally means zero legacy coins and included premium content.
       await ref.read(economyProvider.notifier).refresh();
       // **Replay restarts the episode, not the season.** `startNewGame` opens the
       // whole installed program at its first line, which with a later episode
@@ -254,8 +255,10 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                             label: _replaying
                                 ? 'Starting the broadcast…'
                                 : 'Replay ${AppConfig.episodeTitle}',
-                            detail: 'keeps ${economy.coins} coins'
-                                '${economy.multimediaUnlocked ? ' + the pack' : ''}',
+                            detail: StoreSkus.paidEconomyEnabled
+                                ? 'keeps ${economy.coins} coins'
+                                    '${economy.multimediaUnlocked ? ' + the pack' : ''}'
+                                : 'premium content is included',
                             accent: AppColors.accentPremium,
                             onTap: _replaying ? null : _replay,
                           ),

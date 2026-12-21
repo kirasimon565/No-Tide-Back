@@ -184,11 +184,9 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "No Tide Back ${version} (run ${{ github.run_number }})"
 
-      # The Play licensing key, as Play Console shows it. Read from a
-      # repository *variable* rather than a secret because it is a public key:
-      # it verifies receipts, and publishing it lets anyone check one, not forge
-      # one. Absent, the build still compiles and the store sheet closes itself
-      # with an explanation instead of charging for something it cannot grant.
+      # The Play licensing key is optional public client-side diagnostic
+      # material. Purchases are disabled in the release app whether or not it is
+      # set; a valid key is not trusted server verification.
       - name: Read licensing key
         id: licensing
         env:
@@ -211,20 +209,16 @@ jobs:
             echo "Move it to the Variables tab for clarity; this build is fine either way." >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -z "$key" ]; then
-            echo "### Licensing key: not set — purchases will be refused" >> "$GITHUB_STEP_SUMMARY"
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "Set the repository variable NTB_PLAY_LICENSING_KEY to the licence key" >> "$GITHUB_STEP_SUMMARY"
-            echo "from Play Console (Monetise with Play → Monetisation setup → Licensing)." >> "$GITHUB_STEP_SUMMARY"
+            echo "### Licensing key: not set — paid purchases are disabled in this release" >> "$GITHUB_STEP_SUMMARY"
             echo "has_key=false" >> "$GITHUB_OUTPUT"
           else
             # A key with a newline breaks --dart-define; flatten it to one line.
             flat=$(printf '%s' "$key" | tr -d '\n\r')
-            # Refuse to build a store that cannot verify anything. A truncated
-            # key produces a release that charges nothing and looks broken, and
-            # the cause is one character in a repository variable — cheaper to
-            # catch here than to debug from a player's crash report.
+            # Refuse a malformed key so the optional local diagnostic is
+            # well-formed. This is not trusted server-side verification and
+            # does not turn the disabled paid economy on.
             if ! python3 tool/check_licensing_key.py "$flat"; then
-              echo "::error title=Licensing key::NTB_PLAY_LICENSING_KEY is not a valid RSA public key. Purchases could not be verified. Fix the repository variable (Play Console → Monetise with Play → Monetisation setup → Licensing)."
+              echo "::error title=Licensing key::NTB_PLAY_LICENSING_KEY is not a valid RSA public key. The local signature diagnostic cannot run. Fix the repository variable (Play Console → Monetise with Play → Monetisation setup → Licensing)."
               exit 1
             fi
             echo "### Licensing key: valid RSA public key" >> "$GITHUB_STEP_SUMMARY"

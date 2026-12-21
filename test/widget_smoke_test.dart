@@ -1493,9 +1493,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('the relay store'), findsOneWidget);
-      // Signed out in the offline store: say why before offering a payment
-      // window that can only fail.
-      expect(find.textContaining('Not signed in'), findsWidgets);
+      expect(find.textContaining('Everything is included'), findsOneWidget);
+      expect(
+        find.textContaining('All premium choices and Multimedia content are included'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Restore purchases'), findsNothing);
       expect(tester.takeException(), isNull);
 
       // Scroll the sheet to the bottom, one screen at a time.
@@ -1506,19 +1509,17 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'overflow at page $i');
       }
 
-      // The description of where balances live must survive the whole scroll.
-      // (The sheet is denser than six drags of 260 dp; scroll to the end.)
+      // The safe-mode footer states the release policy instead of implying
+      // that there is a purchase balance to sync.
       await tester.scrollUntilVisible(
-        find.textContaining('RAIL:'),
+        find.textContaining('No coin balance or purchases in this version'),
         300,
         scrollable: find.byType(Scrollable).first,
         maxScrolls: 30,
       );
       await tester.pump(const Duration(milliseconds: 120));
-      // The offline stub is signed out, so the footer states the local-only
-      // truth rather than the cloud copy.
       expect(
-        find.textContaining('coins stay on this phone only'),
+        find.textContaining('No coin balance or purchases in this version'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -1877,6 +1878,7 @@ void main() {
       // dispose its timer without leaving a pending frame.
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(HackingToolScreen), findsOneWidget);
+      expect(find.text('Auto-decrypt · included'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
       tester.takeException();
@@ -2234,6 +2236,8 @@ void main() {
       // account reference. The cast list moved into the chats, so there is
       // deliberately no cast section here any more.
       expect(find.text('Notes'), findsOneWidget);
+      expect(find.textContaining('Multimedia included'), findsOneWidget);
+      expect(find.textContaining('Multimedia locked'), findsNothing);
       // The account reference is labelled ID, not "vault", and it must never
       // be the Google address.
       expect(find.textContaining('ID '), findsWidgets);
@@ -2376,7 +2380,8 @@ class _OfflineGameStore extends GameStore {
       };
 
   @override
-  Future<bool> spendCoins(int cost) async => false;
+  Future<CoinSpendResult> spendCoins(int cost) async =>
+      const CoinSpendResult(CoinSpendStatus.unavailable);
 
   @override
   Future<User?> signInWithGoogle() async => null;

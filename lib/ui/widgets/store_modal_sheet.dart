@@ -14,20 +14,13 @@ import '../../services/play_billing.dart';
 import '../../services/play_verifier.dart';
 import 'common_widgets.dart';
 
-/// Screen 8 — the relay store.
+/// Screen 8 — the relay store surface.
 ///
-/// Opened from the coins pill, from a locked choice without enough coins, or from the
-/// hacking tool's auto-decrypt.
-///
-/// Purchase pipeline:
-///   1. `GameStore.buy(sku)` opens Google Play's own purchase sheet, directly.
-///      It returns only once that window is closed.
-///   2. On success the entitlement is written to `players/{uid}` in Firestore
-///      by `EconomyNotifier.purchase` → `applyPurchase` → `grantCoins` /
-///      `grantMultimediaPackage`, which are transactional and idempotent on the
-///      order id.
-///   3. The panel then reports *where* the entitlement landed, so the player is
-///      never left guessing whether it "saved".
+/// In the current safe release it is an information sheet: all premium story
+/// content is included, no Play catalogue is loaded, and checkout/restore are
+/// disabled. The legacy purchase pipeline remains behind
+/// `StoreSkus.paidEconomyEnabled`; client-side Play checks are not trusted server
+/// verification. See `docs/payments.md` before enabling paid products.
 Future<void> showStoreModalSheet(
   BuildContext context, {
   bool focusMultimedia = false,
@@ -98,6 +91,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   /// answer that is not "0 coins". This runs on every open because the state
   /// changes on Play's side, not the app's, and there is no callback for it.
   Future<void> _checkPendingOrders() async {
+    if (!StoreSkus.paidEconomyEnabled) return;
     final GameStore store = ref.read(gameStoreProvider);
     try {
       // A completed-but-unfinished order is settled here as well: restore grants
@@ -111,8 +105,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         setState(() {
           _phase = _Phase.done;
           _messageIsError = false;
-          _message = 'A previous purchase was confirmed by Google Play and has '
-              'been added to your account.';
+          _message = 'Google Play reported a completed order. Its grant is '
+              'available on this device; cloud sync may still be pending.';
         });
         return;
       }
@@ -124,22 +118,26 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       setState(() {
         _phase = _Phase.idle;
         _messageIsError = false;
-        _message = '$names is still being confirmed by Google Play. Nothing was '
-            'lost and nothing more will be charged — it is added automatically '
-            'once the payment clears, usually within minutes. Reopen this store '
-            'to check again.';
+        _message = '$names is still being confirmed by Google Play. Nothing has '
+            'been unlocked yet. Check the order again after Google Play updates '
+            'its status, and do not start another purchase while this one is pending.';
       });
     } catch (error) {
       debugPrint('StoreModalSheet._checkPendingOrders: $error');
     }
   }
 
-  /// False when this build has no licensing key, which means a receipt could
-  /// not be verified and a purchase must not be offered. One predicate for the
-  /// notice and for every buy button, so they can never disagree.
-  bool get _canVerifyReceipts => PlayVerifier.isConfigured;
+  /// One predicate for the notice and every buy button, so they can never
+  /// disagree. A key only enables a local diagnostic; this switch remains off
+  /// until a trusted grant/spend backend is deployed.
+  bool get _canVerifyReceipts =>
+      StoreSkus.paidEconomyEnabled && PlayVerifier.isConfigured;
 
   Future<void> _loadPrices() async {
+    if (!StoreSkus.paidEconomyEnabled) {
+      _catalogueChecked = true;
+      return;
+    }
     final GameStore store = ref.read(gameStoreProvider);
     try {
       final List<PlayProduct> loaded = await store.play.loadProducts(<String>[
@@ -172,6 +170,9 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
 
   Future<void> _buy(String sku) async {
     if (_busySku != null) return;
+    // The normal UI has no checkout button in safe mode; retain a hard guard
+    // for stale taps or future callers rather than creating purchase state.
+    if (!StoreSkus.paidEconomyEnabled) return;
     // Last line of defence. The button is disabled and reads OWNED, but a stored
     // tap, a rebuilt sheet with a stale state, or a future caller must not be
     // able to charge for something the account already owns.
@@ -298,7 +299,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               // difference between "this build is broken" and "this copy is the
               // wrong copy", and the second one has a one-line fix (install from
               // Play) rather than an investigation.
-              if (!store.isPlayInstall &&
+              if (StoreSkus.paidEconomyEnabled &&
+                  !store.isPlayInstall &&
                   store.installerSource != null) ...<Widget>[
                 _SideloadNotice(
                   installer: store.installerSource,
@@ -321,7 +323,9 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Spend once.\nKeep it forever.',
+                          StoreSkus.paidEconomyEnabled
+                              ? 'Spend once.\nKeep it forever.'
+                              : 'Everything is included.\nNothing to buy.',
                           style: AppTypography.scriptHeading.copyWith(
                             fontSize: 26,
                             height: 1.18,
@@ -341,12 +345,19 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ],
               ),
               const SizedBox(height: 14),
-              _BalanceStrip(
-                coins: economy.coins,
-                signedIn: signedIn,
-                syncing: economy.isSyncing,
-              ),
-              if (!signedIn) ...<Widget>[
+              if (StoreSkus.paidEconomyEnabled)
+                _BalanceStrip(
+                  coins: economy.coins,
+                  signedIn: signedIn,
+                  syncing: economy.isSyncing,
+                )
+              else
+                const _Notice(
+                  tone: _Tone.success,
+                  text: 'All premium choices and Multimedia content are included '
+                      'in this version. In-app purchases are disabled.',
+                ),
+              if (StoreSkus.paidEconomyEnabled && !signedIn) ...<Widget>[
                 const SizedBox(height: 10),
                 const _Notice(
                   tone: _Tone.danger,
@@ -355,7 +366,9 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                       'there first.',
                 ),
               ],
-              if (_catalogueChecked && _prices.isEmpty) ...<Widget>[
+              if (StoreSkus.paidEconomyEnabled &&
+                  _catalogueChecked &&
+                  _prices.isEmpty) ...<Widget>[
                 const SizedBox(height: 12),
                 // True while the Play Console listing is still in review, and
                 // true on any non-Play build. Either way the honest thing is to
@@ -372,16 +385,22 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               // Showing the prices and letting a payment through would take
               // money for something the app must refuse to grant, so it is said
               // plainly and the buy buttons are disabled below.
-              if (_catalogueChecked && _prices.isNotEmpty && !PlayVerifier.isConfigured)
+              if (StoreSkus.paidEconomyEnabled &&
+                  _catalogueChecked &&
+                  _prices.isNotEmpty &&
+                  !_canVerifyReceipts)
                 const SizedBox(height: 12),
-              if (_catalogueChecked && _prices.isNotEmpty && !PlayVerifier.isConfigured)
+              if (StoreSkus.paidEconomyEnabled &&
+                  _catalogueChecked &&
+                  _prices.isNotEmpty &&
+                  !_canVerifyReceipts)
                 const _Notice(
                   tone: _Tone.danger,
                   text: 'This build cannot confirm a purchase yet, so the store is '
                       'closed. Nothing will be charged. Please update the game when '
                       'a fixed version is available.',
                 ),
-              if (widget.missingCoins != null) ...<Widget>[
+              if (StoreSkus.paidEconomyEnabled && widget.missingCoins != null) ...<Widget>[
                 const SizedBox(height: 12),
                 _Notice(
                   tone: _Tone.danger,
@@ -394,6 +413,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               // --------------------------------------------- featured package
               _PackagePanel(
                 owned: economy.multimediaUnlocked,
+                included: !StoreSkus.paidEconomyEnabled,
                 busy: _busySku == StoreSkus.multimediaPack,
                 disabled: _busySku != null || !signedIn || !_canVerifyReceipts,
                 onBuy: () => _buy(StoreSkus.multimediaPack),
@@ -401,19 +421,22 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               ),
               const SizedBox(height: 24),
 
-              RuleLabel('COIN PACKS'),
-              ...StoreSkus.coinPacks.map(
-                (CoinPack pack) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _CoinPackCard(
-                    pack: pack,
-                    busy: _busySku == pack.sku,
-                    disabled: _busySku != null || !signedIn || !_canVerifyReceipts,
-                    onBuy: () => _buy(pack.sku),
-                    priceLabel: _prices[pack.sku]?.price,
+              if (StoreSkus.paidEconomyEnabled) ...<Widget>[
+                RuleLabel('COIN PACKS'),
+                ...StoreSkus.coinPacks.map(
+                  (CoinPack pack) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _CoinPackCard(
+                      pack: pack,
+                      busy: _busySku == pack.sku,
+                      disabled:
+                          _busySku != null || !signedIn || !_canVerifyReceipts,
+                      onBuy: () => _buy(pack.sku),
+                      priceLabel: _prices[pack.sku]?.price,
+                    ),
                   ),
                 ),
-              ),
+              ],
 
               if (_busySku != null) ...<Widget>[
                 const SizedBox(height: 14),
@@ -431,26 +454,27 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               ],
 
               const SizedBox(height: 10),
-              ConsoleButton(
-                label: 'Restore purchases',
-                icon: Icons.restore_rounded,
-                height: 46,
-                onPressed: () async {
-                  final bool ok =
-                      await ref.read(economyProvider.notifier).restore();
-                  if (!mounted) return;
-                  setState(() {
-                    _messageIsError = !ok;
-                    _phase = ok ? _Phase.done : _Phase.failed;
-                    _message = ok
-                        ? 'Entitlements restored from your account.'
-                        : 'Nothing to restore on this account yet. Purchases '
-                            'are tied to the store account you bought them with.';
-                  });
-                },
-              ),
+              if (StoreSkus.paidEconomyEnabled)
+                ConsoleButton(
+                  label: 'Restore purchases',
+                  icon: Icons.restore_rounded,
+                  height: 46,
+                  onPressed: () async {
+                    final bool ok =
+                        await ref.read(economyProvider.notifier).restore();
+                    if (!mounted) return;
+                    setState(() {
+                      _messageIsError = !ok;
+                      _phase = ok ? _Phase.done : _Phase.failed;
+                      _message = ok
+                          ? 'Entitlements restored from your account.'
+                          : 'Nothing to restore on this account yet. Purchases '
+                              'are tied to the store account you bought them with.';
+                    });
+                  },
+                ),
 
-              if (kDebugMode) ...<Widget>[
+              if (kDebugMode && StoreSkus.paidEconomyEnabled) ...<Widget>[
                 const SizedBox(height: 12),
                 Row(
                   children: <Widget>[
@@ -483,10 +507,14 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               Container(height: 1, color: AppColors.divider.withValues(alpha: 0.7)),
               const SizedBox(height: 14),
               Text(
-                economy.isSignedIn
-                    ? 'Your coins live on your Google account, so they follow you '
-                        'to any device.'
-                    : 'Not signed in — coins stay on this phone only.',
+                StoreSkus.paidEconomyEnabled
+                    ? economy.isSignedIn
+                        ? 'Your coins live on your Google account, so they follow you '
+                            'to any device.'
+                        : 'Not signed in — coins stay on this phone only.'
+                    : 'No coin balance or purchases in this version. Premium story '
+                        'content is included; saves stay local-first and sync to '
+                        'your Google account when available.',
                 style: AppTypography.scriptCaption.copyWith(
                   fontSize: 14,
                   height: 1.45,
@@ -498,7 +526,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
               // diagnostic, not a feature: shown in debug builds and whenever
               // the rail is not the ordinary Play one, never on a clean release
               // where it reads to a player as a leftover debug overlay.
-              if (kDebugMode || !store.hasConfiguredRail)
+              if (StoreSkus.paidEconomyEnabled &&
+                  (kDebugMode || !store.hasConfiguredRail))
                 Text(
                   'RAIL: ${store.storeType.label.toUpperCase()}'
                   ' · ${store.storeType == StoreType.googlePlay ? 'VERIFIED BY' : 'KEY'}: '
@@ -512,7 +541,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                         : AppColors.accentPremium,
                   ),
                 ),
-              if (!store.hasConfiguredRail) ...<Widget>[
+              if (StoreSkus.paidEconomyEnabled && !store.hasConfiguredRail) ...<Widget>[
                 const SizedBox(height: 6),
                 const _Notice(
                   tone: _Tone.danger,
@@ -642,6 +671,7 @@ class _Notice extends StatelessWidget {
 class _PackagePanel extends StatelessWidget {
   const _PackagePanel({
     required this.owned,
+    this.included = false,
     required this.busy,
     required this.disabled,
     required this.onBuy,
@@ -649,6 +679,7 @@ class _PackagePanel extends StatelessWidget {
   });
 
   final bool owned;
+  final bool included;
   final bool busy;
   final bool disabled;
   final VoidCallback onBuy;
@@ -682,7 +713,11 @@ class _PackagePanel extends StatelessWidget {
                   ),
                 ),
                 if (owned)
-                  StatusPill('OWNED', color: AppColors.accentSuccess, filled: true),
+                  StatusPill(
+                    included ? 'INCLUDED' : 'OWNED',
+                    color: AppColors.accentSuccess,
+                    filled: true,
+                  ),
               ],
             ),
           ),
@@ -704,7 +739,9 @@ class _PackagePanel extends StatelessWidget {
                 // a second charge — not a greyed BUY the player can still press,
                 // and not a price they can read as an offer.
                 ConsoleButton(
-                  label: owned ? 'OWNED' : 'Unlock permanently',
+                  label: owned
+                      ? (included ? 'INCLUDED' : 'OWNED')
+                      : 'Unlock permanently',
                   icon: owned ? Icons.check_rounded : Icons.lock_open_rounded,
                   busy: busy,
                   height: 50,
@@ -715,7 +752,9 @@ class _PackagePanel extends StatelessWidget {
                 if (owned) ...<Widget>[
                   const SizedBox(height: 8),
                   Text(
-                    'This package is already on your account. Nothing more to buy.',
+                    included
+                        ? 'Included for everyone in this version. No purchase needed.'
+                        : 'This package is already on your account. Nothing more to buy.',
                     style: AppTypography.bodySmall.copyWith(
                       fontSize: 11.5,
                       height: 1.45,

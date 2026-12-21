@@ -5,9 +5,8 @@ import 'package:no_tide_back/core/constants/store_skus.dart';
 /// again.
 ///
 /// The check lives in `GameStore.buy`, which every purchase funnels through, so
-/// the sheet's disabled button is a courtesy and this is the rule. A lifetime
-/// entitlement cannot be un-bought, so a second charge is the one failure a
-/// refund cannot make right.
+/// the sheet's disabled button is a courtesy and this is the rule. It prevents
+/// checkout from starting again for a permanent entitlement already on the account.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

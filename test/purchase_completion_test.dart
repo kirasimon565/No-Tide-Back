@@ -4,17 +4,12 @@ import 'package:no_tide_back/services/play_billing.dart';
 
 import 'package:no_tide_back/services/play_verifier.dart';
 
-/// The one way a paid purchase disappears: it is never finished.
+/// Billing completion semantics and the local verifier's current contract.
 ///
-/// Google Play refunds any purchase that is not consumed or acknowledged within
-/// three days, and it does so quietly — the buyer gets a "Canceled" order email
-/// and the app is simply short a grant. That is what a row of cancelled test
-/// orders looks like, and it is not a payment problem at all: it is the app
-/// failing to tell Play that it delivered what was paid for.
-///
-/// `GameStore` cannot be constructed in a unit test (its constructor builds a
-/// Firebase app), so these assert the rules its branches are built on — which
-/// half of them would have caught the bug.
+/// These tests do not assert a Play refund window, explain historical cancelled
+/// orders, or replace live Play Billing validation. They do not exercise the
+/// production GameStore grant, Firestore transaction, or Play finish path; those
+/// are covered separately by game_store_purchase_flow_test.dart.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -37,11 +32,10 @@ void main() {
       expect(StoreSkus.coinsForSku(StoreSkus.multimediaPack), isNull);
     });
 
-    test('every product this build sells is a known product', () {
-      // A sku that fails this is never granted, so it would be charged and
-      // refused — the most expensive possible bug. Asserting the whole set
-      // together means adding a product without teaching the verifier about it
-      // fails here rather than in a player's purchase.
+    test('every reserved SKU is known to the local metadata checker', () {
+      // This release sells no paid products. Keep the future SKU inventory
+      // aligned with the local metadata checker without treating that check as
+      // trusted verification or a grant authorization.
       expect(
         <String>[
           for (final CoinPack pack in StoreSkus.coinPacks) pack.sku,
@@ -52,7 +46,7 @@ void main() {
     });
   });
 
-  group('a receipt that fails verification', () {
+  group('local purchase-metadata diagnostics', () {
     /// The purchase object the platform channel hands back.
     PlayPurchase purchase({
       required String json,
@@ -78,17 +72,15 @@ void main() {
         '"productId":"coins_100","purchaseState":0,'
         '"purchaseToken":"tok_starter_pack_abc"}';
 
-    // No licensing key is compiled into a test binary, so every receipt here
-    // fails the local check — which is precisely the state that used to refuse
-    // real, paid purchases.
-    test('is granted on Play\'s word, and the anomaly is reported', () async {
-      // This reverses an earlier rule, on purpose. Refusing here charged a player
-      // three times for nothing: Play approved, this check said no, nothing was
-      // granted, and Play refunded each order three days later. `purchaseState`
-      // is Play's own flag, so a forged receipt cannot reach this point.
+    // No licensing key is compiled into this test binary. These assertions
+    // exercise only the client-side metadata and signature-diagnostic behavior;
+    // paid economy remains disabled in the release app.
+    test('the local metadata check accepts the fixture and reports its anomaly', () async {
+      // A BillingClient PURCHASED field is not a trusted server verdict or proof
+      // that the order cannot later be reversed. This test exercises no grant.
       final PlayVerifier verifier = PlayVerifier();
       final bool ok = await verifier.verify(purchase(json: validJson));
-      expect(ok, isTrue, reason: 'Play said PURCHASED; the money moved');
+      expect(ok, isTrue, reason: 'the local metadata fields match the fixture');
       expect(
         verifier.signatureFailedFor('coins_100'),
         isTrue,
@@ -108,9 +100,7 @@ void main() {
     });
 
     test('a pending purchase is refused even with a valid-looking receipt', () {
-      // Pending is not money. Granting on it hands out coins for a payment that
-      // may never clear — the opposite failure to a silent refund, and a worse
-      // one, because it cannot be undone.
+      // Do not grant until Play reports that the pending order completed.
       final PlayPurchase pending = purchase(json: validJson, state: 2);
       expect(pending.isPurchased, isFalse);
     });

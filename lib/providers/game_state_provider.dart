@@ -425,6 +425,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
   @visibleForTesting
   Completer<String>? puzzleCompleterForTest;
   bool _syncing = false;
+  bool _accountSwitchInProgress = false;
+  String? _restoringAccountUid;
+  int _accountGeneration = 0;
+  Completer<void>? _autosaveCompletion;
+  Completer<void>? _persistCompletion;
+  final Set<Future<void>> _accountScopedWrites = <Future<void>>{};
 
   /// The season table the hand-off reads.
   ///
@@ -443,6 +449,17 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// and threw inside the run; nothing should publish once the state is gone.
   bool _disposed = false;
   String _saveSlot = 'active';
+
+  bool _accountOperationIsCurrent(int generation) =>
+      !_disposed &&
+      !_accountDeleted &&
+      !_accountSwitchInProgress &&
+      generation == _accountGeneration;
+
+  Future<void> _trackAccountScopedWrite(Future<void> write) {
+    _accountScopedWrites.add(write);
+    return write.whenComplete(() => _accountScopedWrites.remove(write));
+  }
 
   /// Threads that have carried at least one message (or that the script
   /// explicitly opened). Persisted through the save variables so the inbox
@@ -522,6 +539,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (service == null) {
       return const GameScreenState(threads: ChatThreads.seed);
     }
+    final String? activeUid = service.activeAccountUid;
+    _accountDeleted = activeUid != null &&
+        service.store?.isAccountDeletionPending(activeUid) == true;
+    _accountSwitchInProgress = _accountDeleted;
     _profile = service.loadProfile();
     _profileSet = service.readProfileRaw();
     final List<ChatThread> threads = service.loadThreads();
@@ -590,6 +611,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
     String? bio,
     String? notes,
   }) async {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
+    final AuthUserInfo? auth = ref.read(authUserProvider).value;
+    final String? accountUid =
+        auth != null && auth.isSignedIn ? auth.uid : null;
     // `playerName` is only honoured while no name has been chosen; after that
     // the field is locked and the request is dropped rather than written.
     final PlayerProfile next = _profile.copyWith(
@@ -602,14 +628,22 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _profile = next;
     _profileSet = true;
     state = state.copyWith(profile: _profile);
-    await db.saveProfile(next);
-    final AuthUserInfo? auth = ref.read(authUserProvider).value;
-    if (auth != null && auth.isSignedIn) {
-      await ref.read(gameStoreProvider).saveProfile(next);
+    await _trackAccountScopedWrite(db.saveProfile(next));
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
+    if (accountUid != null &&
+        ref.read(authUserProvider).value?.uid == accountUid) {
+      await _trackAccountScopedWrite(
+        ref.read(gameStoreProvider).saveProfile(next),
+      );
     }
   }
 
   Future<void> saveProfile(PlayerProfile profile) async {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
+    final AuthUserInfo? auth = ref.read(authUserProvider).value;
+    final String? accountUid =
+        auth != null && auth.isSignedIn ? auth.uid : null;
     final String? previousPhoto = _profile.photoPath;
     // The name is fixed once chosen — see [PlayerProfile.hasChosenName]. The UI
     // locks the field, and this is the enforcement behind it: a stale save, a
@@ -620,7 +654,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _profile = next;
     _profileSet = true;
     state = state.copyWith(profile: _profile);
-    await db.saveProfile(next);
+    await _trackAccountScopedWrite(db.saveProfile(next));
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     // Only after the new path is persisted, drop the old file. Guarded so a
     // save that carries the same path twice cannot delete the live photo.
     if (previousPhoto != null &&
@@ -628,9 +663,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
         ProfilePhoto.exists(previousPhoto)) {
       await ProfilePhoto.discard(previousPhoto);
     }
-    final AuthUserInfo? auth = ref.read(authUserProvider).value;
-    if (auth != null && auth.isSignedIn) {
-      await ref.read(gameStoreProvider).saveProfile(next);
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
+    if (accountUid != null &&
+        ref.read(authUserProvider).value?.uid == accountUid) {
+      await _trackAccountScopedWrite(
+        ref.read(gameStoreProvider).saveProfile(next),
+      );
     }
   }
 
@@ -668,17 +706,24 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }) =>
       _startRun(program: program, episodeNumber: episodeNumber);
 
-  Future<void> _startRun({NtbProgram? program, int? episodeNumber}) async {
+  Future<void> _startRun({NtbProgram? program, int? episodeNumber}) =>
+      _trackAccountScopedWrite(
+        _startRunBody(program: program, episodeNumber: episodeNumber),
+      );
+
+  Future<void> _startRunBody({NtbProgram? program, int? episodeNumber}) async {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
     state = state.copyWith(bootStatus: 'LOADING EPISODE...');
 
     final NtbProgram resolved =
         program ?? (await ref.read(ntbProgramProvider.future)).program;
-    if (_disposed) return;
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     _program = resolved;
 
     state = state.copyWith(bootStatus: 'CLEARING OLD RELAY...');
     await db.clearMessages();
-    if (_disposed) return;
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
 
     // And the cloud copy of the conversation, not only the device's.
     //
@@ -692,12 +737,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final String? accountId = ref.read(gameStoreProvider).uid;
     if (accountId != null) {
       unawaited(
-        ref
-            .read(cloudSaveServiceProvider.future)
-            .then((CloudSaveService cloud) => cloud.clearCloudThreads(accountId))
-            .catchError((Object error) {
-          debugPrint('startNewGame: cloud thread wipe skipped: $error');
-        }),
+        _trackAccountScopedWrite(
+          _clearCloudThreadsForAccount(
+            accountId,
+            accountGeneration: accountGeneration,
+          ),
+        ),
       );
     }
     for (final ChatThread thread in ChatThreads.seed) {
@@ -706,7 +751,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _messages['system'] = <ChatMessage>[];
 
     await db.saveEvidence(<EvidenceItem>[]);
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     await db.saveThreads(ChatThreads.seed);
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
 
     // Fresh run: only the island group chat exists until someone DMs you.
     _startedThreads
@@ -739,6 +786,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       updatedAt: DateTime.now(),
     );
     await db.saveActive(fresh);
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
 
     state = state.copyWith(
       threads: ChatThreads.seed,
@@ -784,16 +832,43 @@ class GameStateNotifier extends Notifier<GameScreenState>
     unawaited(_drive());
   }
 
+  Future<void> _clearCloudThreadsForAccount(
+    String accountUid, {
+    required int accountGeneration,
+  }) async {
+    try {
+      if (!_accountOperationIsCurrent(accountGeneration) ||
+          ref.read(authUserProvider).value?.uid != accountUid) {
+        return;
+      }
+      final CloudSaveService cloud =
+          await ref.read(cloudSaveServiceProvider.future);
+      if (!_accountOperationIsCurrent(accountGeneration) ||
+          ref.read(authUserProvider).value?.uid != accountUid) {
+        return;
+      }
+      await cloud.clearCloudThreads(accountUid);
+    } catch (error) {
+      debugPrint('startNewGame: cloud thread wipe skipped: $error');
+    }
+  }
+
   /// Runs the interpreter until it needs the player, without ever blocking the
   /// caller. Safe to call after every choice / tap: `run()` is re-entrant and
   /// returns immediately while a previous pass is still parked.
   Future<void> _drive() async {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final NtbInterpreter? interpreter = _interpreter;
     if (interpreter == null) return;
     try {
       await interpreter.run();
     } catch (error, stack) {
+      if (_disposed ||
+          _accountSwitchInProgress ||
+          _accountDeleted ||
+          !identical(_interpreter, interpreter)) {
+        return;
+      }
       state = state.copyWith(
         // The player gets a sentence, the log gets the exception. This string
         // used to be 'RELAY FAULT: <raw exception>' and nothing displayed it.
@@ -812,7 +887,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
     // Reading `state` is as forbidden as writing it once the notifier is gone,
     // and the run above yields for as long as the script paces.
-    if (_disposed) return;
+    if (_disposed ||
+        _accountSwitchInProgress ||
+        _accountDeleted ||
+        !identical(_interpreter, interpreter)) {
+      return;
+    }
     if (state.bootStatus != null) {
       state = state.copyWith(clearBoot: true);
     }
@@ -820,7 +900,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   /// Clears a boot failure so the player can retry from the setup screen.
-  void clearBootError() => state = state.copyWith(clearBoot: true);
+  void clearBootError() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    state = state.copyWith(clearBoot: true);
+  }
 
   /// Resumes the run in progress at its stored pointer.
   ///
@@ -833,7 +916,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// The parsed program is a provider, not local state, so resolving it here
   /// (it is already parsed during boot, so this does not block) is enough.
   Future<void> resume({NtbProgram? program}) async {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
     final GameSaveState? save = state.save ?? db.activeSave;
     NtbProgram? resolved = program ?? _program;
     if (save == null) {
@@ -847,6 +931,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       } catch (error) {
         debugPrint('GameStateNotifier.resume: episode would not parse: $error');
       }
+      if (!_accountOperationIsCurrent(accountGeneration)) return;
       if (resolved == null) {
         // Parsing failed *and* there is a save to honour. Starting over would
         // throw the run away, and there is nothing useful to resume into, so
@@ -859,6 +944,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         return;
       }
     }
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     _program = resolved;
 
     // **A finished episode hands over to the next one, if it is installed.**
@@ -870,7 +956,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // finally starts something.
     final int? handOffPart = _handOffPart(save, resolved);
     if (handOffPart != null) {
-      await _startNextEpisode(resolved, save, handOffPart);
+      await _trackAccountScopedWrite(
+        _startNextEpisode(
+          resolved,
+          save,
+          handOffPart,
+          accountGeneration: accountGeneration,
+        ),
+      );
       return;
     }
 
@@ -957,8 +1050,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
   Future<void> _startNextEpisode(
     NtbProgram program,
     GameSaveState save,
-    int episodeStartPart,
-  ) async {
+    int episodeStartPart, {
+    required int accountGeneration,
+  }) async {
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     final int episodeNumber =
         AppConfig.episodeForPartIn(seasonScripts, episodeStartPart);
     state = state.copyWith(
@@ -969,12 +1064,15 @@ class GameStateNotifier extends Notifier<GameScreenState>
     );
 
     await db.clearMessages();
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     for (final ChatThread thread in ChatThreads.seed) {
       _messages[thread.threadId] = <ChatMessage>[];
     }
     _messages['system'] = <ChatMessage>[];
     await db.saveEvidence(state.evidence);
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     await db.saveThreads(ChatThreads.seed);
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
 
     _startedThreads
       ..clear()
@@ -982,6 +1080,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
     final Map<String, dynamic> carried = <String, dynamic>{
       ...save.variables,
+      // Entitlements come from the current economy, never a potentially stale
+      // save from before free safe mode (or a future verified purchase).
+      'multimedia_package_owned':
+          ref.read(economyProvider).multimediaUnlocked,
       // The old run is over; the new episode's own script sets this again when it
       // reaches its end.
       'episode_complete': false,
@@ -1002,6 +1104,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       updatedAt: DateTime.now(),
     );
     await db.saveActive(fresh);
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
 
     state = state.copyWith(
       threads: ChatThreads.seed,
@@ -1036,7 +1139,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// The gate a hand-off or a cold start leaves behind. Safe to call when nothing
   /// is parked, because the screen that calls it can be dismissed twice.
   void beginEpisode() {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final bool hadOpening = state.openingEpisode != null;
     if (!hadOpening && state.arrivedEpisode == null) return;
     state = state.copyWith(clearOpening: true, clearArrived: true);
@@ -1061,7 +1164,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// The record is written immediately rather than on dismissal: a card that comes
   /// back after the player has read it is worse than no card at all.
   Future<void> noteEpisodeArrival(GameSaveState? save) async {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final LocalStore? store = IsarService.available?.store;
     if (store == null) return;
     final EpisodeArrival arrival = EpisodeArrival(
@@ -1092,7 +1195,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         save.episodeNumber >= arrival.introduced! &&
         save.variables['episode_complete'] == true;
     if (!finishedLastIntroduced) return;
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     state = state.copyWith(arrivedEpisode: arrival.newsEpisode);
   }
 
@@ -1102,7 +1205,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// chapter that landed while they were away reads "it is here", and then watches
   /// it assemble. One flag at a time, so neither moment can swallow the other.
   void beginArrival() {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (state.arrivedEpisode == null) return;
     state = state.copyWith(clearArrived: true);
   }
@@ -1139,7 +1242,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       AppConfig.episodeForPartIn(seasonScripts, playerPart);
 
   void _publishStatus() {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final NtbInterpreter? interpreter = _interpreter;
     if (interpreter == null) return;
     state = state.copyWith(
@@ -1149,7 +1252,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   Future<void> chooseOption(NtbNode option) async {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final Completer<NtbNode?>? completer = _choiceCompleter;
     _choiceCompleter = null;
     state = state.copyWith(clearChoice: true, pendingChoiceCost: -1, pendingChoiceId: '');
@@ -1163,7 +1266,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// as `paused`. It deliberately does not resume on its own: answering a
   /// choice the player never read is worse than waiting for them.
   void dismissChoice() {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final Completer<NtbNode?>? completer = _choiceCompleter;
     _choiceCompleter = null;
     state = state.copyWith(clearChoice: true);
@@ -1178,13 +1281,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// `pendingChoiceCost` set — and the chat screen reopens the store sheet from
   /// a post-frame hook on every rebuild, which made the popup unclosable.
   Future<void> retryPendingChoice() async {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     state = state.copyWith(pendingChoiceCost: -1, pendingChoiceId: '');
     await _drive();
   }
 
   void tapToContinue() {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final Completer<void>? completer = _inputCompleter;
     _inputCompleter = null;
     completer?.complete();
@@ -1192,6 +1295,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   Future<void> setPace(double multiplier) async {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     state = state.copyWith(paceMultiplier: multiplier);
     _interpreter?.paceMultiplier = multiplier;
   }
@@ -1231,12 +1335,19 @@ class GameStateNotifier extends Notifier<GameScreenState>
     );
     final LocalStore? store = _db?.store;
     if (store == null) return;
-    unawaited(store.setFlag('sfxMuted', nextSfx));
-    unawaited(store.setFlag('musicMuted', nextMusic));
+    unawaited(
+      store.setFlags(<String, Object?>{
+        'sfxMuted': nextSfx,
+        'musicMuted': nextMusic,
+      }).catchError((Object error) {
+        debugPrint('GameStateNotifier.setSoundEnabled: $error');
+      }),
+    );
   }
 
   // -------------------------------------------------------------------- inbox
   Future<void> openThread(String threadId) async {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
       ..remove(threadId);
     state = state.copyWith(
@@ -1250,7 +1361,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // Walking into the conversation the run is holding for is the signal to
     // continue it. Without this the story waited for a tap on the wrong thing.
     _releaseInputHold();
-    await _persistThreadState();
+    await _trackAccountScopedWrite(_persistThreadState());
   }
 
   /// Completes a hold armed by the interpreter, if there is one.
@@ -1263,6 +1374,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   void closeThread() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     state = state.copyWith(clearOpenThread: true);
     // The waiting ping is about a specific thread. Leaving the phone entirely
     // should not keep the "she is waiting" line on a screen with no inbox on it.
@@ -1321,22 +1433,171 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   // The single definition lives with the ping queue, further down.
 
-  /// Set when the account behind this run was deleted. Every write path checks
-  /// it; the only way back is a restart, which is exactly the intent.
+  /// Locks account writes while deletion is underway or has partially/fully
+  /// completed. Only a successful authenticated restore releases this lock.
   bool _accountDeleted = false;
 
   /// Auto-dismiss the in-app banner after its display window.
   void scheduleNotificationDismissal(Duration after) {
+    final int accountGeneration = _accountGeneration;
     Timer(after, () {
+      if (!_accountOperationIsCurrent(accountGeneration)) return;
       if (state.pendingNotification != null) dismissNotification();
     });
   }
 
   // ------------------------------------------------------------ save handling
+  /// Stops writes before opening the Google sign-in flow. Firebase can change
+  /// Auth before its sign-in future returns, so the outgoing run must already be
+  /// paused when that happens.
+  void pauseWritesForAccountSwitch() {
+    _accountGeneration++;
+    _accountSwitchInProgress = true;
+    _restoringAccountUid = null;
+  }
+
+  /// Resumes the current local account when sign-in is cancelled or fails
+  /// without changing the authenticated UID.
+  void cancelAccountRestore({String? accountUid}) {
+    if (_accountDeleted) return;
+    final String? localUid = _db?.activeAccountUid;
+    if (accountUid != null && localUid != accountUid) return;
+    // A sign-in attempt cancelled after sign-out must not re-open a previous
+    // account's local namespace to a signed-out session.
+    if (accountUid == null && localUid != null) return;
+    _accountGeneration++;
+    _accountSwitchInProgress = false;
+    _restoringAccountUid = localUid;
+  }
+
+  void _stopInterpreterForAccountChange() {
+    _interpreter?.requestStop();
+    _interpreter = null;
+    _program = null;
+
+    // Wake only the waits owned by the outgoing account. The interpreter's
+    // terminal stop flag makes its next continuation exit without delivering a
+    // line into the incoming account's cleared state.
+    final Completer<NtbNode?>? choice = _choiceCompleter;
+    _choiceCompleter = null;
+    if (choice != null && !choice.isCompleted) choice.complete(null);
+    final Completer<void>? input = _inputCompleter;
+    _inputCompleter = null;
+    if (input != null && !input.isCompleted) input.complete();
+    final Completer<String>? puzzle = puzzleCompleterForTest;
+    puzzleCompleterForTest = null;
+    if (puzzle != null && !puzzle.isCompleted) puzzle.complete('fail');
+  }
+
+  /// Clears in-memory state after authentication succeeds, before the local
+  /// mirror is switched to the new account. A durable deletion lock is retained
+  /// for that same UID until the deletion flow completes and clears its namespace.
+  void beginAccountRestore({required String accountUid}) {
+    _accountGeneration++;
+    _accountSwitchInProgress = true;
+    _restoringAccountUid = accountUid;
+    final bool? deletionPending =
+        _db?.store?.isAccountDeletionPending(accountUid);
+    if (deletionPending != null) _accountDeleted = deletionPending;
+    _clearInMemoryAccountState();
+  }
+
+  /// Ends the signed-in session without erasing its parked local data. The
+  /// account namespace stays write-locked until the next authenticated restore.
+  /// A failed deletion lock, if present, is deliberately preserved.
+  void clearForSignedOutAccount() {
+    _accountGeneration++;
+    _accountSwitchInProgress = true;
+    _restoringAccountUid = null;
+    _clearInMemoryAccountState();
+  }
+
+  /// Whether a deletion attempt has locked writes for the current account.
+  bool get accountDeletionPending => _accountDeleted;
+
+  /// Whether account activation/restore is still pausing writes.
+  bool get accountSwitchInProgress => _accountSwitchInProgress;
+
+  /// Reads the durable marker even when [accountUid] is parked rather than active.
+  bool isAccountDeletionPendingFor(String accountUid) {
+    final LocalStore? store = _db?.store ?? LocalStore.instance;
+    return store?.isAccountDeletionPending(accountUid) ?? false;
+  }
+
+  /// Persists the deletion lock before remote deletion begins. The lock survives
+  /// process death so startup restore cannot recreate data after a partial delete.
+  Future<void> persistAccountDeletionPending(String accountUid) async {
+    final LocalStore? store = _db?.store ?? LocalStore.instance;
+    if (store == null) {
+      throw StateError('Local storage is not available for deletion recovery');
+    }
+    await store.markAccountDeletionPending(accountUid);
+  }
+
+  /// Permanently closes this session's write paths before remote deletion starts.
+  /// If the server only partially completes, a later sign-in attempt that is
+  /// cancelled must not resume writes into a possibly half-deleted account.
+  void beginAccountDeletion() {
+    if (_disposed) return;
+    _accountGeneration++;
+    _accountSwitchInProgress = true;
+    _restoringAccountUid = null;
+    _accountDeleted = true;
+    _stopInterpreterForAccountChange();
+  }
+
+  void _clearInMemoryAccountState() {
+    _stopInterpreterForAccountChange();
+    _profile = const PlayerProfile();
+    _profileSet = false;
+    _messages.clear();
+    _startedThreads
+      ..clear()
+      ..add('group_island');
+    _mirroredCount.clear();
+    _thumbnailFallback.clear();
+    _pingQueue.clear();
+    _typingCharacter.clear();
+    _reactions.clear();
+    _reactionSenders.clear();
+    _lastStampedThread = null;
+    _sceneStamps = 0;
+    _restoredFromCloud = false;
+    _saveSlot = 'active';
+    state = GameScreenState(
+      threads: ChatThreads.seed,
+      isMuted: state.isMuted,
+      musicMuted: state.musicMuted,
+      sfxMuted: state.sfxMuted,
+      paceMultiplier: state.paceMultiplier,
+    );
+  }
+
+  /// Waits for a save already in flight before the account's local namespace is
+  /// moved. New writes are blocked by [beginAccountRestore].
+  Future<void> waitForAutosave() async {
+    final List<Future<void>> pending = <Future<void>>[
+      if (_autosaveCompletion != null) _autosaveCompletion!.future,
+      if (_persistCompletion != null) _persistCompletion!.future,
+      ..._accountScopedWrites,
+    ];
+    if (pending.isNotEmpty) {
+      try {
+        await Future.wait<void>(pending);
+      } catch (error) {
+        // Wait for every operation to settle, but a failed best-effort local
+        // write must not strand account activation or deletion indefinitely.
+        debugPrint('GameStateNotifier.waitForAutosave: $error');
+      }
+    }
+  }
+
   Future<void> autosaveNow({String? slotId, bool force = false}) async {
-    if (_disposed || _accountDeleted) return;
+    if (_disposed || _accountDeleted || _accountSwitchInProgress) return;
     if (_syncing) return;
     _syncing = true;
+    final Completer<void> completion = Completer<void>();
+    _autosaveCompletion = completion;
     final bool forceSync = force;
     try {
       final NtbInterpreter? interpreter = _interpreter;
@@ -1363,7 +1624,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
       await db.saveGame(next.slotId, next);
       if (next.slotId == 'active') await db.saveActive(next);
-      if (_disposed) return;
+      if (_disposed || _accountSwitchInProgress) return;
       state = state.copyWith(save: next);
 
       final AuthUserInfo? auth = ref.read(authUserProvider).value;
@@ -1371,6 +1632,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
         final String uid = auth.uid!;
         final CloudSaveService cloud =
             await ref.read(cloudSaveServiceProvider.future);
+        if (_disposed ||
+            _accountSwitchInProgress ||
+            ref.read(authUserProvider).value?.uid != uid) {
+          return;
+        }
         if (next.slotId == 'active') {
           await cloud.pushActiveSave(
             uid,
@@ -1387,10 +1653,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
         // pushed only when they changed and only the new lines go up, so this is
         // a small write rather than the whole episode each time.
         await _pushChangedThreads(cloud, uid);
-        if (_disposed) return;
+        if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
         state = state.copyWith(lastSyncedAt: DateTime.now());
       }
-      if (_disposed) return;
+      if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
       await _persistThreadState();
     } catch (error) {
       // Offline is fine: the local mirror already has the checkpoint.
@@ -1398,6 +1664,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
       debugPrint('GameStateNotifier.autosaveNow: $error');
     } finally {
       _syncing = false;
+      if (identical(_autosaveCompletion, completion)) {
+        _autosaveCompletion = null;
+      }
+      if (!completion.isCompleted) completion.complete();
     }
   }
 
@@ -1487,14 +1757,35 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   /// Re-reads the local mirror after a cloud restore.
   ///
-  /// Sign-in can replace the profile, the save and the whole chat, and none of
-  /// that went through this notifier — without this the screens keep showing the
-  /// empty first-launch feed until the next restart.
-  Future<void> reloadFromMirror() async {
+  /// Sign-in can replace the profile, save and whole chat. The account guard is
+  /// only released when the mirror confirms it belongs to the UID being opened;
+  /// if account activation failed, the previous account must not start writing
+  /// under the new UID.
+  Future<void> reloadFromMirror({String? accountUid}) async {
     final IsarService? service = _db;
     if (service == null) return;
+    if (accountUid != null && _restoringAccountUid != accountUid) {
+      debugPrint(
+        'GameStateNotifier.reloadFromMirror: restore for $accountUid is no '
+        'longer current; writes remain paused',
+      );
+      return;
+    }
+    if (accountUid != null && service.activeAccountUid != accountUid) {
+      debugPrint(
+        'GameStateNotifier.reloadFromMirror: local account is not $accountUid; '
+        'writes remain paused',
+      );
+      return;
+    }
+
     _profile = service.loadProfile();
     _profileSet = service.readProfileRaw();
+    _messages.clear();
+    _startedThreads
+      ..clear()
+      ..add('group_island');
+    _thumbnailFallback.clear();
     final List<ChatThread> threads = service.loadThreads();
     for (final ChatThread thread in threads) {
       _messages[thread.threadId] = service.loadMessages(thread.threadId);
@@ -1502,6 +1793,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
         _startedThreads.add(thread.threadId);
       }
     }
+    final GameSaveState? save = service.activeSave;
+    _startedThreads.addAll(_decodeStarted(save?.variables['started_threads']));
+    _saveSlot = 'active';
     _mirroredCount
       ..clear()
       ..addAll(<String, int>{
@@ -1516,17 +1810,20 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // Same rule as the first hydrate: fill thumbnails only where the restored
     // feed has no lines.
     _restoreLastMedia(service.loadInboxLastMedia());
-    final GameSaveState? save = service.activeSave;
     state = state.copyWith(
       profile: _profile,
-      threads: threads.isEmpty ? state.threads : threads,
+      threads: threads.isEmpty ? ChatThreads.seed : threads,
       evidence: service.loadEvidence(),
-      save: save ?? state.save,
-      environmentTime: save?.environmentTime ?? state.environmentTime,
-      environmentLocation: save?.environmentLocation ?? state.environmentLocation,
-      environmentWeather: save?.environmentWeather ?? state.environmentWeather,
-      achievements: save?.achievements ?? state.achievements,
+      save: save,
+      environmentTime: save?.environmentTime ?? '07:42 AM',
+      environmentLocation: save?.environmentLocation ?? 'Home - Bedroom',
+      environmentWeather: save?.environmentWeather ?? 'Clear',
+      achievements: save?.achievements ?? const <String>[],
     );
+    if (accountUid != null && _restoringAccountUid == accountUid) {
+      _restoringAccountUid = null;
+    }
+    _accountSwitchInProgress = _accountDeleted;
   }
 
   /// Commits the current position to the local mirror without touching the
@@ -1538,56 +1835,86 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// Firestore. Losing a local write because a cloud push was in flight is
   /// exactly the failure this is here to prevent.
   Future<void> persistNow() async {
-    if (_accountDeleted) return;
+    if (_disposed || _accountDeleted || _accountSwitchInProgress) return;
+    final Completer<void>? inFlight = _persistCompletion;
+    if (inFlight != null) {
+      await inFlight.future;
+      return;
+    }
     final IsarService? service = _db;
     if (service == null) return;
-    final NtbInterpreter? interpreter = _interpreter;
-    final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
-      slotId: 'active',
-      episodeNumber: playerEpisode,
-      partNumber: playerPart,
-      currentSceneLabel: interpreter?.sceneLabel ?? state.save?.currentSceneLabel,
-      instructionPointerIndex:
-          interpreter?.instructionPointer ?? state.save?.instructionPointerIndex ?? 0,
-      environmentTime: state.environmentTime,
-      environmentLocation: state.environmentLocation,
-      environmentWeather: state.environmentWeather,
-      variables: <String, dynamic>{
-        ...?interpreter?.variables,
-        'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
-        'player_name': _profile.playerName,
-        'started_threads': _startedThreads.toList(),
-      },
-      achievements: state.achievements,
-      updatedAt: DateTime.now(),
-    );
+    final Completer<void> completion = Completer<void>();
+    _persistCompletion = completion;
     try {
+      final NtbInterpreter? interpreter = _interpreter;
+      final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
+        slotId: 'active',
+        episodeNumber: playerEpisode,
+        partNumber: playerPart,
+        currentSceneLabel: interpreter?.sceneLabel ?? state.save?.currentSceneLabel,
+        instructionPointerIndex:
+            interpreter?.instructionPointer ?? state.save?.instructionPointerIndex ?? 0,
+        environmentTime: state.environmentTime,
+        environmentLocation: state.environmentLocation,
+        environmentWeather: state.environmentWeather,
+        variables: <String, dynamic>{
+          ...?interpreter?.variables,
+          'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
+          'player_name': _profile.playerName,
+          'started_threads': _startedThreads.toList(),
+        },
+        achievements: state.achievements,
+        updatedAt: DateTime.now(),
+      );
       await service.saveActive(next);
+      if (_disposed || _accountSwitchInProgress) return;
       state = state.copyWith(save: next);
       await _persistThreadState();
     } catch (error) {
       debugPrint('GameStateNotifier.persistNow: $error');
+    } finally {
+      if (identical(_persistCompletion, completion)) {
+        _persistCompletion = null;
+      }
+      if (!completion.isCompleted) completion.complete();
     }
   }
 
   /// Loads a cloud/local slot (Saves & Chapters modal).
-  Future<void> loadSlot(String slotId) async {
+  ///
+  /// Track the whole operation, not only the final active-save write: the cloud
+  /// loader also writes the fetched slot into LocalStore before it returns.
+  Future<void> loadSlot(String slotId) =>
+      _trackAccountScopedWrite(_loadSlot(slotId));
+
+  Future<void> _loadSlot(String slotId) async {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
     GameSaveState? save = db.loadSave(slotId);
     final AuthUserInfo? auth = ref.read(authUserProvider).value;
     if (auth != null && auth.isSignedIn) {
+      final String accountUid = auth.uid!;
       final CloudSaveService cloud =
           await ref.read(cloudSaveServiceProvider.future);
-      save = await cloud.loadSlot(auth.uid!, slotId) ?? save;
+      if (!_accountOperationIsCurrent(accountGeneration) ||
+          ref.read(authUserProvider).value?.uid != accountUid) {
+        return;
+      }
+      save = await cloud.loadSlot(accountUid, slotId) ?? save;
     }
-    if (save == null) return;
+    if (!_accountOperationIsCurrent(accountGeneration) || save == null) return;
+    final GameSaveState active = save;
     _saveSlot = 'active';
-    await db.saveActive(save.copyWith(slotId: 'active'));
+    await _trackAccountScopedWrite(
+      db.saveActive(active.copyWith(slotId: 'active')),
+    );
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     state = state.copyWith(
-      save: save,
-      environmentTime: save.environmentTime,
-      environmentLocation: save.environmentLocation,
-      environmentWeather: save.environmentWeather,
-      achievements: save.achievements,
+      save: active,
+      environmentTime: active.environmentTime,
+      environmentLocation: active.environmentLocation,
+      environmentWeather: active.environmentWeather,
+      achievements: active.achievements,
     );
     await resume();
   }
@@ -1621,39 +1948,42 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // Nothing may be written again. A save that fires after this point would
     // rebuild the mirror the deletion just removed, and a cloud push would
     // recreate `players/{uid}` for an account that no longer has an owner.
+    _accountGeneration++;
+    _accountSwitchInProgress = true;
+    _restoringAccountUid = null;
     _accountDeleted = true;
-    _profile = const PlayerProfile();
-    _profileSet = false;
-    _messages.clear();
-    _startedThreads
-      ..clear()
-      ..add('group_island');
-    _mirroredCount.clear();
-    _restoredFromCloud = false;
-    _interpreter = null;
-    _program = null;
-    state = const GameScreenState(threads: ChatThreads.seed);
+    _clearInMemoryAccountState();
   }
 
-  Future<void> resetProgress() async {
+  Future<void> resetProgress() =>
+      _trackAccountScopedWrite(_resetProgressBody());
+
+  Future<void> _resetProgressBody() async {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
     await db.clearMessages();
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     await db.deleteSave('active');
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     for (int i = 1; i <= 3; i++) {
       await db.deleteSave('save_slot_$i');
+      if (!_accountOperationIsCurrent(accountGeneration)) return;
     }
     await db.saveEvidence(<EvidenceItem>[]);
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     _messages.clear();
     state = GameScreenState(threads: ChatThreads.seed);
   }
 
   // ------------------------------------------------------------------ evidence
   void _addEvidence(EvidenceItem item) {
+    if (_accountSwitchInProgress) return;
     if (state.evidence.any((EvidenceItem e) => e.evidenceId == item.evidenceId)) {
       return;
     }
     final List<EvidenceItem> next = <EvidenceItem>[...state.evidence, item];
     state = state.copyWith(evidence: next);
-    unawaited(db.saveEvidence(next));
+    unawaited(_trackAccountScopedWrite(db.saveEvidence(next)));
   }
 
   /// Files the recovered frame as the next exhibit.
@@ -1713,7 +2043,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onMessage(ChatMessage message) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     final List<ChatMessage> bucket =
         _messages.putIfAbsent(message.threadId, () => <ChatMessage>[]);
     // The same source instruction never arrives twice.
@@ -1797,8 +2127,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     ChatMessage? message,
     String? typingCharacter,
   }) {
-    if (_disposed) return;
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     if (status == ThreadStatus.typing) {
       if (typingCharacter != null && typingCharacter.isNotEmpty) {
         _typingCharacter[threadId] = typingCharacter;
@@ -1868,8 +2197,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     required String senderName,
     required String text,
   }) {
-    if (_disposed) return;
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     ref.read(audioServiceProvider).playSfx('notification_chime.mp3');
     if (state.openThreadId == threadId) return;
     _pingQueue.removeWhere((InAppNotification n) => n.threadId == threadId);
@@ -1885,7 +2213,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onUiOpen(String threadId) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     Crash.progress(thread: threadId);
     _markThreadStarted(threadId);
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
@@ -1907,8 +2235,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     String? weather,
     String? network,
   }) {
-    if (_disposed) return;
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     // The anchor is authoritative: it jumps the clock to the authored time and
     // ends the current conversation, so the next bubble opens past it.
     if (time != null && time.isNotEmpty) {
@@ -1926,7 +2253,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onEvidence(EvidenceItem item) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     _addEvidence(item);
   }
 
@@ -1937,8 +2264,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     required String senderId,
     required String emoji,
   }) {
-    if (_disposed) return;
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     final List<ChatMessage> bucket = _messages.putIfAbsent(threadId, () => <ChatMessage>[]);
     final bool found =
         bucket.any((ChatMessage m) => m.scriptMessageId == targetMessageId);
@@ -2001,6 +2327,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   void _showNextPing() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (_pingQueue.isEmpty) {
       state = state.copyWith(clearNotification: true);
       return;
@@ -2013,6 +2340,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   /// The card has been read or has timed out: show the next one, if any.
   void dismissNotification() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
     state = state.copyWith(clearNotification: true);
     if (_pingQueue.isNotEmpty) {
       // A zero-length timer, not a microtask: the next card has to animate in
@@ -2020,6 +2349,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // hides it — the second card replaced the first in place and neither
       // transition was ever seen.
       Timer(Duration.zero, () {
+        if (!_accountOperationIsCurrent(accountGeneration)) return;
         if (state.pendingNotification == null) _showNextPing();
       });
     }
@@ -2033,35 +2363,37 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onSound(String file) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     ref.read(audioServiceProvider).playSfx(file);
   }
 
   @override
   void onMusic(String file, {bool loop = true, double volume = 0.5}) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     ref.read(audioServiceProvider).playMusic(file, loop: loop, volume: volume);
   }
 
   @override
   void onStopMusic({double fadeOut = 1}) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     ref.read(audioServiceProvider).stopMusic(fadeOut: fadeOut);
   }
 
   @override
   void onVibration(String pattern) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     ref.read(hapticsServiceProvider).vibrate(pattern);
   }
 
   @override
   void onCameraEffect(String effect, double duration) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
     state = state.copyWith(cameraEffect: effect);
     Future<void>.delayed(
       Duration(milliseconds: (duration * 1000).round()),
       () {
+        if (!_accountOperationIsCurrent(accountGeneration)) return;
         if (state.cameraEffect == effect) {
           state = state.copyWith(clearCameraEffect: true);
         }
@@ -2071,7 +2403,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onShowText(String text, double duration) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final int accountGeneration = _accountGeneration;
     final String resolved = interpolate(text);
     state = state.copyWith(
       showTextBanner: resolved,
@@ -2084,6 +2417,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     Future<void>.delayed(
       Duration(milliseconds: (duration * 1000).round()),
       () {
+        if (!_accountOperationIsCurrent(accountGeneration)) return;
         if (state.showTextBanner == interpolate(text)) {
           state = state.copyWith(clearTextBanner: true);
         }
@@ -2093,13 +2427,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onFade({required bool toBlack, double duration = 1}) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     state = state.copyWith(fadeToBlack: toBlack);
   }
 
   @override
   void onNetwork({String? request, String? response}) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (request != null) state = state.copyWith(networkStatus: 'PINGING...');
     if (response != null) {
       state = state.copyWith(
@@ -2115,8 +2449,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     required String sceneLabel,
     bool force = false,
   }) {
-    if (_disposed) return;
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     // Dropping a restored line the interpreter emits again.
     //
     // The cloud mirrors the conversation (see [CloudSaveService.pullMessages]),
@@ -2163,9 +2496,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // No cloud push here: Firestore is still only written on forced checkpoints
     // (autosave / choice / scene start), so this stays a local write.
     unawaited(
-      service.saveGame('active', next).catchError((Object error) {
-        debugPrint('GameStateNotifier.onCheckpoint: local write failed: $error');
-      }),
+      _trackAccountScopedWrite(
+        service.saveGame('active', next).catchError((Object error) {
+          debugPrint('GameStateNotifier.onCheckpoint: local write failed: $error');
+        }),
+      ),
     );
     if (force) {
       unawaited(autosaveNow());
@@ -2174,28 +2509,59 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onAchievement(String id, String title, String description) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (state.achievements.contains(id)) return;
     state = state.copyWith(achievements: <String>[...state.achievements, id]);
     final AuthUserInfo? auth = ref.read(authUserProvider).value;
     if (auth != null && auth.isSignedIn) {
       final String uid = auth.uid!;
+      final int accountGeneration = _accountGeneration;
       unawaited(
-        ref.read(cloudSaveServiceProvider.future).then(
-              (CloudSaveService cloud) => cloud.unlockAchievement(
-                uid,
-                id,
-                title: title,
-                description: description,
-              ),
-            ),
+        _trackAccountScopedWrite(
+          _mirrorAchievement(
+            uid,
+            id,
+            title,
+            description,
+            accountGeneration: accountGeneration,
+          ),
+        ),
       );
+    }
+  }
+
+  Future<void> _mirrorAchievement(
+    String uid,
+    String id,
+    String title,
+    String description, {
+    required int accountGeneration,
+  }) async {
+    try {
+      if (!_accountOperationIsCurrent(accountGeneration) ||
+          ref.read(authUserProvider).value?.uid != uid) {
+        return;
+      }
+      final CloudSaveService cloud =
+          await ref.read(cloudSaveServiceProvider.future);
+      if (!_accountOperationIsCurrent(accountGeneration) ||
+          ref.read(authUserProvider).value?.uid != uid) {
+        return;
+      }
+      await cloud.unlockAchievement(
+        uid,
+        id,
+        title: title,
+        description: description,
+      );
+    } catch (error) {
+      debugPrint('GameStateNotifier: achievement mirror skipped: $error');
     }
   }
 
   @override
   void onEndScene(String title, String? nextEpisode) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     state = state.copyWith(
       ending: EpisodeEnding(
         title: title,
@@ -2228,7 +2594,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     required String difficulty,
     required String targetFile,
   }) async {
-    if (_disposed) return 'fail';
+    if (_disposed || _accountSwitchInProgress) return 'fail';
 
     final Completer<String> completer = Completer<String>();
     state = state.copyWith(
@@ -2244,7 +2610,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     unawaited(autosaveNow());
     final String result = await completer.future;
     puzzleCompleterForTest = null;
-    if (_disposed) return result;
+    if (_disposed || _accountSwitchInProgress) return 'fail';
     state = state.copyWith(clearPuzzle: true);
     return result;
   }
@@ -2255,6 +2621,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// looking at a live request with no tool on it. Bumping the generation is
   /// all it takes: the host pushes on any generation it has not served.
   void reopenPuzzle() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (state.puzzleRequest == null) return;
     state = state.copyWith(puzzleRequestSeq: state.puzzleRequestSeq + 1);
   }
@@ -2268,6 +2635,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// reported as a failure the script already has a branch for, and the run
   /// carries on to the next line.
   void retryPuzzle(String reason) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final HackingRequest? request = state.puzzleRequest;
     if (request == null) return;
     debugPrint('GameStateNotifier.retryPuzzle: $reason (${request.puzzleId})');
@@ -2282,6 +2650,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// the story on a paused interpreter until the app restarted, so the exit is
   /// reported as the failure branch the tool's own ABORT uses.
   void abandonPuzzle() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (state.puzzleRequest == null) return;
     resolvePuzzle('fail');
   }
@@ -2350,7 +2719,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   /// Called by the hacking screen when the puzzle resolves.
   void resolvePuzzle(String result) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final HackingRequest? request = state.puzzleRequest;
     if (request == null) return;
     if (result == 'success') {
@@ -2364,8 +2733,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   Future<void> _runAfterPuzzle() async {
+    final int accountGeneration = _accountGeneration;
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    if (_disposed) return;
+    if (!_accountOperationIsCurrent(accountGeneration)) return;
     // The pointer is already past the end of the program; re-driving it would
     // restart the stinger (and the `@end_scene` it carries) a second time.
     if (_interpreter?.status == InterpreterStatus.ended) return;
@@ -2382,7 +2752,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onPackageLocked(String part) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     // The thread the player is reading, and the script's own open thread as a
     // fallback: the notice has to land where the sample they just read was.
     final String threadId = state.openThreadId ??
@@ -2409,12 +2779,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   /// The player has read the offer; stop showing it for this part.
   void dismissPackageNotice() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     state = state.copyWith(clearPackageNotice: true);
   }
 
   @override
   void onDatabaseLookup(String query) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     onSound('notification_chime.mp3');
   }
 
@@ -2424,15 +2795,20 @@ class GameStateNotifier extends Notifier<GameScreenState>
     required int cost,
     required String text,
   }) async {
-    if (_disposed) return null;
+    if (_disposed || _accountSwitchInProgress) return null;
 
-    final bool unlocked = await ref.read(economyProvider.notifier).unlockPremiumAction(cost);
-    if (unlocked) {
+    final bool? unlocked =
+        await ref.read(economyProvider.notifier).unlockPremiumAction(cost);
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return null;
+    if (unlocked == true) {
       if (!ref.read(economyProvider).multimediaUnlocked) {
         onSound('hack_success.mp3');
       }
       return true;
     }
+    // A null result means the cloud balance could not be confirmed. Keep the
+    // script parked; do not invite the player to buy more coins or unlock free.
+    if (unlocked == null) return null;
     // Not enough coins: ask the UI to open the store sheet, then retry.
     state = state.copyWith(
       pendingChoiceCost: cost,
@@ -2447,7 +2823,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// like the story "skipping past" the player.
   @override
   void onFault(String message) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     debugPrint('GameStateNotifier: script fault: $message');
     lastFaultContext = message;
     // `showTextBanner` is the episode-card surface (ntb_overlay_host) - it is
@@ -2462,7 +2838,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   Future<NtbNode?> requestChoice(List<NtbNode> options, String threadId) async {
-    if (_disposed) return null;
+    if (_disposed || _accountSwitchInProgress) return null;
 
     final Completer<NtbNode?> completer = Completer<NtbNode?>();
     _choiceCompleter = completer;
@@ -2479,12 +2855,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   @override
   void onWaitForThreadEntry(String threadId) {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
     state = state.copyWith(waitingOnThreadId: threadId);
   }
 
   Future<void> waitForPlayerInput(String prompt) async {
-    if (_disposed) return;
+    if (_disposed || _accountSwitchInProgress) return;
 
     // A second hold means the run is already parked. Returning here used to be
     // harmless, but the interpreter now also parks on "the player has not
@@ -2493,7 +2869,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // one nothing will ever complete.
     if (_inputCompleter != null) {
       await _inputCompleter!.future;
-      if (_disposed) return;
+      if (_disposed || _accountSwitchInProgress) return;
     }
     final Completer<void> completer = Completer<void>();
     _inputCompleter = completer;

@@ -1,192 +1,100 @@
-# How payments work, and why there is no server
+# Payments: current safe mode and future backend gate
 
-This file exists so the decisions do not have to be re-derived in six months, and
-so the trade-offs are written down before a player discovers them.
+## Release status
 
-## The short version
+There is no trusted purchase-grant or coin-spending backend in this repository.
+The checked-in Firestore rules therefore use the fail-closed path: clients cannot
+change economy fields or create purchase rows. `StoreSkus.paidEconomyEnabled` is
+`false` in this build, Play checkout and restore are disabled, the coin balance
+is ignored, and the Multimedia Package and coin-gated story choices are included
+for free. A client-held balance or signature check is not payment authority.
 
-```
-Play's purchase sheet → receipt (signed by Google) → verify signature on device
-                     → grant in Firestore → finish the transaction
-```
+**Paid products must remain inactive until a trusted backend is deployed and
+verified.** If an older client version is already available to players, disable
+its Play products before deploying restrictive rules; that old client could
+still open checkout even though its Firestore grant would be refused.
 
-No Cloud Function. No service account. No Firebase Blaze plan. No billing card.
-The app talks to Play, and Play's signature is checked inside the app.
+A paid launch can be re-enabled only after implementing a trusted service that
+verifies Play purchase tokens, grants orders idempotently, and spends coins
+server-side. Firestore rules must continue to deny client writes to
+`coins`, `multimediaUnlocked`, `unlockedEntitlements`, and purchase records.
+This requires Play API credentials/IAM and an operationally funded hosting path.
+The current branch deliberately does not pretend that client-side checks provide
+that authority.
 
-## Why not verify on a server
+## Current client behavior
 
-The standard advice is to check a purchase token against Play's **Developer
-API**. It is better than what this app does, in one specific way: it reads the
-*live* state of the purchase, so a refund or a chargeback is visible, and a
-revoked purchase stops being valid.
+The release app does not open the Play purchase sheet or query the catalogue.
+The store sheet says purchases are disabled and that premium story content is
+included. `EconomyNotifier` presents zero coins and an unlocked Multimedia
+Package, so coin-gated choices and multimedia content do not become dead ends.
+Normal account profile, active-save, evidence, chat, and save-slot sync remain
+available under owner-scoped rules.
 
-It also needs:
+The previous Play client implementation remains in source for future server
+integration and for isolated tests. It is not reachable from the normal build:
+`GameStore.buy`, restore, grants, and spending fail closed when the paid-economy
+switch is off. Its `PlayVerifier` checks purchase state, package name, and
+product id locally; the licensing-key signature check is diagnostic only. None
+of these checks is server-authoritative or resistant to a modified client.
 
-* a Google Cloud service account, with its JSON key held privately,
-* a Cloud Function to hold that key, since it must never ship in an APK,
-* the Firebase **Blaze** plan, because functions cannot be deployed on Spark,
-* a billing account on Google Cloud.
+## Reserved Play product IDs
 
-That last item is the wall. Google Cloud billing accepts **no** bank accounts
-outside eight countries (US, UK, Austria, France, Germany, Italy, Netherlands,
-Spain), has no EGP billing, and refuses prepaid cards and virtual cards outright
-— and a rejected card can freeze the billing account. From Egypt that means a
-real Visa or Mastercard that will take recurring USD charges. For a game that has
-not sold a copy yet, that is not a reasonable thing to build on.
+These IDs are retained in code/docs for a future trusted billing implementation;
+do not activate them for production sales in the current build.
 
-Note that Play Console's own merchant side is *not* affected by this. Egypt is a
-supported merchant country and payouts arrive by USD wire. The gap is only in
-Google **Cloud** billing.
+| Product id | Intended effect | Intended Play completion |
+| --- | --- | --- |
+| `coins_100` | 100 coins | Consume after trusted grant |
+| `coins_500` | 500 coins | Consume after trusted grant |
+| `coins_1500` | 1,500 coins | Consume after trusted grant |
+| `multimedia_pack` | Permanent package entitlement | Acknowledge after trusted grant |
 
-## What the app checks instead
+## Firestore authorization
 
-`lib/services/play_signature.dart` verifies the RSA/SHA-1 signature Play attaches
-to every purchase, against the app's licensing key from Play Console. It is
-implemented directly (no crypto package): a small DER reader, a SHA-1, and
-`BigInt.modPow`.
+`firestore.rules` now follows these constraints:
 
-`lib/services/play_verifier.dart` then requires that:
+* An owner may create a player document only with a zero/absent coin balance, a
+  false/absent package entitlement, and an allowlisted set of profile/story
+  fields.
+* Client updates to `players/{uid}` are limited to `profile`, `activeSave`,
+  `evidenceIndex`, and the server-timestamped `updatedAt`. Economy and purchase
+  fields cannot be changed by a client.
+* Purchase and failed-grant records are read-only to clients. Their deletion is
+  allowed only after the parent player document is absent, to support account
+  teardown.
+* Story subcollections remain owner-scoped; create/update requires the parent
+  player document to exist, preventing writes from recreating children during a
+  partial deletion.
 
-1. Play's purchase state is `0` — purchased, not pending or cancelled;
-2. the product id is one this app sells, and matches the one in the receipt;
-3. the package name in the receipt is this app;
-4. the signature verifies against the licensing key.
+These are checked-in rules; do not assume they are deployed to the live Firebase
+project. Deploy and verify them with the owner before releasing an app that relies
+on them. The in-repository client purchase-failure recorder is intentionally
+unable to create a server record in this safe mode.
 
-Any failure refuses the purchase, and the transaction is left unfinished so Play
-re-delivers it rather than charging twice.
+## Re-enabling paid purchases
 
-If the licensing key is absent, release builds refuse **everything** and the
-store sheet closes itself with an explanation. Money is never taken for a pack
-the app must then refuse to grant.
+Before turning `paidEconomyEnabled` on:
 
-## When a payment succeeds and nothing is granted
+1. Implement and deploy an authenticated backend that verifies each Play token
+   against Google's Android Publisher API, binds it to the expected package,
+   product, and account, and grants the order idempotently.
+2. Move coin spending to a trusted transaction. Do not allow clients to submit
+   arbitrary balances or entitlements.
+3. Keep client rules deny-by-default for economy fields and purchase rows; allow
+   only the backend (Admin SDK) to write them.
+4. Keep the emulator-backed Firestore allow/deny suite in
+   `firestore-rules-tests/` passing in CI. Add backend end-to-end purchase tests
+   before enabling sales, including duplicate delivery, pending/cancelled orders,
+   account switching, deletion, refunds and network failures.
+5. Confirm current Play Console product, tester, merchant, and payout setup with
+   the project owner before activating production products.
 
-This is the failure that matters most, because the player has been charged and
-the app looks like it simply did not notice. It has three distinct causes and
-they used to produce the same silent nothing.
+## Account deletion
 
-**1. The purchase was never finished, so Play refunded it.** Every purchase must
-be *consumed* (coin packs) or *acknowledged* (the Multimedia Package) within
-three days. After that Play refunds automatically and emails the buyer a
-"Canceled" order. That email is not a payment failure — it is the app failing to
-say "I delivered this". The app now finishes the purchase in every branch where
-money moved: a successful grant, a grant whose cloud write failed, and a
-purchase recovered from Play's own list.
-
-**2. The receipt failed its signature check.** The receipt is signed over one
-exact string, and Play does not promise which digest signs it. A SHA-1-only
-verifier refuses every genuine purchase on a build where SHA-256 was used, and it
-does so silently — the player is charged, the app is short a grant, and Play
-refunds three days later. Both digests are now accepted, and a receipt that fails
-is **reported, not enforced**.
-
-That reversal is the important one and it was a mistake to have it the other way
-round. `purchaseState == 0` comes from Play's own billing service, on a build Play
-signed, for an account Play authenticated. A tampered receipt cannot manufacture
-a PURCHASED transaction, so the signature check was never the thing standing
-between a forger and a free pack — it was standing between a paying player and
-their goods. It is kept as a tripwire: an anomaly is written to
-`players/{uid}/purchaseFailures/{id}` so a wrong key or digest is visible. See
-`docs/payments.md` → "What this does not defend against" for what that costs.
-
-**3. The grant reached Play but not Firestore.** This was the fourth cause, and
-the structural one: the cloud document was the *only* record of a purchase, so a
-refused write, an offline device, or a missing account document lost the sale
-outright — while Play had the money. Replaying the grant hit the same rule and
-failed the same way, forever.
-
-A verified purchase is now written to the device **first**, keyed by order id, in
-`LocalStore` under `purchases.verified`. That record is what the UI reads: the
-coin total is *derived* from it rather than incremented, so replaying cannot
-double a balance and an order can only ever count once. Firestore becomes a mirror
-that is retried at launch and after sign-in (`_syncLedgerToCloud`), and the
-effective balance is the larger of cloud and device — neither side is allowed to
-take away what the other can prove. A grant whose cloud write fails is still
-finished, and the failure is also written to
-`players/{uid}/purchaseFailures/{id}` so a run of them is visible.
-
-Because the store is a client, all three are visible only on the device that hit
-them. The store sheet's error state prints the exact reason under the
-player-facing sentence, and it is selectable so it can be pasted into a report
-from a phone.
-
-## Why you cannot test a purchase on a sideloaded APK
-
-Two conditions have to hold before Play will run its purchase flow, and a
-side-loaded APK can satisfy neither:
-
-1. **The installer must be Play.** Android records who installed the app; Billing
-   requires `com.android.vending`. A file installed from a browser, APKPure,
-   UpToDown or `adb` is not a Play-managed install, and the purchase sheet dies
-   with *"the item you were attempting to purchase could not be found"* — a
-   message about the installation, not about the product.
-2. **The APK must carry Play's signature.** With Play App Signing — which this
-   app uses — the APK that ships to players is re-signed by Google with a key the
-   studio does not hold. No locally built APK can match it, however carefully it is
-   signed with the upload key.
-
-That is why Duskwood and its kin take real money on third-party mirrors while this
-game does not: those titles either do not use Play App Signing or their mirrors
-ship a bundle Play itself delivered moments earlier. It is not a setting to switch
-on, and no build of this app can change it.
-
-**What does work, in minutes:**
-
-* **Internal App Sharing** — `gh workflow run build-apk.yml -f build_type=aab
-  -f upload_to_play=true`. Play re-signs the bundle, hands back a link, and an
-  install through that link *is* a Play install with Play's signature. No review,
-  and no version-code fight with the closed test. Needs a
-  `PLAY_SERVICE_ACCOUNT_JSON` secret.
-There is deliberately **no simulated-grant path**. It existed briefly for one
-build and was removed: goods that can be granted without Play are goods that can be
-granted without paying, and the store has to be trustworthy at that level.
-
-## What this does not defend against
-
-**A modified APK.** The check lives in the app, so a build that removes it grants
-whatever it is told. There is no way around this without a server.
-
-**Refunds.** A refunded purchase keeps its original signature. The app will not
-know. The player keeps the coins unless the account is deleted.
-
-This was accepted knowingly. What is being sold is optional story content in a
-single-player game — coins unlock extra choices, and the Multimedia Package makes
-those choices free. There is no competitive economy, no trading, no leaderboard,
-and no way to convert coins into anything. A cracked copy costs one sale to a
-person who was not going to pay. The alternative was no payments at all.
-
-Flutter/Dart does raise the effort over a Unity or IL2CPP game — patching
-AOT-compiled ARM64 is real work — but the tooling that defeats mobile purchases
-mostly hooks the billing response rather than the game's own code, so language
-choice should not be mistaken for a defence.
-
-## Account deletion has the same story
-
-Google Play requires an in-app way to delete an account, and the deletion has to
-actually happen. With no server, it runs against Firestore directly from the
-device (`lib/services/account_deletion.dart`), in this order:
-
-1. the purchase receipts — the rule allows a client to delete these only while
-   the account document does not exist, so they have to go before it;
-2. saves, achievements and chat;
-3. `players/{uid}` itself, which closes the door the receipts came through;
-4. the phone's copy — only after the server has agreed, so a dropped connection
-   never leaves a player with an empty game and an account still holding coins;
-5. the Google sign-in, which Google only allows with a recent login. If it needs
-   one, the screen asks for it instead of pretending.
-
-A server could do all of this in one call. Without one, it takes a handful of
-batched deletes and a sign-in check. The player-visible result is the same.
-
-## If you later want the server
-
-Nothing here has to be rewritten to switch. The purchase object already carries
-the token, the raw JSON and the signature. Adding server verification means:
-
-1. a card that Blaze accepts, and a billing account;
-2. a Cloud Function that calls `purchases.products.get`;
-3. `PlayVerifier` preferring the server's answer and falling back to the local
-   signature.
-
-Keep the local check either way: it costs nothing, and it catches a forged
-receipt before it reaches the network.
+`AccountDeletion` remains a client flow: it removes content collections, deletes
+the player document, deletes the purchase and failed-grant subcollections after
+the parent is gone, then deletes the Firebase Auth user. The rules permit this
+ordered teardown and block new child writes once the parent has disappeared. A
+future trusted billing backend must coordinate deletion and any server-side
+purchase records with this flow.

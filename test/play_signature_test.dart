@@ -1,16 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/services/play_signature.dart';
 
-/// The on-device purchase check.
+/// The local RSA signature helper, exercised with throwaway test-key fixtures.
 ///
-/// These vectors are the important part of this file: the key, the purchase
-/// JSON and the signature were produced by a real RSA/SHA-1 implementation
-/// (pycryptodome), not by the code under test. A verifier that only agrees with
-/// itself would pass either way.
-///
-/// What must never happen is the opposite error — accepting a purchase whose
-/// content changed after it was signed — so the tampering cases below are as
-/// load-bearing as the happy path.
+/// The key, Play-shaped JSON and signatures were generated with an independent
+/// RSA/SHA-1 implementation (pycryptodome), not by the code under test. They do
+/// not come from Google Play and are not purchase evidence or grant authority.
+/// The tampering cases check only that altered local fixtures fail signature
+/// math; they do not prove current order status or production payment security.
 void main() {
   /// Throwaway 2048-bit key generated for these tests. It is not, and must
   /// never be, the app's real licensing key.
@@ -44,9 +41,9 @@ void main() {
       'Mqa9b9K5rJ2WYJxx/KsSKCaIDmEWzrPg98QvAz2naJnrOeCHE4lIM4f/QVOwTycH9SIvJT2CLU158AN972oLo'
       'R8H/5Rw==';
 
-  /// A genuine signature — but over the same purchase with `coins_1500` in it.
-  /// This is the attack that matters: taking a real order and rewriting what it
-  /// bought.
+  /// A test-key signature over the fixture changed to name `coins_1500`.
+  /// This proves the local helper detects payload changes; it is not a real
+  /// Play order or an end-to-end purchase attack test.
   const String otherPurchaseJson = '{"orderId":"GPA.1234-5678-9012-34567",'
       '"packageName":"com.eyeswatchinggames.no_tide_back",'
       '"productId":"coins_1500","purchaseTime":1735689600000,'
@@ -93,7 +90,7 @@ void main() {
   });
 
   group('signature verification', () {
-    test('an untouched purchase Play signed verifies', () {
+    test('the unchanged local fixture verifies with its test key', () {
       expect(
         PlaySignature.verify(
           originalJson: purchaseJson,
@@ -114,7 +111,7 @@ void main() {
     });
 
     test('a real signature over different content fails', () {
-      // The order id and token are genuine; only the product was swapped.
+      // Only the product field in the local fixture was changed.
       expect(
         PlaySignature.verify(
           originalJson: otherPurchaseJson,
@@ -219,8 +216,8 @@ void main() {
   });
 }
 
-/// A real purchase signed by an unrelated 2048-bit key. Everything about it is
-/// structurally valid, so the only thing rejection can be pinned on is the key.
+/// A local test fixture signed by an unrelated 2048-bit key. The payload is
+/// structurally valid; rejection is pinned on which throwaway key is selected.
 const String otherKeyJson = '{"orderId":"GPA.0000-0000-0000-00000",'
     '"productId":"coins_1500","purchaseState":0,"purchaseToken":"tok_other"}';
 

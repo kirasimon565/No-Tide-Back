@@ -2,8 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
+import 'package:no_tide_back/core/constants/store_skus.dart';
+import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
@@ -19,7 +20,10 @@ import 'package:no_tide_back/models/player_profile.dart';
 /// catches unbalanced `@if` chains, dangling `@goto` targets, missing choice
 /// bodies, directive argument regressions and interpolation crashes.
 class _RecordingRuntime implements NtbRuntime {
-  _RecordingRuntime({this.premiumUnlocked = false, this.puzzleResult = 'success'});
+  _RecordingRuntime({
+    this.premiumUnlocked = !StoreSkus.paidEconomyEnabled,
+    this.puzzleResult = 'success',
+  });
 
   final bool premiumUnlocked;
 
@@ -48,6 +52,7 @@ class _RecordingRuntime implements NtbRuntime {
   int inputs = 0;
   bool ended = false;
   String? endTitle;
+  Map<String, dynamic> finalVariables = <String, dynamic>{};
 
   @override
   void onMessage(ChatMessage message) => messages.add(message);
@@ -165,7 +170,7 @@ class _RecordingRuntime implements NtbRuntime {
   @override
   void onDatabaseLookup(String query) {}
 
-  /// Parts whose free sample ended. A paid run must report none.
+  /// Parts reported as locked after a sample; safe release runs must report none.
   final List<String> packageLocks = <String>[];
 
   @override
@@ -206,9 +211,8 @@ class _RecordingRuntime implements NtbRuntime {
       _stuck = true;
       return null;
     }
-    // A multimedia-owned run must exercise a locked branch at least once;
-    // alternating first/last happened to choose the free reply at both paid
-    // choices, so the test claimed to cover the branch without ever entering it.
+    // An included Multimedia run must exercise a gated choice at least once;
+    // alternating first/last can otherwise miss that branch entirely.
     if (premiumUnlocked) {
       final int locked =
           options.indexWhere((NtbNode option) => option.name == 'choice_locked');
@@ -267,7 +271,7 @@ Future<NtbProgram> _parseRealEpisode() {
 /// Runs the episode with a hard instruction budget so a control-flow bug fails
 /// the test instead of hanging CI.
 Future<_RecordingRuntime> _play({
-  bool premiumUnlocked = false,
+  bool premiumUnlocked = !StoreSkus.paidEconomyEnabled,
   String puzzleResult = 'success',
 }) async {
   final NtbProgram program = await _parseRealEpisode();
@@ -275,10 +279,9 @@ Future<_RecordingRuntime> _play({
     premiumUnlocked: premiumUnlocked,
     puzzleResult: puzzleResult,
   );
-  // What the controller does between building the interpreter and running it
-  // (`initialVariables` from the save, then the economic entitlement on top):
-  // reproduced here, because the script's own preamble sets the flag false and
-  // a read-through without this makes the free run and the paid run the same.
+  // Mirror the controller's entitlement seed. In this release the safe-mode
+  // default includes Multimedia content for signed-out and signed-in players;
+  // the script's preamble cannot overwrite that runtime value.
   final NtbInterpreter interpreter = NtbInterpreter(
     program: program,
     runtime: runtime,
@@ -303,6 +306,7 @@ Future<_RecordingRuntime> _play({
     }
     break;
   }
+  runtime.finalVariables = Map<String, dynamic>.from(interpreter.variables);
   return runtime;
 }
 
@@ -521,64 +525,68 @@ void main() {
       expect(gotos, greaterThan(68));
     });
 
-    test('plays from the first scene to the stinger without premium', timeout: const Timeout(Duration(minutes: 4)), () async {
-      final _RecordingRuntime run = await _play();
-      // Every typing beat must name a sender: an anonymous one is what the
-      // player saw as "Someone is typing" in the group thread.
-      expect(
-        run.typingCharacters.where((String c) => c.trim().isEmpty),
-        isEmpty,
-        reason: 'typing beats without a sender',
-      );
+    test(
+      'safe release plays from the first scene to the stinger',
+      timeout: const Timeout(Duration(minutes: 4)),
+      () async {
+        final _RecordingRuntime run = await _play();
+        // Every typing beat must name a sender: an anonymous one is what the
+        // player saw as "Someone is typing" in the group thread.
+        expect(
+          run.typingCharacters.where((String c) => c.trim().isEmpty),
+          isEmpty,
+          reason: 'typing beats without a sender',
+        );
 
-      expect(run.messages, isNotEmpty, reason: 'no dialogue was emitted');
+        expect(run.messages, isNotEmpty, reason: 'no dialogue was emitted');
 
-      final List<ChatMessage> photoQuestions = run.messages
-          .where((ChatMessage message) =>
-              message.bodyText == 'can I take photos outside, Kathy?')
-          .toList();
-      expect(photoQuestions, hasLength(1),
-          reason: 'the photo request should be sent once by the player');
-      final ChatMessage photoQuestion = photoQuestions.single;
-      expect(photoQuestion.scriptMessageId, 'm046a_1');
-      expect(photoQuestion.messageType, MessageType.text);
-      expect(photoQuestion.senderId, 'abigail');
-      expect(photoQuestion.threadId, 'group_island');
-      final List<ChatMessage> kathyPhotoAnswers = run.messages
-          .where((ChatMessage message) =>
-              message.scriptMessageId == 'm046a_2')
-          .toList();
-      expect(kathyPhotoAnswers, hasLength(1));
-      expect(photoQuestion.sequenceOrder,
-          lessThan(kathyPhotoAnswers.single.sequenceOrder));
+        final List<ChatMessage> photoQuestions = run.messages
+            .where((ChatMessage message) =>
+                message.bodyText == 'can I take photos outside, Kathy?')
+            .toList();
+        expect(photoQuestions, hasLength(1),
+            reason: 'the photo request should be sent once by the player');
+        final ChatMessage photoQuestion = photoQuestions.single;
+        expect(photoQuestion.scriptMessageId, 'm046a_1');
+        expect(photoQuestion.messageType, MessageType.text);
+        expect(photoQuestion.senderId, 'abigail');
+        expect(photoQuestion.threadId, 'group_island');
+        final List<ChatMessage> kathyPhotoAnswers = run.messages
+            .where((ChatMessage message) =>
+                message.scriptMessageId == 'm046a_2')
+            .toList();
+        expect(kathyPhotoAnswers, hasLength(1));
+        expect(photoQuestion.sequenceOrder,
+            lessThan(kathyPhotoAnswers.single.sequenceOrder));
 
-      expect(run.choiceCount, greaterThan(10), reason: 'choices never fired');
-      expect(run.scenes.length, greaterThan(20),
-          reason: 'too few scenes visited (${run.scenes.length})');
-      expect(
-        run.ended || run.endTitle != null || run.scenes.length > 25,
-        isTrue,
-        reason: 'walk stalled after ${run.scenes}',
-      );
+        expect(run.choiceCount, greaterThan(10), reason: 'choices never fired');
+        expect(run.scenes.length, greaterThan(20),
+            reason: 'too few scenes visited (${run.scenes.length})');
+        expect(
+          run.ended || run.endTitle != null || run.scenes.length > 25,
+          isTrue,
+          reason: 'walk stalled after ${run.scenes}',
+        );
 
-      // Content sanity: no unresolved script tokens leaked into the UI.
-      for (final ChatMessage message in run.messages) {
-        expect(message.bodyText, isNot(contains('{player_name}')));
-        expect(message.bodyText, isNot(contains('{they}')));
-        expect(message.bodyText, isNot(contains('{them}')));
-        expect(message.bodyText, isNot(contains('{their}')));
-        expect(message.bodyText, isNot(contains('{bro_sis}')));
-        // Script-export markup leaked into a bubble once; never again.
-        expect(message.bodyText, isNot(contains('【')));
-        expect(message.bodyText, isNot(contains('canonical_name')));
-        expect(message.bodyText, isNot(contains('entity-')));
-      }
-      expect(
-        run.messages.any((ChatMessage m) => m.bodyText.contains('Rae')),
-        isTrue,
-        reason: 'player name was never interpolated',
-      );
-    });
+        // Content sanity: no unresolved script tokens leaked into the UI.
+        for (final ChatMessage message in run.messages) {
+          expect(message.bodyText, isNot(contains('{player_name}')));
+          expect(message.bodyText, isNot(contains('{they}')));
+          expect(message.bodyText, isNot(contains('{them}')));
+          expect(message.bodyText, isNot(contains('{their}')));
+          expect(message.bodyText, isNot(contains('{bro_sis}')));
+          // Script-export markup leaked into a bubble once; never again.
+          expect(message.bodyText, isNot(contains('【')));
+          expect(message.bodyText, isNot(contains('canonical_name')));
+          expect(message.bodyText, isNot(contains('entity-')));
+        }
+        expect(
+          run.messages.any((ChatMessage m) => m.bodyText.contains('Rae')),
+          isTrue,
+          reason: 'player name was never interpolated',
+        );
+      },
+    );
 
     test('the decryption tool answers the branch the player earned',
         timeout: const Timeout(Duration(minutes: 4)), () async {
@@ -635,52 +643,54 @@ void main() {
       );
     });
 
-    test('a free run sees the package sample and is told the rest is locked',
+    test('safe release includes the Multimedia sample and remaining findings',
         timeout: const Timeout(Duration(minutes: 4)), () async {
-      // The whole pack used to be invisible to everyone: the flag was seeded
-      // false and never set true, so `@if multimedia_package_owned == true`
-      // skipped for buyers too. Free players must now get the sample *and* the
-      // notice, and buyers must get the rest and no notice.
-      final _RecordingRuntime free = await _play();
-      final List<EvidenceItem> freeSample =
-          free.filed.where((EvidenceItem e) => e.fromSample).toList();
-      expect(freeSample, isNotEmpty,
-          reason: 'a free player got none of the package sample');
-      expect(free.packageLocks, isNotEmpty,
-          reason: 'the free run was never told the rest needs the pack');
-      // The free sample is both filed and sent: the image is a real message in
+      expect(StoreSkus.paidEconomyEnabled, isFalse);
+      final _RecordingRuntime run = await _play();
+      final List<EvidenceItem> sample =
+          run.filed.where((EvidenceItem e) => e.fromSample).toList();
+      expect(sample, isNotEmpty,
+          reason: 'the sample should remain marked and filed for everyone');
+      expect(run.packageLocks, isEmpty,
+          reason: 'safe mode must not tell players included content is locked');
+      expect(run.premiumChoices, greaterThan(0),
+          reason: 'included premium choices should execute in the release run');
+      expect(
+        run.finalVariables.keys.where((String key) => key.startsWith('coins_spent_')),
+        isEmpty,
+        reason: 'safe-mode choices must not write fictional coin deductions',
+      );
+
+      // The sample is both filed and sent: the image is a real message in
       // Abigail's DM, not a vault-only item that appears from nowhere.
-      final List<ChatMessage> sampleBubbles = free.messages
+      final List<ChatMessage> sampleBubbles = run.messages
           .where((ChatMessage m) => m.scriptMessageId == 'mm_p1_f2_img')
           .toList();
       expect(sampleBubbles, hasLength(1),
-          reason: 'the free sample image never arrived in chat');
+          reason: 'the Multimedia sample image never arrived in chat');
       final ChatMessage sampleBubble = sampleBubbles.single;
       expect(sampleBubble.threadId, 'dm_abigail');
       expect(sampleBubble.messageType, MessageType.image);
       expect(sampleBubble.mediaFile, 'img_abigail_exif_pack.jpg');
       expect(
-        freeSample.any((EvidenceItem e) => e.imageAsset == sampleBubble.mediaFile),
+        sample.any((EvidenceItem e) => e.imageAsset == sampleBubble.mediaFile),
         isTrue,
         reason: 'the visible sample bubble and its sample file are no longer linked',
       );
 
-      final _RecordingRuntime paid = await _play(premiumUnlocked: true);
-      expect(paid.filed.length, greaterThan(free.filed.length),
-          reason: 'buying the pack added nothing to the file');
-      // The sample is free for everyone, buyers included — what changes is that
-      // the paid run also files the finds that are actually said out loud.
-      final Set<String> paidBubbles = paid.messages
-          .map((ChatMessage m) => m.mediaFile ?? '')
-          .toSet();
+      // Remaining pack files are included too, and still appear as the story's
+      // own media bubbles rather than unannounced vault entries.
       expect(
-        paid.filed.where((EvidenceItem e) =>
-            !e.fromSample && paidBubbles.contains(e.imageAsset)),
-        isNotEmpty,
-        reason: 'the paid run filed no find that the story actually sent',
+        run.messages.any((ChatMessage m) => m.scriptMessageId == 'mm_p1_f3_img'),
+        isTrue,
+        reason: 'the included Kathy desk image never arrived in chat',
       );
-      expect(paid.packageLocks, isEmpty,
-          reason: 'a buyer was told content was withheld from them');
+      expect(
+        run.filed.any((EvidenceItem e) =>
+            !e.fromSample && e.imageAsset == 'doc_kathy_rules_sheet.jpg'),
+        isTrue,
+        reason: 'the included Multimedia finding was not filed',
+      );
     });
 
     test('Kai sends the inlet chart as a bubble and files that same exhibit',
@@ -704,19 +714,6 @@ void main() {
           reason: 'the sent chart was filed twice or not at all');
       expect(chartExhibits.single.evidenceId, 'ev_southwest_inlet');
       expect(chartExhibits.single.isMultimediaBonus, isFalse);
-    });
-
-    test('multimedia-owned run unlocks the premium branches', timeout: const Timeout(Duration(minutes: 4)), () async {
-      final _RecordingRuntime locked = await _play();
-      final _RecordingRuntime unlocked = await _play(premiumUnlocked: true);
-
-      expect(unlocked.premiumChoices, greaterThan(0));
-      // Owning the pack opens bonus scenes, so the unlocked run must not be
-      // shorter than the coin-gated one.
-      expect(
-        unlocked.messages.length + unlocked.evidence.length,
-        greaterThanOrEqualTo(locked.messages.length + locked.evidence.length),
-      );
     });
 
     test('emits evidence, notifications and sound cues', timeout: const Timeout(Duration(minutes: 4)), () async {

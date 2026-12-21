@@ -17,6 +17,17 @@ class IsarService {
 
   final LocalStore _store;
 
+  /// Account whose profile/story data is loaded in the active local mirror.
+  String? get activeAccountUid => _store.activeAccountUid;
+
+  /// Selects the local account namespace before a cloud restore or authenticated
+  /// save. This keeps a shared device's local cache from crossing UIDs.
+  Future<void> activateAccount(String uid) => _store.activateAccount(uid);
+
+  /// Removes one account's local story/economy namespace without disturbing
+  /// other accounts parked on this device.
+  Future<void> clearAccount(String uid) => _store.clearAccount(uid);
+
   static IsarService? _instance;
 
   /// Null when the mirror has not been opened yet (tests, early frames).

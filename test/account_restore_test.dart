@@ -40,10 +40,10 @@ void main() {
       required PlayerProfile profile,
       int coins = 0,
       bool multimedia = false,
+      bool paidEconomyEnabled = false,
     }) {
       if (profile.hasChosenName) return false;
-      if (multimedia) return false;
-      if (coins > 0) return false;
+      if (paidEconomyEnabled && (multimedia || coins > 0)) return false;
       return true;
     }
 
@@ -60,13 +60,32 @@ void main() {
       );
     });
 
-    test('a known account with purchases but no name still skips', () {
-      // The multimedia package or a coin balance proves the account has played,
-      // even in the odd case where the name did not come back.
-      expect(needsRegistration(profile: const PlayerProfile(), multimedia: true),
-          isFalse);
-      expect(needsRegistration(profile: const PlayerProfile(), coins: 4200),
-          isFalse);
+    test('the free default entitlement does not skip first-time registration', () {
+      // Safe mode presents the package as included for every account. That
+      // release default must not masquerade as a restored paid entitlement.
+      expect(
+        needsRegistration(profile: const PlayerProfile(), multimedia: true),
+        isTrue,
+      );
+    });
+
+    test('a known paid account with no name still skips when enabled', () {
+      expect(
+        needsRegistration(
+          profile: const PlayerProfile(),
+          multimedia: true,
+          paidEconomyEnabled: true,
+        ),
+        isFalse,
+      );
+      expect(
+        needsRegistration(
+          profile: const PlayerProfile(),
+          coins: 4200,
+          paidEconomyEnabled: true,
+        ),
+        isFalse,
+      );
     });
   });
 

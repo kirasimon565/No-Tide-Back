@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/asset_catalog.dart';
+import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
@@ -13,7 +14,6 @@ import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
 import '../widgets/ntb_status_bar.dart';
-import '../widgets/store_modal_sheet.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/store_modal_sheet.dart';
 
@@ -22,7 +22,7 @@ import '../widgets/store_modal_sheet.dart';
 /// Launched either by `@custom action="launch_hacking_tool"` (script pause) or
 /// by tapping an encrypted attachment. The signal-alignment puzzle scales with
 /// the script's `difficulty`, and the auto-bypass button follows the two-way
-/// unlock rule (free with the Multimedia Package, otherwise coins).
+/// unlock rule (included in safe mode, otherwise a package or coin spend).
 class HackingToolScreen extends ConsumerStatefulWidget {
   const HackingToolScreen({
     required this.puzzleId,
@@ -280,11 +280,19 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     try {
       // The unlock is checked by unlockPremiumAction itself; asking again here
       // is what let an already-entitled player be charged for a second grant.
-      final bool spent =
+      final bool? unlocked =
           await ref.read(economyProvider.notifier).unlockPremiumAction(10);
       if (!mounted) return;
-      if (spent) {
+      if (unlocked == true) {
         _finish(success: true, bypass: true);
+        return;
+      }
+      if (unlocked == null) {
+        final String message = ref.read(economyProvider).lastError ??
+            'Sign in and reconnect to confirm your coin balance, then try again.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
         return;
       }
       await showStoreModalSheet(context, missingCoins: 10);
@@ -306,6 +314,11 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   @override
   Widget build(BuildContext context) {
     final PlayerEconomyState economy = ref.watch(economyProvider);
+    final String autoBypassLabel = economy.multimediaUnlocked
+        ? (StoreSkus.paidEconomyEnabled
+            ? 'Auto-decrypt · free with the pack'
+            : 'Auto-decrypt · included')
+        : 'Auto-decrypt · 10 coins';
 
     return PopScope(
       // The script is parked waiting for an answer. Leaving by any route —
@@ -495,9 +508,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                         _TerminalLog(lines: _log),
                         const SizedBox(height: 10),
                         _InkAction(
-                          label: economy.multimediaUnlocked
-                              ? 'Auto-decrypt · free with the pack'
-                              : 'Auto-decrypt · 10 coins',
+                          label: autoBypassLabel,
                           icon: economy.multimediaUnlocked
                               ? Icons.workspace_premium_rounded
                               : Icons.monetization_on_outlined,

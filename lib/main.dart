@@ -57,9 +57,11 @@ Future<void> main() async {
   try {
     await bootstrap.read(gameStoreProvider).resolveStoreType();
 
-    // Nothing further to configure for the store: receipts are checked on the
-    // device against Play's licensing key, and account deletion runs against
-    // Firestore directly. There is no endpoint and no deployed function.
+    // No verification endpoint is configured in this repository. The client
+    // checks purchase metadata and records a local signature diagnostic; that is
+    // not trusted purchase verification. Account deletion also runs directly
+    // from the client under Firestore rules. See docs/payments.md for the
+    // production security gate.
   } catch (error) {
     Report.log('Store rail resolve failed, keeping build default: $error');
   } finally {

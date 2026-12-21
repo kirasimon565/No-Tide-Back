@@ -2,18 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:no_tide_back/services/local_store.dart';
 
-/// A verified purchase must survive a cloud write that fails.
+/// A local journal can retain an order accepted by the current client checks
+/// while its Firestore mirror is pending.
 ///
-/// This is the shape of the bug that has been reported five times: Google Play
-/// takes the money, the receipt verifies, the grant is attempted — and the
-/// Firestore write is refused by a security rule, or the device is offline, or
-/// the account document does not exist yet. Nothing lands, the balance stays at
-/// zero, and the purchase is never mentioned again.
-///
-/// The fix is that the app keeps its own record of what Play confirmed, and that
-/// record is what the UI reads. These tests pin the properties the rest of the
-/// purchase path now relies on: totals are derived, not incremented, so replaying
-/// a ledger cannot double a balance, and an order can only ever be counted once.
+/// This file exercises a simplified LocalStore record shape only; it does not
+/// call Google Play, GameStore, or Firestore and is not evidence of payment
+/// authenticity. The production grant/retry flow is covered by
+/// `game_store_purchase_flow_test.dart`.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -25,7 +20,7 @@ void main() {
     await store.setFlag('purchases.verified', <String, Object?>{});
   });
 
-  /// The same derivation `GameStore._ledgerTotals` performs.
+  /// A deliberately simple total derived from this test's example records.
   ({int coins, bool multimedia}) totals() {
     final Object? raw = store.readFlag('purchases.verified');
     int coins = 0;
@@ -61,7 +56,7 @@ void main() {
     return true;
   }
 
-  test('a purchase Play confirmed is remembered on the device', () async {
+  test('a locally accepted order is remembered on the device', () async {
     expect(await record('GPA.1', coins: 500), isTrue);
     expect(totals().coins, 500);
   });

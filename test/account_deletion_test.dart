@@ -37,6 +37,18 @@ void main() {
     });
   });
 
+  test('a UID change is rejected before any remote deletion step', () async {
+    final AccountDeletion deletion = AccountDeletion(
+      auth: _FakeAuth(_FakeUser('different-account')),
+      firestore: _UnusedFirestore(),
+    );
+
+    await expectLater(
+      deletion.deleteAccount(expectedUid: 'intended-account'),
+      throwsA(isA<AccountDeletionException>()),
+    );
+  });
+
   group('what a failure says', () {
     FirebaseException firestore(String code) =>
         FirebaseException(plugin: 'cloud_firestore', code: code);
@@ -81,6 +93,15 @@ void main() {
       expect(message.toLowerCase(), contains('sign in again'));
     });
 
+    test('an Auth network error does not claim whether login removal succeeded',
+        () {
+      final String message = AccountDeletion.readableAuthError(
+        FirebaseAuthException(code: 'network-request-failed'),
+      );
+      expect(message, contains('did not confirm'));
+      expect(message, contains('Delete my account again'));
+    });
+
     test('an already-deleted login has nothing to report', () {
       // Empty means "treat as done": an error dialog here would tell a player
       // their deletion failed when it had already succeeded.
@@ -92,4 +113,32 @@ void main() {
       );
     });
   });
+}
+
+class _FakeAuth implements FirebaseAuth {
+  const _FakeAuth(this.currentUser);
+
+  @override
+  final User? currentUser;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('FakeAuth.${invocation.memberName}');
+}
+
+class _FakeUser implements User {
+  const _FakeUser(this.uid);
+
+  @override
+  final String uid;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('FakeUser.${invocation.memberName}');
+}
+
+class _UnusedFirestore implements FirebaseFirestore {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('Unexpected Firestore call: ${invocation.memberName}');
 }

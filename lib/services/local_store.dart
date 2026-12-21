@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -31,12 +32,20 @@ class LocalStore {
   static const String _flagsKey = 'ntb.flags.v1';
   static const String _messagesPrefix = 'ntb.messages.v1.';
   static const String _savePrefix = 'ntb.save.v1.';
+  static const String _activeAccountKey = 'ntb.account.active.v1';
+  static const String _accountDataPrefix = 'ntb.account.data.v1.';
+  static const String _accountFlagsPrefix = 'ntb.account.flags.v1.';
+  static const String _accountDeletionPendingFlag = 'accountDeletionPending';
+  static const String _unassignedAccount = '__unassigned_legacy_data__';
 
   /// Last media line per thread, kept beside the threads so the inbox board can
   /// draw its thumbnails before any conversation has been opened.
   static const String _inboxMediaKey = 'ntb.inboxmedia.v1';
 
   static LocalStore? _instance;
+  Future<void> _accountActivationTail = Future<void>.value();
+  Future<void> _flagsTail = Future<void>.value();
+  final Map<String, Future<void>> _accountFlagTails = <String, Future<void>>{};
 
   static bool get isReady => _instance != null;
 
@@ -53,7 +62,137 @@ class LocalStore {
     return store;
   }
 
+  /// The account whose story data currently occupies the legacy, unprefixed
+  /// keys. The app keeps those keys as the fast active mirror, while parked
+  /// snapshots below preserve other accounts on a shared device.
+  String? get activeAccountUid => _prefs.getString(_activeAccountKey);
+
+  /// Switches the active local story mirror to [uid].
+  ///
+  /// Saves, messages, evidence and profile data used to share one device-global
+  /// namespace. Signing into a second Google account could therefore make that
+  /// account's cloud restore compare against and upload the first account's
+  /// local save. Park the outgoing account's data, then restore only the
+  /// incoming account's snapshot. Legacy data with no recorded owner is kept
+  /// in an unassigned namespace and is never attached to the first account that
+  /// happens to sign in after this update.
+  Future<void> activateAccount(String uid) {
+    if (uid.trim().isEmpty) {
+      throw ArgumentError.value(uid, 'uid', 'must not be empty');
+    }
+    final Future<void> previousActivation = _accountActivationTail;
+    final Completer<void> completed = Completer<void>();
+    _accountActivationTail = completed.future;
+    return _activateAccountAfter(previousActivation, uid, completed);
+  }
+
+  Future<void> _activateAccountAfter(
+    Future<void> previousActivation,
+    String uid,
+    Completer<void> completed,
+  ) async {
+    try {
+      // Multiple callers (sign-in and restore) can request the same switch.
+      // Serialize them so two accounts cannot interleave park/clear/restore.
+      await previousActivation.catchError((Object _) {});
+      if (activeAccountUid == uid) return;
+
+      final String previous = activeAccountUid ?? _unassignedAccount;
+      await _parkPlayerData(previous);
+      // If the process dies midway, a null owner makes the next activation
+      // treat any leftover active keys as unassigned. It must never mistake a
+      // half-restored mirror for the outgoing account's current snapshot.
+      await _prefs.remove(_activeAccountKey);
+      await _clearActivePlayerData();
+      await _restorePlayerData(uid);
+      await _prefs.setString(_activeAccountKey, uid);
+    } finally {
+      if (!completed.isCompleted) completed.complete();
+    }
+  }
+
+  /// Erases only [uid]'s parked story/economy data, preserving other accounts
+  /// and app-wide preferences on a shared device.
+  Future<void> clearAccount(String uid) async {
+    final String accountPrefix = _accountDataPrefixFor(uid);
+    for (final String key in _prefs.getKeys().toList()) {
+      if (key.startsWith(accountPrefix) || key == _accountFlagsKey(uid)) {
+        await _prefs.remove(key);
+      }
+    }
+    if (activeAccountUid == uid) {
+      await _prefs.remove(_activeAccountKey);
+      await _clearActivePlayerData();
+    }
+  }
+
   // ------------------------------------------------------------------ helpers
+  bool _isPlayerDataKey(String key) =>
+      key == _threadsKey ||
+      key == _evidenceKey ||
+      key == _profileKey ||
+      key == _inboxMediaKey ||
+      key.startsWith(_messagesPrefix) ||
+      key.startsWith(_savePrefix);
+
+  List<String> _activePlayerDataKeys() =>
+      _prefs.getKeys().where(_isPlayerDataKey).toList();
+
+  String _encodeAccountPart(String value) =>
+      base64Url.encode(utf8.encode(value)).replaceAll('=', '');
+
+  String _decodeAccountPart(String value) {
+    final int paddedLength = ((value.length + 3) ~/ 4) * 4;
+    return utf8.decode(base64Url.decode(value.padRight(paddedLength, '=')));
+  }
+
+  String _accountDataPrefixFor(String uid) =>
+      '$_accountDataPrefix${_encodeAccountPart(uid)}.';
+
+  Future<void> _parkPlayerData(String uid) async {
+    final String prefix = _accountDataPrefixFor(uid);
+    final Set<String> retainedKeys = <String>{};
+    for (final String key in _activePlayerDataKeys()) {
+      final String? raw = _prefs.getString(key);
+      if (raw == null) continue;
+      final String parkedKey = '$prefix${_encodeAccountPart(key)}';
+      await _prefs.setString(parkedKey, raw);
+      retainedKeys.add(parkedKey);
+    }
+
+    // Copy current values first, then prune stale parked keys. Resets/deletes
+    // made while this account was active must not reappear when it signs in
+    // again. If the process stops during the copy, the next switch repeats this
+    // reconciliation before any old parked value is restored.
+    for (final String key in _prefs.getKeys().where(
+      (String key) => key.startsWith(prefix) && !retainedKeys.contains(key),
+    ).toList()) {
+      await _prefs.remove(key);
+    }
+  }
+
+  Future<void> _restorePlayerData(String uid) async {
+    final String prefix = _accountDataPrefixFor(uid);
+    for (final String parkedKey in _prefs.getKeys().where((String key) =>
+        key.startsWith(prefix)).toList()) {
+      final String activeKey;
+      try {
+        activeKey = _decodeAccountPart(parkedKey.substring(prefix.length));
+      } on FormatException {
+        continue;
+      }
+      if (!_isPlayerDataKey(activeKey)) continue;
+      final String? raw = _prefs.getString(parkedKey);
+      if (raw != null) await _prefs.setString(activeKey, raw);
+    }
+  }
+
+  Future<void> _clearActivePlayerData() async {
+    for (final String key in _activePlayerDataKeys()) {
+      await _prefs.remove(key);
+    }
+  }
+
   List<Map<String, dynamic>> _readList(String key) {
     final String? raw = _prefs.getString(key);
     if (raw == null || raw.isEmpty) return <Map<String, dynamic>>[];
@@ -163,16 +302,38 @@ class LocalStore {
   // ------------------------------------------------------------------ profile
   Map<String, dynamic>? readProfile() => _readMap(_profileKey);
 
+  /// Reads the local profile for [uid], whether it is active or parked. Used
+  /// when deleting an account so only that account's avatar file is removed.
+  Map<String, dynamic>? readProfileForAccount(String uid) {
+    if (activeAccountUid == uid) return readProfile();
+    final String parkedKey =
+        '${_accountDataPrefixFor(uid)}${_encodeAccountPart(_profileKey)}';
+    return _readMap(parkedKey);
+  }
+
   Future<void> writeProfile(Map<String, dynamic> profile) =>
       _writeMap(_profileKey, profile);
 
   // -------------------------------------------------------------------- flags
   Map<String, dynamic> readFlags() => _readMap(_flagsKey) ?? <String, dynamic>{};
 
-  Future<void> setFlag(String key, Object? value) async {
-    final Map<String, dynamic> flags = readFlags();
-    flags[key] = value;
-    await _writeMap(_flagsKey, flags);
+  Future<void> setFlag(String key, Object? value) =>
+      setFlags(<String, Object?>{key: value});
+
+  /// Serializes app-wide preference updates so concurrent sound/onboarding
+  /// writes cannot replace one another with stale copies of the flags map.
+  Future<void> setFlags(Map<String, Object?> values) async {
+    if (values.isEmpty) return;
+    final Future<void> previous = _flagsTail;
+    final Completer<void> completed = Completer<void>();
+    _flagsTail = completed.future;
+    try {
+      await previous.catchError((Object _) {});
+      final Map<String, dynamic> next = readFlags()..addAll(values);
+      await _writeMap(_flagsKey, next);
+    } finally {
+      if (!completed.isCompleted) completed.complete();
+    }
   }
 
   bool get isOnboarded => (readFlags()['onboarded'] as bool?) ?? false;
@@ -182,6 +343,56 @@ class LocalStore {
   /// `readFlags` returns the whole map, which is the wrong shape for a value that
   /// is itself a map (the verified-purchase ledger).
   Object? readFlag(String key) => readFlags()[key];
+
+  String _accountFlagsKey(String uid) =>
+      '$_accountFlagsPrefix${_encodeAccountPart(uid)}';
+
+  Map<String, dynamic> readAccountFlags(String uid) =>
+      _readMap(_accountFlagsKey(uid)) ?? <String, dynamic>{};
+
+  Object? readAccountFlag(String uid, String key) =>
+      readAccountFlags(uid)[key];
+
+  bool isAccountDeletionPending(String uid) =>
+      readAccountFlag(uid, _accountDeletionPendingFlag) == true;
+
+  Future<void> markAccountDeletionPending(String uid) =>
+      setAccountFlag(uid, _accountDeletionPendingFlag, true);
+
+  Future<void> setAccountFlag(String uid, String key, Object? value) =>
+      setAccountFlags(uid, <String, Object?>{key: value});
+
+  /// Serializes a read/modify/write of one account's flags. This keeps two
+  /// simultaneous purchase deliveries from replacing each other's ledger rows.
+  Future<T> updateAccountFlags<T>(
+    String uid,
+    T Function(Map<String, dynamic> flags) update,
+  ) async {
+    final Future<void> previous =
+        _accountFlagTails[uid] ?? Future<void>.value();
+    final Completer<void> completed = Completer<void>();
+    _accountFlagTails[uid] = completed.future;
+    try {
+      await previous.catchError((Object _) {});
+      final Map<String, dynamic> next = readAccountFlags(uid);
+      final T result = update(next);
+      await _writeMap(_accountFlagsKey(uid), next);
+      return result;
+    } finally {
+      if (!completed.isCompleted) completed.complete();
+      if (identical(_accountFlagTails[uid], completed.future)) {
+        _accountFlagTails.remove(uid);
+      }
+    }
+  }
+
+  /// Updates multiple values in one preferences write. The purchase journal and
+  /// cached cloud balance use this to move from pending to acknowledged without
+  /// a crash window that could either double a grant or forget its balance.
+  Future<void> setAccountFlags(String uid, Map<String, Object?> values) =>
+      updateAccountFlags<void>(uid, (Map<String, dynamic> flags) {
+        flags.addAll(values);
+      });
 
   Future<void> wipe() async {
     for (final String key in _prefs.getKeys().toList()) {

@@ -6,10 +6,10 @@
 eyeswatching-games.pp.ua is a separate thing with no sign-in, no tracking
 cookies, and no data collection beyond its server's ordinary request logs.
 
-> **The publishable files are `site/privacy-policy.php` and
-> `site/delete-account.php`.** This markdown file is the source text; the two
-> PHP pages are what go on the domain. Change both, or change the PHP and treat
-> this as historical — do not let them drift apart.
+> **The published PHP pages are not included in this checkout.** This markdown
+> is the policy source available here; update the studio-site policy separately
+> and compare it with this text before submission so the public copy does not
+> drift from the app's current practices.
 
 EyesWatching Games ("we") publishes the Android game **No Tide Back**
 (`com.eyeswatchinggames.no_tide_back`). This page says what the game collects,
@@ -35,18 +35,21 @@ this document.
 
 | Data | Collected when | Why |
 | --- | --- | --- |
-| Google account identifier, display name, email address | You choose **Sign in with Google** | Creating your game account, syncing saves, restoring purchases |
+| Google account identifier, display name, email address | You choose **Sign in with Google** | Creating your game account and syncing saves |
 | Game progress — chapter position, choices made, collected evidence, achievements | While you play | Saving and syncing your game |
-| In-game coin balance and purchase records (product id, order id, purchase token, timestamp) | When you buy an in-app product | Granting what you bought, and restoring it |
-| Failed-grant reports (product id, order id, reason, timestamp) | If a Play payment succeeds but the game cannot grant the product | Resolving purchase problems |
+| Legacy in-game balances and purchase records (product id, order id, timestamp, grant result) | May remain from earlier app versions until account deletion; this release creates no new paid orders | Historical account records and support |
+| Legacy failed-grant reports (product id, order id, reason, timestamp) | May remain from earlier app versions until account deletion; this release creates no new reports | Historical support records |
 | Display name you type | If you set one | Showing your name in the game's own interface |
 | **Profile photo** — the single image you pick from your gallery or take with your camera | Only when you choose an avatar | Showing your avatar in the game's own interface |
 | **Camera** — the photo you take, and only if you tap "take a photo" | Only when you choose to take the avatar with the camera | Choosing your avatar. The camera is never opened for any other reason |
 | Chat messages you send inside the game | While you play | Part of your save; this is a single-player story, not a social feature |
 | Crash reports — device model, Android version, app version, stack trace, the scene you were in | If the game crashes or hits an error | Fixing faults |
 
-The game reads Google Play's purchase receipt to confirm a purchase. That receipt
-is signed by Google and is checked on your device — see *Payments* below.
+This release does not load Play products or initiate in-app purchases. Earlier
+versions may have left purchase and grant records in the game account until that
+account is deleted. Historical client-side purchase checks were not trusted
+server verification or a live check for later refunds or chargebacks. See
+*Payments* below.
 
 ## What is not collected
 
@@ -61,8 +64,8 @@ is signed by Google and is checked on your device — see *Payments* below.
 ## Where it is stored
 
 Game data and account data are stored in Google Cloud Firestore, in the project
-that serves this app. Crash reports go to Firebase Crashlytics. Purchases are
-processed by Google Play; we never see or store your card details.
+that serves this app. Crash reports go to Firebase Crashlytics. Any historical
+purchases were processed by Google Play; we never see or store your card details.
 
 Both are Google services and are covered by Google's own privacy terms. Data is
 encrypted in transit.
@@ -83,10 +86,12 @@ limited period and then discarded.
 In the game: open **your dossier** (the profile page), scroll to the foot of the
 page, choose **Delete my account**, tick the confirmation and type `delete`.
 
-This deletes your account document, your saves, your achievements, your chat
-history, your coin and purchase records (including failed-grant reports), and
-the local copy on your phone. It also revokes the game's hold on your Google
-sign-in. It is immediate and it cannot be undone.
+When deletion completes, it removes your account document, saves, achievements,
+chat history, coin and purchase records (including failed-grant reports), the
+local copy on your phone, and the game's Firebase sign-in. A network or recent-
+sign-in check may require you to retry; while deletion is incomplete, the game
+keeps the local copy and blocks account writes. Completed deletion cannot be
+undone.
 
 If you cannot use the in-game route — for example you have uninstalled the game —
 email the address at the top of this page from the Google account you used, and
@@ -106,10 +111,11 @@ a child has created an account, write to us and we will delete it.
 
 ## Payments
 
-In-app purchases are handled entirely by Google Play. We receive confirmation
-that a purchase happened and which product it was; we do not receive your name,
-your card, or your billing address from Google. Refunds are handled by Google
-Play under their policy.
+The current release does not offer in-app purchases. Earlier app versions may
+have initiated payments through Google Play and retained order/grant records in
+your game account. The app does not collect card or billing-address details
+through Play Billing and does not submit refund requests. For a historical
+order/refund question, use the current Google Play order-history or support flow.
 
 ## Changes
 

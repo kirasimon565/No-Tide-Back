@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/app_config.dart';
+import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/util/report.dart';
 import '../../models/player_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
@@ -17,8 +19,6 @@ import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
-import '../widgets/ntb_status_bar.dart';
-import '../../core/util/report.dart';
 
 /// The player's own dossier.
 ///
@@ -206,6 +206,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
   }
 
   Future<void> _confirmSignOut() async {
+    if (_busy) return;
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialog) => AlertDialog(
@@ -216,8 +217,11 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
           style: AppTypography.scriptHeading.copyWith(fontSize: 24),
         ),
         content: Text(
-          'Coins, the Multimedia Package and your saves stay on your Google '
-          'account. Sign in again to pick them back up.',
+          StoreSkus.paidEconomyEnabled
+              ? 'Coins, the Multimedia Package and your saves stay on your Google '
+                  'account. Sign in again to pick them back up.'
+              : 'Your profile and cloud saves stay on your Google account. Sign in '
+                  'again to pick them back up; premium story content is included.',
           style: AppTypography.scriptBody.copyWith(fontSize: 19),
         ),
         actions: <Widget>[
@@ -244,16 +248,41 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-    await ref.read(economyProvider.notifier).signOut();
+    if (confirmed != true || !mounted || _busy) return;
+    if (_saveDebounce?.isActive ?? false) {
+      _saveDebounce!.cancel();
+      try {
+        await _flush();
+      } catch (error) {
+        Report.log('PlayerProfileScreen.signOutSave: $error');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Your changes could not be saved. Stay signed in and try again.')),
+          );
+        }
+        return;
+      }
+    }
     if (!mounted) return;
+    final bool signedOut =
+        await ref.read(economyProvider.notifier).signOut();
+    if (!mounted) return;
+    if (!signedOut) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Another account action is in progress. Try again shortly.'),
+        ),
+      );
+      return;
+    }
     Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
   }
 
   /// Deletes the account.
   ///
-  /// Two gates, because this cannot be undone and it takes paid coins with it:
-  /// a dialog that says exactly what is lost, then a typed word. A second "are
+  /// Two gates, because this cannot be undone and removes account data (and any
+  /// legacy purchase records): a dialog that says exactly what is lost, then a
+  /// typed word. A second "are
   /// you sure" button is the kind of thing people tap through; typing is not.
   ///
   /// The order is remote-then-local (see [GameStore.deleteAccount]), so a
@@ -325,6 +354,11 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
         ],
       ),
     );
+  }
+
+  String _multimediaStatus(PlayerEconomyState economy) {
+    if (!StoreSkus.paidEconomyEnabled) return 'included';
+    return economy.multimediaUnlocked ? 'owned' : 'locked';
   }
 
   @override
@@ -525,8 +559,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                     Center(
                       child: Text(
                         '${economy.coins} coins  ·  Multimedia '
-                        '${economy.multimediaUnlocked ? 'owned' : 'locked'}'
-                        '',
+                        '${_multimediaStatus(economy)}',
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         style: AppTypography.scriptCaption.copyWith(fontSize: 15),
@@ -536,7 +569,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       const SizedBox(height: 6),
                       Center(
                         child: TextButton(
-                          onPressed: _confirmSignOut,
+                          onPressed: _busy ? null : _confirmSignOut,
                           child: Text(
                             'Sign out',
                             style: AppTypography.scriptCaption.copyWith(
@@ -552,7 +585,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       // account here to delete.
                       Center(
                         child: TextButton(
-                          onPressed: _confirmDeleteAccount,
+                          onPressed: _busy ? null : _confirmDeleteAccount,
                           child: Text(
                             'Delete my account',
                             style: AppTypography.scriptCaption.copyWith(
@@ -924,7 +957,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             ),
             const SizedBox(height: 10),
             for (final String line in const <String>[
-              'your coins and the Multimedia Package',
+              'any legacy coin balance or package entitlement',
               'your saves, so every episode starts again',
               'the conversations you have opened',
               'your dossier and the portrait on it',
@@ -941,9 +974,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               ),
             const SizedBox(height: 12),
             Text(
-              'Purchases are not refunded, and this cannot be undone. Google '
-              'Play keeps its own record of what you paid — ask Play support '
-              'about a refund.',
+              'This account deletion does not request a refund from Google Play. '
+              'For refund questions, contact Google Play support.',
               style: AppTypography.scriptCaption.copyWith(fontSize: 15),
             ),
             const SizedBox(height: 14),

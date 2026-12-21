@@ -103,8 +103,8 @@ abstract class NtbRuntime {
   /// `@custom action="database_lookup"`
   void onDatabaseLookup(String query);
 
-  /// Coin gate for `@choice_locked`. Returns `true` when the action is
-  /// unlocked (Multimedia Package owned — free — or enough coins spent).
+  /// Gate for `@choice_locked`. Returns `true` when included in safe mode, the
+  /// Multimedia Package is owned, or enough coins were spent.
   Future<bool?> requestPremiumUnlock({required String choiceId, required int cost, required String text});
 
   /// Choice drawer. Returns the chosen node, or null when the script must
@@ -261,9 +261,11 @@ class NtbInterpreter {
   // ---------------------------------------------------------------------------
 
   Future<void> run() async {
-    if (_running) return;
+    // Stop is terminal for this interpreter instance. Resetting the flag here
+    // let a deferred `_drive()` restart a run after account teardown had already
+    // requested cancellation.
+    if (_running || _stopRequested) return;
     _running = true;
-    _stopRequested = false;
     _status = InterpreterStatus.running;
     _askedChoices.clear();
 
@@ -276,6 +278,7 @@ class NtbInterpreter {
         // the run of them. See [_flushDepartures].
         if (_departures.isNotEmpty && !_isDeparture(node)) {
           await _flushDepartures();
+          if (_stopRequested) break;
         }
 
         _lastPart = node.partNumber;
@@ -293,6 +296,7 @@ class NtbInterpreter {
         }
 
         int? jump = await _execute(node);
+        if (_stopRequested) break;
 
         if (jump != null) {
           _index = jump;
@@ -315,9 +319,16 @@ class NtbInterpreter {
       // Guarded so the common case adds no `await` at all: an await here would put a
       // microtask between the last line and `run()` completing, for every run in the
       // game, whether or not anybody went home.
-      if (_departures.isNotEmpty) await _flushDepartures();
+      if (_departures.isNotEmpty && !_stopRequested) {
+        await _flushDepartures();
+      } else if (_stopRequested) {
+        _departures.clear();
+      }
       _running = false;
-      if (_index >= program.instructions.length) {
+      if (_stopRequested) {
+        _status = InterpreterStatus.paused;
+        _pendingChoiceId = null;
+      } else if (_index >= program.instructions.length) {
         _status = InterpreterStatus.ended;
       }
     }
@@ -1381,7 +1392,11 @@ class NtbInterpreter {
         return await _executeChoice(node, retry: true);
       }
       _variables['last_premium_choice'] = chosen.param('id');
-      _variables['coins_spent_${chosen.param('id')}'] = cost;
+      // Safe mode includes premium branches; do not write a fictional coin spend
+      // into saves when the current economy does not sell or spend coins.
+      if (!multimediaOwned) {
+        _variables['coins_spent_${chosen.param('id')}'] = cost;
+      }
     }
 
     // Render the player's pick into the thread the choice was asked in.

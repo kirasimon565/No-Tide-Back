@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/engine/ntb_expression.dart';
@@ -131,9 +133,8 @@ void main() {
   group('Multimedia Package entitlement', () {
     test('a script @set cannot turn the pack off', () async {
       // Part 1's preamble contains `@set multimedia_package_owned = false`.
-      // It used to run after the controller seeded the real value, so every
-      // buyer was reset to "no pack" on the first instruction of the episode —
-      // which is why nobody, paying or not, ever saw the bonus content.
+      // The runtime owns this flag: the current safe release seeds it true for
+      // everyone, and script data must not be able to overwrite that policy.
       final NtbInterpreter interpreter = NtbInterpreter(
         program: NtbProgram(
           instructions: <NtbNode>[
@@ -154,7 +155,7 @@ void main() {
       interpreter.setMultimediaOwned(true);
       await interpreter.run();
       expect(interpreter.multimediaOwned, isTrue,
-          reason: 'the script reset a paid entitlement');
+          reason: 'the script reset the included Multimedia entitlement');
     });
   });
 
@@ -332,6 +333,30 @@ void main() {
       expect(interpreter.status, InterpreterStatus.paused);
       expect(runtime.faults.any((String f) => f.contains('NO AVAILABLE OPTIONS')),
           isTrue);
+    });
+
+    test('a stop requested during a parked run cannot be reset by a later run',
+        () async {
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@wait_input prompt="hold"
+@message chat="group_island" sender="abigail" text="must not run after teardown"
+''');
+      final _BlockingInputRuntime runtime = _BlockingInputRuntime();
+      final NtbInterpreter interpreter =
+          NtbInterpreter(program: program, runtime: runtime);
+
+      final Future<void> running = interpreter.run();
+      await runtime.entered.future;
+      interpreter.requestStop();
+      runtime.release.complete();
+      await running;
+
+      expect(runtime.messages, isEmpty);
+      expect(interpreter.status, InterpreterStatus.paused);
+      await interpreter.run();
+      expect(runtime.messages, isEmpty,
+          reason: 'a stopped interpreter is terminal for that instance');
     });
 
     test('a choice reached twice without advancing stops instead of looping',
@@ -730,6 +755,17 @@ class _ChoiceRuntime implements NtbRuntime {
 
   @override
   String interpolate(String text) => text;
+}
+
+class _BlockingInputRuntime extends _ChoiceRuntime {
+  final Completer<void> entered = Completer<void>();
+  final Completer<void> release = Completer<void>();
+
+  @override
+  Future<void> waitForPlayerInput(String prompt) {
+    if (!entered.isCompleted) entered.complete();
+    return release.future;
+  }
 }
 
 /// Answers the decryption tool with a scripted outcome, so the script's

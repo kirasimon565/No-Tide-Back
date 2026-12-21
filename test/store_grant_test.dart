@@ -1,13 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/constants/store_skus.dart';
 
-/// Guards the mapping between what the shop advertises and what a completed
-/// purchase actually grants.
+/// Guards the mapping retained for future trusted billing integration.
 ///
-/// A mismatch here is invisible until someone is charged: the sheet would show
-/// "500 COINS" while [StoreSkus.coinsForSku] credited a different number, or
-/// nothing at all. The grants themselves are exercised on-device by the store's
-/// self-test, which writes to Firestore through the same path.
+/// This release sells no paid products. These pure mapping assertions do not
+/// exercise Play, a purchase grant, Firestore, or trusted payment verification.
 void main() {
   group('store sku grants', () {
     test('every coin pack grants its advertised amount', () {
@@ -22,7 +19,7 @@ void main() {
       expect(StoreSkus.coinPacks, isNotEmpty);
     });
 
-    test('the coin amounts are the ones priced in both stores', () {
+    test('the reserved coin SKU amounts remain stable', () {
       expect(StoreSkus.coinsForSku(StoreSkus.coins100), 100);
       expect(StoreSkus.coinsForSku(StoreSkus.coins500), 500);
       expect(StoreSkus.coinsForSku(StoreSkus.coins1500), 1500);

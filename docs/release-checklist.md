@@ -1,14 +1,14 @@
 # Release checklist
 
-What has to be true before this app goes to Play, split into what the code
-already guarantees and what only a person can do in the Play Console. The
-second table is the one that blocks a release.
+What has to be true before this app goes to Play, split into code checks,
+project-owner configuration, and manual Play Console steps. This build has no
+trusted purchase-grant or coin-spending backend, so paid products are disabled
+in code and premium story content is included free. See
+[payments.md](payments.md) before re-enabling sales.
 
-**The critical path is item 13 in the Play Console list, not the code.** A
-personal developer account cannot publish publicly until a closed test has had 12
-testers opted in for 14 continuous days and a production application is
-approved. That is roughly three weeks of calendar time; the build itself is not
-what holds the release.
+A personal developer account may also have a closed-test requirement. Confirm
+its current status in Play Console; do not assume that the testing period is the
+only release blocker.
 
 ## In the code
 
@@ -18,99 +18,70 @@ what holds the release.
 | A release build is **unsigned** rather than debug-signed when no keystore is present | `build.gradle` refuses the debug fallback |
 | The `.aab` is checked against the production certificate before publishing | `tool/verify_release_signature.sh`, run by both release workflows |
 | Crashes and non-fatal faults reach Crashlytics, tagged with scene and thread | `lib/core/util/crash.dart` |
-| A purchase is only granted if Play's signature over the receipt verifies | `lib/services/play_signature.dart`, golden vectors in `test/play_signature_test.dart` |
+| Paid checkout, restore, client grants, and coin spending are fail-closed by default | `StoreSkus.paidEconomyEnabled` and `GameStore` |
+| The Play verifier is only client-side validation, not trusted server verification | `lib/services/play_verifier.dart`; do not enable paid products on this basis |
 | `debuggable=false`, `allowBackup=false`, no cleartext traffic | `AndroidManifest.xml` |
 | No raw exceptions, stack traces or script diagnostics on screen | `lib/core/util/report.dart` — the log gets the detail, the player gets a sentence |
-| No test-store key or billing-rail overlay in a release build | `game_store.dart` refuses a `test_` key when `kReleaseMode`; the rail line is debug-only |
 | Every media file a script names exists on disk | CI job *Validate .ntb scripts* |
 | No authoring markup or unexpanded `{tokens}` in dialogue | same job |
 | Player replies and filed documents survive save/reload | `test/chat_message_roundtrip_test.dart` |
 | The episode plays start to finish and ends | `test/episode_playthrough_test.dart` |
 | Store graphics meet Play's exact dimensions and alpha rules | *Store graphics* workflow, `verify_play_assets.py` |
 | In-app account deletion exists, and wipes the server before the phone | `lib/services/account_deletion.dart` |
+| Firestore owner-scope, economy-denial, ledger, and delete-order rules pass the emulator suite | `firestore-rules-tests/firestore.rules.test.mjs` in CI |
 
 ## On a real phone, before upload
 
-`tool/qa_device.sh` prints the full pass (airplane mode, lock screen, calls,
-font size, purchases, the ending). It exists because none of the above can be
-seen from CI: no emulator, no camera, no hardware video decoder, no lock screen.
+`tool/qa_device.sh` prints the full pass. Run the normal launch, account,
+Airplane Mode, lock-screen, call interruption, font-size, and episode-ending
+checks. No checked-in IAP call path is currently enabled; do not make a real
+charge during this release unless the trusted backend gate below has been met.
 
 ## In the Play Console (a person must do these)
 
 1. **Signing key.** Follow [release-signing.md](release-signing.md) once:
-   `tool/setup_signing.sh` installs the keystore, prints the secrets, and both
-   workflows now refuse to publish anything unsigned or debug-signed. Set
-   `NTB_EXPECTED_SHA256` so the check is an exact match, not just "not debug".
-2. **Products.** The four one-time products must exist and be *active*:
-   `coins_100`, `coins_500`, `coins_1500`, `multimedia_pack`.
-3. **The licensing key.** Play Console → **Monetise with Play → Monetisation
-   setup → Licensing** → copy the key into the repository variable
-   `NTB_PLAY_LICENSING_KEY`. This is what lets the app verify a receipt; without
-   it a release build refuses every purchase rather than granting one it cannot
-   check. There is no function to deploy and no Firebase plan to upgrade — see
+   `tool/setup_signing.sh <keystore>` installs the keystore and prints the
+   secrets. Both workflows refuse to publish anything unsigned or debug-signed.
+   Set `NTB_EXPECTED_SHA256` so the check is an exact match.
+2. **Products.** The IDs `coins_100`, `coins_500`, `coins_1500`, and
+   `multimedia_pack` are reserved for a future backend-backed implementation.
+   Keep production sales inactive. Before installing restrictive rules, also
+   check whether an older live app can still charge against active products;
+   disable them first if it can.
+3. **Licensing key.** `NTB_PLAY_LICENSING_KEY` is public client-side
+   verification material. It is not needed to open checkout in this disabled
+   build, is not a server credential, and does not make a paid grant secure.
+4. **Firestore rules.** `firestore.rules` now prevents client economy writes,
+   client purchase-ledger creation, and writes to deleted account children.
+   Confirm these rules are tested and deployed to the intended Firebase project.
+   Do not enable paid IAP until a trusted grant/spend backend, backend-only
+   economy writes, emulator rule tests, and end-to-end billing tests exist; see
    [payments.md](payments.md).
-4. **Firestore rules.** `firebase deploy --only firestore:rules`. These rules
-   are deployed to the Firebase project, not packaged in the APK. Account
-   deletion removes saves, achievements and messages first, deletes
-   `players/{uid}`, then clears `purchases` and `purchaseFailures` in the only
-   window the rules allow. Deploy the checked-in rules before releasing.
-5. **Billing library deadline.** Play refuses new builds on Billing 7 or lower
-   (deadline passed 31 Aug 2026). This build is on Billing 8.0.0. The next
-   deadline in that cycle is 31 Aug 2027.
+5. **Billing library.** Play Billing is 8.0.0. Check the current Play Console
+   requirement before uploading.
 6. **Data safety form.** The app signs in with Google and stores a display name,
-   email address, player profile and purchase history in Firestore. Declare:
-   * collected — name, email, purchase history, app activity (game progress);
-   * purpose — app functionality and account management;
-   * encrypted in transit — yes;
-   * deletable — **say "yes, in-app"**. The path is the player's own dossier:
-     account controls at the foot of the page → *Delete my account* → tick the
-     box, type `delete`. It erases `players/{uid}`, all five child collections
-     (`saves`, `achievements`, `messages`, `purchases`, and `purchaseFailures`),
-     the phone's mirror, and the Google sign-in itself.
+   email address and player story/profile data in Firestore. Declare the
+   collected data and purpose accurately for the build being released. If
+   purchase history is retained from an earlier version, include it as
+   applicable. Confirm encryption and deletion answers against the live setup.
+   In-app account deletion is under account controls and erases the player's
+   Firestore data, device mirror and Google sign-in.
 7. **Privacy policy URL.** Required, and it must be reachable without signing in.
-   It is not in the app; it does not have to be, but the console needs one.
+   It is not in the app; the Play Console needs a URL.
 8. **Say it's episodic.** Episode 1 is the whole of what ships, and episode 2 is
-   in development - that is the format, not an apology. Use a short description
-   that says so plainly ("an episodic thriller; episode 1 out now") so nobody
-   downloads it expecting five chapters tonight. Reviewers accept episodic
-   releases; what stalls a review is a listing that hides the scope.
-9. **Content rating questionnaire.** Horror themes, threat, bloodless violence,
-   no sexual content, no gambling. Expect Teen/PEGI 12 — the questionnaire
-   decides, not this file.
-10. **Target API level.** Play requires a recent `targetSdk`; check
-   `android/app/build.gradle` against Play's current floor before uploading.
-11. **App access instructions.** The listing must explain how a reviewer gets into
-   the app if anything is gated. Nothing here is gated by an invite in-app, but
-   the account sign-in should be described.
-12. **Screenshots, icon, feature graphic.** `docs/store-graphics/`; upload order is
-   `phone-1` first, which is the choice drawer.
-13. **"This App Bundle contains native code, and you've not uploaded debug
-    symbols"** — expected, not a blocker. `android/app/build.gradle` sets
-    `ndk { debugSymbolLevel "none" }` on purpose, and `tool/build_aab.sh`
-    tolerates Flutter's known strip-symbols regression
-    (flutter/flutter#186810, #187388). The cost is that a crash *inside*
-    Flutter's native engine shows unsymbolicated frames in Play Console. Dart
-    crashes — which is where game code fails — reach Crashlytics with full
-    stack traces and scene tags regardless. See *Debug symbols* in
-    [play-console-guide.md](play-console-guide.md#debug-symbols). Do not chase
-    this before the closed test.
-14. **CLOSED TEST, 12 testers × 14 continuous days — start this first.** The
-    account is personal, so production stays closed until this is done and an
-    application is approved. It is the longest step by far and every other item
-    on this list can run while it counts down: finish app setup, upload the AAB
-    to **closed testing**, recruit 12 real testers who actually opt in, wait 14
-    days, ship one update mid-test, then **Apply for production** on the
-    Dashboard. Recruit more than 12. Details and the timeline:
-    [play-console-guide.md](play-console-guide.md#the-12-tester-rule--this-is-the-gate).
-
-## The first week after release
-
-1. **Watch Crashlytics**, not the store. A crash cluster on one device model is
-   fixable in a day; the same thing in reviews costs you installs permanently.
-   `https://console.firebase.google.com/project/no-tide-back/crashlytics`
-2. **Watch Android vitals** in the Play Console once it populates. Play flags a
-   release at roughly 1.09% crash rate / 0.47% ANR, and a release that crosses
-   both thresholds loses discovery.
-3. **Read the first ten reviews for the word "stuck".** In a game that is all
-   chat screens, a soft-lock reads as a broken app, and the player will not
-   report the scene.
+   in development — that is the format, not an apology. Use a short description
+   that says so plainly ("an episodic thriller; episode 1 out now").
+9. **Content rating questionnaire.** Answer accurately for the shipped build;
+   the questionnaire, not this file, determines the rating.
+10. **Target API level.** Check `android/app/build.gradle` against Play's current
+    target SDK floor before uploading.
+11. **App access instructions.** Explain how a reviewer signs in and reaches the
+    content.
+12. **Screenshots, icon, feature graphic.** See `docs/store-graphics/`; upload
+    `phone-1` first, which is the choice drawer.
+13. **Native debug symbols.** The AAB intentionally omits native symbols;
+    Dart crashes still reach Crashlytics with stack traces. Revisit if Android
+    Vitals shows native crashes the team cannot diagnose. See
+    [play-console-guide.md](play-console-guide.md#debug-symbols).
+14. **Production access / testing requirements.** Check the current Play Console
+    for account-specific closed-testing and production-access requirements.

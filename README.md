@@ -1,8 +1,9 @@
 # No Tide Back
 
 **Episode 1: The Contract** — a dark maritime psychological thriller told entirely through a
-simulated phone. Built with Flutter + Riverpod 3, Firebase (Auth + Firestore) for economy and
+simulated phone. Built with Flutter + Riverpod 3, Firebase (Auth + Firestore) for accounts and
 cloud saves, and a custom `.ntb` script engine that drives every message, choice and haptic.
+Paid economy is disabled in the current safe release; premium story content is included free.
 
 ```
 Package / Application ID : com.eyeswatchinggames.no_tide_back
@@ -12,8 +13,9 @@ Firebase project         : no-tide-back (android/app/google-services.json)
 Build verified by CI     : flutter 3.50.x stable · Gradle 9.5.0 · AGP 9.3.1 · JDK 21
 ```
 
-**Status:** `flutter analyze` clean, `flutter test` green, and the release APK + AAB build
-successfully in GitHub Actions on every push to this branch.
+**CI:** GitHub Actions runs `flutter analyze` and `flutter test` before building Android
+artifacts. Check the current branch's Actions for the latest result; this README does not
+assert that an unvalidated worktree is green.
 
 ---
 
@@ -21,7 +23,7 @@ successfully in GitHub Actions on every push to this branch.
 
 ```bash
 flutter pub get
-flutter run                             # debug (billing simulated, Firebase live)
+flutter run                             # debug game (paid store disabled, Firebase live)
 tool/build.sh debug                     # debug APK, versioned from ./version.yml
 tool/build.sh apk                       # release APK (android/key.properties if present)
 tool/build.sh aab                       # Play App Bundle
@@ -50,119 +52,26 @@ name are all the same string; there is no second place to edit and no `v1.0.0` l
 in the Dart source. The Android build number is `NTB_BUILD_NUMBER` when CI sets it,
 otherwise derived from the version (`major*10000 + minor*100 + patch`).
 
-**One billing rail: Google Play, billed directly.** No RevenueCat, no hosted
-checkout, no second payment provider and no server component of ours in the path.
-The app asks Play for its catalogue (`PlayBilling.kt`), opens Play's own sheet,
-and `play_signature.dart` verifies Google's signature over the receipt — with the
-app's licensing key — before a single coin is granted. There is no Cloud Function
-and no Firebase Blaze plan: [payments.md](docs/payments.md) explains why, and what
-that choice does and does not protect against.
+## In-app purchases — safe release mode
 
-```bash
-flutter build apk --release --dart-define=NTB_STORE=googleplay   # default, and the only one that charges
-```
+No trusted Play purchase-grant or coin-spending backend exists in this repository.
+`StoreSkus.paidEconomyEnabled` is `false`: checkout, restore, client grants and coin
+spending fail closed. Legacy cloud balances and entitlements are ignored, and the
+Multimedia Package plus coin-gated story choices are included free. The checked-in
+`firestore.rules` denies client writes to economy fields and purchase rows; the rules
+have not been emulator-validated or confirmed deployed to the live project.
 
-`NTB_STORE` is only the **fallback** rail. At startup the app asks Android for its install source
-(`getInstallSourceInfo`, via the `…/store` channel):
+Do not activate the reserved products for production sales. If an older live app can
+still charge against active products, disable those products before deploying
+restrictive rules. A client-side receipt check or licensing key is not trusted server
+verification. Paid products may be re-enabled only after a trusted backend verifies
+Play tokens, grants purchases idempotently, spends coins server-side, and passes
+Firestore rule and end-to-end tests. See [payments.md](docs/payments.md).
 
-| installer package | rail |
-| --- | --- |
-| `com.android.vending` | Google Play |
-| `com.amazon.venezia` | Amazon Appstore |
-| `com.sec.android.app.samsungapps` | Samsung Galaxy Store |
-
-So one APK reports itself honestly wherever it lands, and a sideload keeps
-whatever the build was compiled with. Only Play can charge: a Galaxy or Amazon
-install says so in the store sheet before it takes a tap, rather than opening a
-payment window that could never complete.
-
-| build | what a BUY does |
-| --- | --- |
-| Play install | Opens Play's own purchase sheet, verifies Play's signature over the receipt, then writes the grant to Firestore |
-| Galaxy / Amazon install | Says purchases are Play-only — before it takes a tap |
-| debug, no Play catalogue | Simulated grant, flagged in the sheet as sandbox |
-
-### Products and restore
-
-**Entitlements are optional.** `Attach` is offered next to every product, but this game reads
-purchases (`CustomerInfo.allPurchasedProductIdentifiers`), not entitlements, because it sells
-fixed packs rather than subscriptions. Leave them unattached, or create one `multimedia` entitlement
-and attach only `multimedia_pack` — both work now. Before, restore looked *only* at entitlements, so
-a correct catalogue showed "nothing to restore".
-
-Create these as **products** (one-time / non-consumable), with the identifier matching exactly:
-
-| identifier | type | Play Console product id |
-| --- | --- | --- |
-| `coins_100` | non-consumable | `coins_100` |
-| `coins_500` | non-consumable | `coins_500` |
-| `coins_1500` | non-consumable | `coins_1500` |
-| `multimedia_pack` | non-consumable | `multimedia_pack` |
-
-Coin packs are consumables in spirit, but the grant is idempotent on the order id in Firestore, so
-a non-consumable keeps the SKU simple and prevents a re-purchase of the same pack from being
-blocked. Grant them once per order and never let the store's own consumption logic decide the
-balance.
-
-### Testing payments
-
-There is one rail to test, and it constrains hardware only trivially: any Android
-phone with a Play account.
-
-**1. Sandbox grant (no store setup, no charge).** A debug build with no Play
-catalogue falls through to a simulated grant, flagged in the sheet as sandbox. It
-proves the Firestore write — `applyPurchase` → `players/{uid}` + `purchases/{orderId}`
-— and nothing about the store integration. `NTB_ALLOW_SIMULATED_PURCHASES=true`
-enables it outside debug; nothing else does.
-
-The debug build deliberately keeps the **same application id** as the release build: `google-services.json`
-declares one client (`com.eyeswatchinggames.no_tide_back`), and an `applicationIdSuffix ".debug"` would
-both break the google-services task and sign in to nothing — a test purchase would have no
-`players/{uid}` to credit. Debug builds are also signed with the **release keystore** when CI has it:
-a CI-generated debug key changes every run, so its SHA-1 is not registered in Firebase and Google
-Sign-In (required before any purchase) would fail with `sign_in_failed`. Same id + same signature
-also means the test APK installs over your release build instead of conflicting with it.
-
-**2. Google Play licence testing (the real client).** This is the only test that
-exercises a real payment, and it is free. Add the phone's account under Play
-Console → *Setup → Licence testing*, upload the AAB to an internal-testing track,
-install from that opt-in link, and buy. The genuine Play sheet opens, the purchase
-costs nothing, and it can be refunded or cancelled from the console. The products
-must be **active**, and the build must carry a version code Play has seen.
-
-That is the whole path — `PlayBilling.kt` → `launchBillingFlow` → Play's sheet →
-`play_verifier.dart` verifying Google's signature over the receipt →
-`applyPurchase` → Firestore → `play.finish` (consume for coins, acknowledge for
-the pack). Nothing else sits in it, and it needs no server.
-
-### Where a purchase is stored
-
-One document is the source of truth, whichever store took the money: `players/{uid}`.
-
-```
-players/{uid}
-  coins: 1500                     # incremented transactionally
-  multimediaUnlocked: true        # the permanent package
-  unlockedEntitlements: [sku,…]   # appended on every payment
-  updatedAt: <serverTimestamp>
-  purchases/{orderId}             # ledger row: sku, store, createdAt
-```
-
-`applyPurchase` returns the post-write document and raises
-`PurchasePersistenceException` if the cloud write fails, so the store sheet can distinguish
-"paid and saved" from "paid but not saved" — it never claims the cloud copy exists when it does
-not. `RESTORE` asks Play for the account's own purchases and reads that document — between them
-a purchase made on another device or after a reinstall is recovered.
-
-**Things only the project owner can do**, and the app cannot charge without them:
-
-1. Create the four one-time products in **Play Console → Monetise → Products → In-app products**,
-   *active*, with identifiers matching exactly: `coins_100`, `coins_500`, `coins_1500`,
-   `multimedia_pack`. There is no other console to create them in, and no dashboard to import
-   them into — Play *is* the catalogue.
-2. Deploy the Firestore rules (`firebase deploy --only firestore:rules`) so
-   `players/{uid}` is writable by its owner; otherwise the payment succeeds and the sheet says
-   `NOT SAVED TO THE CLOUD` instead.
+The app still resolves Android install source for diagnostics. The product IDs
+`coins_100`, `coins_500`, `coins_1500`, and `multimedia_pack` remain reserved in code
+for a future backend-backed implementation. `NTB_PLAY_LICENSING_KEY` is optional
+public client-side verification material and does not authorize a grant.
 
 ---
 
@@ -318,10 +227,9 @@ list per run, so the stinger replays exactly what the script emitted (with
 * Horizontally swipeable last-known-status cards for every character at `01:03 AM`
   (Suite A-2 signal lost, Jessica severed, Kathy unreachable, Kai standing by, Mom & Chloe
   unaware) — each card opens that thread in **read-only archive mode**.
-* While You Wait: Review Chat Logs, Open Evidence Vault (`n/5 COLLECTED`), Replay Episode 1
-  (re-asserts the Firestore economy first, so coins and the Multimedia Package survive),
-  Follow EyesWatching Games (copies the studio link), plus the Multimedia Package upsell when
-  it is not owned.
+* While You Wait: Review Chat Logs, Open Evidence Vault (`n/5 COLLECTED`), Replay Episode 1,
+  Follow EyesWatching Games (copies the studio link). The current safe release includes all
+  Multimedia content and has no in-app purchase upsell.
 
 `ChatRoomScreen(readOnly: true)` suppresses the composer, the choice drawer and the puzzle
 push, so re-reading history can never advance the script or spend coins.
@@ -331,31 +239,29 @@ Home Hub's RESUME RELAY detects a completed save and becomes `WAITING FOR SIGNAL
 
 ---
 
-## 5. Two-way unlock & economy
+## 5. Unlocks & economy (safe release mode)
 
-* `players/{uid}` holds `coins`, `multimediaUnlocked`, `profile`, `activeSave`.
+* `players/{uid}` stores the player's profile, active save and story-owned fields.
+  The client cannot write `coins`, `multimediaUnlocked`, or other economy fields.
 * `players/{uid}/saves/{slotId}` holds full snapshots (`save_slot_1..3`, `ep1_complete`).
-* `players/{uid}/achievements/{id}` holds `ach_ep1_clear` etc.
-* `players/{uid}/purchases/{orderId}` is the idempotent purchase ledger.
+* `players/{uid}/achievements/{id}` holds achievements.
+* Purchase and failed-purchase rows are server-owned; clients cannot create them.
 
-The rule is implemented once, in `EconomyNotifier` + `GameStateNotifier.requestPremiumUnlock`:
+`StoreSkus.paidEconomyEnabled` is `false` in this build. `EconomyNotifier`
+ignores legacy balances and presents zero coins plus an included Multimedia
+Package, so premium choices, the Hacking Tool and Multimedia story content do not
+become dead ends. The store does not load the Play catalogue or offer checkout,
+restore, or paid coin spending.
 
-```
-if multimediaUnlocked == true            → unlock for free (0 coins)
-else if coins >= cost                    → Firestore transaction deducts coins
-else                                     → open StoreModalSheet over the chat, keep script position
-```
+Do not enable paid products based only on local receipt checks or a licensing
+key. A trusted backend must verify Play tokens, grant purchases idempotently and
+spend coins before paid economy can be re-enabled. See
+[payments.md](docs/payments.md) for the release gate and Firestore rules design.
 
-The same check powers the Hacking Tool auto-bypass ("FREE WITH MULTIMEDIA PACK" vs "🪙 10 COINS").
-
-Each part's Multimedia Package block is split in two: the first two finds are **free for
-everyone**, and the rest sits inside `@if multimedia_package_owned == true` with a
-`@package_notice part="N"` right after the sample. The interpreter seeds that flag from
-`EconomyNotifier` on launch and re-seeds it live if the pack is bought mid-episode — without
-that, the flag stayed false for buyers too and the pack was invisible to every account.
-
-`firestore.rules` (repo root) contains the security rules — deploy with
-`firebase deploy --only firestore:rules`.
+Each part's Multimedia Package block is split in two: the first two finds are
+free for everyone, and the rest sits inside `@if multimedia_package_owned == true`
+with a `@package_notice part="N"` right after the sample. In this build, the
+included-package entitlement makes the full set available to every player.
 
 ---
 
@@ -383,10 +289,10 @@ The keystore is **never** committed. Add these secrets
 | `ANDROID_KEY_ALIAS` | key alias |
 | `ANDROID_KEY_PASSWORD` | key password |
 
-The workflow decodes the keystore into `android/app/upload-keystore.jks`, writes
-`android/key.properties`, builds, uploads the artifacts, and deletes the signing material in an
-`always()` step. If the secrets are absent the build still succeeds with the debug signature and
-the run summary says so.
+The release workflow decodes the keystore into `android/app/upload-keystore.jks`, writes
+`android/key.properties`, builds, uploads the artifacts, and deletes signing material in an
+`always()` step. Release jobs refuse to publish unsigned or debug-signed artifacts; see
+[release-signing.md](docs/release-signing.md).
 
 For local signed builds, create `android/key.properties` yourself:
 
@@ -417,14 +323,18 @@ the store rail (`googleplay` / `amazon` / `samsung`).
 ## 9. Tests
 
 ```bash
-flutter test          # 25 tests, ~7 s
+flutter test          # run the current suite; use CI for the latest result
 ```
 
 | File | What it covers |
 | --- | --- |
 | `test/ntb_engine_test.dart` | pronoun interpolation, the expression evaluator, scene indexing, `@choice` nesting, `@if` block skipping, the nine-thread seed |
-| `test/episode_playthrough_test.dart` | drives the **real** four-part script from `:: ep1_start` to `END OF EPISODE 1: THE CONTRACT` with a scripted player: verifies all 68 `@goto` targets resolve, every scene is reachable, no `{token}` leaks into a message, and that the Multimedia-Package path takes the premium branches |
+| `test/episode_playthrough_test.dart` | drives the **real** four-part script from `:: ep1_start` to `END OF EPISODE 1: THE CONTRACT` with a scripted player: verifies all `@goto` targets resolve, no `{token}` leaks into a message, and the safe release includes Multimedia findings and premium branches without coin deductions |
 | `test/widget_smoke_test.dart` | mounts every screen plus `MessageBubble`, **drives `BEGIN DEVICE` to the phone** (the boot-freeze regression), checks the asset tree, the declared fonts, and the four script files |
+| `test/game_store_purchase_flow_test.dart` | verifies default purchase refusal before Play checkout, ignores legacy cloud balances in safe mode, and keeps legacy client billing behavior isolated behind a test-only override |
+| `test/safe_release_mode_test.dart` | checks that signed-out players can use included premium actions with zero coins and no Firebase dependency |
+| `test/account_deletion_test.dart` | checks UID binding, deletion order, retry behavior and readable failures |
+| `firestore-rules-tests/firestore.rules.test.mjs` | runs Firestore emulator allow/deny checks for safe player fields, owner isolation, server-only ledgers and deletion order |
 
 The playthrough is the interesting one — CI publishes its summary as a check notice:
 
@@ -439,18 +349,10 @@ dismisses the drawer once a scene repeats.
 
 ---
 
-## 10. Verified build status
+## 10. Validation status
 
-| Check | Result |
-| --- | --- |
-| `flutter analyze` | clean (no errors or warnings in `lib/` or `test/`) |
-| `flutter test` | 25 passed |
-| `.ntb` validation | 47 media references resolve, all `@goto` labels exist |
-| Release APK (universal) | built, ~62 MB |
-| Release APK (arm64-v8a) | built, ~56 MB |
-| Release AAB (Play) | built, ~65 MB |
-| Keystore signing | verified with a throwaway keystore (`apksigner verify` passes) |
-
-Bundle size is dominated by art, music and the one MP4 — that is expected for a
-fully-offline narrative game. The AAB is what Play ingests; Play then ships per-ABI
-splits, so installs are much smaller.
+Validation results from older CI runs do not cover this worktree. In the current
+workspace, Flutter/Dart, Firebase CLI and Java are unavailable, so the changed
+Flutter tests/analyzer/build and Firestore emulator rules tests have not run. Do
+not treat this README or the existence of earlier build artifacts as a current
+release sign-off. Check the branch's CI and run the rules suite before release.
