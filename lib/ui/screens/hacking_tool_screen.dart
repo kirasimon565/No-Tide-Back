@@ -151,8 +151,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     bool abandoned = false,
   }) {
     if (_finished) {
-      // Already resolved (or abandoned): let a second pop through.
-      if (abandoned) setState(() => _finished = true);
+      // PopScope intercepted the first system-back while the result was on
+      // screen. The puzzle is already answered, so this second exit must leave
+      // the route rather than resolving it again or trapping the player here.
+      if (abandoned && mounted) Navigator.of(context).pop();
       return;
     }
     setState(() {

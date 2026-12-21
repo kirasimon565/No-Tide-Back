@@ -166,7 +166,10 @@ class NtbInterpreter {
         // next `chat=` line would land in the group.
         _currentThread = initialThread,
         // Where a cold start actually is, before a single line has run.
-        _lastPart = program.partForIndex(startIndex) {
+        _lastPart = program.partForIndex(startIndex),
+        _sceneLabel = program.length == 0
+            ? 'ep1_start'
+            : program.sceneForIndex(startIndex) {
     // A resumed run starts *inside* a scene, so it never reads that scene's
     // `@environment` — and without this it fell back to the flat per-message step,
     // which is the drift coming back for every player who closed the app. Rebuild
@@ -220,7 +223,7 @@ class NtbInterpreter {
   /// keyed by source line. Used to break a branch that loops onto its own
   /// question instead of spinning forever.
   final Map<int, int> _askedChoices = <int, int>{};
-  String _sceneLabel = 'ep1_start';
+  String _sceneLabel;
 
 
 
@@ -495,7 +498,17 @@ class NtbInterpreter {
           force: true,
         );
         await runtime.waitForPlayerInput(node.param('prompt'));
+        if (_stopRequested) return null;
         _status = InterpreterStatus.running;
+        // The checkpoint made before the hold is what makes CONTINUE show the
+        // same tap gate if the app closes while waiting. Once the player taps,
+        // advance the durable pointer too, or an immediate close asks them to
+        // tap that gate a second time on resume.
+        runtime.onCheckpoint(
+          instructionPointer: _index + 1,
+          sceneLabel: program.sceneForIndex(_index + 1),
+          force: true,
+        );
         return null;
 
       case 'custom':
@@ -1435,10 +1448,13 @@ class NtbInterpreter {
       }
     }
 
-    // Choice resolution is always a checkpoint.
+    // Choice resolution is always a checkpoint, at the line the interpreter
+    // will run next. Saving `_index` here pointed at the just-answered choice,
+    // so a force-close immediately afterward asked the same choice again.
+    final int nextIndex = goto ?? program.blockEnd(_index);
     runtime.onCheckpoint(
-      instructionPointer: _index,
-      sceneLabel: _sceneLabel,
+      instructionPointer: nextIndex,
+      sceneLabel: program.sceneForIndex(nextIndex),
       force: true,
     );
 
@@ -1470,7 +1486,7 @@ class NtbInterpreter {
         'while its siblings do (line ${chosen.lineNumber})',
       );
     }
-    return program.blockEnd(_index);
+    return nextIndex;
   }
 
   /// Whether an option leads somewhere other than "the next line".
@@ -1518,6 +1534,7 @@ class NtbInterpreter {
           difficulty: node.param('difficulty', 'easy'),
           targetFile: node.param('target_file', ''),
         );
+        if (_stopRequested) return null;
         _set('puzzle_result', result);
         _status = InterpreterStatus.running;
         _index++;
@@ -1526,6 +1543,14 @@ class NtbInterpreter {
             program.instructions[_index].name == 'wait_input') {
           _index++;
         }
+        // Persist the result and the next runnable line. If the app died after
+        // the player solved the puzzle, resuming at the tool directive replayed
+        // a puzzle whose answer had already been given.
+        runtime.onCheckpoint(
+          instructionPointer: _index,
+          sceneLabel: program.sceneForIndex(_index),
+          force: true,
+        );
         return _index;
 
       case 'database_lookup':

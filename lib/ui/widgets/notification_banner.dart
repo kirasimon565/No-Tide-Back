@@ -36,6 +36,14 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
     _timer?.cancel();
     _timer = Timer(notification.at, () {
       if (!mounted) return;
+      // A banner can be cleared by opening its thread or starting a new run.
+      // Its old timer must never dismiss a different card that arrived later.
+      if (!identical(
+        ref.read(gameStateProvider).pendingNotification,
+        notification,
+      )) {
+        return;
+      }
       ref.read(gameStateProvider.notifier).dismissNotification();
     });
   }
@@ -64,7 +72,11 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
     final GameScreenState state = ref.watch(gameStateProvider);
     final InAppNotification? notification = state.pendingNotification;
 
-    if (notification != null && notification != _shown) {
+    if (notification == null) {
+      _timer?.cancel();
+      _timer = null;
+      _shown = null;
+    } else if (!identical(notification, _shown)) {
       _shown = notification;
       WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleDismiss(notification));
     }

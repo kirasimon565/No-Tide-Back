@@ -382,6 +382,94 @@ void main() {
   });
 
   group('the runtime stamps from the scene window', () {
+    test('a mid-bubble resume advances past the mirrored bubble exactly once',
+        () async {
+      await IsarService.instance.clearMessages();
+      await IsarService.instance.saveThreads(ChatThreads.seed);
+
+      const String source = '''
+:: ep1_start
+@environment time="07:42 AM"
+@message id="resume_first" chat="dm_abigail" sender="abigail" text="first" delay="0" wait="0"
+@message id="resume_current" chat="dm_abigail" sender="abigail" text="current" delay="0" wait="0"
+@message id="resume_next" chat="dm_abigail" sender="abigail" text="next" delay="0" wait="0"
+''';
+      final NtbProgram program = NtbParser().parseSource(source);
+      int messageIndex(String id) => program.instructions.indexWhere(
+            (NtbNode node) => node.name == 'message' && node.param('id') == id,
+          );
+      final int firstIndex = messageIndex('resume_first');
+      final int currentIndex = messageIndex('resume_current');
+      final int nextIndex = messageIndex('resume_next');
+      expect(firstIndex, lessThan(currentIndex));
+      expect(currentIndex, lessThan(nextIndex));
+
+      final StoryClockWindow original = StoryClock.windowFor(
+        anchor: '07:42 AM',
+        messageCount: 3,
+      );
+      final String firstStamp = original.stampAt(1, sceneChanged: true);
+      final String currentStamp = original.stampAt(2);
+      final String nextStamp = original.stampAt(3);
+      const String runId = 'run_mid_bubble_resume';
+
+      ChatMessage mirrored(String id, int order, String stamp, String body) =>
+          ChatMessage(
+            scriptMessageId: id,
+            threadId: 'dm_abigail',
+            senderId: 'abigail',
+            messageType: MessageType.text,
+            bodyText: body,
+            sequenceOrder: order,
+            inGameTimestamp: stamp,
+            runId: runId,
+          );
+      await IsarService.instance.saveMessages('dm_abigail', <ChatMessage>[
+        mirrored('resume_first', firstIndex, firstStamp, 'first'),
+        mirrored('resume_current', currentIndex, currentStamp, 'current'),
+      ]);
+      await IsarService.instance.saveActive(
+        GameSaveState.fresh.copyWith(
+          runId: runId,
+          currentSceneLabel: 'ep1_start',
+          instructionPointerIndex: currentIndex,
+          environmentTime: currentStamp,
+          variables: <String, dynamic>{
+            ...GameSaveState.fresh.variables,
+            'current_chat': 'dm_abigail',
+          },
+        ),
+      );
+
+      final ProviderContainer container = ProviderContainer();
+      final ProviderSubscription<GameScreenState> keep =
+          container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+      addTearDown(() {
+        keep.close();
+        container.dispose();
+      });
+      final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+
+      await notifier.resume(program: program);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+
+      final List<ChatMessage> messages = notifier.messagesFor('dm_abigail');
+      expect(messages, hasLength(3),
+          reason: 'the mirrored current bubble was duplicated on resume');
+      final ChatMessage continued = messages.singleWhere(
+        (ChatMessage message) => message.scriptMessageId == 'resume_next',
+      );
+      expect(continued.inGameTimestamp, nextStamp);
+      expect(
+        StoryClock.parse(continued.inGameTimestamp)!
+            .isAfter(StoryClock.parse(currentStamp)!),
+        isTrue,
+        reason: 'the next bubble reused the timestamp of the mirrored line',
+      );
+      expect(container.read(gameStateProvider).unreadByThread['dm_abigail'], 1,
+          reason: 'the mirrored line must not inflate the unread count');
+    });
+
     // A plain `test`, not `testWidgets`: this drives real timers, and the
     // widget-test zone's fake clock never fires `Future.delayed`, so the run below
     // would hang until the ten-minute suite timeout. Same shape as

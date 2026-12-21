@@ -411,6 +411,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// overwrites an existing profile with the default one.
   bool _profileSet = false;
   final Map<String, List<ChatMessage>> _messages = <String, List<ChatMessage>>{};
+
+  /// Pairs the interpreter's synchronous `onMessage` / `onThreadUpdate` calls.
+  ///
+  /// On resume the pointer can land on a bubble that was already mirrored. The
+  /// bubble itself is deduplicated, and its bookkeeping update must be too —
+  /// otherwise one replayed line increments the unread badge a second time.
+  String? _lastOnMessageThreadId;
+  String? _lastOnMessageDeliveryKey;
+  bool _lastOnMessageWasDuplicate = false;
+
   Completer<NtbNode?>? _choiceCompleter;
   Completer<void>? _inputCompleter;
 
@@ -721,7 +731,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     _program = resolved;
 
-    state = state.copyWith(bootStatus: 'CLEARING OLD RELAY...');
+    // The next run must not inherit a banner or a queued ping from the run being
+    // replaced. A stale banner timer is also guarded by notification identity in
+    // NotificationBannerHost, so it cannot dismiss a new run's first message.
+    _pingQueue.clear();
+    state = state.copyWith(
+      bootStatus: 'CLEARING OLD RELAY...',
+      clearNotification: true,
+    );
     await db.clearMessages();
     if (!_accountOperationIsCurrent(accountGeneration)) return;
 
@@ -745,11 +762,31 @@ class GameStateNotifier extends Notifier<GameScreenState>
         ),
       );
     }
+
+    // Clear every run-scoped cache, not just seeded message buckets. DMs and
+    // the optional records thread can be created dynamically; reactions,
+    // thumbnails, typing names and cloud mirror counts are all keyed to the old
+    // history and otherwise leak into a replay that reuses its script ids.
+    _messages.clear();
     for (final ChatThread thread in ChatThreads.seed) {
       _messages[thread.threadId] = <ChatMessage>[];
     }
     _messages['system'] = <ChatMessage>[];
+    _thumbnailFallback.clear();
+    _mirroredCount.clear();
+    _pingQueue.clear();
+    _typingCharacter.clear();
+    _reactions.clear();
+    _reactionSenders.clear();
+    _lastStampedThread = null;
+    _sceneStamps = 0;
+    _restoredFromCloud = false;
+    _lastOnMessageThreadId = null;
+    _lastOnMessageDeliveryKey = null;
+    _lastOnMessageWasDuplicate = false;
+    _saveSlot = 'active';
 
+    await db.saveInboxLastMedia(<String, dynamic>{});
     await db.saveEvidence(<EvidenceItem>[]);
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     await db.saveThreads(ChatThreads.seed);
@@ -788,22 +825,29 @@ class GameStateNotifier extends Notifier<GameScreenState>
     await db.saveActive(fresh);
     if (!_accountOperationIsCurrent(accountGeneration)) return;
 
-    state = state.copyWith(
+    final GameScreenState previousState = state;
+    // A fresh run is a new phone session, not a partial patch on the old one.
+    // Rebuilding the state clears transient overlays, old network/clock values,
+    // waiting markers, puzzle requests, and the banner that copyWith would keep
+    // unless each nullable field were cleared by hand. Keep only player settings.
+    state = GameScreenState(
+      profile: _profile,
       threads: ChatThreads.seed,
       evidence: const <EvidenceItem>[],
-      save: fresh,
-      unreadByThread: const <String, int>{},
       environmentTime: '07:42 AM',
       environmentLocation: 'Home - Bedroom',
       environmentWeather: 'Clear',
+      networkStatus: 'ONLINE',
+      batteryLevel: previousState.batteryLevel,
+      signalStrength: 4,
+      unreadByThread: const <String, int>{},
+      puzzleRequestSeq: previousState.puzzleRequestSeq,
       achievements: const <String>[],
-      showTextCards: const <ShowTextLine>[],
-      clearChoice: true,
-      clearTextBanner: true,
-      clearEnding: true,
-      clearOpenThread: true,
-      isRunning: false,
-      interpreterStatus: InterpreterStatus.idle,
+      isMuted: previousState.isMuted,
+      musicMuted: previousState.musicMuted,
+      sfxMuted: previousState.sfxMuted,
+      paceMultiplier: previousState.paceMultiplier,
+      save: fresh,
       bootStatus: 'OPENING RELAY...',
     );
 
@@ -1346,6 +1390,18 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   // -------------------------------------------------------------------- inbox
+  /// Drops only notifications for a thread as it is read.
+  ///
+  /// Opening one conversation must not erase a still-unread pop-up for another.
+  /// A queued ping for the thread being opened is stale too, and if its card is
+  /// currently visible the next unread conversation gets its turn immediately.
+  void _discardPingsForReadThread(String threadId) {
+    final bool dismissCurrent =
+        state.pendingNotification?.threadId == threadId;
+    _pingQueue.removeWhere((InAppNotification n) => n.threadId == threadId);
+    if (dismissCurrent) dismissNotification();
+  }
+
   Future<void> openThread(String threadId) async {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
@@ -1353,9 +1409,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
     state = state.copyWith(
       openThreadId: threadId,
       unreadByThread: unread,
-      clearNotification: true,
       clearWaitingOnThread: true,
     );
+    _discardPingsForReadThread(threadId);
     _interpreter?.activeThread = threadId;
     _interpreter?.notePlayerEnteredThread(threadId);
     // Walking into the conversation the run is holding for is the signal to
@@ -1563,6 +1619,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _lastStampedThread = null;
     _sceneStamps = 0;
     _restoredFromCloud = false;
+    _lastOnMessageThreadId = null;
+    _lastOnMessageDeliveryKey = null;
+    _lastOnMessageWasDuplicate = false;
     _saveSlot = 'active';
     state = GameScreenState(
       threads: ChatThreads.seed,
@@ -1592,7 +1651,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
   }
 
-  Future<void> autosaveNow({String? slotId, bool force = false}) async {
+  Future<void> autosaveNow({
+    String? slotId,
+    bool force = false,
+    int? instructionPointerOverride,
+    String? sceneLabelOverride,
+    int? partNumberOverride,
+  }) async {
     if (_disposed || _accountDeleted || _accountSwitchInProgress) return;
     if (_syncing) return;
     _syncing = true;
@@ -1601,12 +1666,20 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final bool forceSync = force;
     try {
       final NtbInterpreter? interpreter = _interpreter;
+      final int part = partNumberOverride ?? playerPart;
       final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
         slotId: slotId ?? _saveSlot,
-        episodeNumber: playerEpisode,
-        partNumber: playerPart,
-        currentSceneLabel: interpreter?.sceneLabel ?? state.save?.currentSceneLabel,
-        instructionPointerIndex: interpreter?.instructionPointer ?? 0,
+        episodeNumber: partNumberOverride == null
+            ? playerEpisode
+            : AppConfig.episodeForPartIn(seasonScripts, part),
+        partNumber: part,
+        currentSceneLabel: sceneLabelOverride ??
+            interpreter?.sceneLabel ??
+            state.save?.currentSceneLabel,
+        instructionPointerIndex: instructionPointerOverride ??
+            interpreter?.instructionPointer ??
+            state.save?.instructionPointerIndex ??
+            0,
         environmentTime: state.environmentTime,
         environmentLocation: state.environmentLocation,
         environmentWeather: state.environmentWeather,
@@ -2061,9 +2134,24 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final ChatMessage identified = message.runId.isEmpty && currentRun.isNotEmpty
         ? message.copyWith(runId: currentRun)
         : message;
+    _lastOnMessageThreadId = identified.threadId;
+    _lastOnMessageDeliveryKey = identified.deliveryKey;
+    _lastOnMessageWasDuplicate = false;
     if (identified.scriptMessageId.isNotEmpty &&
         bucket.any((ChatMessage existing) =>
             existing.deliveryKey == identified.deliveryKey)) {
+      _lastOnMessageWasDuplicate = true;
+      // The checkpoint can land on the bubble that was mirrored just before the
+      // app was backgrounded. It is not a new line for the player, but it still
+      // occupies its place in the scene clock; otherwise the next real bubble
+      // would reuse the duplicate's timestamp after resume.
+      final bool newConversation = _lastStampedThread != identified.threadId;
+      _lastStampedThread = identified.threadId;
+      _sceneStamps++;
+      _interpreter?.sceneWindow?.stampAt(
+        _sceneStamps,
+        sceneChanged: newConversation,
+      );
       return;
     }
     // Every bubble gets its own stamp, but the *pace* belongs to the scene.
@@ -2128,6 +2216,15 @@ class GameStateNotifier extends Notifier<GameScreenState>
     String? typingCharacter,
   }) {
     if (_disposed || _accountSwitchInProgress) return;
+    ChatMessage? appliedMessage = message;
+    if (message != null &&
+        _lastOnMessageThreadId == threadId &&
+        _lastOnMessageDeliveryKey == message.deliveryKey) {
+      if (_lastOnMessageWasDuplicate) appliedMessage = null;
+      _lastOnMessageThreadId = null;
+      _lastOnMessageDeliveryKey = null;
+      _lastOnMessageWasDuplicate = false;
+    }
     if (status == ThreadStatus.typing) {
       if (typingCharacter != null && typingCharacter.isNotEmpty) {
         _typingCharacter[threadId] = typingCharacter;
@@ -2153,14 +2250,15 @@ class GameStateNotifier extends Notifier<GameScreenState>
       final bool isOpen = state.openThreadId == threadId;
       return thread.copyWith(
         onlineStatus: status ?? thread.onlineStatus,
-        lastMessagePreview: message == null
+        lastMessagePreview: appliedMessage == null
             ? thread.lastMessagePreview
-            : (message.bodyText.isEmpty
-                ? (message.mediaCaption ?? '[media]')
-                : message.bodyText),
-        lastUpdatedInGameTime:
-            message == null ? thread.lastUpdatedInGameTime : state.environmentTime,
-        unreadCount: message == null
+            : (appliedMessage.bodyText.isEmpty
+                ? (appliedMessage.mediaCaption ?? '[media]')
+                : appliedMessage.bodyText),
+        lastUpdatedInGameTime: appliedMessage == null
+            ? thread.lastUpdatedInGameTime
+            : state.environmentTime,
+        unreadCount: appliedMessage == null
             ? thread.unreadCount
             : (isOpen ? 0 : thread.unreadCount + 1),
       );
@@ -2171,12 +2269,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // counts a conversation the inbox cannot show.
     final ChatThread? optional =
         matched ? null : ChatThreads.byId(threadId);
-    if (optional != null && message != null) {
+    if (optional != null && appliedMessage != null) {
       next.add(
         optional.copyWith(
-          lastMessagePreview: message.bodyText.isEmpty
-              ? (message.mediaCaption ?? '[media]')
-              : message.bodyText,
+          lastMessagePreview: appliedMessage.bodyText.isEmpty
+              ? (appliedMessage.mediaCaption ?? '[media]')
+              : appliedMessage.bodyText,
           lastUpdatedInGameTime: state.environmentTime,
           unreadCount: state.openThreadId == threadId ? 0 : 1,
         ),
@@ -2184,7 +2282,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
 
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread);
-    if (message != null && state.openThreadId != threadId) {
+    if (appliedMessage != null && state.openThreadId != threadId) {
       unread[threadId] = (unread[threadId] ?? 0) + 1;
     }
 
@@ -2223,6 +2321,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       unreadByThread: unread,
       clearWaitingOnThread: true,
     );
+    _discardPingsForReadThread(threadId);
     _interpreter?.activeThread = threadId;
     _interpreter?.notePlayerEnteredThread(threadId);
     _releaseInputHold();
@@ -2473,7 +2572,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // `@end_scene` lives in the episode it ends and must be saved as such; deriving
     // it from `current_part` would let the ending that follows Episode 2's last
     // line be filed as Episode 2 content.
-    final int part = _interpreter?.lastExecutedPart ?? playerEpisode;
+    final NtbProgram? program = _program;
+    final int part = program == null
+        ? (_interpreter?.lastExecutedPart ?? playerEpisode)
+        : program.partForIndex(instructionPointer);
     final GameSaveState next = current.copyWith(
       currentSceneLabel: sceneLabel,
       instructionPointerIndex: instructionPointer,
@@ -2503,7 +2605,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
       ),
     );
     if (force) {
-      unawaited(autosaveNow());
+      unawaited(
+        autosaveNow(
+          instructionPointerOverride: instructionPointer,
+          sceneLabelOverride: sceneLabel,
+          partNumberOverride: part,
+        ),
+      );
     }
   }
 

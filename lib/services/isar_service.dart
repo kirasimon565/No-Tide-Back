@@ -119,7 +119,12 @@ class IsarService {
     return latest;
   }
 
-  int unreadCountFor(String threadId) => 0;
+  int unreadCountFor(String threadId) {
+    for (final ChatThread thread in loadThreads()) {
+      if (thread.threadId == threadId) return thread.unreadCount;
+    }
+    return 0;
+  }
 
   Future<void> clearMessages() => _store.clearAllMessages();
 

@@ -1277,6 +1277,304 @@ void main() {
       expect(container.read(gameStateProvider).pendingNotification, isNull);
     });
 
+    testWidgets('opening one chat keeps another chat\'s pending ping',
+        (WidgetTester tester) async {
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      notifier.onUiOpen('group_island');
+
+      ChatMessage line(String id, String thread, String sender) => ChatMessage(
+            scriptMessageId: id,
+            threadId: thread,
+            senderId: sender,
+            messageType: MessageType.text,
+            bodyText: id,
+            sequenceOrder: id.hashCode,
+          );
+
+      notifier.onMessage(line('ping_keep_abigail', 'dm_abigail', 'abigail'));
+      notifier.onMessage(line('ping_read_kai', 'dm_kai', 'kai'));
+      expect(container.read(gameStateProvider).pendingNotification?.threadId,
+          'dm_abigail');
+
+      // The Kai card is queued. Opening Kai must mark that ping read, but it
+      // must not erase the still-unread Abigail card already on screen.
+      await notifier.openThread('dm_kai');
+      expect(container.read(gameStateProvider).pendingNotification?.threadId,
+          'dm_abigail');
+
+      notifier.dismissNotification();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(container.read(gameStateProvider).pendingNotification, isNull,
+          reason: 'the queued Kai card was not removed when Kai was opened');
+    });
+
+    testWidgets('opening the chat on a banner advances the queue',
+        (WidgetTester tester) async {
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      notifier.onUiOpen('group_island');
+
+      ChatMessage line(String id, String thread, String sender) => ChatMessage(
+            scriptMessageId: id,
+            threadId: thread,
+            senderId: sender,
+            messageType: MessageType.text,
+            bodyText: id,
+            sequenceOrder: id.hashCode,
+          );
+
+      notifier.onMessage(line('ping_open_abigail', 'dm_abigail', 'abigail'));
+      notifier.onMessage(line('ping_next_kai', 'dm_kai', 'kai'));
+      await notifier.openThread('dm_abigail');
+      expect(container.read(gameStateProvider).pendingNotification, isNull);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(container.read(gameStateProvider).pendingNotification?.threadId,
+          'dm_kai');
+      notifier.dismissNotification();
+      await tester.pump();
+    });
+
+    testWidgets('a visible notification stays above pushed chats and opens its thread',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: rootNavigatorKey,
+            builder: (BuildContext context, Widget? child) =>
+                NotificationBannerHost(
+              child: child ?? const SizedBox.shrink(),
+            ),
+            home: Builder(
+              builder: (BuildContext context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext _) => const Scaffold(
+                        body: Center(child: Text('underlying route')),
+                      ),
+                    ),
+                  ),
+                  child: const Text('push a route'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('push a route'));
+      await tester.pumpAndSettle();
+      expect(find.text('underlying route'), findsOneWidget);
+
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      notifier.onUiOpen('group_island');
+      notifier.onMessage(
+        const ChatMessage(
+          scriptMessageId: 'banner_route_ping',
+          threadId: 'dm_abigail',
+          senderId: 'abigail',
+          messageType: MessageType.text,
+          bodyText: 'a message from Abigail',
+          sequenceOrder: 7001,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('a message from Abigail'), findsOneWidget);
+      expect(find.text('underlying route'), findsOneWidget,
+          reason: 'the message banner must sit above a pushed chat route');
+
+      await tester.tap(find.text('a message from Abigail'));
+      await tester.pumpAndSettle();
+      expect(container.read(gameStateProvider).openThreadId, 'dm_abigail');
+      expect(find.byType(ChatRoomScreen), findsOneWidget,
+          reason: 'tapping the banner must open the conversation it names');
+    });
+
+    test('an answered choice persists the next resume pointer', () async {
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      final NtbProgram mini = NtbParser(
+        assetLoader: (String _) async => '',
+      ).parseSource('''
+:: ep1_start
+@choice id="persisted_choice"
+  @reply text="continue"
+''');
+
+      await notifier.startNewGame(program: mini);
+      for (int i = 0; i < 40; i++) {
+        if (container.read(gameStateProvider).activeChoice != null) break;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      final List<NtbNode>? options =
+          container.read(gameStateProvider).activeChoice;
+      expect(options, isNotNull,
+          reason: 'the test run never reached its choice');
+      final int expectedPointer = mini.length;
+
+      await notifier.chooseOption(options!.first);
+      for (int i = 0; i < 40; i++) {
+        if (container.read(gameStateProvider).save?.instructionPointerIndex ==
+            expectedPointer) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      await notifier.waitForAutosave();
+      expect(container.read(gameStateProvider).save?.instructionPointerIndex,
+          expectedPointer);
+      expect(IsarService.instance.activeSave?.instructionPointerIndex,
+          expectedPointer,
+          reason: 'the local save must not re-ask the answered choice');
+    });
+
+    test('a duplicate replay does not increase an unread badge', () async {
+      await IsarService.instance.clearMessages();
+      await IsarService.instance.saveThreads(ChatThreads.seed);
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      notifier.onUiOpen('group_island');
+
+      const ChatMessage replayed = ChatMessage(
+        scriptMessageId: 'resume_duplicate_unread',
+        threadId: 'dm_kai',
+        senderId: 'kai',
+        messageType: MessageType.text,
+        bodyText: 'the same line after resume',
+        sequenceOrder: 7101,
+      );
+      void deliver() {
+        notifier.onMessage(replayed);
+        notifier.onThreadUpdate('dm_kai', message: replayed);
+      }
+
+      deliver();
+      expect(container.read(gameStateProvider).unreadByThread['dm_kai'], 1);
+      deliver();
+      expect(container.read(gameStateProvider).unreadByThread['dm_kai'], 1,
+          reason: 'replaying the saved bubble must not count it as new twice');
+      expect(notifier.messagesFor('dm_kai'), hasLength(1));
+    });
+
+    testWidgets('a fresh run clears prior notifications, reactions and thumbnails',
+        (WidgetTester tester) async {
+      // A replay reuses script message ids. Every cache and pop-up tied to the
+      // previous run must go too, including media-only inbox fallbacks restored
+      // from disk before the player opens a chat.
+      await IsarService.instance.clearMessages();
+      await IsarService.instance.saveThreads(
+        ChatThreads.seed.map((ChatThread thread) => thread.copyWith(
+              unreadCount: thread.threadId == 'dm_kai' ? 3 : 0,
+            )),
+      );
+      expect(IsarService.instance.unreadCountFor('dm_kai'), 3,
+          reason: 'the service must read the persisted thread badge');
+      await IsarService.instance.saveInboxLastMedia(<String, dynamic>{
+        'dm_kai': <String, dynamic>{
+          'senderId': 'kai',
+          'messageType': 'image',
+          'mediaFile': 'img_kai_boat.jpg',
+          'sequenceOrder': 3,
+        },
+      });
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      expect(notifier.lastMessageFor('dm_kai')?.mediaFile,
+          'img_kai_boat.jpg');
+      notifier.onUiOpen('group_island');
+      notifier.onMessage(
+        const ChatMessage(
+          scriptMessageId: 'old_run_reaction',
+          threadId: 'group_island',
+          senderId: 'maya',
+          messageType: MessageType.text,
+          bodyText: 'old line',
+          sequenceOrder: 7102,
+        ),
+      );
+      notifier.onReaction(
+        threadId: 'group_island',
+        targetMessageId: 'old_run_reaction',
+        senderId: 'abigail',
+        emoji: '❤',
+      );
+      notifier.onMessage(
+        const ChatMessage(
+          scriptMessageId: 'old_run_ping_a',
+          threadId: 'dm_abigail',
+          senderId: 'abigail',
+          messageType: MessageType.text,
+          bodyText: 'old ping A',
+          sequenceOrder: 7103,
+        ),
+      );
+      notifier.onMessage(
+        const ChatMessage(
+          scriptMessageId: 'old_run_ping_b',
+          threadId: 'dm_kai',
+          senderId: 'kai',
+          messageType: MessageType.text,
+          bodyText: 'old ping B',
+          sequenceOrder: 7104,
+        ),
+      );
+      expect(notifier.reactionFor('old_run_reaction'), '❤');
+      expect(container.read(gameStateProvider).pendingNotification, isNotNull);
+
+      final NtbProgram mini = NtbParser(
+        assetLoader: (String _) async => '',
+      ).parseSource(
+        ':: ep1_start\n'
+        '@environment time="07:42 AM"\n',
+      );
+      await notifier.startNewGame(program: mini);
+      expect(container.read(gameStateProvider).pendingNotification, isNull);
+      expect(container.read(gameStateProvider).unreadTotal, 0);
+      expect(IsarService.instance.unreadCountFor('dm_kai'), 0);
+      expect(notifier.reactionFor('old_run_reaction'), isNull);
+      expect(notifier.lastMessageFor('dm_kai'), isNull);
+      expect(notifier.messagesFor('dm_abigail'), isEmpty);
+
+      // The hidden queue is cleared too; a later dismiss cannot resurrect an
+      // old run's card after the new run has begun.
+      notifier.dismissNotification();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(container.read(gameStateProvider).pendingNotification, isNull);
+    });
+
     test('a system line lands in a thread the player can open', () async {
       // Regression: every `@system_message chat="system"` line — the escrow
       // record, each MULTIMEDIA PACKAGE notice — used to be written to a bucket
@@ -1967,6 +2265,43 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
       tester.takeException();
+    });
+
+    testWidgets('system back can leave an already-resolved hacking screen',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+          child: MaterialApp(
+            navigatorKey: rootNavigatorKey,
+            home: const Scaffold(body: Center(child: Text('phone home'))),
+          ),
+        ),
+      );
+      rootNavigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext _) => const HackingToolScreen(
+            puzzleId: 'back_after_result',
+            difficulty: 'easy',
+            targetFile: 'clip.mp4',
+            manual: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('abort · leave it scrambled'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Back to the conversation'), findsOneWidget);
+
+      // PopScope blocks the first back so an unanswered puzzle can report its
+      // failure branch. Once a result is visible, the same back must pop rather
+      // than leaving the player trapped on the result card.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(HackingToolScreen), findsNothing);
+      expect(find.text('phone home'), findsOneWidget);
     });
 
     testWidgets('winning the puzzle decrypts the attachment and files the frame',

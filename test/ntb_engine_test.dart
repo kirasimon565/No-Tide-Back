@@ -62,6 +62,93 @@ void main() {
       expect(runtime.choiceThreads, <String>['dm_abigail']);
     });
 
+    test('a resolved choice checkpoints after its selected branch', () async {
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@choice id="resume_choice"
+  @reply text="yes"
+    @set chose_yes = true
+    @goto ep1_after
+@message id="not_selected" chat="group_island" sender="maya" text="wrong branch"
+:: ep1_after
+@message id="after_choice" chat="group_island" sender="maya" text="after choice" wait="0"
+''');
+      final int choiceIndex = program.instructions
+          .indexWhere((NtbNode node) => node.name == 'choice');
+      final int targetIndex = program.indexOfScene('ep1_after')!;
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      expect(runtime.checkpoints, contains(targetIndex),
+          reason: 'resuming must not ask the just-answered choice again');
+      expect(
+        runtime.messages.map((ChatMessage message) => message.bodyText),
+        contains('after choice'),
+      );
+      expect(runtime.messages.map((ChatMessage message) => message.bodyText),
+          isNot(contains('wrong branch')));
+      expect(targetIndex, isNot(choiceIndex));
+    });
+
+    test('a resumed hold checkpoints with its containing scene label', () async {
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@message id="opening" chat="group_island" sender="maya" text="opening" wait="0"
+:: ep1_later
+@wait_input prompt="continue"
+''');
+      final int waitIndex = program.instructions
+          .indexWhere((NtbNode node) => node.name == 'wait_input');
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+
+      await NtbInterpreter(
+        program: program,
+        runtime: runtime,
+        startIndex: waitIndex,
+      ).run();
+
+      expect(runtime.checkpointScenes, <String>['ep1_later', 'ep1_later'],
+          reason: 'a cold start mid-scene must not save the default scene label');
+    });
+
+    test('a tap-to-continue checkpoint advances after the tap', () async {
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@wait_input prompt="continue"
+@message id="after_tap" chat="group_island" sender="maya" text="continued" wait="0"
+''');
+      final int waitIndex = program.instructions
+          .indexWhere((NtbNode node) => node.name == 'wait_input');
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      expect(runtime.checkpoints, contains(waitIndex),
+          reason: 'a cold start while waiting should keep the tap gate');
+      expect(runtime.checkpoints, contains(waitIndex + 1),
+          reason: 'a cold start after tapping must continue past the gate');
+    });
+
+    test('a solved hacking tool checkpoints the line after its paired wait',
+        () async {
+      final NtbProgram program = NtbParser().parseSource('''
+:: ep1_start
+@custom action="launch_hacking_tool" puzzle_id="test" difficulty="easy" target_file="clip.mp4"
+@wait_input prompt="tool resolves this"
+@message id="after_tool" chat="group_island" sender="maya" text="recovered" wait="0"
+''');
+      final int afterTool = program.instructions
+          .indexWhere((NtbNode node) => node.name == 'message');
+      final _PuzzleRuntime runtime = _PuzzleRuntime(answer: 'success');
+
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      expect(runtime.checkpoints, contains(afterTool),
+          reason: 'resuming after a win must not replay the solved puzzle');
+      expect(runtime.messages.last.bodyText, 'recovered');
+    });
+
     test('a scene opened by a chat= line owns the choice that follows it',
         () async {
       // The reported screenshot: Kai's five messages land in his DM, then "what do you
@@ -620,6 +707,8 @@ void main() {
 class _ChoiceRuntime implements NtbRuntime {
   final List<ChatMessage> messages = <ChatMessage>[];
   final List<String> faults = <String>[];
+  final List<int> checkpoints = <int>[];
+  final List<String> checkpointScenes = <String>[];
   int choices = 0;
   int lastOptionCount = 0;
 
@@ -716,7 +805,10 @@ class _ChoiceRuntime implements NtbRuntime {
     required int instructionPointer,
     required String sceneLabel,
     bool force = false,
-  }) {}
+  }) {
+    checkpoints.add(instructionPointer);
+    checkpointScenes.add(sceneLabel);
+  }
 
   @override
   void onAchievement(String id, String title, String description) {}
