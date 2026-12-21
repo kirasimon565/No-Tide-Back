@@ -522,6 +522,11 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     // An explicitly free build includes every premium action for offline and
     // signed-out players; the production paid-economy switch is enabled.
     if (!StoreSkus.paidEconomyEnabled) return Future<bool?>.value(true);
+    // A paid unlock cannot be granted without an account-bound balance. Return
+    // before touching account/game providers; the caller can open the store or
+    // ask the player to sign in, without initializing cloud state while signed
+    // out.
+    if (state.user == null) return Future<bool?>.value();
     if (_deletionLockIsActive) return Future<bool?>.value();
     return _trackAccountOperation<bool?>(
       () => _unlockPremiumAction(coinCost),
@@ -640,7 +645,13 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
   }
 
   Future<bool> restore() {
-    if (!StoreSkus.paidEconomyEnabled || _deletionLockIsActive) {
+    // The account grant path needs the signed-in UID. Play's pending-order
+    // status is checked separately by the store sheet, so don't initialize the
+    // game/account providers just to learn that a signed-out restore cannot be
+    // applied anywhere.
+    if (!StoreSkus.paidEconomyEnabled ||
+        state.user == null ||
+        _deletionLockIsActive) {
       return Future<bool>.value(false);
     }
     return _trackAccountOperation<bool>(_restorePurchases);

@@ -22,5 +22,10 @@ void main() {
       isNull,
       reason: 'a paid unlock needs an account and confirmed balance',
     );
+    expect(
+      await container.read(economyProvider.notifier).restore(),
+      isFalse,
+      reason: 'a Play grant needs a signed-in account to receive it',
+    );
   });
 }
