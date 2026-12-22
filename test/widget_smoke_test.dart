@@ -918,20 +918,28 @@ void main() {
       expect(service, contains('_typingHold'));
     });
 
-    test('Jessica’s empty-room reveal has its photograph', () {
-      // The current Part 3 script shows the room when the group finds Jessica
-      // missing. Keep that visual tied to the scene and ensure the file ships.
+    test('Kai shares the inlet chart and files it as story evidence', () {
+      // The map asset existed without appearing in the story, so the cast
+      // dossier could never reveal what Kai was holding back.
       final String part3 =
           File('assets/scripts/episode_01_part_3.ntb').readAsStringSync();
+      expect(part3, contains('ev_southwest_inlet'));
       expect(
         RegExp(
-          r'@image id="m111_img"[^\n]*file="photo_jessica_empty_room\.jpg"',
+          r'@add_evidence id="ev_southwest_inlet"[^\n]*image="doc_kai_inlet_map\.jpg"',
         ).hasMatch(part3),
         isTrue,
-        reason: 'the empty-room reveal needs its in-scene photograph',
+        reason: 'Kai’s map is filed as the inlet evidence',
       );
       expect(
-        File('assets/images/photo_jessica_empty_room.jpg').existsSync(),
+        RegExp(
+          r'@image id="m134_13"[^\n]*file="doc_kai_inlet_map\.jpg"',
+        ).hasMatch(part3),
+        isTrue,
+        reason: 'Kai sends the map in the story conversation',
+      );
+      expect(
+        File('assets/images/documents/doc_kai_inlet_map.jpg').existsSync(),
         isTrue,
       );
     });

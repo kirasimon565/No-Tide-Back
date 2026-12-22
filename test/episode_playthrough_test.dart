@@ -405,7 +405,7 @@ void main() {
       final NtbNode photo = program.instructions.singleWhere(
         (NtbNode node) => node.name == 'image' && node.param('id') == 'm009',
       );
-      expect(photo.param('sender'), 'abigail');
+      expect(photo.param('sender'), 'maya');
       expect(photo.param('file'), 'img_maya_pier_selfie.jpg');
 
       final NtbNode photoChoice = program.instructions.singleWhere(
@@ -420,14 +420,14 @@ void main() {
         photoChoice.children.map((NtbNode node) => node.param('text')),
         orderedEquals(<String>[
           'you do. a dandelion',
-          'Maya, you look frozen',
+          'send the photo, I need to see',
         ]),
       );
 
       final NtbNode photoFollowUp = program.instructions.singleWhere(
         (NtbNode node) => node.param('id') == 'm009a_1',
       );
-      expect(photoFollowUp.param('text'), 'told you. messy, but fine');
+      expect(photoFollowUp.param('text'), 'told u ill send u the photo');
 
       final NtbNode snackChoice = program.instructions.singleWhere(
         (NtbNode node) =>
@@ -435,13 +435,13 @@ void main() {
       );
       expect(
         snackChoice.children.single.param('text'),
-        'Maya, snacks are not breakfast',
+        'Maya, snacks are not dinner',
       );
       final NtbNode snackReply = program.instructions.singleWhere(
         (NtbNode node) => node.param('id') == 'm016_3',
       );
       expect(snackReply.param('sender'), 'jessica');
-      expect(snackReply.param('text'), 'snacks are breakfast if you\'re tired');
+      expect(snackReply.param('text'), 'Snacks are dinner if you\'re tired.');
     });
 
     test('Abigail asks Kathy about taking photos outside', () async {
@@ -467,46 +467,44 @@ void main() {
       expect(answer.param('sender'), 'kathy');
     });
 
-    test('Abigail shares the flower photo after the path permission', () async {
-      final NtbProgram program = await _parseRealEpisode();
-      final int permissionIndex = program.instructions.indexWhere(
-        (NtbNode node) => node.param('id') == 'm046a_2',
-      );
-      final int contextIndex = program.instructions.indexWhere(
-        (NtbNode node) => node.param('id') == 'm054_path_context',
-      );
-      final int photoIndex = program.instructions.indexWhere(
-        (NtbNode node) => node.name == 'image' && node.param('id') == 'm054',
-      );
-      final int reactionIndex = program.instructions.indexWhere(
-        (NtbNode node) =>
-            node.name == 'react_message' && node.param('target') == 'm054',
-      );
-      final int windowIndex = program.instructions.indexWhere(
-        (NtbNode node) => node.param('id') == 'm053_1',
-      );
+    test(
+      'Abigail shares her window and flower photo after photo permission',
+      () async {
+        final NtbProgram program = await _parseRealEpisode();
+        final int permissionIndex = program.instructions.indexWhere(
+          (NtbNode node) => node.param('id') == 'm046a_2',
+        );
+        final int windowIntroIndex = program.instructions.indexWhere(
+          (NtbNode node) => node.param('id') == 'm053_1',
+        );
+        final int windowDetailIndex = program.instructions.indexWhere(
+          (NtbNode node) => node.param('id') == 'm053_2',
+        );
+        final int photoIndex = program.instructions.indexWhere(
+          (NtbNode node) => node.name == 'image' && node.param('id') == 'm054',
+        );
 
-      expect(permissionIndex, greaterThanOrEqualTo(0));
-      expect(contextIndex, greaterThan(permissionIndex));
-      expect(photoIndex, greaterThan(contextIndex));
-      expect(reactionIndex, greaterThan(photoIndex));
-      expect(windowIndex, greaterThan(reactionIndex));
+        expect(permissionIndex, greaterThanOrEqualTo(0));
+        expect(windowIntroIndex, greaterThan(permissionIndex));
+        expect(windowDetailIndex, greaterThan(windowIntroIndex));
+        expect(photoIndex, greaterThan(windowDetailIndex));
 
-      final NtbNode context = program.instructions[contextIndex];
-      expect(context.name, 'message');
-      expect(context.param('sender'), 'abigail');
-      expect(context.param('text'), 'found these along the path');
+        final NtbNode windowIntro = program.instructions[windowIntroIndex];
+        expect(windowIntro.name, 'message');
+        expect(windowIntro.param('sender'), 'abigail');
+        expect(windowIntro.param('text'), 'in my room look at this window');
 
-      final NtbNode photo = program.instructions[photoIndex];
-      expect(photo.param('chat'), 'group_island');
-      expect(photo.param('sender'), 'abigail');
-      expect(photo.param('file'), 'img_abigail_red_flowers.jpg');
-      expect(photo.param('caption'), 'red flowers all over a rusty fence');
+        final NtbNode windowDetail = program.instructions[windowDetailIndex];
+        expect(windowDetail.param('sender'), 'abigail');
+        expect(windowDetail.param('text'), 'huge window seas right there');
 
-      final NtbNode reaction = program.instructions[reactionIndex];
-      expect(reaction.param('sender'), 'maya');
-      expect(reaction.param('emoji'), '❤️');
-    });
+        final NtbNode photo = program.instructions[photoIndex];
+        expect(photo.param('chat'), 'group_island');
+        expect(photo.param('sender'), 'abigail');
+        expect(photo.param('file'), 'img_abigail_red_flowers.jpg');
+        expect(photo.param('caption'), 'red flowers all over a rusty fence');
+      },
+    );
 
     test('every @goto target resolves to a scene label', () async {
       final NtbParser parser = NtbParser(
@@ -545,10 +543,10 @@ void main() {
 
         final List<ChatMessage> photoQuestions = run.messages
             .where((ChatMessage message) =>
-                message.bodyText == 'can I take photos outside, Kathy?')
+                message.bodyText == 'can i take photos outside kathy')
             .toList();
         expect(photoQuestions, hasLength(1),
-            reason: 'the photo request should be sent once by the player');
+            reason: 'Abigail’s photo request should be sent once');
         final ChatMessage photoQuestion = photoQuestions.single;
         expect(photoQuestion.scriptMessageId, 'm046a_1');
         expect(photoQuestion.messageType, MessageType.text);
@@ -713,6 +711,7 @@ void main() {
           reason: 'the sent chart was filed twice or not at all');
       expect(chartExhibits.single.evidenceId, 'ev_southwest_inlet');
       expect(chartExhibits.single.isMultimediaBonus, isFalse);
+      expect(run.finalVariables['ev_southwest_inlet'], isTrue);
     });
 
     test('emits evidence, notifications and sound cues', timeout: const Timeout(Duration(minutes: 4)), () async {

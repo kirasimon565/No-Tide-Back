@@ -197,6 +197,14 @@
 @typing character="maya" duration="2"
 @message id="m120_9" chat="group_island" sender="maya" text="im sitting got the blanket with me"
 :: ep1_afternoon_2
+@ui open="dm_kai"
+@typing character="kai" duration="2"
+@message id="m134_12" chat="dm_kai" sender="kai" text="marking the southwest inlet from the south cove. main gate is chained and the wind is pushing us out"
+@image id="m134_13" chat="dm_kai" sender="kai" file="doc_kai_inlet_map.jpg" evidence=false caption="Kai's chart: the southwest inlet, south-cove boat position and chained main gate"
+@add_evidence id="ev_southwest_inlet" title="Kai's inlet chart" description="Kai marks the southwest inlet and his south-cove boat position; the main gate is crossed out as chained." image="doc_kai_inlet_map.jpg" source="kai" learned="Kai sent the chart while the boat was holding offshore."
+@set ev_southwest_inlet = true
+@set evidence_count +1
+@ui open="group_island"
 @typing character="beatrice" duration="2"
 @message id="m120_10" chat="group_island" sender="beatrice" text="did kathy text anything"
 @typing character="abigail" duration="2"

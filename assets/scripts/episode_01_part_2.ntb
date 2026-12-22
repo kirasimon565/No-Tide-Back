@@ -164,6 +164,19 @@
 @message id="m090_12" chat="group_island" sender="maya" text="kathy coffee for u too"
 @typing character="kathy" duration="2"
 @message id="m090_14" chat="group_island" sender="kathy" text="yes please maya"
+@choice id="ack_p2_breakfast"
+  @reply text="Kathy, tell us when you know"
+    @goto ack_p2_breakfast_r1
+  @reply text="Maya, save me a cup"
+    @goto ack_p2_breakfast_r2
+:: ack_p2_breakfast_r1
+@typing character="kathy" duration="2"
+@message id="c014r1_1" chat="group_island" sender="kathy" text="i will check after breakfast no rush from you"
+@goto ack_p2_breakfast_done
+:: ack_p2_breakfast_r2
+@typing character="maya" duration="2"
+@message id="c014r2_1" chat="group_island" sender="maya" text="already pouring one for u"
+:: ack_p2_breakfast_done
 @typing character="jessica" duration="2"
 @message id="m094_1" chat="group_island" sender="jessica" text="Coat sleeves are too long. I look twelve."
 @typing character="maya" duration="2"
