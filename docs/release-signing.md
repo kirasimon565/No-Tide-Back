@@ -98,30 +98,38 @@ to discover that here than after a build.
 
 ## The bundle build itself
 
-`tool/build_aab.sh` builds and verifies the Play bundle. Flutter fixed the
-`libapp.so` packaging/symbol-check regression tracked by
-[flutter/flutter#186810](https://github.com/flutter/flutter/issues/186810) and
-[flutter/flutter#187388](https://github.com/flutter/flutter/issues/187388) in
-[PR #188119](https://github.com/flutter/flutter/pull/188119), released in
-Flutter 3.44.6. Use that version or newer and clean stale Gradle outputs when
-changing Flutter/NDK versions.
+`tool/build_aab.sh` builds and verifies the Play bundle. Flutter's upstream
+Gradle-plugin fix for the `libapp.so` staging and symbol-check regressions is
+tracked by [flutter/flutter#186810](https://github.com/flutter/flutter/issues/186810)
+and [flutter/flutter#187388](https://github.com/flutter/flutter/issues/187388),
+and merged in [PR #188119](https://github.com/flutter/flutter/pull/188119).
+Because CI follows the moving `stable` channel, the build workflow records the
+actual Flutter version and revision; do not infer the runner version from this
+document or an anecdotal report.
 
-The release build sets `ndk.debugSymbolLevel` to `SYMBOL_TABLE` so the AAB
-requests compact native symbol tables for Play. The wrapper's legacy fallback
-checks that a bundle exists, is a valid archive, contains `libapp.so`, and is
-signed correctly; it does **not** prove Play symbolication. If that fallback
-warning appears, do not treat the release as symbol-verified: update Flutter,
-clean stale outputs, and rerun the AAB build until Flutter's symbol check passes.
+The release build sets `ndk.debugSymbolLevel` to `SYMBOL_TABLE`. On both the
+normal-success path and the narrowly allowed Flutter post-build fallback,
+`tool/verify_aab_symbols.py` inspects the AAB's native libraries and AGP bundle
+metadata and requires non-empty symbol entries for both `libapp.so` and
+`libflutter.so` for every ABI that contains both libraries. A valid signature
+alone is not symbol proof. The fallback still fails if the AAB is missing either
+library or its symbols; its warning now means Flutter's check disagreed with the
+AAB inspection, not that symbolication was silently waived.
+
+This verifies the entries are packaged in the bundle; it cannot prove Play's
+upload pipeline accepted them or that a particular crash will symbolicate.
+Confirm Play Console's native-symbol status after upload. Do not remove
+`SYMBOL_TABLE` to silence a Flutter check failure.
 
 Play's native symbol tables are separate from Dart obfuscation symbols and
-Crashlytics Dart stack traces. Do not turn off native symbols to work around a
-Flutter check failure.
+Crashlytics Dart stack traces.
 
 ## Verified builds
 
 ```bash
 tool/qa_device.sh --install         # build + verify + install on the phone
 tool/verify_release_signature.sh build/app/outputs/bundle/release/app-release.aab
+python3 tool/verify_aab_symbols.py build/app/outputs/bundle/release/app-release.aab
 ```
 
 Exit codes: `0` signed with a non-debug certificate, `1` unsigned or debug-signed,

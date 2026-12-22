@@ -216,7 +216,9 @@ secure connection for Play to link it.
 
 ### Debug symbols
 
-Play says this on upload and it is safe to ignore for now:
+If Play reports that native symbols are missing, do not dismiss it until the
+AAB has passed `python3 tool/verify_aab_symbols.py` and the Play Console status
+has been checked after upload:
 
 > This App Bundle contains native code, and you've not uploaded debug symbols.
 > We recommend you upload a symbol file...

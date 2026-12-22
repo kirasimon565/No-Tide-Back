@@ -26,13 +26,14 @@
 #   1. flutter exited non-zero (a real build failure is not masked);
 #   2. its own message is exactly the strip check, nothing else;
 #   3. an .aab file exists and is a well-formed zip;
-#   4. it contains libapp.so for at least one ABI;
-#   5. its manifest declares this app's package name;
-#   6. it is signed by a non-debug certificate (tool/verify_release_signature.sh);
-#   7. it is not absurdly small (a truncated bundle is not a bundle).
+#   4. it contains libapp.so and libflutter.so for a common ABI;
+#   5. its bundle metadata contains symbols for both native libraries;
+#   6. its manifest declares this app's package name;
+#   7. it is signed by a non-debug certificate (tool/verify_release_signature.sh);
+#   8. it is not absurdly small (a truncated bundle is not a bundle).
 #
-# Anything else fails the build. The warning names the upstream issue so the
-# workaround can be removed when Flutter fixes it.
+# Anything else fails the build. A tolerated check mismatch is still reported,
+# with the upstream issue references, so the workaround remains visible.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -48,8 +49,9 @@ tool/build.sh aab "$@" 2>&1 | tee "$LOG"
 STATUS=${PIPESTATUS[0]}
 
 if [ "$STATUS" -eq 0 ]; then
-  echo "Bundle built and the symbol check passed."
+  echo "Bundle built and Flutter's symbol check passed."
   tool/verify_release_signature.sh "$AAB" || exit 1
+  python3 tool/verify_aab_symbols.py "$AAB" || exit 1
   exit 0
 fi
 
@@ -99,14 +101,18 @@ if command -v aapt2 >/dev/null 2>&1 || [ -n "${ANDROID_HOME:-}" ]; then
 fi
 
 tool/verify_release_signature.sh "$AAB" || exit 1
+# A valid, signed bundle is still not symbol-verified. Only tolerate Flutter's
+# post-build false negative when the AAB itself proves both native symbol sets.
+python3 tool/verify_aab_symbols.py "$AAB" || exit 1
 
 echo
-echo "::warning title=known upstream bug::The bundle is valid, signed and complete,"
-echo "::warning title=known upstream bug::but flutter's symbol check failed"
-echo "::warning title=known upstream bug::(flutter/flutter#186810, #187388)."
-echo "::warning title=known upstream bug::Native stack traces in Play may be"
-echo "::warning title=known upstream bug::unsymbolicated until Flutter fixes it."
-echo "::warning title=known upstream bug::Dart stack traces (Crashlytics) are unaffected."
+echo "::warning title=Flutter symbol-check mismatch::Flutter's post-build check failed,"
+echo "::warning title=Flutter symbol-check mismatch::but the AAB itself contains matching"
+echo "::warning title=Flutter symbol-check mismatch::libapp.so and libflutter.so symbol entries."
+echo "::warning title=Flutter symbol-check mismatch::Confirm Play Console accepts the symbols;"
+echo "::warning title=Flutter symbol-check mismatch::do not remove SYMBOL_TABLE to silence this check."
+echo "::warning title=Flutter symbol-check mismatch::Tracked by flutter/flutter#186810 and #187388."
+echo "::warning title=Flutter symbol-check mismatch::Dart/Crashlytics symbols are separate."
 echo
 echo "Bundle ready: $AAB ($SIZE bytes)"
 exit 0

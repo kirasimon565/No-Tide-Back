@@ -84,6 +84,13 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Record Flutter version
+        run: |
+          set -euo pipefail
+          flutter_version=$(flutter --version --machine | python3 -c 'import json, sys; d=json.load(sys.stdin); print("{} ({}, {})".format(d["frameworkVersion"], d["channel"], d["frameworkRevision"][:12]))')
+          echo "Flutter $flutter_version" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Flutter version::Flutter $flutter_version"
+
       - name: Restore Gradle caches
         uses: actions/cache@v4
         with:
@@ -342,6 +349,20 @@ jobs:
             echo "::error title=build aab::${msg}"
             exit "$status"
           fi
+
+      - name: Report AAB native symbols
+        if: ${{ inputs.build_type == 'aab' || inputs.build_type == 'both' }}
+        run: |
+          set -euo pipefail
+          report=$(python3 tool/verify_aab_symbols.py build/app/outputs/bundle/release/app-release.aab)
+          printf '%s\n' "$report"
+          {
+            echo "### Verified AAB native symbols"
+            echo
+            printf '%s\n' "$report"
+          } >> "$GITHUB_STEP_SUMMARY"
+          one_line=$(printf '%s' "$report" | tr '\n' ' ')
+          echo "::notice title=AAB native symbols::$one_line"
 
       # An APK built here is a sideload/QA artifact, but it is also what a human
       # tests with. Refuse to produce one that is unsigned or carrying the
