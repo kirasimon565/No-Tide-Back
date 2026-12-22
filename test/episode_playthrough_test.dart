@@ -596,7 +596,7 @@ void main() {
       // Every one of those assignments was being dropped, so the story never
       // learned what the tool did and always played the branch for a missing
       // variable.
-      final _RecordingRuntime fixed = await _play();
+      final _RecordingRuntime fixed = await _play(premiumUnlocked: false);
       expect(fixed.puzzles, greaterThan(0), reason: 'the tool never launched');
       expect(
         fixed.puzzleFiles,
@@ -624,7 +624,10 @@ void main() {
         isTrue,
       );
 
-      final _RecordingRuntime failed = await _play(puzzleResult: 'fail');
+      final _RecordingRuntime failed = await _play(
+        premiumUnlocked: false,
+        puzzleResult: 'fail',
+      );
       final List<String> failedBodies =
           failed.messages.map((ChatMessage m) => m.bodyText).toList();
       expect(
