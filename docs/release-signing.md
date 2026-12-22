@@ -98,23 +98,24 @@ to discover that here than after a build.
 
 ## The bundle build itself
 
-`tool/build_aab.sh` wraps `flutter build appbundle`, because on the current
-Flutter + AGP 9 combination the build **always** exits non-zero at the end with
-*"Release app bundle failed to strip debug symbols from native libraries"* —
-even though Gradle printed `BUILD SUCCESSFUL` and wrote a valid, signed bundle.
-It is a bug in Flutter's post-build symbol check
-(flutter/flutter#186810, #187388), not in this app.
+`tool/build_aab.sh` builds and verifies the Play bundle. Flutter fixed the
+`libapp.so` packaging/symbol-check regression tracked by
+[flutter/flutter#186810](https://github.com/flutter/flutter/issues/186810) and
+[flutter/flutter#187388](https://github.com/flutter/flutter/issues/187388) in
+[PR #188119](https://github.com/flutter/flutter/pull/188119), released in
+Flutter 3.44.6. Use that version or newer and clean stale Gradle outputs when
+changing Flutter/NDK versions.
 
-The wrapper only tolerates that one failure, and only after proving the bundle
-is real: a valid zip over 5 MB containing `libapp.so`, carrying this app's
-package name, and signed by a non-debug certificate. Every other failure still
-fails the build. A `::warning` names the upstream issue, so it can be deleted
-when Flutter fixes the check.
+The release build sets `ndk.debugSymbolLevel` to `SYMBOL_TABLE` so the AAB
+requests compact native symbol tables for Play. The wrapper's legacy fallback
+checks that a bundle exists, is a valid archive, contains `libapp.so`, and is
+signed correctly; it does **not** prove Play symbolication. If that fallback
+warning appears, do not treat the release as symbol-verified: update Flutter,
+clean stale outputs, and rerun the AAB build until Flutter's symbol check passes.
 
-Consequence worth knowing: **native** crash stack traces may arrive
-unsymbolicated in Play until that upstream fix lands. Dart stack traces —
-which is what Crashlytics reports and what most crashes here are — are
-unaffected.
+Play's native symbol tables are separate from Dart obfuscation symbols and
+Crashlytics Dart stack traces. Do not turn off native symbols to work around a
+Flutter check failure.
 
 ## Verified builds
 

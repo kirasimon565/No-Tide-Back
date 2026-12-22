@@ -126,7 +126,11 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             ndk {
-                debugSymbolLevel "none"
+                // Package compact native symbol tables with the AAB so Play can
+                // symbolicate Flutter/plugin native crashes. FULL symbols add
+                // source-level detail and considerably more size; SYMBOL_TABLE
+                // keeps the useful function names without that full payload.
+                debugSymbolLevel "SYMBOL_TABLE"
             }
         }
     }

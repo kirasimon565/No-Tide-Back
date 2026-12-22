@@ -235,16 +235,15 @@ key and the thread id, symbols or no symbols. Since the game is Dart and the
 engine is Google's, the unsymbolicated case is the rarer one and the less
 actionable one.
 
-**Why this project has none.** `android/app/build.gradle` sets
-`ndk { debugSymbolLevel "none" }`, and `tool/build_aab.sh` knowingly tolerates
-Flutter's upstream "failed to strip debug symbols" regression so that a valid
-bundle is not thrown away over a post-build check. Turning symbols on means
-changing `debugSymbolLevel` to `"symbol_table"` — which also changes what the
-build script has to tolerate, so it is not a one-word change.
+**What this project does.** `android/app/build.gradle` sets
+`ndk { debugSymbolLevel "SYMBOL_TABLE" }` so Play receives compact native
+symbol tables for the ABIs in the AAB. That gives function names for native
+crash stacks without the larger source-level payload of `FULL`. Verify the
+Flutter engine and app-library symbol entries in the generated AAB before
+publishing; a successful signature check alone does not prove symbolication.
 
-**When to do it.** This is not a default release gate. If Android Vitals shows
-native crashes you cannot act on, treat symbol changes as a separate fix and
-verify them with a build before relying on the result.
+Dart obfuscation symbols and Crashlytics are separate. This setting does not
+change Dart stack traces or replace any Dart `--obfuscate` mapping file.
 
 ### Google sign-in: the SHA-1 that has to match
 
