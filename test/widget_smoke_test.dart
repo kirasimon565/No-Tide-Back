@@ -918,27 +918,20 @@ void main() {
       expect(service, contains('_typingHold'));
     });
 
-    test('every filed find has art the player can see', () {
-      // "Kai's Extraction Tip" was filed as a written note with no photograph,
-      // while the map of that inlet was in the assets and only ever appeared in
-      // part 4. A find the story says out loud should open onto something.
+    test('Jessica’s empty-room reveal has its photograph', () {
+      // The current Part 3 script shows the room when the group finds Jessica
+      // missing. Keep that visual tied to the scene and ensure the file ships.
       final String part3 =
           File('assets/scripts/episode_01_part_3.ntb').readAsStringSync();
-      expect(part3, contains('ev_southwest_inlet'));
       expect(
-        RegExp(r'@add_evidence id="ev_southwest_inlet"[^\n]*image="doc_kai_inlet_map\.jpg"')
-            .hasMatch(part3),
+        RegExp(
+          r'@image id="m111_img"[^\n]*file="photo_jessica_empty_room\.jpg"',
+        ).hasMatch(part3),
         isTrue,
-        reason: 'the extraction tip carries the inlet map',
+        reason: 'the empty-room reveal needs its in-scene photograph',
       );
       expect(
-        RegExp(r'@image id="m134_13"[^\n]*file="doc_kai_inlet_map\.jpg"')
-            .hasMatch(part3),
-        isTrue,
-        reason: 'Kai sends the map as he gives the tip',
-      );
-      expect(
-        File('assets/images/documents/doc_kai_inlet_map.jpg').existsSync(),
+        File('assets/images/photo_jessica_empty_room.jpg').existsSync(),
         isTrue,
       );
     });

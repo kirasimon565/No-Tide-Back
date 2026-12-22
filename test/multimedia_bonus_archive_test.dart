@@ -110,7 +110,7 @@ void main() {
     );
   });
 
-  test('archive artwork is bundled and kept out of the main story scripts', () {
+  test('archive art is bundled and the decrypted frame is shared', () {
     final String scriptText = Directory('assets/scripts')
         .listSync()
         .whereType<File>()
@@ -118,6 +118,7 @@ void main() {
         .map((File file) => file.readAsStringSync())
         .join('\n');
 
+    const String storySharedFrame = 'img_hack1_decrypted_frame.jpg';
     for (final EvidenceItem item in MultimediaBonusArchive.episodeOneFiles(
       unlockedAt: archiveDate,
     )) {
@@ -128,9 +129,11 @@ void main() {
         reason: '$asset must remain in the bundle',
       );
       expect(
-        scriptText,
-        isNot(contains(asset)),
-        reason: '$asset is archive lore, not a main-script media line',
+        scriptText.contains(asset),
+        asset == storySharedFrame ? isTrue : isFalse,
+        reason: asset == storySharedFrame
+            ? 'the Part 2 decrypt scene deliberately shares this frame'
+            : '$asset is archive-only lore, not a main-script media line',
       );
     }
   });

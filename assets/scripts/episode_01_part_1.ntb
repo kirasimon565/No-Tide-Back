@@ -1,6 +1,7 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 1" author="EyesWatching Games" episode="1"
 @comment v12 voice fix - full Part 1 aligned to character voice references + structural/sender bug fixes.
+@comment HOOK: home_safe -> episode_02
 
 @set trust_jessica = 5
 @set trust_abigail = 7

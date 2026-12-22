@@ -2,9 +2,10 @@ import '../../models/evidence_item.dart';
 
 /// Bundled Episode 1 lore included with the Multimedia Package.
 ///
-/// These legacy exhibits are deliberately kept out of the main `.ntb` scripts:
-/// package owners can browse them in the Evidence Vault's "multimedia files"
-/// view without changing the story's pacing or adding a player-facing line.
+/// These legacy exhibits are kept out of the main `.ntb` scripts except for the
+/// decrypted night-vision frame, which is now also shown after the Part 2 puzzle.
+/// Package owners can still browse the records in the Evidence Vault's
+/// "multimedia files" view without changing the story's pacing.
 abstract final class MultimediaBonusArchive {
   static const Set<String> episodeOneFileIds = <String>{
     'bonus_ep1_contract_page4',

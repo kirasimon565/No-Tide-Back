@@ -1,4 +1,10 @@
 @comment No Tide Back Episode 1 Part 4 - v12 events + restored v11 tags/gating/ending + 8-character voice pass.
+@comment HOOK: locker_photo_saved -> episode_02
+@comment HOOK: final_text_to_chloe -> episode_02
+@comment HOOK: kai_boat_ready -> episode_02
+@comment HOOK: mom_calm_home -> episode_02
+@comment HOOK: dresser_detail_saved -> episode_02
+@comment HOOK: sender_number_saved -> episode_02
 
 :: ep1_part4_climax
 @environment time="Night"
