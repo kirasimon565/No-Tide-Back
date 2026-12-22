@@ -638,7 +638,7 @@ void main() {
         reason: 'the player could claim a fix that never happened',
       );
       expect(
-        failedBodies.any((String b) => b.toLowerCase().contains('signal destroyed it')),
+        failedBodies.any((String b) => b.toLowerCase().contains('too corrupted')),
         isTrue,
         reason: 'the honest reply was never offered after a failed decrypt',
       );

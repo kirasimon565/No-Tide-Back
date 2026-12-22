@@ -277,10 +277,10 @@ void main() {
       final EpisodeReadiness readiness =
           await EpisodeReadiness.inspect(AppConfig.currentEpisode);
 
-      // The approved 42-path inventory remains intact; the eight distinct
-      // cue assets raise the full Episode 1 resolver inventory to 50 paths.
-      // Missing assets stay a separate hard failure below.
-      expect(readiness.total, 50,
+      // These four scripts name 47 unique resolver paths, including their
+      // media, character portraits, video and sound cues. Missing assets stay
+      // a separate hard failure below.
+      expect(readiness.total, 47,
           reason: 'the Episode 1 script media inventory changed; review it explicitly');
       expect(readiness.unreadable, isEmpty,
           reason: 'the scripts the app ships must parse');

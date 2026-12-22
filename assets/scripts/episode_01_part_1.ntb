@@ -920,7 +920,7 @@
   @ui open="dm_abigail"
   @typing character="abigail" duration="3"
   @message id="mm_p1_f2_msg_1" chat="dm_abigail" sender="abigail" text="boat photos look at maya in the back"
-  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" caption="Boat photo — Maya at the back, holding her bag"
+  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" sample=true caption="Boat photo — Maya at the back, holding her bag"
   @typing character="abigail" duration="3"
   @message id="mm_p1_f2_msg2_1" chat="dm_abigail" sender="abigail" text="she held her bag like that the whole ride"
 @choice id="ack_p1_j"
