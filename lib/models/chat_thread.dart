@@ -127,7 +127,7 @@ abstract final class ChatThreads {
   static const List<ChatThread> seed = <ChatThread>[
     ChatThread(
       threadId: 'group_island',
-      displayName: 'Sector Four / Island Group',
+      displayName: 'Island Group',
       avatarAsset: null,
       category: ChatCategory.island,
       isGroup: true,

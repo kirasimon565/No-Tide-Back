@@ -46,15 +46,18 @@ rule, and script writers own the lift — see `docs/script-reference.md`.)
 
 ## Apps and their rest screens
 
-- **Messages (§2):** flat full-screen rows over the dark-washed wallpaper.
-  48px circular avatar, Inter 16 bold white name, 14px grey one-line
-  preview, 12px timestamp + lock (green pulsing dot when
-  `secret_team_unlocked`). 2px left rule = trust band of the character
-  (group averages the island cast). Unread: `#2C2C2E` fill + pulsing blue
-  dot. The awaiting-choice crimson breathing border survives from Episode 1:
-  it is the only state that blocks the story, so it outranks decoration.
-  The RELAY TRAFFIC header and all/island/home filters stay — the fiction's
-  own vocabulary, and the smoke tests pin them.
+- **Messages (§2):** the secure-phone inbox, rebuilt 2026-12-23. Solid
+  `#0F0F0F` charcoal, no wallpaper/glass/radio chrome. One clean
+  "Messages" title; no tabs — DMs and the group live in one list sorted
+  by recency (story-clock). Rows: 2px trust rule on the far left
+  (green `#34C759` >= 7, yellow `#FFCC00` 4-6, red `#FF3B30` <= 3, from
+  `trust_<character>`; the group averages the island cast), 48px circular
+  avatar (30% black overlay when offline), Inter 16 bold white name
+  (group = "Island Group"), 14px grey one-line preview from the last
+  message, 12px stamp (`now`/`2m`/`1h`/`Yesterday`) + 10px lock
+  (`#8E8E93`; green `#34C759` with a 2s opacity pulse when
+  `secret_team_unlocked`). Unread: `#1C1C1E` fill + 6px `#0A84FF` dot
+  right of the avatar. No thumbnails, badges or exclamation marks.
 - **Signal Tuner (§5):** inside the unchanged `HackingToolScreen` contract
   (`HackingRequest`, manual mode, abandon = back, 10-coin bypass,
   `resolvePuzzle`). `difficulty="easy"` keeps the Episode 1 carrier grid
@@ -182,10 +185,13 @@ Designed and built where the spec was missing in the code:
 - **Notes masonry (§6A).** The uniform grid became a true two-column
   masonry (alternating deal, intrinsic card heights) and previews clipped
   to the specified 2 lines.
-- **Relative row stamps (§2).** `StoryClock.relativeAgo` renders `2m ago`
-  from story-clock deltas (midnight-wrapping, raw stamp as fallback).
-- **Pulsing lock (§2).** The unlocked row mark is now a green lock that
-  breathes, not a bare dot.
+- **Relative row stamps (§2, revised).** The inbox formats its own
+  `now`/`2m`/`1h`/`Yesterday` stamps from story-clock deltas
+  (midnight-wrapping, raw stamp as fallback); `StoryClock.relativeAgo`
+  itself is unchanged.
+- **Pulsing lock (§2, revised).** The unlocked row mark is a 10px green
+  (`#34C759`) lock pulsing opacity 0.5 -> 1.0 over 2s; locked rows keep
+  the plain `#8E8E93` outline lock.
 - **Blue pour sound (§8).** A generated loopable liquid-noise bed
   (`pour.wav`) plays under pours on the second loop player.
 - **Decrypt pixelation (§3).** `DecryptingImage` now resolves by shrinking
@@ -279,3 +285,18 @@ keep `EdgeSwipeBack` and take the pill only (`edgeBack: false`).
 - Renames: "Signal Tuner" -> Terminal, "Evidence" -> Files
   (player-facing titles; internal class/route names unchanged).
 
+### §2 revision (secure inbox rebuild)
+
+Player correction: the inbox read as a radio interface, not a phone.
+Deleted: the `RELAY TRAFFIC` header, the all/island/home tabs (phones
+sort by recency, not location), the wallpaper/glass backdrop, media
+thumbnails on rows, the crimson awaiting-choice `!` badge and border,
+the `RELAY LOST` row label, presence dots and the red-accent chrome.
+The list is one unified recency-sorted column on solid `#0F0F0F` under a
+plain "Messages" title. Trust thresholds on the row rule follow the TDD
+(green >= 7 / yellow 4-6 / red <= 3, exact iOS hexes) rather than the
+older `TrustBand` bands (<= 2 red), which remain for their other
+consumers/tests. The group thread's display name is now "Island Group"
+(seed rename; the row also normalises it so persisted saves repaint).
+The choice-follow behaviour (auto-opening the conversation a pending
+choice belongs to when the board has no row for it) is unchanged.

@@ -24,6 +24,7 @@ import 'package:no_tide_back/app.dart' show buildNoTideBackTheme;
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
+import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
 import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
@@ -541,10 +542,9 @@ Future<void> main() async {
           _ => thread,
         },
     ]);
-    // The board draws its thumbnails from the last image per thread, which is
-    // the record the game's own autosave writes. Without it the two DMs above
-    // would show their text and no photograph, and the screenshot would sell
-    // the wrong screen.
+    // The last-media record is what the autosave writes per thread; the
+    // inbox previews seed from it, so it stays seeded even though the
+    // rebuilt list shows no thumbnails.
     await isar.saveInboxLastMedia(<String, dynamic>{
       for (final MapEntry<String, List<ChatMessage>> entry in history.entries)
         if (entry.value.last.mediaFile != null)
@@ -617,9 +617,30 @@ Future<void> main() async {
     // 5. A one-to-one relay.
     await _capture(tester, 'phone-5', const ChatRoomScreen(threadId: 'dm_kai'));
 
-    // 6. The inbox. The screen the player lives in: the cliff behind it, the
-    //    relays pinned to a slab of glass over the fog.
+    // 6. The inbox: a secure phone list on solid charcoal. Seeded with
+    //    trust values (green/yellow/red rules) and a story clock four
+    //    minutes past the newest seeded line, so the stamps read
+    //    now/4m/11m instead of one grey column. Restored right after, so
+    //    no other capture sees these variables.
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{
+        'trust_abigail': 8,
+        'trust_beatrice': 3,
+        'trust_jessica': 6,
+        'trust_maya': 7,
+        'trust_kathy': 2,
+        'trust_kai': 5,
+        'trust_sister': 4,
+        'trust_mom': 9,
+        'secret_team_unlocked': true,
+      },
+    ));
     await _capture(tester, 'phone-6', const PhoneInboxScreen());
+
+    // The same screen as a repo-only approval shot (bypasses the cap).
+    await _capture(tester, 'review-inbox', const PhoneInboxScreen());
+    await isar.saveActive(const GameSaveState());
 
     // 7. A dossier. Not in the upload list — the listing is capped at six — but
     //    captured so the page can be reviewed as a screen rather than as code,

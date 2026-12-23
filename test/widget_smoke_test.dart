@@ -1959,39 +1959,52 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
 
-      // 1. The scene behind: the title screen's plate, reused as the cliff.
+      // 1. The ground behind: solid charcoal now — no wallpaper plate, no
+      //    glass slab over a scene (spec §2, revised).
       expect(find.byType(InboxBackdrop), findsOneWidget);
+      expect(
+        tester
+            .widgetList<ColoredBox>(
+              find.descendant(
+                of: find.byType(InboxBackdrop),
+                matching: find.byType(ColoredBox),
+              ),
+            )
+            .single
+            .color,
+        const Color(0xFF0F0F0F),
+      );
       expect(
         tester
             .widgetList<Image>(find.byType(Image))
             .map(assetOf)
             .contains(AssetCatalog.titleBackground),
-        isTrue,
-        reason: 'the cliff plate is not in the tree',
+        isFalse,
+        reason: 'the old wallpaper plate is still in the tree',
       );
 
-      // 2. The panel: flat and full-screen under the Episode 2 OS (spec §2) —
-      //    no floating slab any more — still titled in the fiction's own word
-      //    for a conversation rather than as a message app. ("Case board" is
-      //    the evidence vault's name, not this screen's.)
-      expect(find.text('RELAY TRAFFIC'), findsOneWidget);
+      // 2. The panel: flat and full-screen under the Episode 2 OS (spec §2),
+      //    titled the way a phone titles it — one clean word.
+      expect(find.text('Messages'), findsOneWidget);
       final Rect panel = tester.getRect(find.byKey(const Key('relay_board_panel')));
       expect(panel.left, 0);
       expect(panel.right, 400);
 
-      // 3. The filters survived the redesign; they are now chips in the panel
-      //    header rather than a strip across the top of the phone.
+      // 3. No location tabs any more: phones sort chats by recency, so the
+      //    list is one unified chronological column.
       for (final String label in <String>['all', 'island', 'home']) {
-        expect(find.text(label), findsOneWidget);
+        expect(find.text(label), findsNothing);
       }
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a new line lights the card and shows what was sent',
+    testWidgets('a new line lights the row: charcoal fill, blue dot, no bang',
         (WidgetTester tester) async {
-      // The whole point of the card: an unread conversation lights up
-      // (Episode 2: #2C2C2E fill + pulsing blue dot, spec §2), and if what
-      // arrived was a photograph the board shows the photograph.
+      // The whole point of the row: an unread conversation lights up the
+      // secure-phone way (spec §2, revised): #1C1C1E fill and a small
+      // static blue dot right of the avatar — never a red exclamation,
+      // never a thumbnail pasted on the list. The photograph stays in
+      // the conversation where it belongs.
       //
       // The message goes through the same door the interpreter uses — a direct
       // @message leaves `onMessage` and deliberately does no inbox bookkeeping
@@ -2010,7 +2023,7 @@ void main() {
           .widgetList<Ink>(find.byType(Ink))
           .where((Ink ink) {
             final Decoration? d = ink.decoration;
-            return d is BoxDecoration && d.color == AppColors.rowUnread;
+            return d is BoxDecoration && d.color == const Color(0xFF1C1C1E);
           })
           .length;
 
@@ -2039,20 +2052,19 @@ void main() {
           );
       await tester.pump(const Duration(milliseconds: 200));
 
-      // The row exists, is lit, and carries the photograph by asset — not a
-      // grey "[media]" tag, which was the old row's only option.
+      // The row exists, is lit, and the blue dot marks it unread.
       expect(find.text('Abigail'), findsOneWidget);
       expect(unreadRows(), 1);
-      expect(
-        tester
-            .widgetList<Image>(find.byType(Image))
-            .map(assetOf)
-            .whereType<String>()
-            .any((String path) =>
-                path.endsWith('img_abigail_red_flowers.jpg')),
-        isTrue,
-        reason: 'the unread card does not show the photograph that arrived',
-      );
+      final bool blueDot = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .any((DecoratedBox w) {
+        final Decoration? d = w.decoration;
+        return d is BoxDecoration &&
+            d.shape == BoxShape.circle &&
+            d.color == const Color(0xFF0A84FF);
+      });
+      expect(blueDot, isTrue, reason: 'no blue unread dot beside the avatar');
+      expect(find.text('!'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -2082,8 +2094,9 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(InboxBackdrop), findsOneWidget);
-      expect(find.text('RELAY TRAFFIC'), findsOneWidget);
-      expect(find.text('Sector Four / Island Group'), findsOneWidget);
+      expect(find.text('Messages'), findsOneWidget);
+      expect(find.text('Island Group'), findsOneWidget);
+      expect(find.textContaining('Sector Four'), findsNothing);
       expect(find.text('no active relays'), findsNothing);
       expect(tester.takeException(), isNull);
     });
