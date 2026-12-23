@@ -11,10 +11,16 @@ import '../core/constants/asset_catalog.dart';
 class AudioService {
   AudioService();
 
-  final AudioPlayer _music = AudioPlayer(playerId: 'ntb.music')
+  // Players are `late`: constructing an AudioPlayer reaches a method
+  // channel (its `init` call), so building them eagerly made merely
+  // *reading* audioServiceProvider explode under `flutter test` on a real
+  // async zone (the store-screenshot renderer). Every entry point below
+  // checks `_silent` before touching a player, so first construction only
+  // ever happens on a real device path.
+  late final AudioPlayer _music = AudioPlayer(playerId: 'ntb.music')
     ..setReleaseMode(ReleaseMode.loop);
 
-  final List<AudioPlayer> _sfxPool = <AudioPlayer>[
+  late final List<AudioPlayer> _sfxPool = <AudioPlayer>[
     AudioPlayer(playerId: 'ntb.sfx.0'),
     AudioPlayer(playerId: 'ntb.sfx.1'),
     AudioPlayer(playerId: 'ntb.sfx.2'),
@@ -265,7 +271,7 @@ class AudioService {
   }
 
   /// Second loop bed (the tuner runs static *and* tone at once).
-  final AudioPlayer _loopPlayer2 = AudioPlayer(playerId: 'ntb.sfx.loopbed2');
+  late final AudioPlayer _loopPlayer2 = AudioPlayer(playerId: 'ntb.sfx.loopbed2');
   String? _loop2File;
 
   Future<void> playLoop2(String file, {double volume = 0.5}) async {
@@ -312,7 +318,7 @@ class AudioService {
   /// Dedicated players per bed so stopping one never touches the typing bed
   /// or the music. Volume is settable live — the signal tuner's whole
   /// feedback loop is "static down, tone up as the waves converge".
-  final AudioPlayer _loopPlayer = AudioPlayer(playerId: 'ntb.sfx.loopbed');
+  late final AudioPlayer _loopPlayer = AudioPlayer(playerId: 'ntb.sfx.loopbed');
   String? _loopFile;
 
   Future<void> playLoop(String file, {double volume = 0.5}) async {
@@ -427,7 +433,7 @@ class AudioService {
   static const Duration _typingHold = Duration(milliseconds: 1600);
 
   /// Its own player: a typing beat must never cut a cue the script asked for.
-  final AudioPlayer _typingPlayer = AudioPlayer(playerId: 'ntb.sfx.typing');
+  late final AudioPlayer _typingPlayer = AudioPlayer(playerId: 'ntb.sfx.typing');
   Timer? _typingStopTimer;
   bool _typingPlaying = false;
   static const double _typingBlipVolume = 0.22;
