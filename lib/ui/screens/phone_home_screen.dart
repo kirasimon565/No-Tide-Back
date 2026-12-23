@@ -1,15 +1,18 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../models/phone_os.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
 import '../../services/audio_service.dart';
 import '../widgets/ntb_status_bar.dart';
+import '../widgets/gesture_bar.dart';
+import '../widgets/os_glyphs.dart';
 import '../widgets/phone_dock.dart';
 import '../widgets/edge_swipe_back.dart';
 import '../widgets/phone_navigator.dart';
@@ -25,11 +28,13 @@ import 'player_profile_screen.dart';
 /// The Phone OS home screen (Episode 2 spec §1/§9).
 ///
 /// Full-screen OS — no floating phone, no cliff diorama. Wallpaper (free /
-/// paid-animated / custom-over-40%-black), a centred 2×2 app grid with the
-/// bespoke icons, Blue sitting apart beneath it (Maya's personal app, not
-/// part of the work grid), the frosted dock, edge-swipe back, and the
-/// idle "waiting" state: after 10s with no chat open the screen dims 10%
-/// and a slow heartbeat starts under the wallpaper.
+/// paid-animated / custom-over-40%-black), a three-icon home grid (Blue,
+/// Profile, Settings), the frosted app dock (Messages, Notes, Files,
+/// Terminal), the native gesture bar (accent pill tap-to-home, invisible
+/// left-edge back strip), a swipe-up app drawer holding the full
+/// alphabetical catalogue, edge-swipe back, and the idle "waiting" state:
+/// after 10s with no chat open the screen dims 10% and a slow heartbeat
+/// starts under the wallpaper.
 class PhoneHomeScreen extends ConsumerStatefulWidget {
   const PhoneHomeScreen({this.firstLaunch = false, super.key});
 
@@ -128,11 +133,103 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
     if (mounted) _wake();
   }
 
+  /// Where an upward swipe on the grid started. A raw pointer Listener
+  /// rides the grid area: it sidesteps the scroll view's gesture arena
+  /// entirely, so a swipe-up always reaches the drawer.
+  Offset? _drawerDragStart;
+
+  /// Swipe up from the grid (or tap the chevron): the app drawer.
+  void _openDrawer(List<_OsAppEntry> apps) {
+    unawaited(ref.read(hapticsServiceProvider).openTap());
+    final PhoneOsState os = ref.read(phoneOsProvider);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'os_app_drawer'),
+        builder: (BuildContext _) => _AppDrawerScreen(
+          apps: apps,
+          wallpaper: os.wallpaper,
+          customWallpaperPath: os.customWallpaperPath,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final PhoneOsState os = ref.watch(phoneOsProvider);
     final GameScreenState game = ref.watch(gameStateProvider);
     final int unread = game.unreadTotal;
+
+    // The whole OS catalogue (spec §1, revised inventory): seven apps,
+    // no filler — every tile opens a working screen. Messages, Notes,
+    // Files and Terminal ride the dock; Blue, Profile and Settings sit
+    // in the home grid; the drawer lists all seven alphabetically.
+    // (The retired titles "Signal Tuner" and "Evidence" never reach the
+    // player: the tuner is Terminal, the vault is Files.)
+    final List<_OsAppEntry> allApps = <_OsAppEntry>[
+      _OsAppEntry(
+        label: 'Blue',
+        painter: const FlaskPainter(),
+        onTap: () => _openApp(const BlueLabScreen()),
+      ),
+      _OsAppEntry(
+        label: 'Files',
+        badge: game.evidence.length,
+        painter: const EvidenceFolderPainter(),
+        onTap: () => _openApp(const EvidenceVaultScreen()),
+      ),
+      _OsAppEntry(
+        label: 'Messages',
+        badge: unread,
+        painter: const SecureCommsPainter(),
+        onTap: () => _openApp(
+          PhoneInboxScreen(firstLaunch: widget.firstLaunch),
+        ),
+      ),
+      _OsAppEntry(
+        label: 'Notes',
+        painter: const NotepadPainter(),
+        onTap: () => _openApp(const NotesScreen()),
+      ),
+      _OsAppEntry(
+        label: 'Profile',
+        painter: const ProfileGlyphPainter(),
+        onTap: () => _openApp(const PlayerProfileScreen()),
+      ),
+      _OsAppEntry(
+        label: 'Settings',
+        painter: const GearPainter(),
+        onTap: () => _openApp(const WallpaperPickerScreen()),
+      ),
+      _OsAppEntry(
+        label: 'Terminal',
+        painter: const GlitchTerminalPainter(),
+        onTap: () => _openApp(
+          const HackingToolScreen(
+            puzzleId: 'manual_relay_probe',
+            difficulty: 'medium',
+            targetFile: 'vid_abigail_corrupted_01.mp4',
+            manual: true,
+          ),
+        ),
+      ),
+    ];
+    final List<_OsAppEntry> gridApps = <_OsAppEntry>[
+      for (final _OsAppEntry a in allApps)
+        if (a.label == 'Blue' || a.label == 'Profile' || a.label == 'Settings') a,
+    ];
+    _OsAppEntry byLabel(String label) =>
+        allApps.firstWhere((_OsAppEntry a) => a.label == label);
+    final List<DockApp> dockApps = <DockApp>[
+      for (final String label
+          in <String>['Messages', 'Notes', 'Files', 'Terminal'])
+        DockApp(
+          label: label,
+          painter: byLabel(label).painter,
+          badge: byLabel(label).badge,
+          onTap: byLabel(label).onTap,
+        ),
+    ];
 
     return Scaffold(
       backgroundColor: const Color(0xFF0B1116),
@@ -171,81 +268,81 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
                     ),
                   ),
                   Expanded(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: <Widget>[
-                                _OsAppIcon(
-                                  label: 'Messages',
-                                  badge: unread,
-                                  onTap: () => _openApp(PhoneInboxScreen(firstLaunch: widget.firstLaunch)),
-                                  painter: const _SecureCommsPainter(),
-                                ),
-                                const SizedBox(width: 34),
-                                _OsAppIcon(
-                                  label: 'Signal Tuner',
-                                  onTap: () => _openApp(
-                                    const HackingToolScreen(
-                                      puzzleId: 'manual_relay_probe',
-                                      difficulty: 'medium',
-                                      targetFile: 'vid_abigail_corrupted_01.mp4',
-                                      manual: true,
+                    child: Listener(
+                      key: const Key('os-drawer-swipe-zone'),
+                      onPointerDown: (PointerDownEvent e) =>
+                          _drawerDragStart = e.localPosition,
+                      onPointerUp: (PointerUpEvent e) {
+                        final Offset? start = _drawerDragStart;
+                        _drawerDragStart = null;
+                        if (start != null &&
+                            e.localPosition.dy - start.dy < -70) {
+                          _openDrawer(allApps);
+                        }
+                      },
+                      onPointerCancel: (PointerCancelEvent _) =>
+                          _drawerDragStart = null,
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              // Spec §1 (revised): the home grid carries
+                              // Blue, Profile and Settings only. The other
+                              // four apps ride the dock below; everything
+                              // lives in the drawer (swipe up).
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: <Widget>[
+                                  for (int i = 0;
+                                      i < gridApps.length;
+                                      i++) ...<Widget>[
+                                    if (i > 0) const SizedBox(width: 30),
+                                    _OsAppIcon(
+                                      label: gridApps[i].label,
+                                      badge: gridApps[i].badge,
+                                      painter: gridApps[i].painter,
+                                      onTap: gridApps[i].onTap,
                                     ),
-                                  ),
-                                  painter: const _GlitchTerminalPainter(),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 30),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: <Widget>[
-                                _OsAppIcon(
-                                  label: 'Notes',
-                                  onTap: () => _openApp(const NotesScreen()),
-                                  painter: const _NotepadPainter(),
-                                ),
-                                const SizedBox(width: 34),
-                                _OsAppIcon(
-                                  label: 'Evidence',
-                                  badge: game.evidence.length,
-                                  onTap: () => _openApp(const EvidenceVaultScreen()),
-                                  painter: const _EvidencePainter(),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 30),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: <Widget>[
-                                _OsAppIcon(
-                                  label: 'Blue',
-                                  onTap: () => _openApp(const BlueLabScreen()),
-                                  painter: const _FlaskPainter(),
-                                ),
-                                const SizedBox(width: 34),
-                                _OsAppIcon(
-                                  label: 'Settings',
-                                  onTap: () => _openApp(const WallpaperPickerScreen()),
-                                  painter: const _GearPainter(),
-                                ),
-                              ],
-                            ),
-                          ],
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  PhoneDock(
-                    onHome: () => _wake(),
-                    onBack: _backToTitle,
+                  // The drawer's affordance: a faint chevron. Tapping it
+                  // opens the drawer too; swiping up anywhere on the grid
+                  // (the Listener above) does the same.
+                  GestureDetector(
+                    key: const Key('os-drawer-handle'),
+                    onTap: () => _openDrawer(allApps),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Icon(
+                        Icons.keyboard_arrow_up_rounded,
+                        size: 20,
+                        color: Colors.white.withValues(alpha: 0.45),
+                      ),
+                    ),
                   ),
+                  PhoneDock(apps: dockApps),
                 ],
+              ),
+            ),
+            // The native gesture bar rides above everything: the accent
+            // pill (tap = home) and the invisible left-edge back strip.
+            // The swipe half of back is EdgeSwipeBack's (it already wraps
+            // this body), so the strip here answers taps only —
+            // edgeDrag: false keeps one swipe from backing twice.
+            Positioned.fill(
+              child: GestureBar(
+                edgeDrag: false,
+                onHome: _wake,
+                onBack: _backToTitle,
               ),
             ),
             // The waiting dim (§9): 10% darker, heartbeat already ticking.
@@ -413,239 +510,119 @@ class _OsAppIconState extends State<_OsAppIcon> {
   }
 }
 
-// ------------------------------------------------------------- bespoke glyphs
+/// One entry in the OS catalogue: a label, its bespoke glyph, an optional
+/// badge and the screen it opens.
+class _OsAppEntry {
+  const _OsAppEntry({
+    required this.label,
+    required this.painter,
+    required this.onTap,
+    this.badge = 0,
+  });
 
-/// Messages: an angular secure-comms bubble with a keyhole — deliberately
-/// not the stock chat bubble (§1).
-class _SecureCommsPainter extends CustomPainter {
-  const _SecureCommsPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final Paint stroke = Paint()
-      ..color = Colors.white.withValues(alpha: 0.92)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2;
-    final Path bubble = Path()
-      ..moveTo(w * 0.20, h * 0.22)
-      ..lineTo(w * 0.80, h * 0.22)
-      ..lineTo(w * 0.80, h * 0.62)
-      ..lineTo(w * 0.46, h * 0.62)
-      ..lineTo(w * 0.30, h * 0.80)
-      ..lineTo(w * 0.30, h * 0.62)
-      ..lineTo(w * 0.20, h * 0.62)
-      ..close();
-    canvas.drawPath(bubble, stroke);
-    // Keyhole.
-    canvas.drawCircle(Offset(w * 0.5, h * 0.38), 4.2, Paint()..color = const Color(0xFF4D7CFE));
-    final Path stem = Path()
-      ..moveTo(w * 0.5, h * 0.42)
-      ..lineTo(w * 0.5, h * 0.54);
-    canvas.drawPath(
-      stem,
-      Paint()
-        ..color = const Color(0xFF4D7CFE)
-        ..strokeWidth = 3.4
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SecureCommsPainter old) => false;
+  final String label;
+  final CustomPainter painter;
+  final VoidCallback onTap;
+  final int badge;
 }
 
-/// Hacking tool: glitchy corrupted terminal — `>_` split red/green (§1).
-class _GlitchTerminalPainter extends CustomPainter {
-  const _GlitchTerminalPainter();
+/// The app drawer (spec §1, revised): swipe up from the home grid. The
+/// wallpaper blurs and darkens behind the alphabetical catalogue — Blue,
+/// Files, Messages, Notes, Profile, Settings, Terminal — and nothing
+/// else; the phone stays deliberately sparse. Swipe down, tap the
+/// gesture pill, or pick an app to leave it; picking pops the drawer
+/// first, then opens the app over Home.
+class _AppDrawerScreen extends StatefulWidget {
+  const _AppDrawerScreen({
+    required this.apps,
+    required this.wallpaper,
+    required this.customWallpaperPath,
+  });
+
+  final List<_OsAppEntry> apps;
+  final WallpaperDef wallpaper;
+  final String? customWallpaperPath;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final TextPainter base = TextPainter(
-      text: TextSpan(
-        text: '>_',
-        style: TextStyle(
-          fontFamily: 'JetBrainsMono',
-          fontWeight: FontWeight.w700,
-          fontSize: size.width * 0.36,
-          color: const Color(0xFF3FB96B),
+  State<_AppDrawerScreen> createState() => _AppDrawerScreenState();
+}
+
+class _AppDrawerScreenState extends State<_AppDrawerScreen> {
+  Offset? _dragStart;
+
+  void _close() => Navigator.of(context).maybePop();
+
+  @override
+  Widget build(BuildContext context) {
+    final List<List<_OsAppEntry>> rows = <List<_OsAppEntry>>[];
+    for (int i = 0; i < widget.apps.length; i += 3) {
+      final int end = i + 3 > widget.apps.length ? widget.apps.length : i + 3;
+      rows.add(widget.apps.sublist(i, end));
+    }
+    return Scaffold(
+      backgroundColor: const Color(0xFF0B1116),
+      body: Listener(
+        onPointerDown: (PointerDownEvent e) => _dragStart = e.localPosition,
+        onPointerUp: (PointerUpEvent e) {
+          final Offset? start = _dragStart;
+          _dragStart = null;
+          if (start != null && e.localPosition.dy - start.dy > 70) _close();
+        },
+        onPointerCancel: (PointerCancelEvent _) => _dragStart = null,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            PhoneWallpaper(
+              def: widget.wallpaper,
+              customPath: widget.customWallpaperPath,
+            ),
+            // Blurred + darkened: the catalogue floats over a dimmed,
+            // out-of-focus copy of the wallpaper.
+            BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(color: Colors.black.withValues(alpha: 0.45)),
+            ),
+            SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 34, 24, 40),
+                child: Column(
+                  children: <Widget>[
+                    for (int r = 0; r < rows.length; r++) ...<Widget>[
+                      if (r > 0) const SizedBox(height: 30),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          for (int i = 0; i < rows[r].length; i++) ...<Widget>[
+                            if (i > 0) const SizedBox(width: 30),
+                            _OsAppIcon(
+                              label: rows[r][i].label,
+                              badge: rows[r][i].badge,
+                              painter: rows[r][i].painter,
+                              onTap: () {
+                                final _OsAppEntry app = rows[r][i];
+                                Navigator.of(context).pop();
+                                WidgetsBinding.instance
+                                    .addPostFrameCallback(
+                                  (_) => app.onTap(),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            // The same gesture bar as everywhere else: pill tap or a
+            // left-edge tap leaves the drawer for Home.
+            Positioned.fill(
+              child: GestureBar(onHome: _close, onBack: _close),
+            ),
+          ],
         ),
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final Offset at = Offset(
-      (size.width - base.width) / 2,
-      (size.height - base.height) / 2,
-    );
-    final TextStyle baseStyle = (base.text as TextSpan).style!;
-    for (final (Offset shift, Color color) in <(Offset, Color)>[
-      (const Offset(2, 0), const Color(0xFFE5484D).withValues(alpha: 0.75)),
-      (const Offset(-2, 0), const Color(0xFF39C2D7).withValues(alpha: 0.75)),
-      (Offset.zero, const Color(0xFF3FB96B)),
-    ]) {
-      final TextPainter tp = TextPainter(
-        text: TextSpan(text: '>_', style: baseStyle.copyWith(color: color)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      canvas.save();
-      canvas.translate(at.dx + shift.dx, at.dy + shift.dy);
-      tp.paint(canvas, Offset.zero);
-      canvas.restore();
-    }
-    // Scanline tears.
-    final Paint tear = Paint()..color = const Color(0xFF3FB96B).withValues(alpha: 0.5);
-    canvas.drawRect(Rect.fromLTWH(size.width * 0.16, size.height * 0.34, size.width * 0.68, 1.6), tear);
-    canvas.drawRect(Rect.fromLTWH(size.width * 0.22, size.height * 0.66, size.width * 0.5, 1.4), tear);
-  }
-
-  @override
-  bool shouldRepaint(_GlitchTerminalPainter old) => false;
-}
-
-/// Notes: Maya's minimalist notepad — sheet, ring holes, three rules (§1).
-class _NotepadPainter extends CustomPainter {
-  const _NotepadPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final RRect sheet = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.26, h * 0.16, w * 0.48, h * 0.68),
-      const Radius.circular(5),
-    );
-    canvas.drawRRect(
-      sheet,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.94)
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawCircle(Offset(w * 0.5, h * 0.16), 3.4, Paint()..color = const Color(0xFF8FA3B0));
-    final Paint line = Paint()
-      ..color = const Color(0xFF9FB2BE)
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    for (int i = 0; i < 3; i++) {
-      final double y = h * (0.36 + i * 0.14);
-      canvas.drawLine(Offset(w * 0.34, y), Offset(w * (i == 1 ? 0.60 : 0.66), y), line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_NotepadPainter old) => false;
-}
-
-/// Evidence: locked folder with a magnifier (§1).
-class _EvidencePainter extends CustomPainter {
-  const _EvidencePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    const Color amber = Color(0xFFF0B93E);
-    final Path folder = Path()
-      ..moveTo(w * 0.18, h * 0.30)
-      ..lineTo(w * 0.42, h * 0.30)
-      ..lineTo(w * 0.50, h * 0.38)
-      ..lineTo(w * 0.82, h * 0.38)
-      ..lineTo(w * 0.82, h * 0.78)
-      ..lineTo(w * 0.18, h * 0.78)
-      ..close();
-    canvas.drawPath(
-      folder,
-      Paint()
-        ..color = amber.withValues(alpha: 0.92)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2,
-    );
-    // Magnifier.
-    final Offset lens = Offset(w * 0.62, h * 0.58);
-    canvas.drawCircle(
-      lens,
-      w * 0.13,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.9)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4,
-    );
-    canvas.drawLine(
-      Offset(lens.dx + w * 0.09, lens.dy + w * 0.09),
-      Offset(w * 0.80, h * 0.78),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.9)
-        ..strokeWidth = 3.2
-        ..strokeCap = StrokeCap.round,
     );
   }
-
-  @override
-  bool shouldRepaint(_EvidencePainter old) => false;
-}
-
-/// Blue: ultra-thin silver flask outline (§8's glassware language).
-class _FlaskPainter extends CustomPainter {
-  const _FlaskPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final Paint stroke = Paint()
-      ..color = const Color(0xFFC9D2D9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    final Path flask = Path()
-      ..moveTo(w * 0.38, h * 0.18)
-      ..lineTo(w * 0.62, h * 0.18)
-      ..moveTo(w * 0.44, h * 0.18)
-      ..lineTo(w * 0.44, h * 0.44)
-      ..lineTo(w * 0.26, h * 0.78)
-      ..quadraticBezierTo(w * 0.5, h * 0.86, w * 0.74, h * 0.78)
-      ..lineTo(w * 0.56, h * 0.44)
-      ..lineTo(w * 0.56, h * 0.18);
-    canvas.drawPath(flask, stroke);
-    // Bioluminescent fill, low in the flask.
-    canvas.drawCircle(
-      Offset(w * 0.5, h * 0.70),
-      w * 0.10,
-      Paint()..color = const Color(0xFF3FA9F5).withValues(alpha: 0.85),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_FlaskPainter old) => false;
-}
-
-/// Settings (the wallpaper picker door): a gear in the same silver
-/// line-work as the flask — ring, eight teeth, hub.
-class _GearPainter extends CustomPainter {
-  const _GearPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final Offset c = Offset(w * 0.5, h * 0.5);
-    final Paint teeth = Paint()
-      ..color = const Color(0xFFC9D2D9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.0
-      ..strokeCap = StrokeCap.round;
-    for (int i = 0; i < 8; i++) {
-      final double a = (i * 45 - 90) * math.pi / 180;
-      final Offset dir = Offset(math.cos(a), math.sin(a));
-      canvas.drawLine(c + dir * (w * 0.20), c + dir * (w * 0.31), teeth);
-    }
-    final Paint ring = Paint()
-      ..color = const Color(0xFFC9D2D9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    canvas.drawCircle(c, w * 0.225, ring);
-    canvas.drawCircle(c, w * 0.09, ring);
-  }
-
-  @override
-  bool shouldRepaint(_GearPainter old) => false;
 }

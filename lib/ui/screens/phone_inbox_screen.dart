@@ -20,7 +20,7 @@ import '../widgets/chat_room_screen_route.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/glitch_effects.dart';
 import '../widgets/ntb_status_bar.dart';
-import '../widgets/phone_dock.dart';
+import '../widgets/gesture_bar.dart';
 import '../widgets/phone_wallpaper.dart';
 import 'character_profile_screen.dart';
 
@@ -304,15 +304,19 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
               ],
             ),
           ),
+          // The native gesture bar's pill (spec §1, revised) replaces
+          // the old frosted dock: tap = Home (one popUntil — Home is
+          // the route underneath Messages). Messages already answers
+          // left-edge back with EdgeSwipeBack, so the strip stays off.
+          Positioned.fill(
+            child: GestureBar(
+              edgeBack: false,
+              onHome: () => Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
+              onBack: () => Navigator.of(context).maybePop()(),
+            ),
+          ),
         ],
       )),
-      bottomNavigationBar: PhoneDock(
-        // The dock answers taps with its own medium thud (spec §1); these
-        // callbacks only navigate. One pop: Home is the route underneath
-        // Messages in the OS stack, and Back pops it the same way.
-        onHome: () => Navigator.of(context).maybePop(),
-        onBack: () => Navigator.of(context).maybePop(),
-      ),
     );
   }
 }

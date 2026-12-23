@@ -632,11 +632,29 @@ Future<void> main() async {
 
     // Review captures (review-* names bypass the Play screenshot cap in
     // compose_play_assets.py; they publish to docs/store-graphics only):
-    // the OS home screen — frosted dock, native status bar, 2x3 grid.
+    // the OS home screen — 3-icon grid, frosted app dock, gesture pill.
     await _capture(
       tester,
       'review-home',
       const PhoneHomeScreen(),
+    );
+
+    // The app drawer over the blurred + darkened wallpaper: the full
+    // alphabetical catalogue (Terminal, Files, Settings among them).
+    await _capture(
+      tester,
+      'review-drawer',
+      const PhoneHomeScreen(),
+      prepare: () async {
+        await tester.tap(find.byKey(const Key('os-drawer-handle')));
+        // Frames first (see review-picker): inside runAsync nothing
+        // pumps on its own, so settle the push before real time passes.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(milliseconds: 200));
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        await tester.pump();
+      },
     );
 
     // The wallpaper picker, open from the Settings gear: My Photos and

@@ -2167,12 +2167,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the spec dock rides the phone: two white glyphs on frosted glass',
+    testWidgets('the gesture bar flies: accent pill, app dock, no fake buttons',
         (WidgetTester tester) async {
-      // Master spec §1: the dock is a floating frosted bar (80px, 95% wide,
-      // r30, blur 20 over 0x20FFFFFF) holding exactly two solid-white
-      // 1px-stroke glyphs at 24px — Home (house outline) and Back (left
-      // chevron). No labels, no accent tint.
+      // Master spec §1 (revised): a real phone has no floating Home/Back
+      // buttons. Navigation is the native gesture bar — a 134x5 accent
+      // pill (tap = home) 8px off the bottom edge and an invisible 20px
+      // left-edge back strip — and the frosted dock under the grid
+      // carries apps, not buttons: Messages, Notes, Files, Terminal.
+      // The retired "Signal Tuner" / "Evidence" titles never reach the
+      // player, and the swipe-up drawer lists the seven real apps.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -2181,24 +2184,71 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
 
-      final Finder dock = find.byType(PhoneDock);
-      expect(dock, findsOneWidget);
-      // Icon-only: the old labelled pill buttons are gone.
-      expect(find.descendant(of: dock, matching: find.text('Home')), findsNothing);
-      expect(find.descendant(of: dock, matching: find.text('Back')), findsNothing);
-      expect(find.byKey(const Key('phone-dock-home')), findsOneWidget);
-      expect(find.byKey(const Key('phone-dock-back')), findsOneWidget);
+      // The dock holds apps now — no Home/Back buttons anywhere.
+      expect(find.byType(PhoneDock), findsOneWidget);
+      expect(find.byKey(const Key('os-app-dock')), findsOneWidget);
+      expect(find.byKey(const Key('phone-dock-home')), findsNothing);
+      expect(find.byKey(const Key('phone-dock-back')), findsNothing);
+      expect(find.text('Home'), findsNothing);
+      expect(find.text('Back'), findsNothing);
+      final Finder dock = find.byKey(const Key('os-app-dock'));
+      for (final String label
+          in <String>['Messages', 'Notes', 'Files', 'Terminal']) {
+        expect(find.descendant(of: dock, matching: find.text(label)),
+            findsOneWidget,
+            reason: label);
+      }
 
-      final List<PhoneDockGlyph> glyphs = tester
-          .widgetList<PhoneDockGlyph>(
-              find.descendant(of: dock, matching: find.byType(PhoneDockGlyph)))
-          .toList();
-      expect(glyphs, hasLength(2));
-      expect(glyphs[0].home, isTrue);
-      expect(glyphs[1].home, isFalse);
-      // Both glyphs painted solid white.
-      expect(glyphs[0].color, const Color(0xFFFFFFFF));
-      expect(glyphs[1].color, const Color(0xFFFFFFFF));
+      // The gesture pill: exactly 134x5, accent-coloured (player pick).
+      final Finder pill = find.byKey(const Key('gesture-pill-home'));
+      expect(pill, findsOneWidget);
+      expect(tester.getSize(pill), const Size(134, 5));
+
+      // Home grid: Blue, Profile, Settings — and only those.
+      for (final String label in <String>['Blue', 'Profile', 'Settings']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('Signal Tuner'), findsNothing);
+      expect(find.text('Evidence'), findsNothing);
+
+      // Pill tap at Home: wakes in place (already the first route).
+      await tester.tap(pill);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(PhoneHomeScreen), findsOneWidget);
+
+      // Left-edge tap: the invisible back strip answers; at Home the
+      // popUntil-first is a no-op and the screen stays.
+      await tester.tapAt(const Offset(6, 420));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(PhoneHomeScreen), findsOneWidget);
+
+      // The drawer: chevron tap opens the alphabetical catalogue.
+      await tester.tap(find.byKey(const Key('os-drawer-handle')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      for (final String label in <String>[
+        'Blue',
+        'Files',
+        'Messages',
+        'Notes',
+        'Profile',
+        'Settings',
+        'Terminal',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      // Alphabetical: Files left of Messages on row one; Terminal (last)
+      // below the Settings row.
+      expect(tester.getTopLeft(find.text('Files')).dx,
+          lessThan(tester.getTopLeft(find.text('Messages')).dx));
+      expect(tester.getTopLeft(find.text('Terminal')).dy,
+          greaterThan(tester.getTopLeft(find.text('Settings')).dy));
+
+      // Pill tap in the drawer pops back to Home.
+      await tester.tap(find.byKey(const Key('gesture-pill-home')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Terminal'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

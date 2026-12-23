@@ -252,3 +252,30 @@ under `Color(0x40000000)` (25% black), replacing the earlier 40%.
 Review captures: `docs/store-graphics/review-home.png` and
 `review-picker.png` (picker open), rendered by the store-graphics test
 with the `review-` prefix so they bypass Play's 8-screenshot cap.
+
+### §1 revision 2 (gesture bar, app dock, drawer)
+
+Player correction after the foundation pass: the floating Home/Back
+frosted bar is deleted — a phone has no such buttons. Navigation is
+the native gesture bar (`gesture_bar.dart`): a 134x5 accent pill
+centred 8px from the bottom edge (tap = Home) and an invisible 20px
+full-height strip on the far-left edge (tap, or swipe right, = back);
+no text or icons. The pill and the dock tint both read
+`phoneOsProvider.accentColor` via `select`. Blue takes the strip
+itself (tap + drag — the bench owns its left edge); Home answers taps
+only because `EdgeSwipeBack` owns the swipe there; Notes and Messages
+keep `EdgeSwipeBack` and take the pill only (`edgeBack: false`).
+
+- The dock (`phone_dock.dart`) is now an *app* dock: floating frosted
+  glass (20px side/bottom margins, r28, real `BackdropFilter` blur 20)
+  holding the four working apps — Messages, Notes, Files, Terminal —
+  glyphs, labels and unread/evidence badges.
+- The home grid is Blue / Profile / Settings only. Swipe up from the
+  grid (or tap the faint chevron) opens the app drawer: the wallpaper
+  blurred (sigma 18) and darkened 45% behind the full alphabetical
+  catalogue — Blue, Files, Messages, Notes, Profile, Settings,
+  Terminal. Nothing else exists: no dummy apps, every tile opens a
+  working screen.
+- Renames: "Signal Tuner" -> Terminal, "Evidence" -> Files
+  (player-facing titles; internal class/route names unchanged).
+

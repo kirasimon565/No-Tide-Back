@@ -14,7 +14,7 @@ import '../../services/audio_service.dart';
 import '../../services/device_share.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/edge_swipe_back.dart';
-import '../widgets/phone_dock.dart';
+import '../widgets/gesture_bar.dart';
 
 /// The Notes app (spec §6): a premium dark notes surface. Flat `#2C2C2E`
 /// cards in a two-column masonry-style grid, colour tag on the left edge,
@@ -162,12 +162,18 @@ class NotesScreen extends ConsumerWidget {
               ),
             ),
           ),
+          // The native gesture bar's pill (spec §1, revised) replaces
+          // the old frosted dock: tap = Home. Notes already answers
+          // left-edge back with EdgeSwipeBack, so the strip stays off.
+          Positioned.fill(
+            child: GestureBar(
+              edgeBack: false,
+              onHome: () => Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
+              onBack: () => Navigator.of(context).maybePop()(),
+            ),
+          ),
         ],
       )),
-      bottomNavigationBar: PhoneDock(
-        onHome: () => Navigator.of(context).maybePop(),
-        onBack: () => Navigator.of(context).maybePop(),
-      ),
     );
   }
 

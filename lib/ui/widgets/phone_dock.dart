@@ -1,99 +1,75 @@
-import 'dart:async';
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../providers/app_providers.dart';
+import '../../providers/phone_os_provider.dart';
 
-/// The OS dock: a floating frosted-glass bar (spec §1, revised).
-///
-/// Structure, exactly as specced:
-/// * **Position** — floats above the wallpaper with a 20px margin on the
-///   sides and the bottom; it never touches a screen edge.
-/// * **Shape** — a 30px-radius rounded rectangle, 80px tall.
-/// * **Glass** — `ClipRRect` (r30) wrapping a `BackdropFilter`
-///   (`ImageFilter.blur(sigmaX: 20, sigmaY: 20)`) over a translucent white
-///   container (~10% white: a 14%→7% top-light gradient, so the bar reads
-///   as lit glass rather than a flat slab over dark wallpapers), finished
-///   with a hairline white border and a soft shadow so it lifts off the
-///   wallpaper instead of sitting in it.
-/// * **Icons** — Home (house outline) and Back (left chevron): white,
-///   1px stroke, 24px, centered as a group. No labels.
-///
-/// Taps answer with `closeThud()` — the medium impact — before the
-/// caller's navigation runs.
-class PhoneDock extends ConsumerWidget {
-  const PhoneDock({
-    required this.onHome,
-    required this.onBack,
-    super.key,
+/// One app slot in the dock: a bespoke OS glyph over a small label, with
+/// the same unread badge treatment as the home grid tiles.
+class DockApp {
+  const DockApp({
+    required this.label,
+    required this.painter,
+    required this.onTap,
+    this.badge = 0,
   });
 
-  final VoidCallback onHome;
-  final VoidCallback onBack;
+  final String label;
+  final CustomPainter painter;
+  final VoidCallback onTap;
+  final int badge;
+}
+
+/// The phone OS app dock (spec §1, revised): a frosted-glass bar carrying
+/// favourite *apps* — Messages, Notes, Files, Terminal — never navigation
+/// buttons (that job belongs to the gesture bar). It floats 20px off the
+/// sides, blurs the wallpaper behind a real [BackdropFilter], and its
+/// tint picks up the player's accent colour, so a Profile colour pick
+/// recolours the glass next frame.
+class PhoneDock extends ConsumerWidget {
+  const PhoneDock({super.key, required this.apps});
+
+  final List<DockApp> apps;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void tap(VoidCallback action) {
-      unawaited(ref.read(hapticsServiceProvider).closeThud());
-      action();
-    }
-
+    final Color accent =
+        ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: SizedBox(
-        height: 80,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            key: const Key('os-app-dock'),
+            height: 86,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[
+                  accent.withValues(alpha: 0.16),
+                  const Color(0xFF0B1116).withValues(alpha: 0.42),
+                ],
               ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(30),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    // ~10% white overall, brighter at the top so the glass
-                    // catches light like a real frosted pane.
-                    colors: <Color>[Color(0x24FFFFFF), Color(0x12FFFFFF)],
-                  ),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.20),
-                  ),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x59000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 10),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    _DockButton(
-                      buttonKey: const Key('phone-dock-home'),
-                      label: 'Home',
-                      glyph: const PhoneDockGlyph(
-                          home: true, color: Color(0xFFFFFFFF)),
-                      onTap: () => tap(onHome),
-                    ),
-                    const SizedBox(width: 64),
-                    _DockButton(
-                      buttonKey: const Key('phone-dock-back'),
-                      label: 'Back',
-                      glyph: const PhoneDockGlyph(
-                          home: false, color: Color(0xFFFFFFFF)),
-                      onTap: () => tap(onBack),
-                    ),
-                  ],
-                ),
-              ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: <Widget>[
+                for (final DockApp app in apps) _DockSlot(app: app),
+              ],
             ),
           ),
         ),
@@ -102,95 +78,70 @@ class PhoneDock extends ConsumerWidget {
   }
 }
 
-class _DockButton extends StatelessWidget {
-  const _DockButton({
-    required this.buttonKey,
-    required this.label,
-    required this.glyph,
-    required this.onTap,
-  });
+class _DockSlot extends StatelessWidget {
+  const _DockSlot({required this.app});
 
-  final Key buttonKey;
-  final String label;
-  final Widget glyph;
-  final VoidCallback onTap;
+  final DockApp app;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        key: buttonKey,
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
-          child: glyph,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: app.onTap,
+      child: SizedBox(
+        width: 64,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: CustomPaint(painter: app.painter),
+                ),
+                if (app.badge > 0)
+                  Positioned(
+                    top: -5,
+                    right: -5,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE5484D),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        app.badge > 99 ? '99+' : '${app.badge}',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              app.label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                shadows: <Shadow>[Shadow(color: Colors.black87, blurRadius: 6)],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
-}
-
-/// One dock glyph: a house outline or a left chevron, drawn with a 1px
-/// stroke at 24px (spec §1). [color] is a public field so a test can prove
-/// what the dock is painting.
-class PhoneDockGlyph extends StatelessWidget {
-  const PhoneDockGlyph({required this.home, required this.color, super.key});
-
-  /// True for the house, false for the chevron.
-  final bool home;
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(24, 24),
-      painter: _DockGlyphPainter(home: home, color: color),
-    );
-  }
-}
-
-class _DockGlyphPainter extends CustomPainter {
-  const _DockGlyphPainter({required this.home, required this.color});
-
-  final bool home;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final Path path = Path();
-    if (home) {
-      // Roof, walls, door — one outlined house on a 24px canvas.
-      path.moveTo(12, 4);
-      path.lineTo(4, 11.5);
-      path.moveTo(20, 11.5);
-      path.lineTo(12, 4);
-      path.moveTo(6.2, 9.6);
-      path.lineTo(6.2, 20);
-      path.lineTo(17.8, 20);
-      path.lineTo(17.8, 9.6);
-      path.moveTo(10, 20);
-      path.lineTo(10, 14.6);
-      path.lineTo(14, 14.6);
-      path.lineTo(14, 20);
-    } else {
-      path.moveTo(14.5, 5);
-      path.lineTo(8, 12);
-      path.lineTo(14.5, 19);
-    }
-    canvas.drawPath(path, stroke);
-  }
-
-  @override
-  bool shouldRepaint(_DockGlyphPainter old) =>
-      old.home != home || old.color != color;
 }

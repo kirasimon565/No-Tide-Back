@@ -9,7 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/phone_os_provider.dart';
 import '../../services/audio_service.dart';
-import '../widgets/phone_dock.dart';
+import '../widgets/gesture_bar.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../../providers/game_state_provider.dart';
 
@@ -393,11 +393,17 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
                 child: Container(color: const Color(0x14FF2B2B)),
               ),
             ),
+          // The native gesture bar replaces the old frosted dock
+          // (spec §1, revised): accent pill tap = Home, invisible
+          // left-edge strip = back. Blue has no EdgeSwipeBack — the
+          // bench owns the left edge — so the strip takes drags too.
+          Positioned.fill(
+            child: GestureBar(
+              onHome: () => Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
+              onBack: () => Navigator.of(context).maybePop()(),
+            ),
+          ),
         ],
-      ),
-      bottomNavigationBar: PhoneDock(
-        onHome: () => Navigator.of(context).maybePop(),
-        onBack: () => Navigator.of(context).maybePop(),
       ),
     );
   }
