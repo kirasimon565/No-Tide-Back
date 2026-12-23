@@ -93,6 +93,17 @@ void main() {
 /// Picks [firstIndex] at the first choice, then the first option every time, so
 /// a loop cannot spin forever.
 class _BranchRuntime implements NtbRuntime {
+  // Episode 2 commands: concrete no-ops in the interface, but `implements`
+  // does not inherit them — every hand-written fake re-declares them.
+  @override
+  void onHallucination(String character, double durationSeconds) {}
+
+  @override
+  void onFloatingThought(String text) {}
+
+  @override
+  void onCharacterLocation(String character, String location, String time) {}
+
   _BranchRuntime(this.firstIndex);
 
   final int firstIndex;

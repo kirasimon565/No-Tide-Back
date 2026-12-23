@@ -490,7 +490,7 @@ class _BottleChip extends ConsumerWidget {
         ),
       ),
       childWhenDragging: Opacity(opacity: 0.35, child: chip),
-      onDragStarted: (_) => unawaited(ref.read(hapticsServiceProvider).pickup()),
+      onDragStarted: () => unawaited(ref.read(hapticsServiceProvider).pickup()),
       child: chip,
     );
   }

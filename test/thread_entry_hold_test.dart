@@ -17,6 +17,17 @@ import 'package:no_tide_back/models/player_profile.dart';
 /// These drive the real interpreter with the gate on (which is how the app runs
 /// it) and count what actually lands in each conversation.
 class _Counting implements NtbRuntime, ThreadEntryAware {
+  // Episode 2 commands: concrete no-ops in the interface, but `implements`
+  // does not inherit them — every hand-written fake re-declares them.
+  @override
+  void onHallucination(String character, double durationSeconds) {}
+
+  @override
+  void onFloatingThought(String text) {}
+
+  @override
+  void onCharacterLocation(String character, String location, String time) {}
+
   final List<ChatMessage> messages = <ChatMessage>[];
 
   /// Conversations the run parked for, in order.

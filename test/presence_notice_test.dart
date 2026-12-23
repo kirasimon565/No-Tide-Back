@@ -174,6 +174,17 @@ void main() {
 }
 
 class _PresenceRuntime implements NtbRuntime {
+  // Episode 2 commands: concrete no-ops in the interface, but `implements`
+  // does not inherit them — every hand-written fake re-declares them.
+  @override
+  void onHallucination(String character, double durationSeconds) {}
+
+  @override
+  void onFloatingThought(String text) {}
+
+  @override
+  void onCharacterLocation(String character, String location, String time) {}
+
   final List<ChatMessage> messages = <ChatMessage>[];
   final List<String> updates = <String>[];
 

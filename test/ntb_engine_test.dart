@@ -705,6 +705,17 @@ void main() {
 /// Minimal runtime for interpreter-level tests: records messages, answers every
 /// choice with its first option, and collects script faults.
 class _ChoiceRuntime implements NtbRuntime {
+  // Episode 2 commands: concrete no-ops in the interface, but `implements`
+  // does not inherit them — every hand-written fake re-declares them.
+  @override
+  void onHallucination(String character, double durationSeconds) {}
+
+  @override
+  void onFloatingThought(String text) {}
+
+  @override
+  void onCharacterLocation(String character, String location, String time) {}
+
   final List<ChatMessage> messages = <ChatMessage>[];
   final List<String> faults = <String>[];
   final List<int> checkpoints = <int>[];

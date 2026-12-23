@@ -20,6 +20,17 @@ import 'package:no_tide_back/models/player_profile.dart';
 /// catches unbalanced `@if` chains, dangling `@goto` targets, missing choice
 /// bodies, directive argument regressions and interpolation crashes.
 class _RecordingRuntime implements NtbRuntime {
+  // Episode 2 commands: concrete no-ops in the interface, but `implements`
+  // does not inherit them — every hand-written fake re-declares them.
+  @override
+  void onHallucination(String character, double durationSeconds) {}
+
+  @override
+  void onFloatingThought(String text) {}
+
+  @override
+  void onCharacterLocation(String character, String location, String time) {}
+
   _RecordingRuntime({
     // The main playthrough suite simulates an account that owns the package so
     // it can validate the complete story; dedicated cases pass false to cover

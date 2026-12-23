@@ -314,106 +314,14 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
       ),
     );
   }
-
-  void _push(Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (BuildContext _) => screen));
-  }
-
-  Future<void> _showCloudSheet(BuildContext context) async {
-    final GameScreenState game = ref.read(gameStateProvider);
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surfacePhone,
-      builder: (BuildContext context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              const SectionHeading(kicker: 'cloud relay', title: 'Save status'),
-              const SizedBox(height: 16),
-              _cloudRow('last checkpoint', game.save?.environmentTime ?? '—'),
-              _cloudRow('scene', game.save?.currentSceneLabel ?? 'ep1_start'),
-              _cloudRow(
-                'part',
-                '${game.save?.partNumber ?? 1} of 4',
-              ),
-              _cloudRow(
-                'last sync',
-                game.lastSyncedAt == null
-                    ? 'not synced this session'
-                    : '${game.lastSyncedAt!.hour.toString().padLeft(2, '0')}:'
-                        '${game.lastSyncedAt!.minute.toString().padLeft(2, '0')}',
-              ),
-              const SizedBox(height: 16),
-              // A written action, not a Material filled button: this sheet was
-              // the last place the console voice survived in the inbox.
-              GestureDetector(
-                onTap: () async {
-                  await ref.read(gameStateProvider.notifier).autosaveNow(force: true);
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    children: <Widget>[
-                      Text(
-                        'force a cloud sync',
-                        style: AppTypography.scriptBody.copyWith(
-                          fontSize: 19,
-                          color: AppColors.accentTide,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.cloud_upload_rounded,
-                        size: 18,
-                        color: AppColors.accentTide,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _cloudRow(String key, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 9),
-        child: Row(
-          children: <Widget>[
-            SizedBox(
-              width: 130,
-              child: Text(
-                key,
-                style: AppTypography.scriptCaption.copyWith(fontSize: 14),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                value,
-                style: AppTypography.scriptBody.copyWith(
-                  fontSize: 16,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
 }
 
+/// The Messages backdrop (Episode 2 OS): the player's home wallpaper,
+/// dark-washed so white 16px names stay readable over any photograph.
+/// Kept under its old name because screens/tests refer to the type.
 class InboxBackdrop extends StatelessWidget {
   const InboxBackdrop({super.key});
 
-  /// The Messages backdrop (Episode 2 OS): the player's home wallpaper,
-  /// dark-washed so white 16px names stay readable over any photograph.
-  /// Kept under its old name because screens/tests refer to the type.
   @override
   Widget build(BuildContext context) {
     return Consumer(
