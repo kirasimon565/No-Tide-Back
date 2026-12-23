@@ -235,8 +235,10 @@ has no low-pass filter.
 ### §1 revision (home-screen foundation pass)
 
 At the player's direction after seeing the first build: the dock is now
-80px / 95% / r30 over `Color(0x20FFFFFF)` with solid-white 1px glyphs
-(the accent tint is gone from the dock); the status clock is Inter
+80px, r30, floating with 20px side/bottom margins over a
+`BackdropFilter` (sigma 20) + ~10%-white gradient container (hairline
+border + soft float shadow so it reads as glass over dark wallpapers),
+solid-white 1px glyphs centered (the accent tint is gone from the dock); the status clock is Inter
 bold 14 (bundled native sans, not mono — Roboto was tried first
 but isn't bundled, so renders drew placeholder boxes) with a solid-white battery fill; the
 home grid is a uniform 2x3 — Blue folded in, Settings gear added — and

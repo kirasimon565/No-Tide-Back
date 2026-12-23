@@ -6,11 +6,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/app_providers.dart';
 
-/// The OS dock: a floating frosted-glass bar — 80px tall, 95% of the screen
-/// wide, 30px corners, `BackdropFilter` blur 20 over `Color(0x20FFFFFF)`
-/// (10% white) — holding exactly two white 1px-stroke glyphs at 24px: Home
-/// (a house outline) and Back (a left chevron). No labels, no Material bar;
-/// custom-built like the rest of the OS chrome.
+/// The OS dock: a floating frosted-glass bar (spec §1, revised).
+///
+/// Structure, exactly as specced:
+/// * **Position** — floats above the wallpaper with a 20px margin on the
+///   sides and the bottom; it never touches a screen edge.
+/// * **Shape** — a 30px-radius rounded rectangle, 80px tall.
+/// * **Glass** — `ClipRRect` (r30) wrapping a `BackdropFilter`
+///   (`ImageFilter.blur(sigmaX: 20, sigmaY: 20)`) over a translucent white
+///   container (~10% white: a 14%→7% top-light gradient, so the bar reads
+///   as lit glass rather than a flat slab over dark wallpapers), finished
+///   with a hairline white border and a soft shadow so it lifts off the
+///   wallpaper instead of sitting in it.
+/// * **Icons** — Home (house outline) and Back (left chevron): white,
+///   1px stroke, 24px, centered as a group. No labels.
 ///
 /// Taps answer with `closeThud()` — the medium impact — before the
 /// caller's navigation runs.
@@ -26,44 +35,64 @@ class PhoneDock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final double width = MediaQuery.sizeOf(context).width * 0.95;
-
     void tap(VoidCallback action) {
       unawaited(ref.read(hapticsServiceProvider).closeThud());
       action();
     }
 
-    return Container(
-      height: 92,
-      alignment: Alignment.bottomCenter,
-      padding: const EdgeInsets.only(bottom: 12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: SizedBox(
-        width: width,
         height: 80,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              color: const Color(0x20FFFFFF),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: <Widget>[
-                  _DockButton(
-                    buttonKey: const Key('phone-dock-home'),
-                    label: 'Home',
-                    glyph: const PhoneDockGlyph(
-                        home: true, color: Color(0xFFFFFFFF)),
-                    onTap: () => tap(onHome),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    // ~10% white overall, brighter at the top so the glass
+                    // catches light like a real frosted pane.
+                    colors: <Color>[Color(0x24FFFFFF), Color(0x12FFFFFF)],
                   ),
-                  _DockButton(
-                    buttonKey: const Key('phone-dock-back'),
-                    label: 'Back',
-                    glyph: const PhoneDockGlyph(
-                        home: false, color: Color(0xFFFFFFFF)),
-                    onTap: () => tap(onBack),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.20),
                   ),
-                ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    _DockButton(
+                      buttonKey: const Key('phone-dock-home'),
+                      label: 'Home',
+                      glyph: const PhoneDockGlyph(
+                          home: true, color: Color(0xFFFFFFFF)),
+                      onTap: () => tap(onHome),
+                    ),
+                    const SizedBox(width: 64),
+                    _DockButton(
+                      buttonKey: const Key('phone-dock-back'),
+                      label: 'Back',
+                      glyph: const PhoneDockGlyph(
+                          home: false, color: Color(0xFFFFFFFF)),
+                      onTap: () => tap(onBack),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
