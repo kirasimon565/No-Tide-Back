@@ -272,6 +272,7 @@
 @message id="ep2_p1_m078_r1" chat="dm_sister" sender="sister" text="okay breathing again thank u dont scare me like that"
 @message id="ep2_p1_m079_r1" chat="dm_sister" sender="sister" text="mom went back to bed but shes tossing around not sleeping"
 @message id="ep2_p1_m080_r1" chat="dm_sister" sender="sister" text="my light stays on too im not sleeping while youre like this"
+@set final_text_to_chloe = true
 @goto ep2_p1_c06_next
 :: ep2_p1_c06_r2
 @message id="ep2_p1_m078_r2" chat="dm_sister" sender="sister" text="im not sleeping either i can hear everything through the wall"
