@@ -647,6 +647,11 @@ Future<void> main() async {
       const PhoneHomeScreen(),
       prepare: () async {
         await tester.tap(find.text('Settings'));
+        // Frames first: inside runAsync nothing pumps on its own, so the
+        // pushed page has to be built and settled before it can be dragged.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(milliseconds: 200));
         // Real time for the strip's photos to decode, then scroll the
         // strip so the two animated defaults (and their 25 Coins tags)
         // are in frame for the review shot.
