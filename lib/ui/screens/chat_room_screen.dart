@@ -11,6 +11,7 @@ import '../../models/chat_thread.dart';
 import '../../models/ntb_ast_node.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
+import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
 import '../../models/phone_os.dart' show CharacterPresence;
 import '../../providers/phone_os_provider.dart';
@@ -435,6 +436,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     if (CastDirectory.byId(characterId) == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: RouteSettings(name: 'dossier', arguments: characterId),
         builder: (BuildContext _) =>
             CharacterProfileScreen(characterId: characterId),
       ),
@@ -544,7 +546,10 @@ class _ChatHeader extends ConsumerWidget {
             context,
             focusMultimedia: !economy.multimediaUnlocked,
           ),
-          onClose: () => Navigator.of(context).pop(),
+          onClose: () {
+            unawaited(ref.read(hapticsServiceProvider).closeThud());
+            Navigator.of(context).pop();
+          },
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 2, 12, 8),
@@ -555,6 +560,7 @@ class _ChatHeader extends ConsumerWidget {
                     ? null
                     : () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
+                            settings: RouteSettings(name: 'dossier', arguments: dossierId),
                             builder: (BuildContext _) =>
                                 CharacterProfileScreen(characterId: dossierId!),
                           ),
@@ -577,7 +583,8 @@ class _ChatHeader extends ConsumerWidget {
                       ? null
                       : () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (BuildContext _) =>
+                              settings: RouteSettings(name: 'dossier', arguments: dossierId),
+                            builder: (BuildContext _) =>
                                   CharacterProfileScreen(characterId: dossierId!),
                             ),
                           ),

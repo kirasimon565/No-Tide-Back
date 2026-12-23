@@ -13,6 +13,7 @@ import 'ui/screens/splash_auth_screen.dart';
 import 'ui/screens/studio_intro_screen.dart';
 import 'ui/widgets/notification_banner.dart';
 import 'ui/widgets/ntb_overlay_host.dart';
+import 'ui/widgets/phone_navigator.dart';
 
 /// Root widget: studio boot → title screen, with a global observer that swaps to
 /// the stinger screen when `@end_scene` resolves.
@@ -28,6 +29,7 @@ class NoTideBackApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: buildNoTideBackTheme(),
       navigatorKey: rootNavigatorKey,
+      navigatorObservers: <NavigatorObserver>[ref.watch(phoneRouteObserverProvider)],
       home: NtbOverlayHost(
         child: EpisodeEndScreenGate(
           child: _RootRouter(firebaseReady: firebaseReady),

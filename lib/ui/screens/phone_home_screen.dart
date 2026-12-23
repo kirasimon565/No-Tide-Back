@@ -14,6 +14,8 @@ import '../../services/audio_service.dart';
 import '../../services/wallpaper_picker.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/phone_dock.dart';
+import '../widgets/edge_swipe_back.dart';
+import '../widgets/phone_navigator.dart';
 import '../widgets/phone_wallpaper.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'blue_lab_screen.dart';
@@ -46,12 +48,22 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
   Timer? _idleTimer;
   Timer? _heartbeatTimer;
   bool _waiting = false;
-  double? _edgeSwipeStartX;
 
   @override
   void initState() {
     super.initState();
     _armIdleTimer();
+    // Leave-and-resume (spec §10.3): replay the persisted OS stack above
+    // this Home if the app died inside an app or a chat. Guarded on being
+    // the current route so a frame-late restore can never double-push
+    // over something the player already opened.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ModalRoute<dynamic>? route = ModalRoute.of(context);
+      if (route == null || !route.isCurrent) return;
+      final PhoneOsState os = ref.read(phoneOsProvider);
+      restoreNavStack(context, os.navStack, os.notes);
+    });
   }
 
   @override
@@ -93,6 +105,17 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
     Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
   }
 
+  /// The leave-and-resume route name for a grid app (spec §10.3).
+  String _routeNameFor(Widget screen) => switch (screen.runtimeType) {
+        PhoneInboxScreen => 'inbox',
+        NotesScreen => 'notes',
+        BlueLabScreen => 'blue',
+        EvidenceVaultScreen => 'evidence',
+        PlayerProfileScreen => 'profile',
+        HackingToolScreen => 'tunerManual',
+        _ => 'phone_app',
+      };
+
   Future<void> _openApp(Widget screen) async {
     // Fire-and-forget: navigation must never wait on a platform channel
     // (in widget tests the reply is not guaranteed to land, and on device
@@ -101,7 +124,7 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'phone_app'),
+        settings: RouteSettings(name: _routeNameFor(screen)),
         builder: (BuildContext _) => screen,
       ),
     );
@@ -133,21 +156,11 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF0B1116),
-      body: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: (PointerDownEvent event) {
-          _wake();
-          if (event.position.dx < 28) _edgeSwipeStartX = event.position.dx;
-        },
-        onPointerMove: (PointerMoveEvent event) {
-          final double? start = _edgeSwipeStartX;
-          if (start != null && event.position.dx - start > 90) {
-            _edgeSwipeStartX = null;
-            _backToTitle();
-          }
-        },
-        onPointerUp: (_) => _edgeSwipeStartX = null,
-        onPointerCancel: (_) => _edgeSwipeStartX = null,
+      body: EdgeSwipeBack(
+        onDown: _wake,
+        onEdgeBack: _backToTitle,
+        // _backToTitle plays its own close thud.
+        hapticOnEdge: false,
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[

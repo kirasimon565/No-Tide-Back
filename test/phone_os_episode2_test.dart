@@ -19,6 +19,9 @@ import 'package:no_tide_back/services/local_store.dart';
 import 'package:no_tide_back/ui/screens/blue_lab_screen.dart';
 import 'package:no_tide_back/ui/screens/notes_screen.dart';
 import 'package:no_tide_back/ui/screens/signal_tuner_screen.dart';
+import 'package:no_tide_back/ui/widgets/chat_room_screen_route.dart';
+import 'package:no_tide_back/ui/widgets/edge_swipe_back.dart';
+import 'package:no_tide_back/ui/widgets/phone_navigator.dart';
 
 /// Episode 2 "Phone OS" (spec §§1–9): the pure rules behind the new screens,
 /// the three new interpreter commands, and mount checks for the Tuner, Notes
@@ -495,4 +498,135 @@ class _Ep2Runtime implements NtbRuntime {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+
+  group('relative row stamps (§2)', () {
+    test('minutes and hours read as ago', () {
+      expect(StoryClock.relativeAgo('07:40 AM', '07:42 AM'), '2m ago');
+      expect(StoryClock.relativeAgo('07:42 AM', '07:42 AM'), 'now');
+      expect(StoryClock.relativeAgo('06:12 AM', '07:42 AM'), '1h ago');
+    });
+
+    test('wraps past midnight instead of going negative', () {
+      expect(StoryClock.relativeAgo('11:58 PM', '12:05 AM'), '7m ago');
+    });
+
+    test('unparseable stamps fall back to themselves', () {
+      expect(StoryClock.relativeAgo('RELAY LOST', '07:42 AM'), 'RELAY LOST');
+      expect(StoryClock.relativeAgo('07:40 AM', 'soon'), '07:40 AM');
+    });
+  });
+
+  group('leave-and-resume stack (§10.3)', () {
+    Route<dynamic> named(String name, [Object? arg]) =>
+        MaterialPageRoute<void>(
+          settings: RouteSettings(name: name, arguments: arg),
+          builder: (BuildContext _) => const SizedBox(),
+        );
+
+    test('descriptors name tracked routes and ignore the rest', () {
+      expect(descriptorForSettings(const RouteSettings(name: 'phone')), 'home');
+      expect(descriptorForSettings(const RouteSettings(name: 'inbox')), 'inbox');
+      expect(
+        descriptorForSettings(
+            const RouteSettings(name: 'chat', arguments: 'dm_kai')),
+        'chat:dm_kai',
+      );
+      expect(descriptorForSettings(const RouteSettings(name: 'chat')), isNull);
+      expect(descriptorForSettings(const RouteSettings()), isNull);
+    });
+
+    test('observer mirrors push/pop and stays silent on the seed push', () {
+      final List<String> emitted = <String>[];
+      final PhoneRouteObserver observer =
+          PhoneRouteObserver(onStackChanged: emitted.add);
+
+      // Relaunch: Home lands first; the persisted stack must survive until
+      // Home reads and replays it.
+      observer.didPush(named('phone'), null);
+      expect(emitted, isEmpty);
+      observer.didPush(named('inbox'), named('phone'));
+      observer.didPush(chatRoomRoute('dm_kai'), named('inbox'));
+      expect(emitted, <String>['home|inbox', 'home|inbox|chat:dm_kai']);
+
+      // Untracked routes (sheets/modals) never touch the stack.
+      observer.didPush(named('store_sheet'), named('chat'));
+      observer.didPop(named('store_sheet'), named('chat'));
+      expect(emitted, hasLength(2));
+
+      observer.didPop(chatRoomRoute('dm_kai'), named('inbox'));
+      observer.didPop(named('inbox'), named('phone'));
+      expect(emitted.last, 'home');
+      observer.didPop(named('phone'), null);
+      expect(emitted.last, '');
+    });
+
+    test('descriptors rebuild routes, skipping what is gone', () {
+      expect(routeForDescriptor('home', const <PlayerNote>[]), isNull);
+      expect(routeForDescriptor('chat:dm_kai', const <PlayerNote>[]), isNotNull);
+      expect(
+          routeForDescriptor('notesEditor:missing', const <PlayerNote>[]), isNull);
+      expect(routeForDescriptor('bogus', const <PlayerNote>[]), isNull);
+    });
+  });
+
+  group('spec audit additions', () {
+    testWidgets('edge swipe from the left pops the top screen (§1)',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (BuildContext _) => const EdgeSwipeBack(
+                      child: Scaffold(body: Center(child: Text('page two'))),
+                    ),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('page two'), findsOneWidget);
+      await tester.dragFrom(const Offset(6, 300), const Offset(160, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('page two'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('seeded notes render in the masonry columns (§6)',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final ProviderContainer container = ProviderContainer();
+      addTearDown(container.dispose);
+      final PhoneOsNotifier notifier =
+          container.read(phoneOsProvider.notifier);
+      notifier.saveNote(notifier
+          .createNote()
+          .copyWith(title: 'Alpha note', body: 'one line'));
+      notifier.saveNote(notifier.createNote().copyWith(
+          title: 'Beta note',
+          body: 'a noticeably longer body that wraps onto a second line '
+              'and then keeps going with more words here'));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: ThemeData.dark(useMaterial3: true),
+            home: const NotesScreen(),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Alpha note'), findsOneWidget);
+      expect(find.text('Beta note'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

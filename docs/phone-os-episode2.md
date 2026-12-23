@@ -149,3 +149,49 @@ wallpapers, noise) and opacity/transform animations only. The tuner's
 not repaint speckles every frame — alpha 0.15 static is the spec's own
 words). If a device drops under ~55fps, the first things to shed are the
 tuner wave rebuild rate and the animated wallpaper ticker, in that order.
+
+## Spec audit (master prompt re-check)
+
+The implementation was re-audited line-by-line against the master spec.
+Verified as specified, among others: status-bar battery/signal rules and
+the muted-red drop (§1); 40% black over custom wallpapers, exact
+(`0x66000000`) (§1); dock blur σ20 (§1); 48px rows, 2px trust rule,
+`#2C2C2E` unread + pulsing blue dot (§2); bubble fills `#1E1E1E`/`#E5E5E5`
+and accent player bubbles (§3); ±3px chromatic split, 2px shake, 0.15
+static, 0.3s tear (§7); trust gradient bar with no numbers (§4); tuner
+3s hold / 3-strike 10s lock (§5); Blue `#1A1A1A`, volume blending, hidden
+anomaly, one silent `Reaction Complete.` (§8); floating-thought envelope
+1.5s/3s/1.5s and the 10s waiting dim + 2s heartbeat (§9).
+
+Designed and built where the spec was missing in the code:
+
+- **Leave-and-resume (§10.3).** A `NavigatorObserver` (`phone_navigator.dart`)
+  mirrors the tracked OS stack as descriptors (`home|inbox|chat:dm_kai|…`)
+  into `PhoneOsState.navStack`; Home replays it on entry. Sheets/modals and
+  the story puzzle overlay are untracked by name. The observer stays silent
+  on its first push of a process so the relaunch Home cannot overwrite the
+  persisted stack before reading it, and Home only restores while it is
+  still the current route.
+- **Edge-swipe back (§1)** is now a shared `EdgeSwipeBack` listener (28px
+  edge, 90px travel, close thud) on Home, Messages, Notes and Evidence.
+  Blue and the Tuner are deliberately excluded: bottle drags and the left
+  stick both live at the left edge, and those screens keep their
+  status-bar/dock backs.
+- **Close thuds (§1)** added to every bare status-bar pop (inbox, notes,
+  vault, blue, chat, dossiers, profile).
+- **Notes masonry (§6A).** The uniform grid became a true two-column
+  masonry (alternating deal, intrinsic card heights) and previews clipped
+  to the specified 2 lines.
+- **Relative row stamps (§2).** `StoryClock.relativeAgo` renders `2m ago`
+  from story-clock deltas (midnight-wrapping, raw stamp as fallback).
+- **Pulsing lock (§2).** The unlocked row mark is now a green lock that
+  breathes, not a bare dot.
+- **Blue pour sound (§8).** A generated loopable liquid-noise bed
+  (`pour.wav`) plays under pours on the second loop player.
+- **Decrypt pixelation (§3).** `DecryptingImage` now resolves by shrinking
+  nearest-neighbour cells (20px → 1px over 0.5s) instead of blur.
+
+Still substituted, unchanged from the first pass: the tuner's "faint
+voice" is the generated tone (no voice asset exists in the bundle), and
+hallucination muffling is chime ducking to 0.3 because `audioplayers`
+has no low-pass filter.

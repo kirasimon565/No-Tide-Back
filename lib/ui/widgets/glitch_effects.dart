@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show Image as UiImage;
 
 import 'package:flutter/material.dart';
 
@@ -255,7 +255,35 @@ class _DecryptingImageState extends State<DecryptingImage>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 500),
-  )..forward();
+  );
+
+  UiImage? _image;
+  Object? _decodeKey;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final Object key = widget.assetPath;
+    if (_decodeKey == key) return;
+    _decodeKey = key;
+    final ImageStream stream =
+        AssetImage(widget.assetPath).resolve(createLocalImageConfiguration(context));
+    ImageStreamListener? listener;
+    listener = ImageStreamListener(
+      (ImageInfo info, bool synchronousCall) {
+        stream.removeListener(listener!);
+        if (!mounted) return;
+        setState(() => _image = info.image);
+        _controller.forward(from: 0);
+      },
+      onError: (Object error, StackTrace? stack) {
+        // The still-under-decryption plate is the card's job (the encrypted
+        // overlay); a missing file here degrades to an empty plate.
+        stream.removeListener(listener!);
+      },
+    );
+    stream.addListener(listener);
+  }
 
   @override
   void dispose() {
@@ -265,35 +293,84 @@ class _DecryptingImageState extends State<DecryptingImage>
 
   @override
   Widget build(BuildContext context) {
+    final UiImage? image = _image;
+    if (image == null) {
+      return SizedBox(width: widget.width, height: widget.height);
+    }
     return AnimatedBuilder(
       animation: _controller,
       builder: (BuildContext context, Widget? child) {
-        final double t = 1 - _controller.value; // 1 → 0 (scrambled → clear)
-        final double sigma = 10 * t;
-        final double dx = 3 * t * math.sin(_controller.value * 40);
+        // Pixelation resolving to clear (spec §3): block cells shrink from
+        // 20px to 1px over the 0.5s, with the old sideways jitter kept so
+        // the resolve still reads as decryption, not a fade.
+        final double p = Curves.easeOutCubic.transform(_controller.value);
+        final double dx = 3 * (1 - p) * math.sin(_controller.value * 40);
         return ClipRect(
           child: Transform.translate(
             offset: Offset(dx, 0),
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-              child: child,
+            child: CustomPaint(
+              size: Size(widget.width, widget.height),
+              painter: _PixelatePainter(image, block: math.max(1.0, 20 * (1 - p))),
             ),
           ),
         );
       },
-      child: Image.asset(
-        widget.assetPath,
-        width: widget.width,
-        height: widget.height,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.low,
-        // The still-under-decryption plate is the card's job (the encrypted
-        // overlay); a missing file here degrades to an empty plate.
-        errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
-            SizedBox(width: widget.width, height: widget.height),
-      ),
     );
   }
+}
+
+/// Draws [image] into [size] cover-fit as a grid of nearest-neighbour cells
+/// [block] destination pixels square: the pixelation-resolve of spec §3
+/// without a shader (a downscale-then-upscale in one pass is not something
+/// Canvas offers; per-cell rect draws are the honest equivalent).
+class _PixelatePainter extends CustomPainter {
+  const _PixelatePainter(this.image, {required this.block});
+
+  final UiImage image;
+  final double block;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double iw = image.width.toDouble();
+    final double ih = image.height.toDouble();
+    if (iw <= 0 || ih <= 0 || size.width <= 0 || size.height <= 0) return;
+    final Paint paint = Paint()..filterQuality = FilterQuality.none;
+    final double scale = math.max(size.width / iw, size.height / ih);
+    final double srcW = size.width / scale;
+    final double srcH = size.height / scale;
+    final double srcX = (iw - srcW) / 2;
+    final double srcY = (ih - srcH) / 2;
+    if (block <= 1.5) {
+      canvas.drawImageRect(
+        image,
+        Rect.fromLTWH(srcX, srcY, srcW, srcH),
+        Rect.fromLTWH(0, 0, size.width, size.height),
+        paint,
+      );
+      return;
+    }
+    for (double dy = 0; dy < size.height; dy += block) {
+      final double dh = math.min(block, size.height - dy);
+      for (double dx = 0; dx < size.width; dx += block) {
+        final double dw = math.min(block, size.width - dx);
+        canvas.drawImageRect(
+          image,
+          Rect.fromLTWH(
+            srcX + dx / scale,
+            srcY + dy / scale,
+            dw / scale,
+            dh / scale,
+          ),
+          Rect.fromLTWH(dx, dy, dw, dh),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PixelatePainter old) =>
+      old.image != image || old.block != block;
 }
 
 /// Small pulsing dot (unread §2, secret-team lock §2).

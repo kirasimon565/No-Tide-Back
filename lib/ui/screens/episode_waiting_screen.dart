@@ -129,7 +129,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (BuildContext _) => const PhoneHomeScreen()),
+        MaterialPageRoute<void>(settings: const RouteSettings(name: 'phone'), builder: (BuildContext _) => const PhoneHomeScreen()),
         (Route<dynamic> route) => route.isFirst,
       );
     } finally {
@@ -233,6 +233,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                             onTap: () async {
                               await Navigator.of(context).push(
                                 MaterialPageRoute<void>(
+                                  settings: const RouteSettings(name: 'phone'),
                                   builder: (BuildContext _) => const PhoneHomeScreen(),
                                 ),
                               );

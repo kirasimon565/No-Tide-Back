@@ -14,6 +14,7 @@ import '../../providers/phone_os_provider.dart';
 import '../../services/audio_service.dart';
 import '../../services/device_share.dart';
 import '../widgets/ntb_status_bar.dart';
+import '../widgets/edge_swipe_back.dart';
 import '../widgets/phone_dock.dart';
 import '../widgets/store_modal_sheet.dart';
 
@@ -49,18 +50,39 @@ class NotesScreen extends ConsumerWidget {
     final PlayerEconomyState economy = ref.watch(economyProvider);
 
     Future<void> openEditor(PlayerNote note) async {
-      await ref.read(hapticsServiceProvider).openTap();
+      // Fire-and-forget: navigation never waits on a platform channel.
+      unawaited(ref.read(hapticsServiceProvider).openTap());
       if (!context.mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
+          settings: RouteSettings(name: 'notesEditor', arguments: note.id),
           builder: (BuildContext _) => NoteEditorScreen(noteId: note.id),
         ),
       );
     }
 
+    // True masonry (spec §6A): two columns, cards at intrinsic height,
+    // dealt alternately. Notes are few enough that building them all in a
+    // scroll view costs less than a lazy staggered grid would save.
+    Widget masonryColumn(int start) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (int i = start; i < notes.length; i += 2) ...<Widget>[
+            _NoteCard(
+              note: notes[i],
+              onTap: () => openEditor(notes[i]),
+              onLongPress: () => _showCardMenu(context, ref, notes[i]),
+            ),
+            if (i + 2 < notes.length) const SizedBox(height: 12),
+          ],
+        ],
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFF0D0F12),
-      body: Stack(
+      body: EdgeSwipeBack(child: Stack(
         children: <Widget>[
           SafeArea(
             bottom: false,
@@ -70,7 +92,10 @@ class NotesScreen extends ConsumerWidget {
                   game: game,
                   coins: economy.coins,
                   onStore: () => showStoreModalSheet(context),
-                  onClose: () => Navigator.of(context).maybePop(),
+                  onClose: () {
+                    unawaited(ref.read(hapticsServiceProvider).closeThud());
+                    Navigator.of(context).maybePop();
+                  },
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
@@ -105,23 +130,16 @@ class NotesScreen extends ConsumerWidget {
                 Expanded(
                   child: notes.isEmpty
                       ? const _EmptyNotes()
-                      : GridView.builder(
+                      : SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 0.92,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Expanded(child: masonryColumn(0)),
+                              const SizedBox(width: 12),
+                              Expanded(child: masonryColumn(1)),
+                            ],
                           ),
-                          itemCount: notes.length,
-                          itemBuilder: (BuildContext context, int index) {
-                            final PlayerNote note = notes[index];
-                            return _NoteCard(
-                              note: note,
-                              onTap: () => openEditor(note),
-                              onLongPress: () => _showCardMenu(context, ref, note),
-                            );
-                          },
                         ),
                 ),
               ],
@@ -155,7 +173,7 @@ class NotesScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
+      )),
       bottomNavigationBar: PhoneDock(
         accent: os.accentColor,
         onHome: () => Navigator.of(context).maybePop(),
@@ -321,19 +339,18 @@ class _NoteCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            Expanded(
-              child: Text(
-                note.preview,
-                maxLines: 5,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14,
-                  height: 1.4,
-                  color: Color(0xFFAEAEB2),
-                ),
+            Text(
+              note.preview,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                height: 1.4,
+                color: Color(0xFFAEAEB2),
               ),
             ),
+            const SizedBox(height: 8),
             Align(
               alignment: Alignment.bottomRight,
               child: Text(

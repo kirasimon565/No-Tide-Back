@@ -33,6 +33,7 @@ class PhoneOsState {
     this.blueMix = const <String, double>{},
     this.bluePours = 0,
     this.blueReactionNotified = false,
+    this.navStack = '',
   });
 
   final HsvAccent accent;
@@ -53,6 +54,11 @@ class PhoneOsState {
   final Map<String, double> blueMix;
   final int bluePours;
   final bool blueReactionNotified;
+
+  /// Serialised OS navigation stack (`home|inbox|chat:dm_kai|…`), written by
+  /// the route observer and replayed by Home on entry so a killed app
+  /// resumes on the screen it died on (spec §10.3).
+  final String navStack;
 
   Color get accentColor => accent.toColor();
 
@@ -75,6 +81,7 @@ class PhoneOsState {
     Map<String, double>? blueMix,
     int? bluePours,
     bool? blueReactionNotified,
+    String? navStack,
   }) =>
       PhoneOsState(
         accent: accent ?? this.accent,
@@ -87,6 +94,7 @@ class PhoneOsState {
         blueMix: blueMix ?? this.blueMix,
         bluePours: bluePours ?? this.bluePours,
         blueReactionNotified: blueReactionNotified ?? this.blueReactionNotified,
+        navStack: navStack ?? this.navStack,
       );
 }
 
@@ -104,6 +112,7 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
   static const String _kBlueMix = 'phoneos.blueMix';
   static const String _kBluePours = 'phoneos.bluePours';
   static const String _kBlueNotified = 'phoneos.blueNotified';
+  static const String _kNavStack = 'phoneos.navStack';
 
   @override
   PhoneOsState build() {
@@ -155,6 +164,7 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
         blueMix: mix,
         bluePours: (flags[_kBluePours] as num?)?.toInt() ?? 0,
         blueReactionNotified: (flags[_kBlueNotified] as bool?) ?? false,
+        navStack: (flags[_kNavStack] as String?) ?? '',
       );
     }
     // One drain tick for the life of the provider; disposed providers cancel.
@@ -192,6 +202,14 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
   void setAccent(HsvAccent accent) {
     state = state.copyWith(accent: accent);
     unawaited(_persist(<String, Object?>{_kAccent: accent.toJson()}));
+  }
+
+  /// Leave-and-resume (spec §10.3): persist the serialised OS navigation
+  /// stack the route observer maintains. Called on every tracked push/pop.
+  void saveNavStack(String stack) {
+    if (stack == state.navStack) return;
+    state = state.copyWith(navStack: stack);
+    unawaited(_persist(<String, Object?>{_kNavStack: stack}));
   }
 
   // ---------------------------------------------------------- wallpaper (§1)

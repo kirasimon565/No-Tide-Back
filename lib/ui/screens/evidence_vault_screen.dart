@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,11 +8,13 @@ import '../../core/constants/multimedia_bonus_archive.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/evidence_item.dart';
+import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
+import '../widgets/edge_swipe_back.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
@@ -51,7 +55,7 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgVoid,
-      body: OceanBackdrop(
+      body: EdgeSwipeBack(child: OceanBackdrop(
         intensity: 0.4,
         child: SafeArea(
           bottom: false,
@@ -65,7 +69,10 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                   context,
                   focusMultimedia: !economy.multimediaUnlocked,
                 ),
-                onClose: () => Navigator.of(context).maybePop(),
+                onClose: () {
+                  unawaited(ref.read(hapticsServiceProvider).closeThud());
+                  Navigator.of(context).maybePop();
+                },
               ),
               SizedBox(
                 width: double.infinity,
@@ -160,7 +167,7 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

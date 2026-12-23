@@ -178,6 +178,7 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     if (AppConfig.hasNextEpisode) {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'phone'),
           builder: (BuildContext _) => const PhoneHomeScreen(),
         ),
         (Route<dynamic> route) => route.isFirst,

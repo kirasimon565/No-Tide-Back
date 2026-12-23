@@ -246,6 +246,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
       _saveDebounce!.cancel();
       unawaited(_flush());
     }
+    unawaited(ref.read(hapticsServiceProvider).closeThud());
     Navigator.of(context).maybePop();
   }
 

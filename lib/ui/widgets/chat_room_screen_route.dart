@@ -8,6 +8,7 @@ import '../screens/chat_room_screen.dart';
 /// puzzle push (waiting screen → "Review Chat Logs").
 Route<void> chatRoomRoute(String threadId, {bool readOnly = false}) =>
     PageRouteBuilder<void>(
+      settings: RouteSettings(name: 'chat', arguments: threadId),
       transitionDuration: const Duration(milliseconds: 220),
       reverseTransitionDuration: const Duration(milliseconds: 180),
       pageBuilder: (BuildContext context, Animation<double> animation, Animation<double> secondary) =>

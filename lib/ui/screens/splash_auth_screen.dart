@@ -176,7 +176,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (BuildContext _) => const PhoneHomeScreen()),
+        MaterialPageRoute<void>(settings: const RouteSettings(name: 'phone'), builder: (BuildContext _) => const PhoneHomeScreen()),
       );
       if (!mounted) return;
       _resumeTitleScreen();
@@ -233,6 +233,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     );
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'phone'),
         builder: (BuildContext _) =>
             atLiveEnding || atEndOfSeason
                 ? const EpisodeWaitingScreen()

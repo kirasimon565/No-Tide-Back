@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../../core/util/story_clock.dart';
+import '../widgets/edge_swipe_back.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -219,7 +222,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     // over it at the bottom, and the panel is the only opaque thing on screen.
     return Scaffold(
       backgroundColor: AppColors.bootBlack,
-      body: Stack(
+      body: EdgeSwipeBack(child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
           const InboxBackdrop(),
@@ -258,6 +261,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                     onClose: () {
                       // Messages sits on the OS home screen now: back means
                       // one pop, to the grid — the title screen is Home's back.
+                      unawaited(ref.read(hapticsServiceProvider).closeThud());
                       Navigator.of(context).maybePop();
                     },
                   ),
@@ -277,6 +281,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                             for (final ChatThread thread in threads)
                               _RelayCard(
                                 thread: thread,
+                                nowTime: game.environmentTime,
                                 trustBand: _trustBandFor(thread, game),
                                 secretTeamUnlocked:
                                     game.save?.variables['secret_team_unlocked'] == true,
@@ -301,7 +306,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
             ),
           ),
         ],
-      ),
+      )),
       bottomNavigationBar: PhoneDock(
         accent: ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor)),
         onHome: () {
@@ -543,6 +548,7 @@ class _RelayCard extends StatefulWidget {
     required this.thread,
     required this.unread,
     required this.onTap,
+    required this.nowTime,
     this.lastMessage,
     this.typingName,
     this.awaitingChoice = false,
@@ -571,6 +577,10 @@ class _RelayCard extends StatefulWidget {
 
   /// `secret_team_unlocked`: the row lock turns green and pulses (§2).
   final bool secretTeamUnlocked;
+
+  /// The story clock right now (`@environment` time), so the row stamp can
+  /// read `2m ago` instead of an absolute time (§2).
+  final String nowTime;
 
   @override
   State<_RelayCard> createState() => _RelayCardState();
@@ -626,9 +636,10 @@ class _RelayCardState extends State<_RelayCard>
     final ChatMessage? media =
         (lastMessage != null && lastMessage.isImage) ? lastMessage : null;
     final Color trustColor = widget.trustBand.color;
-    final String stamp = thread.lastUpdatedInGameTime.isNotEmpty
+    final String rawStamp = thread.lastUpdatedInGameTime.isNotEmpty
         ? thread.lastUpdatedInGameTime
         : (lastMessage?.inGameTimestamp ?? '');
+    final String stamp = StoryClock.relativeAgo(rawStamp, widget.nowTime);
 
     // Spec §2 row: 48px circular avatar, bold white name, one-line grey
     // preview, 12px timestamp + lock, 2px trust rule on the left edge, unread
@@ -759,7 +770,7 @@ class _RelayCardState extends State<_RelayCard>
                         ),
                         const SizedBox(width: 5),
                         if (widget.secretTeamUnlocked)
-                          const PulseDot(color: Color(0xFF3FB96B), size: 7)
+                          const _PulsingLock()
                         else
                           const Icon(Icons.lock_outline_rounded,
                               size: 11, color: Color(0xFF5C666E)),
@@ -800,6 +811,7 @@ class _RelayCardState extends State<_RelayCard>
     if (CastDirectory.byId(id) == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: RouteSettings(name: 'dossier', arguments: id),
         builder: (BuildContext _) => CharacterProfileScreen(characterId: id),
       ),
     );
@@ -1049,6 +1061,47 @@ class _EmptyBoard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The unlocked relay lock (spec §2): green, breathing slowly. Locked rows
+/// keep the plain grey outline lock; this is the one that says the secret
+/// team link is live.
+class _PulsingLock extends StatefulWidget {
+  const _PulsingLock();
+
+  @override
+  State<_PulsingLock> createState() => _PulsingLockState();
+}
+
+class _PulsingLockState extends State<_PulsingLock>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) {
+      return const Icon(Icons.lock_rounded,
+          size: 11, color: Color(0xFF3FB96B));
+    }
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? child) {
+        final double t = Curves.easeInOut.transform(_controller.value);
+        return Transform.scale(scale: 1 + t * 0.18, child: child);
+      },
+      child: const Icon(Icons.lock_rounded,
+          size: 11, color: Color(0xFF3FB96B)),
     );
   }
 }

@@ -161,6 +161,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
     _reactionTimer?.cancel();
     if (AudioService.canUsePlatform) {
       unawaited(_audio.stopLoop());
+      unawaited(_audio.stopLoop2());
     }
     super.dispose();
   }
@@ -194,6 +195,9 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
       _anomaly = false;
     });
     unawaited(ref.read(hapticsServiceProvider).pickup());
+    if (AudioService.canUsePlatform) {
+      unawaited(_audio.playLoop2('pour.wav', volume: 0.4));
+    }
 
     final Duration duration =
         Duration(milliseconds: (700 + bottle.viscosity * 1500).round());
@@ -209,6 +213,9 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
     }
     if (!mounted) return;
 
+    if (AudioService.canUsePlatform) {
+      unawaited(_audio.stopLoop2());
+    }
     final PhoneOsState os = ref.read(phoneOsProvider);
     ref.read(phoneOsProvider.notifier).setBlueMix(target);
     final verdict = judgeMix(target);
@@ -420,7 +427,10 @@ class _BlueStatusBar extends ConsumerWidget {
           game: game,
           coins: economy.coins,
           onStore: () => showStoreModalSheet(context),
-          onClose: () => Navigator.of(context).maybePop(),
+          onClose: () {
+            unawaited(ref.read(hapticsServiceProvider).closeThud());
+            Navigator.of(context).maybePop();
+          },
         ),
         Positioned(
           top: 58,
