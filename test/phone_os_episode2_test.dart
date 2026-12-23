@@ -1,5 +1,6 @@
 import 'dart:ui' show Color;
 
+import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -293,6 +294,20 @@ void main() {
       notifier.setBlueMix(const <String, double>{}, countPour: false);
       expect(container.read(phoneOsProvider).bluePours, poursBefore + 1,
           reason: 'rinsing is not a pour');
+
+      // Leave the shared LocalStore the way the mount tests expect to find
+      // it: writes are serialised but fire-and-forget, so give them a beat
+      // to land, then remove the note this test created.
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      final List<String> leftovers = container
+          .read(phoneOsProvider)
+          .notes
+          .map((PlayerNote n) => n.id)
+          .toList();
+      for (final String id in leftovers) {
+        notifier.deleteNote(id);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 120));
     });
   });
 
@@ -336,6 +351,24 @@ void main() {
           ),
         );
 
+    /// Pumps [child] while recording every framework error, so a failure
+    /// names the rendering exception instead of just "not found".
+    Future<List<String>> pumpCapturingErrors(
+      WidgetTester tester,
+      Widget child,
+    ) async {
+      final List<String> errors = <String>[];
+      final void Function(FlutterErrorDetails)? previous = FlutterError.onError;
+      FlutterError.onError = (FlutterErrorDetails details) {
+        errors.add('${details.exception}\n${details.stack}');
+      };
+      addTearDown(() => FlutterError.onError = previous);
+      await tester.pumpWidget(child);
+      await tester.pump(const Duration(milliseconds: 350));
+      FlutterError.onError = previous;
+      return errors;
+    }
+
     testWidgets('the signal tuner mounts with both sticks and TRANSMIT',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
@@ -361,8 +394,9 @@ void main() {
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(host(const NotesScreen()));
-      await tester.pump(const Duration(milliseconds: 350));
+      final List<String> errors =
+          await pumpCapturingErrors(tester, host(const NotesScreen()));
+      expect(errors, isEmpty, reason: errors.join('\n---\n'));
       expect(find.text('No notes yet'), findsOneWidget);
       expect(find.byIcon(Icons.add_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -373,8 +407,9 @@ void main() {
     testWidgets('blue opens idle over an empty beaker', (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(host(const BlueLabScreen()));
-      await tester.pump(const Duration(milliseconds: 350));
+      final List<String> errors =
+          await pumpCapturingErrors(tester, host(const BlueLabScreen()));
+      expect(errors, isEmpty, reason: errors.join('\n---\n'));
       expect(find.text('IDLE'), findsOneWidget);
       expect(find.text('AZ'), findsOneWidget);
       expect(tester.takeException(), isNull);
