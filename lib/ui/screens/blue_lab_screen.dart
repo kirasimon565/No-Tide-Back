@@ -400,7 +400,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
           Positioned.fill(
             child: GestureBar(
               onHome: () => Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
-              onBack: () => Navigator.of(context).maybePop()(),
+              onBack: () => Navigator.of(context).maybePop(),
             ),
           ),
         ],

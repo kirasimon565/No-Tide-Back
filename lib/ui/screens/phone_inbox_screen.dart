@@ -312,7 +312,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
             child: GestureBar(
               edgeBack: false,
               onHome: () => Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
-              onBack: () => Navigator.of(context).maybePop()(),
+              onBack: () => Navigator.of(context).maybePop(),
             ),
           ),
         ],
