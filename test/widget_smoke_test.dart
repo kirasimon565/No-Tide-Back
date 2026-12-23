@@ -2242,10 +2242,12 @@ void main() {
       expect(find.byType(WallpaperPickerScreen), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.close_rounded));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump();
+      // Pump in steps until the pop transition has fully run (the exiting
+      // route stays in the tree until its animation completes).
+      for (int i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.byType(WallpaperPickerScreen).evaluate().isEmpty) break;
+      }
       expect(find.byType(WallpaperPickerScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });

@@ -647,6 +647,15 @@ Future<void> main() async {
       const PhoneHomeScreen(),
       prepare: () async {
         await tester.tap(find.text('Settings'));
+        // Real time for the strip's photos to decode, then scroll the
+        // strip so the two animated defaults (and their 25 Coins tags)
+        // are in frame for the review shot.
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        await tester.drag(
+          find.byWidgetPredicate((Widget w) =>
+              w is ListView && w.scrollDirection == Axis.horizontal),
+          const Offset(-460, 0),
+        );
       },
     );
 

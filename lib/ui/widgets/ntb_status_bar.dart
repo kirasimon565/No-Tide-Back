@@ -18,7 +18,7 @@ import '../../providers/phone_os_provider.dart';
 /// hollow battery outline (16×8, 1px white stroke, nub on the right) whose
 /// fill drains 1% per 4 real minutes and turns red #FF3B30 below 20%.
 ///
-/// The time is set in Roboto bold — a native sans, not the mono the
+/// The time is set in Inter bold — a native sans, not the mono the
 /// game HUD used. There is deliberately nothing else here: no back arrow (edge-swipe and
 /// the dock own navigation), no coin pill (the economy lives on Home and
 /// in the store sheet), no episode text. It replaced the Episode 2 draft
@@ -56,7 +56,7 @@ class NtbStatusBar extends ConsumerWidget {
             game.environmentTime,
             maxLines: 1,
             style: const TextStyle(
-              fontFamily: 'Roboto',
+              fontFamily: 'Inter',
               fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Color(0xFFFFFFFF),

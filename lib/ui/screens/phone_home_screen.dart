@@ -631,12 +631,12 @@ class _GearPainter extends CustomPainter {
     final Paint teeth = Paint()
       ..color = const Color(0xFFC9D2D9)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.2
+      ..strokeWidth = 4.0
       ..strokeCap = StrokeCap.round;
     for (int i = 0; i < 8; i++) {
       final double a = (i * 45 - 90) * math.pi / 180;
       final Offset dir = Offset(math.cos(a), math.sin(a));
-      canvas.drawLine(c + dir * (w * 0.24), c + dir * (w * 0.335), teeth);
+      canvas.drawLine(c + dir * (w * 0.20), c + dir * (w * 0.31), teeth);
     }
     final Paint ring = Paint()
       ..color = const Color(0xFFC9D2D9)
