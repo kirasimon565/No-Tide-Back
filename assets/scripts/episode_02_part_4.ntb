@@ -292,6 +292,35 @@
 @message id="ep2_p4_m079" chat="dm_kai" sender="kai" text="thinking about leo bought the fishing story hope he still trusts me when i tell him the truth"
 @system_message chat="dm_kai" text="Kai went offline"
 
+
+:: ep2_p4_scene5b
+@environment location="Home - Bedroom" time="09:25 AM"
+@ui open="dm_mom"
+@system_message chat="dm_mom" text="Mom is online"
+@typing character="mom" duration="2"
+@message id="ep2_p4_x1_m01" chat="dm_mom" sender="mom" text="You have been awake all night. Your sister finally fell asleep an hour ago."
+@typing character="mom" duration="2"
+@message id="ep2_p4_x1_m02" chat="dm_mom" sender="mom" text="Did Beatrice call? She usually rings after a trip, even late."
+@choice id="ep2_p4_c10"
+  @reply text="Not yet. Signal's bad where she is. She's fine, Mom."
+    @goto ep2_p4_c10_r1
+  @reply text="Something's wrong with the signal on the island. I don't know more than that yet."
+    @goto ep2_p4_c10_r2
+:: ep2_p4_c10_r1
+@message id="ep2_p4_x1_m03" chat="dm_mom" sender="mom" text="You say 'fine' the way you did when you were twelve and the hamster had died."
+@message id="ep2_p4_x1_m04" chat="dm_mom" sender="mom" text="I am putting the kettle on. Come down and eat something. You sound thin through the phone."
+@message id="ep2_p4_x1_m05" chat="dm_mom" sender="mom" text="And tell your sister her light was on at four. Four in the morning is not homework."
+@goto ep2_p4_c10_next
+:: ep2_p4_c10_r2
+@message id="ep2_p4_x1_m06" chat="dm_mom" sender="mom" text="Thank you for not lying to me."
+@message id="ep2_p4_x1_m07" chat="dm_mom" sender="mom" text="Do not tell your sister that part. She has done enough lying for this house tonight."
+@message id="ep2_p4_x1_m08" chat="dm_mom" sender="mom" text="Call me the minute you hear anything. And eat something. Worry is not a meal."
+@goto ep2_p4_c10_next
+:: ep2_p4_c10_next
+@typing character="mom" duration="2"
+@message id="ep2_p4_x1_m09" chat="dm_mom" sender="mom" text="Front door is unlocked if you need air. Do not go far, love."
+@thought text="Mom, downstairs, kettle on, no idea. I wish I could keep it that way."
+
 :: ep2_p4_scene6
 @environment location="Home - Bedroom" time="09:30 AM"
 @ui open="dm_sister"
@@ -471,6 +500,12 @@
 :: ep2_p4_c07_next
 @sound file="static_glitch.mp3"
 @system_message chat="group_island" text="Signal interference increasing — partial jammer active"
+@typing character="maya" duration="2"
+@message id="ep2_p4_x2_m01" chat="group_island" sender="maya" text="boat horn. tell me u heard that too"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_x2_m02" chat="group_island" sender="abigail" text="thats kai saying hi in boat language"
+@typing character="maya" duration="2"
+@message id="ep2_p4_x1_m03" chat="group_island" sender="maya" text="tell the horn i said hi back. loudly. marina rules"
 @typing character="abigail" duration="2"
 @message id="ep2_p4_m149" chat="group_island" sender="abigail" text="getting worse screens flickering i can barely read"
 @typing character="maya" duration="2"

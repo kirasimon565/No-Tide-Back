@@ -96,6 +96,30 @@
 @typing character="kai" duration="2"
 @message id="ep2_p3_m023" chat="dm_kai" sender="kai" text="bringing these girls home then going home to tell leo the truth"
 @typing character="kai" duration="2"
+@message id="ep2_p3_x1_m01" chat="dm_kai" sender="kai" text="deck light burns my eyes after an hour. shouldve brought the good thermos"
+@typing character="kai" duration="2"
+@message id="ep2_p3_x1_m02" chat="dm_kai" sender="kai" text="this one leaks. coffee everywhere except the cup"
+@typing character="kai" duration="2"
+@message id="ep2_p3_x1_m03" chat="dm_kai" sender="kai" text="hour goes faster talking. keep me honest. what am i missing out there"
+@choice id="ep2_p3_c12"
+  @reply text="Just the dark and the waiting. Describe the inlet to me."
+    @goto ep2_p3_c12_r1
+  @reply text="Tell me about the boat. How long have you had her?"
+    @goto ep2_p3_c12_r2
+:: ep2_p3_c12_r1
+@message id="ep2_p3_x1_m04" chat="dm_kai" sender="kai" text="water black. glass top. harbour lights smear on it"
+@message id="ep2_p3_x1_m05" chat="dm_kai" sender="kai" text="gulls loud as anything when the fish boats come in at five"
+@message id="ep2_p3_x1_m06" chat="dm_kai" sender="kai" text="ull see it soon enough. pretty from the water. u stop noticing from land"
+@goto ep2_p3_c12_next
+:: ep2_p3_c12_r2
+@message id="ep2_p3_x1_m07" chat="dm_kai" sender="kai" text="eleven years. longer than ive lived anywhere else"
+@message id="ep2_p3_x1_m08" chat="dm_kai" sender="kai" text="first boat i crewed sank off south cove. this ones my apology to the sea"
+@message id="ep2_p3_x1_m09" chat="dm_kai" sender="kai" text="she leaks. she knocks. she gets us home. thats the whole review"
+@goto ep2_p3_c12_next
+:: ep2_p3_c12_next
+@typing character="kai" duration="2"
+@message id="ep2_p3_x1_m10" chat="dm_kai" sender="kai" text="winds picking up a touch. not a problem. just so u know"
+@typing character="kai" duration="2"
 @message id="ep2_p3_m024" chat="dm_kai" sender="kai" text="ill be in touch keep ur phone close"
 @system_message chat="dm_kai" text="Kai went offline"
 

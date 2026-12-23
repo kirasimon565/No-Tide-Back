@@ -299,6 +299,37 @@
 @message id="ep2_p1_m089" chat="dm_sister" sender="sister" text="and if kathy texts tell me first"
 @typing character="sister" duration="2"
 @message id="ep2_p1_m090" chat="dm_sister" sender="sister" text="im not kidding dont try to protect me by staying quiet"
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m01" chat="dm_sister" sender="sister" text="see? that right there. that silence is exactly the thing"
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m02" chat="dm_sister" sender="sister" text="talk to me about something boring. anything. what did u eat last"
+@choice id="ep2_p1_c15"
+  @reply text="I don't think dinner happened. Tea first, then we talk properly."
+    @goto ep2_p1_c15_r1
+  @reply text="I'm not hungry. Stay on the phone with me a while."
+    @goto ep2_p1_c15_r2
+:: ep2_p1_c15_r1
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m03" chat="dm_sister" sender="sister" text="TEA. u dont get to just appear in my doorway like a ghost with good news"
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m04" chat="dm_sister" sender="sister" text="kettle if u come down. floorboards squeak on the third one. dont step there"
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m05" chat="dm_sister" sender="sister" text="and sit. actually sit. uve been pacing over my ceiling all night. sit, coward"
+@goto ep2_p1_c15_next
+:: ep2_p1_c15_r2
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m06" chat="dm_sister" sender="sister" text="okay boring topic deployed: ur hair"
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m07" chat="dm_sister" sender="sister" text="haunted nest. every photo since summer. dont deny it"
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m08" chat="dm_sister" sender="sister" text="see? boring. were doing great. keep answering fast like that and moms never waking up"
+@goto ep2_p1_c15_next
+:: ep2_p1_c15_next
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m09" chat="dm_sister" sender="sister" text="my light stays on. if yours goes off im banging on the wall"
+@typing character="sister" duration="2"
+@message id="ep2_p1_x1_m10" chat="dm_sister" sender="sister" text="one word every now and then. still here counts. scared counts. alive counts double"
+
 
 :: ep2_p1_scene5
 @environment location="Home - Bedroom" time="04:57 AM"

@@ -543,6 +543,47 @@
 @typing character="abigail" duration="2"
 @message id="ep2_p2_m175" chat="group_island" sender="abigail" text="like a really awful puzzle"
 
+:: ep2_p2_scene9b
+@environment location="Home - Bedroom" time="06:47 AM"
+@ui open="group_island"
+@typing character="maya" duration="2"
+@message id="ep2_p2_x1_m01" chat="group_island" sender="maya" text="okay new rule. sixty seconds of not pieces"
+@typing character="abigail" duration="2"
+@message id="ep2_p2_x1_m02" chat="group_island" sender="abigail" text="what does normal feel like anymore i genuinely forgot"
+@typing character="maya" duration="2"
+@message id="ep2_p2_x1_m03" chat="group_island" sender="maya" text="biscuits. emergency biscuits round two. bea hands them out like communion"
+@typing character="beatrice" duration="2"
+@message id="ep2_p2_x1_m04" chat="group_island" sender="beatrice" text="fuel is not a ritual maya"
+@typing character="maya" duration="2"
+@message id="ep2_p2_x1_m05" chat="group_island" sender="maya" text="it is now. sacred crushed biscuits. eat bea"
+@choice id="ep2_p2_c13"
+  @reply text="Eat. All of you. Sugar first, dread second."
+    @goto ep2_p2_c13_r1
+  @reply text="Who has slept least tonight? Loser gets carried to the boat."
+    @goto ep2_p2_c13_r2
+:: ep2_p2_c13_r1
+@typing character="maya" duration="2"
+@message id="ep2_p2_x1_m06" chat="group_island" sender="maya" text="eating eating see im obedient"
+@typing character="abigail" duration="2"
+@message id="ep2_p2_x1_m07" chat="group_island" sender="abigail" text="sugar better than panic. science confirmed"
+@typing character="beatrice" duration="2"
+@message id="ep2_p2_x1_m08" chat="group_island" sender="beatrice" text="fine. even crushed. fuel is fuel"
+@goto ep2_p2_c13_next
+:: ep2_p2_c13_r2
+@typing character="abigail" duration="2"
+@message id="ep2_p2_x1_m09" chat="group_island" sender="abigail" text="zero hours. i napped standing up does that count against me"
+@typing character="maya" duration="2"
+@message id="ep2_p2_x1_m10" chat="group_island" sender="maya" text="thats not sleep thats a software error abigail"
+@typing character="beatrice" duration="2"
+@message id="ep2_p2_x1_m11" chat="group_island" sender="beatrice" text="i slept once in the lab. floor. coat as pillow. do not ask"
+@goto ep2_p2_c13_next
+:: ep2_p2_c13_next
+@typing character="maya" duration="2"
+@message id="ep2_p2_x1_m12" chat="group_island" sender="maya" text="sixty seconds up. back to pieces i guess"
+@typing character="abigail" duration="2"
+@message id="ep2_p2_x1_m13" chat="group_island" sender="abigail" text="pieces. go on then locker girl"
+
+
 :: ep2_p2_scene10
 @environment location="Home - Bedroom" time="06:52 AM"
 @ui open="group_island"
