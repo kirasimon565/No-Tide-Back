@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult, RenderObject;
+import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult, RenderBox;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1158,10 +1158,10 @@ void main() {
       final int preTapMessages = find.text('Messages').evaluate().length;
       final Offset messagesCentre = tester.getCenter(find.text('Messages'));
       final HitTestResult hitResult = HitTestResult();
-      final RenderObject rootObject = tester
+      final RenderBox rootBox = tester
           .element(find.byType(MaterialApp).first)
-          .findRenderObject()!;
-      rootObject.hitTest(hitResult, position: messagesCentre);
+          .findRenderObject()! as RenderBox;
+      rootBox.hitTest(hitResult, position: messagesCentre);
       final String hitPath = hitResult.path
           .map((HitTestEntry e) => e.target.runtimeType.toString())
           .join(',');
