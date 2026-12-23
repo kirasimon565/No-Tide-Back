@@ -10,6 +10,8 @@ import '../../providers/game_state_provider.dart';
 import '../screens/episode_arrival_screen.dart';
 import '../screens/episode_download_screen.dart';
 import '../screens/hacking_tool_screen.dart';
+import 'floating_thought_overlay.dart';
+import 'glitch_effects.dart';
 
 /// App-level host for directives that reach past the current screen:
 /// `@fade_out` / `@fade_in`, `@show_text`, `@camera effect="glitch"`, and the
@@ -157,9 +159,12 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     // The chapter gate. A hand-off parks the run until this screen hands it back
     // (`beginEpisode`), so it is the one thing that must never be covered by a
     // route — the same lesson the puzzle push learned when it was owned by a screen.
+    final Widget routed = state.hallucinatingCharacter != null
+        ? HallucinationShake(child: child)
+        : child;
     return Stack(
       children: <Widget>[
-        Positioned.fill(child: child),
+        Positioned.fill(child: routed),
         // The announcement comes first when both are set: a player who was away
         // when the chapter landed is told it is here, and only then watches it
         // assemble. One screen, two halves — there is no value in showing both.
@@ -192,6 +197,14 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
               child: _GlitchOverlay(effect: state.cameraEffect!),
             ),
           ),
+        // Episode 2 hallucination (spec §7): static wash over everything,
+        // the 0.3s tear on group→DM crossings, and floating thoughts (§9)
+        // over Home/Notes/Inbox alike. All pointer-transparent.
+        if (state.hallucinatingCharacter != null)
+          const Positioned.fill(child: HallucinationNoise()),
+        ScreenTearOverlay(seq: state.glitchTearSeq),
+        if (state.floatingThought != null)
+          FloatingThoughtOverlay(thought: state.floatingThought!),
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedOpacity(

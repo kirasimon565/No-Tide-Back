@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import 'glitch_effects.dart';
 
 /// The dossier masthead used by the player and character profile screens.
 ///
@@ -34,6 +35,10 @@ class DossierHeader extends StatelessWidget {
     this.onAvatarTap,
     this.avatarCacheKey,
     this.compact = false,
+    this.frameInnerColor,
+    this.frameGlowColor,
+    this.frameRadius = 999,
+    this.hallucinating = false,
   });
 
   /// Tighter for pages that sit under the game's status bar.
@@ -43,6 +48,17 @@ class DossierHeader extends StatelessWidget {
   /// and the dotted band reads as a grey stripe between two pieces of chrome.
   /// Compact halves it: the name and the pronouns are what the masthead is for.
   final bool compact;
+
+  /// Portrait framing (Episode 2 OS): an inner ring colour, an outer glow
+  /// colour and a corner radius. Null colours leave the inherited accent
+  /// ring / no glow; radius 999 is the circle.
+  final Color? frameInnerColor;
+  final Color? frameGlowColor;
+  final double frameRadius;
+
+  /// Episode 2 hallucination (§4/§7): when this person is the glitching
+  /// one, the name splits RGB and the portrait shakes with the 0.1s loop.
+  final bool hallucinating;
 
   /// Display name, e.g. `Chloe`.
   final String name;
@@ -97,6 +113,20 @@ class DossierHeader extends StatelessWidget {
     final double textHeight =
         nameSize * 1.35 + (pronouns.isNotEmpty ? pronounSize * 1.6 : 0);
 
+    final Widget avatarDisc = _DossierAvatar(
+      size: avatar,
+      photoFile: photoFile,
+      assetPath: avatarAsset,
+      initials: initials ?? _initialsFrom(name),
+      accent: accent,
+      tint: accent,
+      frameInnerColor: frameInnerColor,
+      frameGlowColor: frameGlowColor,
+      frameRadius: frameRadius,
+      cacheKey: avatarCacheKey,
+      showEditBadge: onAvatarTap != null,
+    );
+
     return SizedBox(
       height: textTop + textHeight,
       child: Stack(
@@ -121,16 +151,9 @@ class DossierHeader extends StatelessWidget {
             child: GestureDetector(
               onTap: onAvatarTap,
               behavior: HitTestBehavior.opaque,
-              child: _DossierAvatar(
-                size: avatar,
-                photoFile: photoFile,
-                assetPath: avatarAsset,
-                initials: initials ?? _initialsFrom(name),
-                accent: accent,
-                tint: accent,
-                cacheKey: avatarCacheKey,
-                showEditBadge: onAvatarTap != null,
-              ),
+              child: hallucinating
+                  ? HallucinationShake(child: avatarDisc)
+                  : avatarDisc,
             ),
           ),
           Positioned(
@@ -146,14 +169,22 @@ class DossierHeader extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    style: AppTypography.scriptName.copyWith(
-                      fontSize: nameSize,
-                      height: 1.05,
-                    ),
-                  ),
+                  child: hallucinating
+                      ? ChromaticText(
+                          name,
+                          style: AppTypography.scriptName.copyWith(
+                            fontSize: nameSize,
+                            height: 1.05,
+                          ),
+                        )
+                      : Text(
+                          name,
+                          maxLines: 1,
+                          style: AppTypography.scriptName.copyWith(
+                            fontSize: nameSize,
+                            height: 1.05,
+                          ),
+                        ),
                 ),
                 if (pronouns.isNotEmpty)
                   Text(
@@ -194,6 +225,9 @@ class _DossierAvatar extends StatelessWidget {
     required this.initials,
     required this.accent,
     required this.tint,
+    this.frameInnerColor,
+    this.frameGlowColor,
+    this.frameRadius = 999,
     this.cacheKey,
     this.showEditBadge = false,
   });
@@ -206,6 +240,9 @@ class _DossierAvatar extends StatelessWidget {
   final Color tint;
   final Object? cacheKey;
   final bool showEditBadge;
+  final Color? frameInnerColor;
+  final Color? frameGlowColor;
+  final double frameRadius;
 
   Widget _fallback() => Center(
         child: Text(
@@ -247,25 +284,39 @@ class _DossierAvatar extends StatelessWidget {
       inner = _fallback();
     }
 
+    final BorderRadius radius = frameRadius >= 900
+        ? BorderRadius.circular(size)
+        : BorderRadius.circular(frameRadius.clamp(0, size / 2));
+    final Color ringColor = frameInnerColor ?? accent.withValues(alpha: 0.55);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: radius,
         color: AppColors.surfaceCard,
-        border: Border.all(color: accent.withValues(alpha: 0.55), width: 2),
+        border: Border.all(color: ringColor, width: 3),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 18,
+            color: (frameGlowColor ?? Colors.black)
+                .withValues(alpha: frameGlowColor == null ? 0.45 : 0.55),
+            blurRadius: frameGlowColor == null ? 18 : 22,
             offset: const Offset(0, 6),
           ),
+          if (frameGlowColor != null)
+            BoxShadow(
+              color: frameGlowColor!.withValues(alpha: 0.35),
+              blurRadius: 26,
+              spreadRadius: 2,
+            ),
         ],
       ),
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          ClipOval(child: SizedBox.expand(child: inner)),
+          ClipRRect(
+            borderRadius: radius,
+            child: SizedBox.expand(child: inner),
+          ),
           if (showEditBadge)
             Positioned(
               right: 0,

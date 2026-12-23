@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/chat_message.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/glitch_effects.dart';
 import '../widgets/media_viewer_overlay.dart';
 
 /// Renders one line of the thread according to its directive type.
@@ -15,6 +16,8 @@ class MessageBubble extends StatelessWidget {
     this.onDecrypt,
     this.onReveal,
     this.onOpenSender,
+    this.playerAccent,
+    this.hallucinatingCharacter,
     super.key,
   });
 
@@ -22,6 +25,17 @@ class MessageBubble extends StatelessWidget {
   final bool isGroup;
   final VoidCallback? onDecrypt;
   final ValueChanged<String>? onReveal;
+
+  /// The player's chosen UI accent (spec §4): outgoing bubbles fill with it.
+  /// Null keeps the legacy slate-terminal outgoing colour (old callers/tests).
+  final Color? playerAccent;
+
+  /// `@hallucination` target (spec §7): this sender's name and text split.
+  final String? hallucinatingCharacter;
+
+  bool get _glitching =>
+      hallucinatingCharacter != null &&
+      message.senderId.toLowerCase() == hallucinatingCharacter;
 
   /// Opens the sender's dossier. Only the group thread shows a sender name, so
   /// this is what makes that name live there.
@@ -35,7 +49,11 @@ class MessageBubble extends StatelessWidget {
       case MessageType.thought:
         return _ThoughtCard(text: message.bodyText);
       case MessageType.playerReply:
-        return _Outgoing(text: message.bodyText, timestamp: message.inGameTimestamp);
+        return _Outgoing(
+          text: message.bodyText,
+          timestamp: message.inGameTimestamp,
+          accent: playerAccent,
+        );
       case MessageType.image:
         return _Incoming(
           message: message,
@@ -43,6 +61,7 @@ class MessageBubble extends StatelessWidget {
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
+          glitching: _glitching,
           child: _ImageAttachment(message: message, onDecrypt: onDecrypt, onReveal: onReveal),
         );
       case MessageType.attachmentDoc:
@@ -52,6 +71,7 @@ class MessageBubble extends StatelessWidget {
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
+          glitching: _glitching,
           child: _ImageAttachment(message: message, onDecrypt: onDecrypt, onReveal: onReveal),
         );
       case MessageType.video:
@@ -61,6 +81,7 @@ class MessageBubble extends StatelessWidget {
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
+          glitching: _glitching,
           child: _VideoAttachment(message: message, onDecrypt: onDecrypt),
         );
       case MessageType.audio:
@@ -70,6 +91,7 @@ class MessageBubble extends StatelessWidget {
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
+          glitching: _glitching,
           child: AudioWaveformBubble(
             assetPath: message.mediaPath ?? '',
             duration: message.audioDuration ?? '00:06',
@@ -86,10 +108,16 @@ class MessageBubble extends StatelessWidget {
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
-          child: Text(
-            message.bodyText,
-            style: AppTypography.body,
-          ),
+          glitching: _glitching,
+          child: _glitching
+              ? ChromaticText(
+                  message.bodyText,
+                  style: AppTypography.body.copyWith(color: AppColors.bubbleIncomingTextEp2),
+                )
+              : Text(
+                  message.bodyText,
+                  style: AppTypography.body.copyWith(color: AppColors.bubbleIncomingTextEp2),
+                ),
         );
     }
   }
@@ -103,6 +131,7 @@ class _Incoming extends StatelessWidget {
     this.onOpenSender,
     this.onDecrypt,
     this.onReveal,
+    this.glitching = false,
   });
 
   final ChatMessage message;
@@ -111,6 +140,9 @@ class _Incoming extends StatelessWidget {
   final ValueChanged<String>? onOpenSender;
   final VoidCallback? onDecrypt;
   final ValueChanged<String>? onReveal;
+
+  /// Sender is the `@hallucination` target: name splits (§7).
+  final bool glitching;
 
   @override
   Widget build(BuildContext context) {
@@ -137,31 +169,54 @@ class _Incoming extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text(
-                    name,
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 14,
-                      color: accent,
-                      decoration: onOpenSender == null
-                          ? null
-                          : TextDecoration.underline,
-                      decorationColor: accent.withValues(alpha: 0.45),
-                      decorationStyle: TextDecorationStyle.dotted,
-                    ),
-                  ),
+                  child: glitching
+                      ? ChromaticText(
+                          name,
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 14,
+                            color: accent,
+                          ),
+                        )
+                      : Text(
+                          name,
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 14,
+                            color: accent,
+                            decoration: onOpenSender == null
+                                ? null
+                                : TextDecoration.underline,
+                            decorationColor: accent.withValues(alpha: 0.45),
+                            decorationStyle: TextDecorationStyle.dotted,
+                          ),
+                        ),
                 ),
               ),
             ),
           Container(
             constraints: const BoxConstraints(maxWidth: 320),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            // Spec §3 shape: 12px corners (slightly irregular per corner for
+            // the hand-drawn feel) with a 1px stroke, fill #1E1E1E. While the
+            // sender hallucinates, red/blue glow shadows offset ±3px stand in
+            // for a channel-split shader the bubble text already performs.
             decoration: BoxDecoration(
-              color: AppColors.bubbleIncoming,
-              borderRadius: BorderRadius.circular(3),
+              color: AppColors.bubbleIncomingEp2,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(10),
+                bottomRight: Radius.circular(12),
+                bottomLeft: Radius.circular(8),
+              ),
               border: Border.all(
                 color: AppColors.divider.withValues(alpha: 0.85),
-                width: 0.7,
+                width: 1,
               ),
+              boxShadow: glitching
+                  ? const <BoxShadow>[
+                      BoxShadow(color: Color(0x66FF2B2B), offset: Offset(3, 0), blurRadius: 2),
+                      BoxShadow(color: Color(0x662B7CFF), offset: Offset(-3, 0), blurRadius: 2),
+                    ]
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,10 +258,13 @@ class _Incoming extends StatelessWidget {
 }
 
 class _Outgoing extends StatelessWidget {
-  const _Outgoing({required this.text, required this.timestamp});
+  const _Outgoing({required this.text, required this.timestamp, this.accent});
 
   final String text;
   final String timestamp;
+
+  /// Player accent fill (spec §3/§4); legacy outgoing colour when null.
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -218,17 +276,27 @@ class _Outgoing extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 320),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: AppColors.bubbleOutgoing,
-            borderRadius: BorderRadius.circular(3),
+            color: accent ?? AppColors.bubbleOutgoing,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(10),
+              topRight: Radius.circular(12),
+              bottomRight: Radius.circular(8),
+              bottomLeft: Radius.circular(12),
+            ),
             border: Border.all(
-              color: AppColors.accentTide.withValues(alpha: 0.22),
-              width: 0.7,
+              color: (accent ?? AppColors.accentTide).withValues(alpha: 0.35),
+              width: 1,
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              Text(text, style: AppTypography.body),
+              Text(
+                text,
+                style: AppTypography.body.copyWith(
+                  color: accent != null ? Colors.white : null,
+                ),
+              ),
               const SizedBox(height: 5),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -237,7 +305,9 @@ class _Outgoing extends StatelessWidget {
                     timestamp,
                     style: AppTypography.scriptCaption.copyWith(
                       fontSize: 12,
-                      color: AppColors.accentTide.withValues(alpha: 0.7),
+                      color: accent != null
+                          ? Colors.white.withValues(alpha: 0.75)
+                          : AppColors.accentTide.withValues(alpha: 0.7),
                     ),
                   ),
                   const SizedBox(width: 5),
@@ -372,21 +442,26 @@ class _ImageAttachment extends StatelessWidget {
                     color: AppColors.surfaceElevated,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: Image.asset(
-                    encrypted
-                        ? 'assets/images/overlays/overlay_vhs_static.png'
-                        : (message.mediaPath ?? ''),
-                    fit: BoxFit.cover,
-                    errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
-                        Container(
-                      alignment: Alignment.center,
-                      color: AppColors.surfaceElevated,
-                      child: Text(
-                        'not on the phone',
-                        style: AppTypography.scriptCaption.copyWith(fontSize: 13),
-                      ),
-                    ),
-                  ),
+                  child: encrypted
+                      ? Image.asset(
+                          'assets/images/overlays/overlay_vhs_static.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+                              Container(
+                            alignment: Alignment.center,
+                            color: AppColors.surfaceElevated,
+                            child: Text(
+                              'not on the phone',
+                              style: AppTypography.scriptCaption.copyWith(fontSize: 13),
+                            ),
+                          ),
+                        )
+                      // Spec §3: images resolve through a 0.5s decrypt glitch.
+                      : DecryptingImage(
+                          assetPath: message.mediaPath ?? '',
+                          width: 250,
+                          height: 168,
+                        ),
                 ),
                 if (encrypted)
                   Container(

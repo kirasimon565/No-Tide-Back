@@ -350,6 +350,30 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
           alignment: Alignment.center,
           children: <Widget>[
             VideoPlayer(controller),
+            // Bespoke minimal controls (spec §3): a hairline progress rule
+            // and the centre play/pause glyph — no OS chrome anywhere.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ValueListenableBuilder<VideoPlayerValue>(
+                valueListenable: controller,
+                builder: (BuildContext context, VideoPlayerValue v, Widget? child) {
+                  final double total = v.duration.inMilliseconds.toDouble();
+                  final double done = total <= 0 ? 0 : v.position.inMilliseconds / total;
+                  return Container(
+                    height: 3,
+                    color: Colors.black.withValues(alpha: 0.45),
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: done.clamp(0.0, 1.0).toDouble(),
+                      child: Container(color: AppColors.accentTide),
+                    ),
+                  );
+                },
+              ),
+            ),
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _toggle(context),

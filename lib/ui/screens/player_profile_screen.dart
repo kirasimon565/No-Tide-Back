@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io' show File;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +15,10 @@ import '../../models/player_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
+import '../../providers/phone_os_provider.dart';
+import '../../models/phone_os.dart' show HsvAccent;
 import '../../services/account_deletion.dart';
+import '../../services/device_share.dart';
 import '../../services/profile_photo.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
@@ -24,11 +29,13 @@ import '../widgets/store_modal_sheet.dart';
 ///
 /// Deliberately *not* a settings form. It reads as the page a person would keep
 /// about themselves: a portrait, the name the crew calls them, one line about
-/// who they are, and the notes they are keeping on the case. There are no
+/// who they are, their colour and their portrait frame. (The notes section
+/// that lived here moved to its own app in Episode 2.) There are no
 /// panels or cards — the mockup's design is a band with writing on the page
 /// underneath it, and boxed sections fought that.
 ///
-/// What is editable: portrait, name, pronouns, the one-line bio, and the notes.
+/// What is editable: portrait, name, pronouns, the one-line bio, the phone
+/// accent colour (HSV) and the portrait framing.
 /// What is not: the account. The Google id appears here, once, as a short
 /// reference — never as an address, and nowhere else in the app.
 class PlayerProfileScreen extends ConsumerStatefulWidget {
@@ -41,7 +48,7 @@ class PlayerProfileScreen extends ConsumerStatefulWidget {
 class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _bioController;
-  late final TextEditingController _notesController;
+  List<String> _deviceExports = const <String>[];
   late PlayerGender _gender;
   bool _busy = false;
 
@@ -62,8 +69,12 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
       text: profile.playerName == 'Player' ? '' : profile.playerName,
     );
     _bioController = TextEditingController(text: profile.bio);
-    _notesController = TextEditingController(text: profile.notes);
     _gender = profile.gender;
+    unawaited(
+      DeviceShare.deviceExportImages().then((List<String> paths) {
+        if (mounted) setState(() => _deviceExports = paths);
+      }),
+    );
   }
 
   @override
@@ -71,7 +82,6 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     _saveDebounce?.cancel();
     _nameController.dispose();
     _bioController.dispose();
-    _notesController.dispose();
     super.dispose();
   }
 
@@ -95,7 +105,9 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
           playerName: nameOpen && name.isNotEmpty ? name : null,
           gender: _gender,
           bio: _bioController.text.trim(),
-          notes: _notesController.text,
+          // Episode 2: notes live in their own app now (spec §4). Clearing
+          // the legacy field stops it syncing a ghost section to the cloud.
+          notes: '',
         );
   }
 
@@ -130,6 +142,38 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _showExport(String path) {
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialog) => AlertDialog(
+        backgroundColor: AppColors.surfacePhone,
+        shape: const RoundedRectangleBorder(),
+        contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+        content: Image.file(
+          File(path),
+          fit: BoxFit.contain,
+          errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+              const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('that file could not be opened'),
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: Text(
+              'close',
+              style: AppTypography.scriptBody.copyWith(
+                fontSize: 19,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _removePhoto() async {
@@ -369,6 +413,8 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final AuthUserInfo? auth = ref.watch(authUserProvider).value;
     final bool hasPhoto = ProfilePhoto.exists(profile.photoPath);
+    final Color playerAccent =
+        ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor));
 
     return PopScope(
       // A hardware back press bypasses `_close`, so flush the pending write as
@@ -409,6 +455,14 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       ? '?'
                       : profile.playerName.substring(0, 1).toUpperCase(),
                   onAvatarTap: _openPhotoSheet,
+                  accent: playerAccent,
+                  frameInnerColor: profile.frameInnerColor == null
+                      ? null
+                      : Color(profile.frameInnerColor!),
+                  frameGlowColor: profile.frameGlowColor == null
+                      ? null
+                      : Color(profile.frameGlowColor!),
+                  frameRadius: profile.frameRadius,
                   compact: true,
                   // The status bar above carries the back arrow; the page does
                   // not need a second way out.
@@ -468,62 +522,74 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                     ),
                     const SizedBox(height: 30),
 
-                    // The fun part: the player's own case notes, in their own
-                    // hand, with a few starts for a blank page.
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: <Widget>[
-                        Text('Notes', style: AppTypography.scriptHeading),
-                        const SizedBox(width: 10),
-                        // Flexible, because this pair overflows as soon as the
-                        // caption is long or the text scale is up.
-                        Flexible(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 5),
-                            child: Text(
-                              'only you can read this',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.scriptCaption.copyWith(fontSize: 14),
-                            ),
-                          ),
-                        ),
-                      ],
+                    // Episode 2 (spec §4): the Notes section is deleted from
+                    // this page — notes are their own app. This space now
+                    // holds the phone's appearance instead.
+                    _ScriptLabel('Your colour'),
+                    const SizedBox(height: 4),
+                    Text(
+                      'drives your bubbles, the home button and the active '
+                      'states. saved on this phone only.',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 14),
                     ),
-                    const SizedBox(height: 2),
-                    Container(height: 1, color: AppColors.divider.withValues(alpha: 0.5)),
+                    const SizedBox(height: 16),
+                    const _AccentWheel(),
+                    const SizedBox(height: 30),
+
+                    _ScriptLabel('Portrait frame'),
+                    const SizedBox(height: 4),
+                    Text(
+                      'the ring, the glow and the corners of your picture, '
+                      'here and on the home screen.',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                    ),
                     const SizedBox(height: 12),
-                    _UnderlinedField(
-                      controller: _notesController,
-                      hint: 'What are you not saying out loud?',
-                      maxLines: 8,
-                      onChanged: (_) => _persist(),
+                    _FrameControls(profile: profile),
+                    const SizedBox(height: 30),
+
+                    _ScriptLabel('Saved to Device'),
+                    const SizedBox(height: 4),
+                    Text(
+                      'clues and note pages you exported from this phone.',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 14),
                     ),
                     const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        for (final String prompt in const <String>[
-                          'Who do I not believe?',
-                          'The detail that does not add up',
-                          'What I owe',
-                          'What I am not telling them',
-                        ])
-                          _NotesPrompt(
-                            text: prompt,
-                            onTap: () {
-                              final String current = _notesController.text;
-                              final String addition =
-                                  '${current.trimRight().isEmpty ? '' : '\n\n'}$prompt\n';
-                              _notesController.text = addition;
-                              _notesController.selection =
-                                  TextSelection.collapsed(offset: addition.length);
-                              _persist();
-                            },
-                          ),
-                      ],
-                    ),
+                    if (_deviceExports.isEmpty)
+                      Text(
+                        'Nothing exported yet.',
+                        style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                      )
+                    else
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          childAspectRatio: 1,
+                        ),
+                        itemCount: _deviceExports.length,
+                        itemBuilder: (BuildContext context, int index) {
+                          final String path = _deviceExports[index];
+                          return GestureDetector(
+                            onTap: () => _showExport(path),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Image.file(
+                                File(path),
+                                fit: BoxFit.cover,
+                                errorBuilder: (BuildContext context,
+                                        Object error, StackTrace? stack) =>
+                                    const ColoredBox(
+                                  color: AppColors.surfaceCard,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     const SizedBox(height: 30),
 
                     // Sound. Two switches rather than one, because the music and
@@ -840,47 +906,6 @@ class _PronounLink extends StatelessWidget {
   }
 }
 
-class _NotesPrompt extends StatelessWidget {
-  const _NotesPrompt({required this.text, required this.onTap});
-
-  final String text;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: AppColors.divider.withValues(alpha: 0.6),
-            width: 0.7,
-          ),
-          borderRadius: BorderRadius.circular(2),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Icon(Icons.add_rounded, size: 13, color: AppColors.textMuted),
-            const SizedBox(width: 4),
-            // Loose fit inside the wrap's width: a long prompt shortens
-            // instead of overflowing the chip.
-            Flexible(
-              child: Text(
-                text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.scriptCaption.copyWith(fontSize: 14),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _SheetRow extends StatelessWidget {
   const _SheetRow({
     required this.icon,
@@ -1050,6 +1075,373 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------ Ep2 appearance
+
+/// The HSV accent wheel (spec §4): drag around the wheel for hue, out from
+/// the centre for saturation, and along the brightness rule for value.
+/// Persists through [PhoneOsNotifier.setAccent] — the same value that fills
+/// player bubbles, the Home button and every active state.
+class _AccentWheel extends ConsumerStatefulWidget {
+  const _AccentWheel();
+
+  @override
+  ConsumerState<_AccentWheel> createState() => _AccentWheelState();
+}
+
+class _AccentWheelState extends ConsumerState<_AccentWheel> {
+  int _lastApplyMicros = 0;
+
+  void _apply(HsvAccent next) {
+    final int now = DateTime.now().microsecondsSinceEpoch;
+    if (now - _lastApplyMicros < 60000) return; // 60ms throttle while dragging
+    _lastApplyMicros = now;
+    ref.read(phoneOsProvider.notifier).setAccent(next);
+  }
+
+  void _seekWheel(Offset local, Size size, HsvAccent current) {
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final Offset d = local - center;
+    final double radius = math.min(size.width, size.height) / 2;
+    if (radius <= 0) return;
+    final double hue =
+        (math.atan2(d.dy, d.dx) * 180 / math.pi + 360) % 360;
+    final double saturation = (d.distance / radius).clamp(0.0, 1.0).toDouble();
+    _apply(current.copyWith(hue: hue, saturation: saturation));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final HsvAccent accent = ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accent));
+    final Color color = accent.toColor();
+    final String hex = '#${color.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            const double side = 168;
+            final Size size = Size(side, side);
+            return Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (PointerDownEvent e) => _seekWheel(e.localPosition, size, accent),
+              onPointerMove: (PointerMoveEvent e) => _seekWheel(e.localPosition, size, accent),
+              child: CustomPaint(
+                size: size,
+                painter: _HsvWheelPainter(
+                  hue: accent.hue,
+                  saturation: accent.saturation,
+                  value: accent.value,
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(width: 20),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'BRIGHTNESS',
+                style: AppTypography.scriptCaption.copyWith(fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final double w = constraints.maxWidth;
+                  void seek(Offset local) {
+                    _apply(accent.copyWith(
+                      value: (local.dx / w).clamp(0.02, 1.0).toDouble(),
+                    ));
+                  }
+
+                  return Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (PointerDownEvent e) => seek(e.localPosition),
+                    onPointerMove: (PointerMoveEvent e) => seek(e.localPosition),
+                    child: SizedBox(
+                      height: 28,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 9,
+                            child: Container(
+                              height: 10,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: <Color>[
+                                    HSVColor.fromAHSV(1, accent.hue, accent.saturation * 100, 0).toColor(),
+                                    HSVColor.fromAHSV(1, accent.hue, accent.saturation * 100, 100).toColor(),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: (accent.value * w - 9).clamp(0.0, w - 18).toDouble(),
+                            top: 5,
+                            child: Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: color,
+                                border: Border.all(color: Colors.white, width: 2),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color,
+                  border: Border.all(color: Colors.white24, width: 1),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                hex,
+                style: const TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 13,
+                  letterSpacing: 1.2,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'round the wheel for hue, out for richer colour.',
+                style: AppTypography.scriptCaption.copyWith(fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HsvWheelPainter extends CustomPainter {
+  const _HsvWheelPainter({
+    required this.hue,
+    required this.saturation,
+    required this.value,
+  });
+
+  final double hue;
+  final double saturation;
+  final double value;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final double radius = math.min(size.width, size.height) / 2 - 4;
+    final Rect rect = Rect.fromCircle(center: center, radius: radius);
+    // Hue ring segments (angle matches the drag mapping: atan2 in canvas
+    // coordinates, so hue climbs clockwise).
+    for (int step = 0; step < 120; step++) {
+      final double startDeg = step * 3.0;
+      final Color c = HSVColor.fromAHSV(1, startDeg, 100, value * 100).toColor();
+      canvas.drawArc(
+        rect,
+        startDeg * math.pi / 180,
+        3.4 * math.pi / 180,
+        false,
+        Paint()
+          ..color = c
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = radius * 0.42
+          ..strokeCap = StrokeCap.butt,
+      );
+    }
+    // Thumb: angle = hue, distance = saturation.
+    final double rad = hue * math.pi / 180;
+    final Offset thumb = center +
+        Offset(math.cos(rad), math.sin(rad)) * radius * 0.79 * saturation;
+    final Color current =
+        HSVColor.fromAHSV(1, hue, saturation * 100, value * 100).toColor();
+    canvas.drawCircle(
+      thumb,
+      11,
+      Paint()
+        ..color = current
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      thumb,
+      11,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2,
+    );
+    canvas.drawCircle(center, 2.5, Paint()..color = Colors.white24);
+  }
+
+  @override
+  bool shouldRepaint(_HsvWheelPainter old) =>
+      old.hue != hue || old.saturation != saturation || old.value != value;
+}
+
+/// Portrait framing controls (spec §4): inner ring colour, outer glow
+/// colour, corner radius. Local-only, like the photo itself.
+class _FrameControls extends ConsumerWidget {
+  const _FrameControls({required this.profile});
+
+  final PlayerProfile profile;
+
+  static const List<int> ringPresets = <int>[
+    0xFFFFFFFF,
+    0xFFE5484D,
+    0xFFE8B93E,
+    0xFF2EC4B6,
+    0xFF8B7CF6,
+  ];
+  static const List<int> glowPresets = <int>[
+    0xFFE5484D,
+    0xFFE8B93E,
+    0xFF2EC4B6,
+    0xFF8B7CF6,
+    0xFFFFFFFF,
+  ];
+
+  Future<void> _save(WidgetRef ref, PlayerProfile next) =>
+      ref.read(gameStateProvider.notifier).saveProfile(next);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final double radius = profile.frameRadius;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text('Inner ring', style: AppTypography.scriptCaption.copyWith(fontSize: 14)),
+        const SizedBox(height: 8),
+        _SwatchRow(
+          options: ringPresets,
+          selected: profile.frameInnerColor,
+          onPick: (int? v) => _save(
+            ref,
+            v == null
+                ? profile.copyWith(clearFrameInner: true)
+                : profile.copyWith(frameInnerColor: v),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Outer glow', style: AppTypography.scriptCaption.copyWith(fontSize: 14)),
+        const SizedBox(height: 8),
+        _SwatchRow(
+          options: glowPresets,
+          selected: profile.frameGlowColor,
+          onPick: (int? v) => _save(
+            ref,
+            v == null
+                ? profile.copyWith(clearFrameGlow: true)
+                : profile.copyWith(frameGlowColor: v),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Corners', style: AppTypography.scriptCaption.copyWith(fontSize: 14)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 18,
+          children: <Widget>[
+            for (final ({String label, double value}) option
+                in const <({String label, double value})>[
+              (label: 'Circle', value: 999.0),
+              (label: 'Soft', value: 22.0),
+              (label: 'Squared', value: 8.0),
+            ])
+              GestureDetector(
+                onTap: () => _save(ref, profile.copyWith(frameRadius: option.value)),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    option.label,
+                    style: AppTypography.scriptCaption.copyWith(
+                      fontSize: 16,
+                      color: option.value == radius
+                          ? Colors.white
+                          : AppColors.textMuted,
+                      decoration: option.value == radius
+                          ? TextDecoration.underline
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SwatchRow extends StatelessWidget {
+  const _SwatchRow({
+    required this.options,
+    required this.selected,
+    required this.onPick,
+  });
+
+  /// ARGB presets; a leading "none" swatch (null) is added by the row.
+  final List<int> options;
+  final int? selected;
+  final ValueChanged<int?> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget swatch(int? value) {
+      final bool isSelected = value == selected;
+      return GestureDetector(
+        onTap: () => onPick(value),
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: value == null
+                ? AppColors.surfaceCard
+                : Color(value),
+            border: Border.all(
+              color: isSelected
+                  ? Colors.white
+                  : AppColors.divider.withValues(alpha: 0.7),
+              width: isSelected ? 2.4 : 1,
+            ),
+          ),
+          child: value == null
+              ? const Icon(Icons.block_rounded, size: 16, color: AppColors.textMuted)
+              : null,
+        ),
+      );
+    }
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: <Widget>[
+        swatch(null),
+        for (final int v in options) swatch(v),
       ],
     );
   }

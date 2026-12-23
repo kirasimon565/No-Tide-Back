@@ -11,7 +11,7 @@ import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
-import 'phone_inbox_screen.dart';
+import 'phone_home_screen.dart';
 import '../../core/util/report.dart';
 
 /// Screen 3 — Device registration.
@@ -136,7 +136,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 380),
         pageBuilder: (BuildContext c, Animation<double> a, Animation<double> b) =>
-            const PhoneInboxScreen(firstLaunch: true),
+            const PhoneHomeScreen(firstLaunch: true),
         settings: const RouteSettings(name: 'phone'),
         transitionsBuilder: (
           BuildContext c,

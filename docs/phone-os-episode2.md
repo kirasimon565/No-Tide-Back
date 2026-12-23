@@ -1,0 +1,151 @@
+# Phone OS — Episode 2 design notes
+
+The decisions behind the Episode 2 overhaul, including everything the master
+spec left undesigned. The spec sections are cited as §1–§10. Where this file
+and the spec disagree, the spec wins and this file is wrong.
+
+## Navigation: one stack, Home underneath everything
+
+`splash (root) → PhoneHomeScreen → app screens`. Every OS entry point —
+title Continue/Start, registration, episode end, the waiting hub — lands on
+Home; the old `pushAndRemoveUntil(isFirst)` calls now target Home instead of
+the inbox, so the title screen stays on the stack as Home's back.
+
+Back rules, per screen:
+
+- **Home:** status-bar back, dock Back, or swipe-right-from-left-edge
+  (>90px starting within 28px of the edge) → pop to the title screen.
+- **Messages / Notes / Blue / Evidence / Tuner manual:** one pop, to Home.
+- **Chat rooms, dossiers, profile:** one pop, to whatever opened them.
+- **Story-launched puzzles** never use these rules: the overlay host owns
+  them, back = abandon, exactly as Episode 1.
+
+First launch after registration: Home forwards its `firstLaunch` flag into
+the Messages app, preserving the inbox's long-standing first-frame rule
+(close the thread registration opened) without special-casing Home.
+
+State that must survive navigation is not in widgets: accent, wallpaper,
+notes, Blue mix, battery and presence all live in providers
+(`phone_os_provider`, `game_state_provider`), so killing the app mid-screen
+resumes on the same screen with the same values (§10.3).
+
+## The status bar is now hardware (§1)
+
+The old bar hid battery/signal on purpose — right for a floating phone,
+wrong for a full-screen OS. Now: back arrow, the *story* clock from
+`@environment` (never the device clock), painted signal bars, battery
+(starts 100, −1% per whole 4 real minutes, resumed from a stamped anchor
+after a kill), coin pill.
+
+`signalLost` = a hallucination is active, **or** `signalStrength ≤ 1`, **or**
+the network readout is LOCKDOWN/JAM/TIMEOUT/NO SERVICE/OFFLINE. Then: one
+bar, "NO SERVICE" in muted red. Recovery is explicit — `@environment`
+ONLINE/RESTORED/CLEAR or any `@network` response restores 4 bars. (Episode 1
+left the bar dead forever after a TIMEOUT; that bug is fixed by the restore
+rule, and script writers own the lift — see `docs/script-reference.md`.)
+
+## Apps and their rest screens
+
+- **Messages (§2):** flat full-screen rows over the dark-washed wallpaper.
+  48px circular avatar, Inter 16 bold white name, 14px grey one-line
+  preview, 12px timestamp + lock (green pulsing dot when
+  `secret_team_unlocked`). 2px left rule = trust band of the character
+  (group averages the island cast). Unread: `#2C2C2E` fill + pulsing blue
+  dot. The awaiting-choice crimson breathing border survives from Episode 1:
+  it is the only state that blocks the story, so it outranks decoration.
+  The RELAY TRAFFIC header and all/island/home filters stay — the fiction's
+  own vocabulary, and the smoke tests pin them.
+- **Signal Tuner (§5):** inside the unchanged `HackingToolScreen` contract
+  (`HackingRequest`, manual mode, abandon = back, 10-coin bypass,
+  `resolvePuzzle`). `difficulty="easy"` keeps the Episode 1 carrier grid
+  byte-for-byte — shipped saves interpret its success/fail branches.
+  Medium/hard and any `ep2_*` puzzle route to the tuner. Maths lives in
+  `signal_tuner_math.dart` (pure, tested): phase advances at the player's
+  own frequency, so frequency nudges walk the phase — timing is steerable
+  with the two sticks you have. Feedback: static loop down, generated
+  880Hz tone up, wave jagged→smooth, red→yellow→green. The spec's "faint
+  voice" has no voice asset in the Ep2 bundle; the tone carries that role.
+  Win: error ≤ tolerance held 3 continuous seconds. Fail: 3 bad TRANSMITs
+  → harsh buzz + 10s lock. Run clock 75s hard / 90s otherwise.
+- **Notes (§6):** two-column grid, `#2C2C2E` cards, left tag Grey/Red Urgent/
+  Blue Science/Yellow Caution, long-press sheet (Pin / Change Color /
+  Delete). Editor stores plain text with `**bold**`, `*italic*`,
+  `~~strike~~`, `- [ ]` checklist lines — therefore `.txt` export is
+  byte-for-byte and old notes survive any future editor. Key clicks are
+  throttled to ~14/s so fast typing does not drain the SFX pool. Auto-save
+  on every keystroke (serialised writes in the provider). Export: native
+  share sheet via the `…/share` MethodChannel (`MainActivity` +
+  `FileProvider`, files under app-documents `exports/`); `.png` is a
+  rendered card (`DeviceShare.captureBoundary`). Exports accumulate in
+  `exports/` deliberately — that is what Saved to Device (§4) thumbnails.
+- **Evidence:** unchanged vault, restyled entry only (Home badge = count).
+  Its Episode 1 composition (`RELAY`-free case board) is untouched.
+- **Blue (§8):** Maya's private screen — no instructions, no labels beyond
+  bottle glyphs and the mono state word, no score. Bottles: Azure (thin),
+  Amber (mid), Verdant (gel), Crimson (thick). Drag or tap to pour;
+  durations 0.7s→2.2s by viscosity; gel stretches (ease-out volume, neck
+  stream widens mid-pour). Colour is a volume-weighted blend — no formula
+  table. Judging: Crimson+Azure or Amber+Crimson dominance = UNSTABLE
+  (buzz + error haptic); Verdant+Amber without instability = harmonious
+  (soft chime + heavy settle thud). Hidden (§8's "subtly wrong"): Crimson≥25%
+  with Verdant≥25% flickers the beaker outline red, scrambles the state
+  word's vowels to digits and plays a half-second of static — never named,
+  never buzzed. After 10 pours, one silent `Reaction Complete.` plate for
+  4 seconds, once per device, ever. Ambient bed is a generated 55Hz hum
+  loop on the shared loop player. Beaker mix, pour count and the plate flag
+  persist locally only. The one visible control is a mono `rinse` word
+  under the status bar.
+
+## Appearance (§1/§4)
+
+- **Wallpaper:** long-press Home. Free stills are bundled photographs
+  (cliff/boat/window). Paid defaults are *painted* (moving fog, breathing
+  neon sign on canvas, 24s loop) — no video asset, no decoder battery cost —
+  25 coins via the existing `unlockPremiumAction` (multimedia pack owners
+  get them free, consistent with every other premium action). Custom
+  gallery photos sit under a mandatory 40%-black overlay. Selecting a
+  catalogue wallpaper clears the custom one.
+- **Accent:** full HSV on the player profile — wheel (hue around,
+  saturation out), brightness rule. One value (`HsvAccent`) drives player
+  bubbles, the dock Home button, FABs and active states. Device-local
+  only, never synced: a colour is this phone's, like the portrait photo.
+- **Portrait framing:** inner ring colour / outer glow colour / corner
+  radius on the profile, persisted in the local-only profile JSON (the
+  cloud shape deliberately excludes photo and framing). The same framing
+  renders on the Home profile disc.
+- **Player profile:** the Notes section is deleted (§4) — legacy `notes`
+  field is cleared on next save so it stops syncing. Saved to Device shows
+  thumbnails of every image under `exports/`, newest first.
+- **Dossier (§4):** trust is a red→yellow→green gradient bar (the word
+  stays; the number never shows). LAST SEEN prefers live presence
+  (`@location`, or the offline-under-`@environment` stamp) over the static
+  cast file. While that character is hallucinating: name RGB-splits,
+  portrait shakes, red vignette closes in.
+
+## Hallucination & floating thoughts (§7/§9) — script surface
+
+`@hallucination character="…" duration="5"` (default 5, fire-and-forget),
+`@location character=… location=|place=… time=…`,
+`@thought floating="true"` (overlay envelope 1.5s in / 3s hold / 1.5s out;
+the interpreter waits 2s so the next beat does not instantly overwrite).
+Audio: generated 14kHz loop at low volume; notification chimes duck to 0.3
+— `audioplayers` has no low-pass filter, so ducking is the honest
+substitute, documented where it happens. Group→DM crossings mid-effect
+fire the 0.3s tear. All Episode 1 commands are untouched; the new runtime
+methods are concrete no-ops so existing test fakes keep compiling.
+
+## Waiting (§9)
+
+Home arms a 10s idle timer when no thread is open. On expiry: 10% dim +
+heartbeat every 2s. Any touch wakes (and re-arms). A floating thought
+during waiting renders over the dimmed Home through the same overlay host —
+no special case.
+
+## Performance (§10.2)
+
+No shaders, no packages for core apps: CanvasPainter work (waves, beaker,
+wallpapers, noise) and opacity/transform animations only. The tuner's
+60fps rebuild is one screen; the noise painter is static per seed (it does
+not repaint speckles every frame — alpha 0.15 static is the spec's own
+words). If a device drops under ~55fps, the first things to shed are the
+tuner wave rebuild rate and the animated wallpaper ticker, in that order.

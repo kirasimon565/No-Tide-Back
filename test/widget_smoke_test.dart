@@ -49,6 +49,7 @@ import 'package:no_tide_back/ui/widgets/store_modal_sheet.dart';
 import 'package:no_tide_back/ui/screens/episode_waiting_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
+import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
@@ -1145,10 +1146,15 @@ void main() {
       // boot path is blocked again.
       for (int i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 100));
-        if (find.byType(PhoneInboxScreen).evaluate().isNotEmpty) break;
+        if (find.byType(PhoneHomeScreen).evaluate().isNotEmpty) break;
       }
       // Let the fade-out of the setup route finish before asserting it left.
+      // Episode 2: registration lands on the phone OS home screen, and the
+      // inbox is the Messages app inside it (spec §1).
       await tester.pump(const Duration(milliseconds: 800));
+      expect(find.byType(PhoneHomeScreen), findsOneWidget);
+      await tester.tap(find.text('Messages'));
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
       // The boot plate must be off the screen entirely: no lingering spinner.
       expect(find.byType(PlayerSetupScreen), findsNothing);
@@ -1882,7 +1888,7 @@ void main() {
       // The screen stopped being the phone. Three things have to stay true or
       // it silently reverts to a messaging app: the cliff is behind it, the
       // conversation list sits inside a panel that does not reach the edges,
-      // and the list is cards rather than a bare full-bleed list.
+      // and the list fills the phone edge to edge (Episode 2 OS, spec §2).
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -1902,14 +1908,14 @@ void main() {
         reason: 'the cliff plate is not in the tree',
       );
 
-      // 2. The panel: inset, so the fog stays visible on both sides, and titled
-      //    in the fiction's own word for a conversation rather than as a
-      //    message app. ("Case board" is the evidence vault's name, not this
-      //    screen's.)
+      // 2. The panel: flat and full-screen under the Episode 2 OS (spec §2) —
+      //    no floating slab any more — still titled in the fiction's own word
+      //    for a conversation rather than as a message app. ("Case board" is
+      //    the evidence vault's name, not this screen's.)
       expect(find.text('RELAY TRAFFIC'), findsOneWidget);
       final Rect panel = tester.getRect(find.byKey(const Key('relay_board_panel')));
-      expect(panel.left, greaterThan(8));
-      expect(panel.right, lessThan(392));
+      expect(panel.left, 0);
+      expect(panel.right, 400);
 
       // 3. The filters survived the redesign; they are now chips in the panel
       //    header rather than a strip across the top of the phone.
@@ -1921,8 +1927,9 @@ void main() {
 
     testWidgets('a new line lights the card and shows what was sent',
         (WidgetTester tester) async {
-      // The whole point of the card: an unread conversation glows red, and if
-      // what arrived was a photograph the board shows the photograph.
+      // The whole point of the card: an unread conversation lights up
+      // (Episode 2: #2C2C2E fill + pulsing blue dot, spec §2), and if what
+      // arrived was a photograph the board shows the photograph.
       //
       // The message goes through the same door the interpreter uses — a direct
       // @message leaves `onMessage` and deliberately does no inbox bookkeeping
@@ -1937,18 +1944,16 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
 
-      int glowingCards() => tester
-          .widgetList<Container>(find.byType(Container))
-          .where((Container c) {
-            final Decoration? d = c.decoration;
-            return d is BoxDecoration &&
-                (d.boxShadow ?? const <BoxShadow>[]).any((BoxShadow s) =>
-                    s.color == AppColors.accentCrimson.withValues(alpha: 0.30));
+      int unreadRows() => tester
+          .widgetList<Ink>(find.byType(Ink))
+          .where((Ink ink) {
+            final Decoration? d = ink.decoration;
+            return d is BoxDecoration && d.color == AppColors.rowUnread;
           })
           .length;
 
-      // Nothing has written to this fresh mirror yet: no card may glow.
-      expect(glowingCards(), 0);
+      // Nothing has written to this fresh mirror yet: no row may light up.
+      expect(unreadRows(), 0);
 
       final ChatMessage flowers = ChatMessage(
         scriptMessageId: 'board_flowers',
@@ -1972,10 +1977,10 @@ void main() {
           );
       await tester.pump(const Duration(milliseconds: 200));
 
-      // The card exists, is lit, and carries the photograph by asset — not a
+      // The row exists, is lit, and carries the photograph by asset — not a
       // grey "[media]" tag, which was the old row's only option.
       expect(find.text('Abigail'), findsOneWidget);
-      expect(glowingCards(), 1);
+      expect(unreadRows(), 1);
       expect(
         tester
             .widgetList<Image>(find.byType(Image))
@@ -2189,7 +2194,10 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('hacking tool renders the puzzle grid', (WidgetTester tester) async {
+    testWidgets('medium puzzles render the Ep2 signal tuner', (WidgetTester tester) async {
+      // Episode 2 (§5): medium/hard run the dual-axis Signal Tuner inside the
+      // same HackingToolScreen contract; `easy` keeps the legacy grid (the
+      // win test below).
       await tester.binding.setSurfaceSize(const Size(400, 900));
       await tester.pumpWidget(_host(
         const HackingToolScreen(
@@ -2608,10 +2616,15 @@ void main() {
       await tester.pumpWidget(_host(const PlayerProfileScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(PlayerProfileScreen), findsOneWidget);
-      // The page is a written sheet now: name, pronouns, the notes, and the
-      // account reference. The cast list moved into the chats, so there is
-      // deliberately no cast section here any more.
-      expect(find.text('Notes'), findsOneWidget);
+      // The page is a written sheet now: name, pronouns, the colour wheel,
+      // the portrait frame, the exported-clue shelf, and the account
+      // reference. Episode 2 deleted the Notes section from this page —
+      // notes are their own app now (spec §4). The cast list moved into the
+      // chats, so there is deliberately no cast section here any more.
+      expect(find.text('Notes'), findsNothing);
+      expect(find.text('Your colour'), findsOneWidget);
+      expect(find.text('Portrait frame'), findsOneWidget);
+      expect(find.text('Saved to Device'), findsOneWidget);
       expect(find.textContaining('Multimedia included'), findsNothing);
       expect(find.textContaining('Multimedia locked'), findsOneWidget);
       // The account reference is labelled ID, not "vault", and it must never

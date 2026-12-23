@@ -12,6 +12,9 @@ import '../../models/ntb_ast_node.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
 import '../../providers/game_state_provider.dart';
+import '../../models/phone_os.dart' show CharacterPresence;
+import '../../providers/phone_os_provider.dart';
+import '../widgets/glitch_effects.dart';
 import '../widgets/choice_drawer.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/message_bubble.dart';
@@ -171,6 +174,8 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     final List<ChatMessage> messages = ref.watch(threadMessagesProvider(widget.threadId));
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final bool typing = thread.onlineStatus == ThreadStatus.typing;
+    final Color playerAccent =
+        ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor));
 
     if (messages.length != _lastMessageCount) {
       final bool grew = messages.length > _lastMessageCount;
@@ -287,6 +292,8 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                         return MessageBubble(
                           message: message,
                           isGroup: thread.isGroup,
+                          playerAccent: playerAccent,
+                          hallucinatingCharacter: game.hallucinatingCharacter,
                           onOpenSender: (String senderId) =>
                               _openDossier(context, senderId),
                           onDecrypt: message.needsDecryption
@@ -503,13 +510,21 @@ class _ChatHeader extends ConsumerWidget {
       ChatThreads.characterForThread(thread.threadId),
     );
     final bool records = thread.threadId == 'system';
-    // The sub-line under a name is written, not telegraphed: "online", "typing
-    // back", "maya is typing" — the caps section it replaced was a status bar.
+    final GameScreenState gameNow = ref.read(gameStateProvider);
+    final String characterId = ChatThreads.characterForThread(thread.threadId);
+    final CharacterPresence presence = gameNow.presenceFor(characterId);
+    final bool glitching = gameNow.hallucinatingCharacter != null &&
+        (gameNow.hallucinatingCharacter == characterId ||
+            gameNow.hallucinatingCharacter == dossierId);
+    // Spec §3 status line: Online / Offline / "Last seen: [Location], [Time]"
+    // from @environment/@location presence. Typing keeps naming its sender.
+    final String lastSeen = presence.lastSeenLabel;
     final String status = records
         ? 'archive'
         : switch (thread.onlineStatus) {
-            ThreadStatus.online => 'online',
-            ThreadStatus.offline => 'offline',
+            ThreadStatus.online => 'Online',
+            ThreadStatus.offline =>
+              lastSeen.isEmpty ? 'Offline' : 'Last seen: $lastSeen',
             // A group thread is never just "typing": name the sender.
             ThreadStatus.typing =>
               typingName == null ? 'typing back' : '${typingName!} is typing',
@@ -525,7 +540,6 @@ class _ChatHeader extends ConsumerWidget {
         NtbStatusBar(
           game: ref.watch(gameStateProvider),
           coins: economy.coins,
-          subtitle: status,
           onStore: () => showStoreModalSheet(
             context,
             focusMultimedia: !economy.multimediaUnlocked,
@@ -568,28 +582,49 @@ class _ChatHeader extends ConsumerWidget {
                             ),
                           ),
                   behavior: HitTestBehavior.opaque,
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          thread.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.sectionTitle.copyWith(
-                            fontSize: 14.5,
-                            color: AppColors.textPrimary,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Flexible(
+                            child: glitching
+                                ? ChromaticText(
+                                    thread.displayName,
+                                    style: AppTypography.sectionTitle.copyWith(
+                                      fontSize: 14.5,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  )
+                                : Text(
+                                    thread.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.sectionTitle.copyWith(
+                                      fontSize: 14.5,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
                           ),
-                        ),
+                          if (dossierId != null) ...<Widget>[
+                            const SizedBox(width: 5),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 15,
+                              color: AppColors.textMuted.withValues(alpha: 0.8),
+                            ),
+                          ],
+                        ],
                       ),
-                      if (dossierId != null) ...<Widget>[
-                        const SizedBox(width: 5),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 15,
-                          color: AppColors.textMuted.withValues(alpha: 0.8),
-                        ),
-                      ],
+                      const SizedBox(height: 1),
+                      Text(
+                        status,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.scriptCaption.copyWith(fontSize: 12),
+                      ),
                     ],
                   ),
                 ),

@@ -33,6 +33,21 @@ class HapticsService {
     }
   }
 
+  /// App open (spec §1): a short, crisp tap.
+  Future<void> openTap() => HapticFeedback.lightImpact();
+
+  /// App close (spec §1): softer and duller than open.
+  Future<void> closeThud() => HapticFeedback.mediumImpact();
+
+  /// Notes checklist tick (spec §6B).
+  Future<void> checkClick() => HapticFeedback.selectionClick();
+
+  /// Blue bottle pickup (spec §8).
+  Future<void> pickup() => HapticFeedback.selectionClick();
+
+  /// Satisfying settle thud (Blue success, spec §8).
+  Future<void> settleThud() => HapticFeedback.heavyImpact();
+
   /// Wristband red-alert pulse used by the inbox status bar.
   Future<void> wristbandAlert() async {
     for (int i = 0; i < 3; i++) {

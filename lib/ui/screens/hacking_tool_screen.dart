@@ -13,6 +13,7 @@ import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
+import 'signal_tuner_screen.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/store_modal_sheet.dart';
@@ -77,9 +78,19 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   double _target = 50;
   double _offset = 0;
 
+  /// Episode routing (spec §5): Episode 1's authored puzzle runs
+  /// `difficulty="easy"` and keeps the legacy carrier grid below untouched —
+  /// shipped Ep1 saves and its success/fail branches depend on it. Medium,
+  /// hard and every `ep2_*` puzzle are the dual-axis Signal Tuner.
+  bool get _useSignalTuner =>
+      widget.difficulty.toLowerCase() == 'medium' ||
+      widget.difficulty.toLowerCase() == 'hard' ||
+      widget.puzzleId.startsWith('ep2_');
+
   @override
   void initState() {
     super.initState();
+    if (_useSignalTuner) return; // the tuner owns its clock and outcome
     _configureForDifficulty();
     _seedLog();
     _startTimer();
@@ -314,6 +325,14 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_useSignalTuner) {
+      return SignalTunerScreen(
+        puzzleId: widget.puzzleId,
+        difficulty: widget.difficulty,
+        targetFile: widget.targetFile,
+        manual: widget.manual,
+      );
+    }
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final String autoBypassLabel = economy.multimediaUnlocked
         ? (StoreSkus.paidEconomyEnabled

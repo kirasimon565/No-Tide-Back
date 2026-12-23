@@ -20,7 +20,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'evidence_vault_screen.dart';
-import 'phone_inbox_screen.dart';
+import 'phone_home_screen.dart';
 
 /// Screen 9b — the Everbyte-style "next episode in development" waiting screen.
 ///
@@ -129,7 +129,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (BuildContext _) => const PhoneInboxScreen()),
+        MaterialPageRoute<void>(builder: (BuildContext _) => const PhoneHomeScreen()),
         (Route<dynamic> route) => route.isFirst,
       );
     } finally {
@@ -233,7 +233,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                             onTap: () async {
                               await Navigator.of(context).push(
                                 MaterialPageRoute<void>(
-                                  builder: (BuildContext _) => const PhoneInboxScreen(),
+                                  builder: (BuildContext _) => const PhoneHomeScreen(),
                                 ),
                               );
                             },

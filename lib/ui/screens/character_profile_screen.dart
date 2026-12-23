@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/cast_member.dart';
 import '../../models/chat_thread.dart';
+import '../../models/phone_os.dart' show CharacterPresence;
 import '../../models/character_gallery.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
@@ -77,6 +78,13 @@ class _CharacterProfileScreenState
     );
 
     final Color accent = AppColors.forCharacter(member.id);
+    // Episode 2 hallucination (§4): this dossier may be the glitching one.
+    final bool hallucinatingThis = game.hallucinatingCharacter == member.id;
+    // Live presence beats the static dossier line when the story has placed
+    // this person (`@location` / offline under an `@environment`, §4).
+    final CharacterPresence presence = game.presenceFor(member.id);
+    final bool hasLivePresence =
+        presence.online || presence.lastSeenLabel.isNotEmpty;
     final String opening = _openingLine(member);
     final List<CastField> extras = _extras(member);
     // Everything this person has sent, photos first: their messages, then any
@@ -91,7 +99,10 @@ class _CharacterProfileScreenState
 
     return Scaffold(
       backgroundColor: AppColors.bgVoid,
-      body: OceanBackdrop(
+      body: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: OceanBackdrop(
         intensity: 0.4,
         child: SafeArea(
           bottom: false,
@@ -115,6 +126,7 @@ class _CharacterProfileScreenState
                   pronouns: member.pronouns,
                   avatarAsset: AssetCatalog.avatar(member.id),
                   accent: accent,
+                  hallucinating: hallucinatingThis,
                   compact: true,
                   // The status bar above carries the back arrow now.
                 ),
@@ -205,9 +217,13 @@ class _CharacterProfileScreenState
                       ),
                     _DataPoint(
                       label: 'last seen',
-                      value: dossier.lastSeen.isEmpty
-                          ? 'no sighting on file'
-                          : dossier.lastSeen,
+                      value: hasLivePresence
+                          ? (presence.online
+                              ? 'online now'
+                              : 'Last seen: ${presence.lastSeenLabel}')
+                          : (dossier.lastSeen.isEmpty
+                              ? 'no sighting on file'
+                              : dossier.lastSeen),
                       icon: Icons.place_outlined,
                       accent: accent,
                     ),
@@ -292,6 +308,29 @@ class _CharacterProfileScreenState
             ],
           ),
         ),
+          ),
+          ),
+          // The hallucination vignette (§4): a red edge closing in while
+          // this person's name splits and their portrait shakes.
+          if (hallucinatingThis)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.center,
+                      radius: 0.95,
+                      colors: <Color>[
+                        Color(0x00000000),
+                        Color(0x3DFF2B2B),
+                      ],
+                      stops: <double>[0.55, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -599,17 +638,13 @@ class _TrustLine extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: Container(
-              height: 3,
-              color: AppColors.divider.withValues(alpha: 0.5),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: fill,
-                child: ColoredBox(color: accent.withValues(alpha: 0.8)),
-              ),
-            ),
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              return CustomPaint(
+                size: Size(constraints.maxWidth, 6),
+                painter: _TrustGradientPainter(fill),
+              );
+            },
           ),
         ),
         const SizedBox(width: 10),
@@ -883,4 +918,47 @@ class _FieldNotes extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The trust meter's paint (spec §4): a horizontal red → yellow → green
+/// gradient over the whole track at low alpha; the earned portion repaints
+/// it at full strength, clipped at the fill. The word beside it still says
+/// what the colour means — the bar never shows a number.
+class _TrustGradientPainter extends CustomPainter {
+  const _TrustGradientPainter(this.fill);
+
+  final double fill;
+
+  static const List<Color> _stops = <Color>[
+    Color(0xFFE5484D),
+    Color(0xFFE8B93E),
+    Color(0xFF3FB96B),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect track = Rect.fromLTWH(0, 0, size.width, size.height);
+    final RRect rrect = RRect.fromRectAndRadius(
+      track,
+      const Radius.circular(3),
+    );
+    final Paint ghost = Paint()
+      ..shader = LinearGradient(
+        colors: _stops.map((Color c) => c.withValues(alpha: 0.16)).toList(),
+      ).createShader(track);
+    canvas.drawRRect(rrect, ghost);
+    if (fill <= 0) return;
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, size.width * fill.clamp(0.0, 1.0), size.height),
+      const Radius.circular(3),
+    ));
+    final Paint solid = Paint()
+      ..shader = const LinearGradient(colors: _stops).createShader(track);
+    canvas.drawRRect(rrect, solid);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_TrustGradientPainter old) => old.fill != fill;
 }

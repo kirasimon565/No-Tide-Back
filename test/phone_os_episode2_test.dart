@@ -1,0 +1,439 @@
+import 'dart:ui' show Color;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:no_tide_back/core/util/story_clock.dart';
+import 'package:no_tide_back/engine/ntb_interpreter.dart';
+import 'package:no_tide_back/engine/ntb_parser.dart';
+import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/phone_os.dart';
+import 'package:no_tide_back/models/player_note.dart';
+import 'package:no_tide_back/models/player_profile.dart';
+import 'package:no_tide_back/models/signal_tuner_math.dart';
+import 'package:no_tide_back/providers/phone_os_provider.dart';
+import 'package:no_tide_back/services/local_store.dart';
+import 'package:no_tide_back/ui/screens/blue_lab_screen.dart';
+import 'package:no_tide_back/ui/screens/notes_screen.dart';
+import 'package:no_tide_back/ui/screens/signal_tuner_screen.dart';
+
+/// Episode 2 "Phone OS" (spec §§1–9): the pure rules behind the new screens,
+/// the three new interpreter commands, and mount checks for the Tuner, Notes
+/// and Blue. Widget behaviour that walks or pours is covered by the pure
+/// maths here plus the smoke suite, because Stopwatch-driven pours and
+/// stick-dragging are poor citizens under fake async.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await LocalStore.open();
+  });
+
+  group('trust bands (§2/§4)', () {
+    test('null trust is neutral ground', () {
+      expect(TrustBand.forTrust(null), TrustBand.neutral);
+    });
+
+    test('low trust is red, high trust is green, the middle is yellow', () {
+      expect(TrustBand.forTrust(2), TrustBand.low);
+      expect(TrustBand.forTrust(-3), TrustBand.low);
+      expect(TrustBand.forTrust(3), TrustBand.neutral);
+      expect(TrustBand.forTrust(6), TrustBand.neutral);
+      expect(TrustBand.forTrust(7), TrustBand.high);
+      expect(TrustBand.forTrust(12), TrustBand.high);
+      expect(TrustBand.low.color, const Color(0xFFE5484D));
+      expect(TrustBand.neutral.color, const Color(0xFFE8B93E));
+      expect(TrustBand.high.color, const Color(0xFF3FB96B));
+    });
+  });
+
+  group('wallpaper catalogue (§1)', () {
+    test('three free stills and two paid animated defaults at 25 coins', () {
+      final List<WallpaperDef> free = WallpaperDef.catalogue
+          .where((WallpaperDef w) => !w.isPaid)
+          .toList();
+      final List<WallpaperDef> paid = WallpaperDef.catalogue
+          .where((WallpaperDef w) => w.isPaid)
+          .toList();
+      expect(free.map((WallpaperDef w) => w.id), <String>['cliff', 'boat', 'window']);
+      expect(free.every((WallpaperDef w) => w.asset != null && !w.isAnimated), isTrue);
+      expect(paid.map((WallpaperDef w) => w.id), <String>['fog', 'neon']);
+      expect(paid.every((WallpaperDef w) => w.coinCost == 25 && w.isAnimated), isTrue);
+    });
+
+    test('an unknown id falls back to the cliff', () {
+      expect(WallpaperDef.byId('nope').id, 'cliff');
+      expect(WallpaperDef.byId(null).id, 'cliff');
+    });
+  });
+
+  group('battery fiction (§1)', () {
+    test('100% drains 1% per whole 4 real minutes', () {
+      expect(HsvAccent.batteryAfter(100, const Duration(minutes: 3)), 100);
+      expect(HsvAccent.batteryAfter(100, const Duration(minutes: 4)), 99);
+      expect(HsvAccent.batteryAfter(100, const Duration(minutes: 23)), 95);
+      expect(HsvAccent.batteryAfter(100, const Duration(hours: 2)), 70);
+    });
+
+    test('the drain clamps at empty', () {
+      expect(HsvAccent.batteryAfter(5, const Duration(hours: 3)), 0);
+    });
+  });
+
+  group('presence (§4)', () {
+    test('last seen joins location and time, and tolerates gaps', () {
+      expect(
+        const CharacterPresence(online: false, location: 'Sub-Level B', time: '01:15 AM')
+            .lastSeenLabel,
+        'Sub-Level B, 01:15 AM',
+      );
+      expect(
+        const CharacterPresence(online: false, location: 'the Lab').lastSeenLabel,
+        'the Lab',
+      );
+      expect(
+        const CharacterPresence(online: false, time: '9 PM').lastSeenLabel,
+        '9 PM',
+      );
+      expect(const CharacterPresence(online: true).lastSeenLabel, '');
+    });
+  });
+
+  group('signal tuner maths (§5)', () {
+    test('sticks map to their full ranges', () {
+      expect(SignalTunerMath.frequencyForStickX(-1), SignalTunerMath.minFrequency);
+      expect(SignalTunerMath.frequencyForStickX(1), SignalTunerMath.maxFrequency);
+      expect(SignalTunerMath.frequencyForStickX(0),
+          closeTo((SignalTunerMath.minFrequency + SignalTunerMath.maxFrequency) / 2, 0.001));
+      // Right stick up (negative Y) is the loudest setting.
+      expect(SignalTunerMath.amplitudeForStickY(-1), SignalTunerMath.maxAmplitude);
+      expect(SignalTunerMath.amplitudeForStickY(1), SignalTunerMath.minAmplitude);
+    });
+
+    test('phase error wraps to the short way round', () {
+      expect(SignalTunerMath.phaseError(0, 0), 0);
+      expect(SignalTunerMath.phaseError(0, 3.141592653589793), closeTo(3.141592653589793, 0.0001));
+      expect(
+        SignalTunerMath.phaseError(0, 4.71238898038469).abs(),
+        closeTo(1.5707963267948966, 0.0001),
+      );
+    });
+
+    test('a perfect match scores zero and a flipped phase scores high', () {
+      final double perfect = SignalTunerMath.error(
+        targetFrequency: 2.5,
+        playerFrequency: 2.5,
+        targetAmplitude: 0.6,
+        playerAmplitude: 0.6,
+        targetPhase: 1.0,
+        playerPhase: 1.0,
+      );
+      expect(perfect, 0);
+      final double flipped = SignalTunerMath.error(
+        targetFrequency: 2.5,
+        playerFrequency: 2.5,
+        targetAmplitude: 0.6,
+        playerAmplitude: 0.6,
+        targetPhase: 1.0,
+        playerPhase: 1.0 + 3.141592653589793,
+      );
+      expect(flipped, closeTo(0.4, 0.001), reason: 'phase alone carries 40% of the error');
+    });
+
+    test('difficulty rules tighten tolerance and lengthen the run rules', () {
+      expect(SignalTunerMath.toleranceFor('hard'),
+          lessThan(SignalTunerMath.toleranceFor('medium')));
+      expect(SignalTunerMath.toleranceFor('medium'),
+          lessThan(SignalTunerMath.toleranceFor('easy')));
+      expect(SignalTunerMath.holdSecondsToWin, 3.0);
+      expect(SignalTunerMath.failsBeforeLockout, 3);
+      expect(SignalTunerMath.lockoutSeconds, 10);
+      expect(SignalTunerMath.clarity(0, 0.05), 1);
+      expect(SignalTunerMath.clarity(10, 0.05), 0);
+    });
+  });
+
+  group('blue judging and blending (§8)', () {
+    test('an empty beaker blends to nothing', () {
+      expect(blendMix(const <String, double>{}).a, 0);
+      final verdict = judgeMix(const <String, double>{});
+      expect(verdict.unstable, isFalse);
+      expect(verdict.harmonious, isFalse);
+      expect(verdict.hiddenAnomaly, isFalse);
+    });
+
+    test('one bottle blends to itself; two bottles meet halfway', () {
+      final Color azure = bottleById('azure').color;
+      expect(blendMix(const <String, double>{'azure': 0.5}), azure);
+      final Color mixed = blendMix(const <String, double>{'azure': 0.5, 'amber': 0.5});
+      expect(mixed.r * 255, closeTo(((azure.r + bottleById('amber').color.r) / 2) * 255, 1.5));
+      expect(mixed.g * 255, closeTo(((azure.g + bottleById('amber').color.g) / 2) * 255, 1.5));
+    });
+
+    test('red on blue buzzes; gel on amber settles harmonious', () {
+      expect(
+        judgeMix(const <String, double>{'crimson': 0.4, 'azure': 0.4}).unstable,
+        isTrue,
+      );
+      final verdict = judgeMix(const <String, double>{'verdant': 0.4, 'amber': 0.4});
+      expect(verdict.harmonious, isTrue);
+      expect(verdict.unstable, isFalse);
+    });
+
+    test('the hidden echo: crimson muddying into verdant glitches silently', () {
+      final verdict = judgeMix(const <String, double>{'crimson': 0.4, 'verdant': 0.4});
+      expect(verdict.hiddenAnomaly, isTrue);
+      expect(verdict.unstable, isFalse,
+          reason: 'the anomaly must never announce itself as a buzz');
+    });
+  });
+
+  group('note conventions (§6)', () {
+    final DateTime now = DateTime(2026, 1, 1, 9, 30);
+
+    PlayerNote note(String body) => PlayerNote(
+          id: 'n1',
+          title: 'Tide times',
+          body: body,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+    test('tags cycle grey → red → blue → yellow and resolve by name', () {
+      expect(NoteTag.grey.next, NoteTag.red);
+      expect(NoteTag.yellow.next, NoteTag.grey);
+      expect(NoteTag.fromId('BLUE'), NoteTag.blue);
+      expect(NoteTag.fromId(null), NoteTag.grey);
+      expect(NoteTag.fromId('beige'), NoteTag.grey);
+    });
+
+    test('checklist lines parse and toggle in place', () {
+      expect(NoteCheckItem.parseLine('- [ ] lock the boathouse')!.done, isFalse);
+      expect(NoteCheckItem.parseLine('  - [x] call Maya')!.done, isTrue);
+      expect(NoteCheckItem.parseLine('not a task'), isNull);
+      final List<String> lines = NoteCheckItem.toggleIn(
+        <String>['intro', '- [ ] task'],
+        1,
+      );
+      expect(lines, <String>['intro', '- [x] task']);
+      expect(NoteCheckItem.toggleIn(lines, 9), lines, reason: 'out of range is untouched');
+    });
+
+    test('the card preview strips markers and takes two lines', () {
+      final String preview =
+          note('**bold** line\n- [x] done thing\nsecond line').preview;
+      expect(preview, contains('bold line'));
+      expect(preview, contains('done thing'));
+      expect(preview, isNot(contains('second line')));
+      expect(PlayerNote.stripMarkers('**a** *b* ~~c~~'), 'a b c');
+    });
+
+    test('toolbar wrapping surrounds a selection or seeds an empty pair', () {
+      final wrapped = PlayerNote.wrapSelection('hello world', 6, 11, '**');
+      expect(wrapped.text, 'hello **world**');
+      expect(wrapped.cursor, 15);
+      // Cursor sits between the pair once the pair is complete.
+      final pair = PlayerNote.wrapSelection('', 0, 0, '**');
+      expect(pair.text, '****');
+      expect(pair.cursor, 2);
+    });
+
+    test('the .txt export is title, rule, body', () {
+      final String text = note('low at six').toExportText();
+      expect(text, startsWith('Tide times\n----------\n\nlow at six\n'));
+    });
+
+    test('json round-trips a note', () {
+      final PlayerNote original = PlayerNote(
+        id: 'n9',
+        title: 'Who lied',
+        body: '- [ ] recheck',
+        tag: NoteTag.red,
+        pinned: true,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final PlayerNote restored = PlayerNote.fromJson(original.toJson());
+      expect(restored.id, original.id);
+      expect(restored.title, original.title);
+      expect(restored.body, original.body);
+      expect(restored.tag, original.tag);
+      expect(restored.pinned, original.pinned);
+      expect(restored.createdAt, original.createdAt);
+    });
+  });
+
+  group('phone OS persistence (§10.3)', () {
+    test('accent, notes and blue mixes live in provider state', () async {
+      final ProviderContainer container = ProviderContainer();
+      addTearDown(container.dispose);
+      final PhoneOsNotifier notifier = container.read(phoneOsProvider.notifier);
+
+      notifier.setAccent(const HsvAccent(hue: 280, saturation: 0.7, value: 0.8));
+      expect(container.read(phoneOsProvider).accent.hue, 280);
+
+      final PlayerNote first = notifier.createNote().copyWith(title: 'first');
+      notifier.saveNote(first);
+      final PlayerNote second = notifier.createNote().copyWith(title: 'second');
+      notifier.saveNote(second);
+      expect(container.read(phoneOsProvider).notes.length, 2);
+      notifier.saveNote(second.copyWith(pinned: true));
+      expect(notifier.sortedNotes.first.id, second.id,
+          reason: 'pinned notes lead the grid');
+      notifier.deleteNote(first.id);
+      expect(container.read(phoneOsProvider).notes.length, 1);
+
+      final int poursBefore = container.read(phoneOsProvider).bluePours;
+      notifier.setBlueMix(const <String, double>{'azure': 0.34});
+      expect(container.read(phoneOsProvider).blueMix['azure'], 0.34);
+      expect(container.read(phoneOsProvider).bluePours, poursBefore + 1);
+      notifier.setBlueMix(const <String, double>{}, countPour: false);
+      expect(container.read(phoneOsProvider).bluePours, poursBefore + 1,
+          reason: 'rinsing is not a pour');
+    });
+  });
+
+  group('new interpreter commands (§7/§9/§4)', () {
+    test('@hallucination, @location and floating @thought reach the runtime', () async {
+      const String source = '''
+@hallucination character="abigail" duration="5"
+@location character="abigail" location="Sub-Level B" time="01:15 AM"
+@location character="maya" place="the Lab" time="9 PM"
+@thought floating="true" text="the tide is coming in"
+@hallucination character="kai"
+''';
+      final _Ep2Runtime runtime = _Ep2Runtime();
+      final NtbInterpreter interpreter = NtbInterpreter(
+        program: NtbParser().parseSource(source),
+        runtime: runtime,
+        paceMultiplier: 10000,
+      );
+
+      await interpreter.run();
+
+      expect(runtime.hallucinations, <({String character, double seconds})>[
+        (character: 'abigail', seconds: 5.0),
+        (character: 'kai', seconds: 5.0), // default duration
+      ]);
+      expect(runtime.locations, <({String character, String location, String time})>[
+        (character: 'abigail', location: 'Sub-Level B', time: '01:15 AM'),
+        (character: 'maya', location: 'the Lab', time: '9 PM'), // place= alias
+      ]);
+      expect(runtime.floatingThoughts, <String>['the tide is coming in']);
+      expect(runtime.messages, isEmpty,
+          reason: 'a floating thought must never enter a thread');
+    });
+  });
+
+  group('app mounts', () {
+    Widget host(Widget child) => ProviderScope(
+          child: MaterialApp(
+            theme: ThemeData.dark(useMaterial3: true),
+            home: child,
+          ),
+        );
+
+    testWidgets('the signal tuner mounts with both sticks and TRANSMIT',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(host(
+        const SignalTunerScreen(
+          puzzleId: 'ep2_probe',
+          difficulty: 'hard',
+          targetFile: 'vid_abigail_corrupted_01.mp4',
+          manual: true,
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('TRANSMIT'), findsOneWidget);
+      expect(find.text('FREQUENCY'), findsOneWidget);
+      expect(find.text('AMPLITUDE'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('notes opens on the empty state with a create button',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(host(const NotesScreen()));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('No notes yet'), findsOneWidget);
+      expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('blue opens idle over an empty beaker', (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(host(const BlueLabScreen()));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('IDLE'), findsOneWidget);
+      expect(find.text('AZ'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+}
+
+/// Records the Episode 2 commands; everything else is swallowed the way
+/// `_SilentRuntime` in story_clock_test does it.
+class _Ep2Runtime implements NtbRuntime {
+  final List<ChatMessage> messages = <ChatMessage>[];
+  final List<({String character, double seconds})> hallucinations =
+      <({String character, double seconds})>[];
+  final List<({String character, String location, String time})> locations =
+      <({String character, String location, String time})>[];
+  final List<String> floatingThoughts = <String>[];
+
+  @override
+  StoryClockWindow? get sceneWindow => null;
+
+  @override
+  String get currentTime => '12:04 AM';
+
+  @override
+  bool get isMuted => true;
+
+  @override
+  PlayerProfile get profile => const PlayerProfile();
+
+  @override
+  String interpolate(String text) => text;
+
+  @override
+  void onMessage(ChatMessage message) => messages.add(message);
+
+  @override
+  void onHallucination(String character, double durationSeconds) =>
+      hallucinations.add((character: character, seconds: durationSeconds));
+
+  @override
+  void onCharacterLocation(String character, String location, String time) =>
+      locations.add((character: character, location: location, time: time));
+
+  @override
+  void onFloatingThought(String text) => floatingThoughts.add(text);
+
+  @override
+  void onFault(String message) {}
+
+  @override
+  void onEnvironment({
+    String? time,
+    String? location,
+    String? weather,
+    String? network,
+  }) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}

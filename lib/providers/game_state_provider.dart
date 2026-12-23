@@ -13,6 +13,7 @@ import '../models/chat_message.dart';
 import '../models/chat_thread.dart';
 import '../models/evidence_item.dart';
 import '../models/game_save_state.dart';
+import '../models/phone_os.dart' show CharacterPresence, FloatingThought;
 import '../models/ntb_ast_node.dart';
 import '../models/player_profile.dart';
 import '../services/audio_service.dart';
@@ -68,6 +69,10 @@ class GameScreenState {
     this.openingEpisode,
     this.openingIsNew = false,
     this.arrivedEpisode,
+    this.hallucinatingCharacter,
+    this.floatingThought,
+    this.glitchTearSeq = 0,
+    this.presenceByCharacter = const <String, CharacterPresence>{},
   });
 
   /// The player's own identity. Mirrored into state (rather than read off the
@@ -165,6 +170,42 @@ class GameScreenState {
   /// A chapter that landed while the player was away, to be announced before play
   /// resumes. Set by [GameStateNotifier.noteEpisodeArrival].
   final int? arrivedEpisode;
+
+  /// `@hallucination` target while the effect runs (Episode 2, spec §7). The
+  /// overlay host shakes and adds noise for whoever this names; the timer that
+  /// clears it lives in the notifier.
+  final String? hallucinatingCharacter;
+
+  /// The current `@thought floating="true"` line (spec §9), or null. Rendered
+  /// by the overlay host over every route; cleared by the notifier after the
+  /// authored 1.5s-in / 3s-hold / 1.5s-out.
+  final FloatingThought? floatingThought;
+
+  /// Bumped when the player crosses group → DM mid-hallucination (spec §7's
+  /// screen tear). Keyed, not boolean, so two tears in a row both replay.
+  final int glitchTearSeq;
+
+  /// Last-seen presence per character (`@online`/`@offline`/`@location`
+  /// under the current `@environment`). Drives the chat header status and
+  /// the dossier's "last seen" data point.
+  final Map<String, CharacterPresence> presenceByCharacter;
+
+  /// True when the fake status bar should read "No Service" in muted red:
+  /// one bar or less, a jammer/lockdown network readout, or a hallucination.
+  bool get signalLost {
+    if (hallucinatingCharacter != null) return true;
+    if (signalStrength <= 1) return true;
+    final String net = networkStatus.toUpperCase();
+    return net.contains('LOCKDOWN') ||
+        net.contains('TIMEOUT') ||
+        net.contains('INTERFERENCE') ||
+        net.contains('NO SERVICE') ||
+        net.contains('OFFLINE');
+  }
+
+  CharacterPresence presenceFor(String characterId) =>
+      presenceByCharacter[characterId.toLowerCase()] ??
+      const CharacterPresence(online: false);
 
   /// Set when booting failed. The setup screen surfaces this instead of
   /// spinning forever with no explanation.
@@ -287,6 +328,12 @@ class GameScreenState {
     bool? openingIsNew,
     int? arrivedEpisode,
     bool clearArrived = false,
+    String? hallucinatingCharacter,
+    bool clearHallucination = false,
+    FloatingThought? floatingThought,
+    bool clearFloatingThought = false,
+    int? glitchTearSeq,
+    Map<String, CharacterPresence>? presenceByCharacter,
   }) =>
       GameScreenState(
         profile: profile ?? this.profile,
@@ -338,6 +385,14 @@ class GameScreenState {
         openingIsNew: openingIsNew ?? (clearOpening ? false : this.openingIsNew),
         arrivedEpisode:
             clearArrived ? null : (arrivedEpisode ?? this.arrivedEpisode),
+        hallucinatingCharacter: clearHallucination
+            ? null
+            : (hallucinatingCharacter ?? this.hallucinatingCharacter),
+        floatingThought: clearFloatingThought
+            ? null
+            : (floatingThought ?? this.floatingThought),
+        glitchTearSeq: glitchTearSeq ?? this.glitchTearSeq,
+        presenceByCharacter: presenceByCharacter ?? this.presenceByCharacter,
       );
 }
 
@@ -531,6 +586,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // instruction, and that instruction writes to a state that is gone.
       // Leaving it parked is what a torn-down app wants anyway.
       _disposed = true;
+      _hallucinationTimer?.cancel();
+      _floatingThoughtTimer?.cancel();
       _interpreter?.requestStop();
     });
     // Buying the pack mid-episode has to open the rest of the current part, not
@@ -1404,6 +1461,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   Future<void> openThread(String threadId) async {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    _noteThreadEntryForTear(threadId);
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
       ..remove(threadId);
     state = state.copyWith(
@@ -2287,6 +2345,24 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
 
     state = state.copyWith(threads: next, unreadByThread: unread);
+    // Presence for the OS headers/dossiers (spec §4): a DM's status *is* its
+    // character's. Going offline stamps where/when they were last seen under
+    // the current `@environment`; coming back online keeps that stamp.
+    if (status != null && threadId.startsWith('dm_')) {
+      final String character = ChatThreads.characterForThread(threadId);
+      final CharacterPresence previous = state.presenceFor(character);
+      final bool online = status != ThreadStatus.offline;
+      final Map<String, CharacterPresence> presence =
+          Map<String, CharacterPresence>.from(state.presenceByCharacter);
+      presence[character] = online
+          ? previous.copyWith(online: true)
+          : previous.copyWith(
+              online: false,
+              location: state.environmentLocation,
+              time: state.environmentTime,
+            );
+      state = state.copyWith(presenceByCharacter: presence);
+    }
   }
 
   @override
@@ -2296,7 +2372,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
     required String text,
   }) {
     if (_disposed || _accountSwitchInProgress) return;
-    ref.read(audioServiceProvider).playSfx('notification_chime.mp3');
+    // Hallucination ducking (spec §7): no transport filter exists in
+    // audioplayers, so chimes drop in volume under the tinnitus instead of
+    // being low-passed. Documented in docs/phone-os-episode2.md.
+    unawaited(ref.read(audioServiceProvider).playSfx(
+          'notification_chime.mp3',
+          volume: state.hallucinatingCharacter != null ? 0.3 : 1.0,
+        ));
     if (state.openThreadId == threadId) return;
     _pingQueue.removeWhere((InAppNotification n) => n.threadId == threadId);
     _enqueuePing(
@@ -2309,9 +2391,87 @@ class GameStateNotifier extends Notifier<GameScreenState>
     );
   }
 
+  Timer? _hallucinationTimer;
+  Timer? _floatingThoughtTimer;
+  int _floatingThoughtSeq = 0;
+
+  /// Spec §7's tear: crossing from the island group into a DM *while* a
+  /// hallucination is live tears the screen for 0.3s before the chat loads.
+  /// Checked at every thread entry (script `@ui open` and manual opens), so
+  /// it fires however the player got there.
+  void _noteThreadEntryForTear(String threadId) {
+    final String? previous = state.openThreadId;
+    final bool groupToDm = previous != null &&
+        previous.startsWith('group') &&
+        threadId.startsWith('dm_');
+    if (groupToDm && state.hallucinatingCharacter != null) {
+      state = state.copyWith(glitchTearSeq: state.glitchTearSeq + 1);
+    }
+  }
+
+  @override
+  void onHallucination(String character, double durationSeconds) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final String target = character.trim().toLowerCase();
+    if (target.isEmpty) return;
+    _hallucinationTimer?.cancel();
+    state = state.copyWith(hallucinatingCharacter: target);
+    // The tinnitus ring (spec §7): a generated 14kHz sine loop at low volume.
+    // audioplayers exposes no low-pass filter, so notification chimes are
+    // ducked instead of filtered while this runs — see docs/phone-os-episode2.md.
+    if (AudioService.canUsePlatform) {
+      unawaited(ref.read(audioServiceProvider).playTinnitus());
+    }
+    final int generation = _accountGeneration;
+    _hallucinationTimer = Timer(
+      Duration(milliseconds: (durationSeconds * 1000).round()),
+      () {
+        if (!_accountOperationIsCurrent(generation)) return;
+        _hallucinationTimer = null;
+        state = state.copyWith(clearHallucination: true);
+        if (AudioService.canUsePlatform) {
+          unawaited(ref.read(audioServiceProvider).stopTinnitus());
+        }
+      },
+    );
+  }
+
+  @override
+  void onFloatingThought(String text) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    if (text.trim().isEmpty) return;
+    _floatingThoughtTimer?.cancel();
+    final int seq = ++_floatingThoughtSeq;
+    state = state.copyWith(floatingThought: FloatingThought(text: text, seq: seq));
+    final int generation = _accountGeneration;
+    // 1.5s fade-in + 3s hold + 1.5s fade-out (spec §9).
+    _floatingThoughtTimer = Timer(const Duration(seconds: 6), () {
+      if (!_accountOperationIsCurrent(generation)) return;
+      if (state.floatingThought?.seq == seq) {
+        state = state.copyWith(clearFloatingThought: true);
+      }
+    });
+  }
+
+  @override
+  void onCharacterLocation(String character, String location, String time) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final String id = character.trim().toLowerCase();
+    if (id.isEmpty) return;
+    final Map<String, CharacterPresence> presence =
+        Map<String, CharacterPresence>.from(state.presenceByCharacter);
+    final CharacterPresence previous = state.presenceFor(id);
+    presence[id] = previous.copyWith(
+      location: location.isEmpty ? previous.location : location,
+      time: time.isEmpty ? previous.time : time,
+    );
+    state = state.copyWith(presenceByCharacter: presence);
+  }
+
   @override
   void onUiOpen(String threadId) {
     if (_disposed || _accountSwitchInProgress) return;
+    _noteThreadEntryForTear(threadId);
     Crash.progress(thread: threadId);
     _markThreadStarted(threadId);
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
@@ -2342,11 +2502,28 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // A new anchor is a new scene: its own window starts counting from zero.
       _sceneStamps = 0;
     }
+    // Lockdown/jammer readouts drop the fake phone to one bar (spec §1);
+    // an explicit ONLINE/RESTORED readout brings the signal back — without
+    // the restore, the first TIMEOUT in Episode 1 left the bar dead forever.
+    int? signal;
+    if (network != null) {
+      final String net = network.toUpperCase();
+      if (net.contains('LOCKDOWN') ||
+          net.contains('JAM') ||
+          net.contains('TIMEOUT') ||
+          net.contains('OFFLINE') ||
+          net.contains('NO SERVICE')) {
+        signal = 1;
+      } else if (net.contains('ONLINE') || net.contains('RESTORED') || net.contains('CLEAR')) {
+        signal = 4;
+      }
+    }
     state = state.copyWith(
       environmentTime: time,
       environmentLocation: location,
       environmentWeather: weather,
       networkStatus: network,
+      signalStrength: signal,
     );
   }
 
@@ -2535,9 +2712,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (request != null) state = state.copyWith(networkStatus: 'PINGING...');
     if (response != null) {
+      final bool lost = response.contains('TIMEOUT') ||
+          response.toUpperCase().contains('LOCKDOWN') ||
+          response.toUpperCase().contains('JAM');
       state = state.copyWith(
-        networkStatus: response.contains('TIMEOUT') ? 'RELAY INTERFERENCE' : response,
-        signalStrength: response.contains('TIMEOUT') ? 1 : state.signalStrength,
+        networkStatus: lost ? 'RELAY INTERFERENCE' : response,
+        // A later healthy response restores the bars (see onEnvironment).
+        signalStrength: lost ? 1 : (state.signalStrength <= 1 ? 4 : state.signalStrength),
       );
     }
   }

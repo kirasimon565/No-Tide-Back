@@ -11,7 +11,7 @@ import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
 import 'episode_waiting_screen.dart';
-import 'phone_inbox_screen.dart';
+import 'phone_home_screen.dart';
 import 'player_setup_screen.dart';
 
 /// Screen 1 — the title screen the player lands on every time the app opens.
@@ -176,7 +176,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (BuildContext _) => const PhoneInboxScreen()),
+        MaterialPageRoute<void>(builder: (BuildContext _) => const PhoneHomeScreen()),
       );
       if (!mounted) return;
       _resumeTitleScreen();
@@ -236,7 +236,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
         builder: (BuildContext _) =>
             atLiveEnding || atEndOfSeason
                 ? const EpisodeWaitingScreen()
-                : const PhoneInboxScreen(),
+                : const PhoneHomeScreen(),
       ),
     );
     _resumeTitleScreen();

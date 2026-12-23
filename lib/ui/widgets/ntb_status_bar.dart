@@ -1,58 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/game_state_provider.dart';
+import '../../providers/phone_os_provider.dart';
 import 'common_widgets.dart';
 
-/// The bar: back, the in-game clock, the coin balance.
+/// The fake native status bar (Episode 2 Phone OS, spec §1).
 ///
-/// Public, and used by every screen that has a back arrow, because it is the
-/// game's status bar rather than the inbox's: the same clock in the same place
-/// on the same glass, whichever screen the player is on. It is hidden with the
-/// phone's own bars, so without it a player has no idea what time it is in the
-/// story — and the environment clock is a story fact (`@environment` moves it).
+/// Left: back. Centre-left: the *story* clock from `@environment` (never the
+/// device clock — the island runs on its own night). Right: signal bars,
+/// battery (100% draining 1% per 4 real minutes, see `PhoneOsNotifier`) and
+/// the coin pill, which stays because it is the only way to the store.
 ///
-/// It used to carry the location ("Home - Bedroom"), the network state and a
-/// phone-shaped signal meter and battery. Three of those were the *simulated
-/// phone's* hardware, and with the real system bar hidden they read as the
-/// game drawing a second, wrong device. The location went too: it truncates to
-/// "Home - Be..." at any real width, and every conversation already says where
-/// the player is.
+/// When the relay drops — jammer/lockdown readout, `signalStrength <= 1`, or
+/// a hallucination — the bars fall to one, "NO SERVICE" replaces them, and
+/// the whole readout turns muted red.
 ///
-/// One piece of that readout is not decoration, so it is kept in a smaller
-/// form: `@network response="TIMEOUT_504_JAMMER_ACTIVE"` drops the signal to 1
-/// mid-scene, and the jammer is a story beat. When the relay is down the bar
-/// says so; when it is up, there is nothing to say.
-class NtbStatusBar extends StatelessWidget {
+/// This replaced the earlier bar deliberately: that one hid the battery and
+/// signal on purpose ("a second, wrong device"), which was right for the
+/// floating-phone composition and wrong for a full-screen OS. Now the phone
+/// *is* the screen, so its hardware is the fiction's hardware.
+class NtbStatusBar extends ConsumerWidget {
   const NtbStatusBar({
     required this.game,
     required this.coins,
     required this.onStore,
     required this.onClose,
     this.subtitle,
+    super.key,
   });
 
   final GameScreenState game;
   final int coins;
 
-  /// The screen's own one-line state, under the clock: "maya is typing",
-  /// "archive", "missing". Optional, because the inbox has nothing to add and
-  /// a conversation has someone to name.
+  /// Retained for callers that used it for chat presence; the chat header now
+  /// draws presence itself, so this only renders when a caller still passes
+  /// one (a small second line under the clock).
   final String? subtitle;
 
-  /// The coins pill opens the store: that is the only place the balance and
-  /// the Multimedia Package can actually be changed.
   final VoidCallback onStore;
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
-    final bool interfering = game.signalStrength <= 2;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int battery = ref.watch(phoneOsProvider.select((PhoneOsState s) => s.batteryLevel));
+    final bool lost = game.signalLost;
+    final Color ink = lost ? const Color(0xFFC65B57) : AppColors.textPrimary;
+    final int bars = lost ? 1 : game.signalStrength.clamp(0, 4).toInt();
+
     return GlassChrome(
-      // The chrome used to sit on a solid slate header, where 92% slate was
-      // invisible. Over the cliff it is a flat grey band across the top of a
-      // cinematic screen, so the tint is thin enough for the fog to pass.
       tint: const Color(0xFF0B1116),
       opacity: 0.55,
       child: Padding(
@@ -62,22 +60,17 @@ class NtbStatusBar extends StatelessWidget {
             InkResponse(
               onTap: onClose,
               radius: 22,
-              child: const SizedBox(
+              child: SizedBox(
                 width: 40,
                 height: 40,
                 child: Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 15,
-                  color: AppColors.textSecondary,
+                  color: ink.withValues(alpha: 0.85),
                 ),
               ),
             ),
             const SizedBox(width: 4),
-            // The clock takes whatever is left and scales down inside it: the
-            // back button and the balance have fixed jobs on the row's two
-            // edges. Expanded rather than Flexible on purpose — a Flexible with
-            // a flex factor reserves its share of the free space even when the
-            // text does not need it, which left the pill floating mid-header.
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,7 +84,7 @@ class NtbStatusBar extends StatelessWidget {
                       maxLines: 1,
                       style: AppTypography.scriptCaption.copyWith(
                         fontSize: 16,
-                        color: AppColors.textPrimary,
+                        color: ink,
                       ),
                     ),
                   ),
@@ -102,28 +95,16 @@ class NtbStatusBar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.scriptCaption.copyWith(
                         fontSize: 13,
-                        color: AppColors.textMuted,
+                        color: ink.withValues(alpha: 0.7),
                       ),
                     ),
                 ],
               ),
             ),
-            if (interfering) ...<Widget>[
-              const SizedBox(width: 6),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: StatusPill(
-                    'relay down',
-                    color: AppColors.accentCrimson,
-                    filled: true,
-                    icon: Icons.wifi_off_rounded,
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(width: 8),
+            _SignalReadout(bars: bars, lost: lost, ink: ink),
+            const SizedBox(width: 10),
+            _BatteryReadout(level: battery, ink: ink),
+            const SizedBox(width: 10),
             _CoinsPill(coins: coins, onTap: onStore),
           ],
         ),
@@ -132,11 +113,137 @@ class NtbStatusBar extends StatelessWidget {
   }
 }
 
+class _SignalReadout extends StatelessWidget {
+  const _SignalReadout({required this.bars, required this.lost, required this.ink});
+
+  final int bars;
+  final bool lost;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    if (lost) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _SignalBars(bars: 1, color: ink),
+          const SizedBox(width: 5),
+          Text(
+            'NO SERVICE',
+            style: AppTypography.scriptCaption.copyWith(fontSize: 12, color: ink),
+          ),
+        ],
+      );
+    }
+    return _SignalBars(bars: bars, color: ink);
+  }
+}
+
+/// Four ascending bars; [bars] are lit.
+class _SignalBars extends StatelessWidget {
+  const _SignalBars({required this.bars, required this.color});
+
+  final int bars;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(18, 12),
+      painter: _SignalBarsPainter(bars: bars, color: color),
+    );
+  }
+}
+
+class _SignalBarsPainter extends CustomPainter {
+  const _SignalBarsPainter({required this.bars, required this.color});
+
+  final int bars;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double step = size.width / 4;
+    for (int i = 0; i < 4; i++) {
+      final double h = 3 + i * 3;
+      final Paint paint = Paint()
+        ..color = i < bars ? color : color.withValues(alpha: 0.28)
+        ..style = PaintingStyle.fill;
+      canvas.drawRect(
+        Rect.fromLTWH(i * step, size.height - h, step - 2, h),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SignalBarsPainter old) => old.bars != bars || old.color != color;
+}
+
+class _BatteryReadout extends StatelessWidget {
+  const _BatteryReadout({required this.level, required this.ink});
+
+  final int level;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          '$level%',
+          style: AppTypography.scriptCaption.copyWith(fontSize: 13, color: ink),
+        ),
+        const SizedBox(width: 5),
+        CustomPaint(
+          size: const Size(24, 12),
+          painter: _BatteryPainter(level: level, ink: ink),
+        ),
+      ],
+    );
+  }
+}
+
+class _BatteryPainter extends CustomPainter {
+  const _BatteryPainter({required this.level, required this.ink});
+
+  final int level;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect body = Rect.fromLTWH(0, 1, size.width - 4, size.height - 2);
+    final Paint outline = Paint()
+      ..color = ink.withValues(alpha: 0.7)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(3)),
+      outline,
+    );
+    final double fillWidth = (body.width - 2) * (level.clamp(0, 100) / 100);
+    if (fillWidth > 0) {
+      final Color fill = level <= 20 ? const Color(0xFFE5484D) : ink;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(1, 2, fillWidth, body.height - 2),
+          const Radius.circular(2),
+        ),
+        Paint()..color = fill,
+      );
+    }
+    canvas.drawRect(
+      Rect.fromLTWH(size.width - 3, size.height / 2 - 2, 2, 4),
+      Paint()..color = ink.withValues(alpha: 0.7),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BatteryPainter old) => old.level != level || old.ink != ink;
+}
+
 /// One icon for the economy.
-///
-/// The bar used to carry two: a coin for the balance and a folder for the
-/// pack. They opened the same sheet, so they are now a single pill — the
-/// balance is a read-out inside it, not a second button.
 class _CoinsPill extends StatelessWidget {
   const _CoinsPill({required this.coins, required this.onTap});
 

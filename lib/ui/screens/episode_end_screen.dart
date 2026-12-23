@@ -14,7 +14,7 @@ import '../widgets/notification_banner.dart' show rootNavigatorKey;
 import '../widgets/dossier_header.dart';
 import '../widgets/episode_stinger.dart';
 import '../widgets/ntb_status_bar.dart';
-import 'phone_inbox_screen.dart';
+import 'phone_home_screen.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
 
@@ -178,7 +178,7 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     if (AppConfig.hasNextEpisode) {
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (BuildContext _) => const PhoneInboxScreen(),
+          builder: (BuildContext _) => const PhoneHomeScreen(),
         ),
         (Route<dynamic> route) => route.isFirst,
       );

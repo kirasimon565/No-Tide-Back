@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Three-dot bubble shown while `@typing` is ticking down.
+/// Typing bubble (spec §3): not three dots — a waveform of three vertical
+/// bars scaling asynchronously, like a voice note being composed.
 class TypingIndicatorBubble extends StatefulWidget {
   const TypingIndicatorBubble({
     required this.name,
@@ -38,14 +41,14 @@ class _TypingIndicatorBubbleState extends State<TypingIndicatorBubble>
         margin: const EdgeInsets.only(bottom: 6, right: 60),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          color: AppColors.bubbleIncoming,
+          color: AppColors.bubbleIncomingEp2,
           borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(14),
-            topRight: Radius.circular(14),
-            bottomRight: Radius.circular(14),
-            bottomLeft: Radius.circular(4),
+            topLeft: Radius.circular(12),
+            topRight: Radius.circular(12),
+            bottomRight: Radius.circular(12),
+            bottomLeft: Radius.circular(6),
           ),
-          border: Border.all(color: AppColors.divider, width: 0.6),
+          border: Border.all(color: AppColors.divider.withValues(alpha: 0.6), width: 0.6),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -59,24 +62,25 @@ class _TypingIndicatorBubbleState extends State<TypingIndicatorBubble>
                 color: widget.accent,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             AnimatedBuilder(
               animation: _controller,
               builder: (BuildContext context, Widget? child) {
+                // Each bar rides its own sine phase, so the trio reads as a
+                // waveform rather than a metronome (spec §3).
                 return Row(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: List<Widget>.generate(3, (int index) {
-                    final double phase =
-                        ((_controller.value * 3) - index).clamp(0.0, 1.0).toDouble();
-                    final double opacity =
-                        0.25 + 0.75 * (1 - (phase - 0.5).abs() * 2).clamp(0.0, 1.0).toDouble();
+                    final double phase = _controller.value * math.pi * 2 + index * 1.35;
+                    final double height = 5 + 8 * (0.5 + 0.5 * math.sin(phase));
                     return Container(
-                      width: 4.6,
-                      height: 4.6,
+                      width: 3,
+                      height: height,
                       margin: const EdgeInsets.only(left: 2.6),
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: widget.accent.withValues(alpha: opacity),
+                        color: widget.accent.withValues(alpha: 0.45 + 0.4 * (height / 13)),
+                        borderRadius: BorderRadius.circular(1.5),
                       ),
                     );
                   }),

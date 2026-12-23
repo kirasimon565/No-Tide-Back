@@ -72,6 +72,22 @@ abstract class NtbRuntime {
   void onVibration(String pattern);
   void onCameraEffect(String effect, double duration);
 
+  /// `@hallucination character="abigail" duration="5"` (Episode 2, spec §7).
+  ///
+  /// Concrete with an empty body, not abstract: six test runtimes implement
+  /// [NtbRuntime] by hand, and a new abstract method would break every one of
+  /// them for a directive their scripts never emit. Runtimes that care (the
+  /// real one) override it.
+  void onHallucination(String character, double durationSeconds) {}
+
+  /// `@thought floating="true" text="…"` (spec §9): bypasses the chat UI
+  /// entirely — no thread line is written.
+  void onFloatingThought(String text) {}
+
+  /// `@location character="abigail" location="Sub-Level B" time="01:15 AM"`
+  /// (spec §4): where a character was last seen, for headers and dossiers.
+  void onCharacterLocation(String character, String location, String time) {}
+
   /// `@show_text` / `@fade_in` / `@fade_out`.
   void onShowText(String text, double duration);
   void onFade({required bool toBlack, double duration = 1});
@@ -483,6 +499,28 @@ class NtbInterpreter {
         runtime.onCameraEffect(
           node.param('effect', 'shake'),
           node.doubleParam('duration', 1),
+        );
+        return null;
+
+      case 'hallucination':
+        // Episode 2 glitch beat (spec §7). Fire-and-forget: the effect lives
+        // for `duration=` seconds on the host, the script carries on — a
+        // hallucination that paused the story to be looked at would stop
+        // being one.
+        runtime.onHallucination(
+          node.param('character'),
+          node.doubleParam('duration', 5),
+        );
+        return null;
+
+      case 'location':
+        // `@location character="…" location="…" time="…"`. `place=` is
+        // accepted as the location key because the spec's own examples use
+        // both spellings across sections; last-seen reads either.
+        runtime.onCharacterLocation(
+          node.param('character'),
+          node.param('location', node.param('place')),
+          node.param('time'),
         );
         return null;
 
@@ -1007,6 +1045,17 @@ class NtbInterpreter {
   int _writtenSection = -1;
 
   Future<void> _executeThought(NtbNode node) async {
+    // Floating thoughts (spec §9) never enter a thread: they are rendered over
+    // whichever screen is current. Non-floating thoughts keep Episode 1's
+    // exact behaviour (a player line in the current conversation).
+    if (node.boolParam('floating', false)) {
+      runtime.onFloatingThought(runtime.interpolate(node.param('text')));
+      // Let the line land before the next beat writes over it. The full
+      // 1.5s-in / 3s-hold / 1.5s-out belongs to the overlay; half of it here
+      // keeps the script breathing without stalling a scene on one sentence.
+      await _wait(node.doubleParam('wait', 2));
+      return;
+    }
     final String threadId = node.has('chat')
         ? _threadFor(node.param('chat'))
         : _implicitThread();
