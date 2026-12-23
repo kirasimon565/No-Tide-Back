@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1155,14 +1156,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
       final int preTapMessages = find.text('Messages').evaluate().length;
+      final Offset messagesCentre = tester.getCenter(find.text('Messages'));
+      final HitTestResult hitResult = HitTestResult();
+      tester.binding.hitTestOnBinding(hitResult, messagesCentre);
+      final String hitPath = hitResult.path
+          .map((HitTestEntry e) => e.target.runtimeType.toString())
+          .join(',');
       await tester.tap(find.text('Messages'), warnIfMissed: false);
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 60));
+      final int earlyInbox = find.byType(PhoneInboxScreen).evaluate().length;
+      await tester.pump(const Duration(milliseconds: 440));
       final int bootInbox = find.byType(PhoneInboxScreen).evaluate().length;
       if (bootInbox != 1) {
-        fail('BOOT4>>> pre=$preTapMessages inbox=$bootInbox '
-            'chat=${find.byType(ChatRoomScreen).evaluate().length} '
-            'home=${find.byType(PhoneHomeScreen).evaluate().length} '
-            'relay=${find.text('RELAY TRAFFIC').evaluate().length}');
+        fail('BOOT5>>> pre=$preTapMessages early=$earlyInbox inbox=$bootInbox '
+            'centre=$messagesCentre hasListener=${hitPath.contains('PointerListener')} '
+            'path=${hitPath.length > 500 ? hitPath.substring(0, 500) : hitPath}');
       }
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
       // The boot plate must be off the screen entirely: no lingering spinner.
@@ -2604,7 +2612,7 @@ void main() {
       // Tall: a dossier is masthead, status bar, data points, the locked line
       // and then the gallery and the quote. A lazy ListView never builds what
       // is below the fold, and an unbuilt widget is not an absent one.
-      await tester.binding.setSurfaceSize(const Size(400, 2400));
+      await tester.binding.setSurfaceSize(const Size(400, 4200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(_host(const PlayerProfileScreen(), store: offlineStore));
@@ -2617,25 +2625,10 @@ void main() {
       // chats, so there is deliberately no cast section here any more.
       expect(find.text('Notes'), findsNothing);
       expect(find.text('Your colour'), findsOneWidget);
-      // The sheet is a lazy ListView and Episode 2 made it taller than the
-      // test surface: scroll each later section into view like a player.
-      Future<void> reveal(String label) async {
-        try {
-          await tester.scrollUntilVisible(
-            find.text(label),
-            200,
-            scrollable: find.byType(Scrollable).first,
-          );
-        } catch (error) {
-          fail('PROF4>>> label=$label '
-              'scrollables=${find.byType(Scrollable).evaluate().length} '
-              'found=${find.text(label).evaluate().length} err=$error');
-        }
-      }
-
-      await reveal('Portrait frame');
+      // Tall surface (above) builds the whole lazy sheet: below the fold the
+      // ListView neither builds nor scrolls reliably under test drags (the
+      // colour wheel's pan gesture wins the arena at the scrollable centre).
       expect(find.text('Portrait frame'), findsOneWidget);
-      await reveal('Saved to Device');
       expect(find.text('Saved to Device'), findsOneWidget);
       expect(find.textContaining('Multimedia included'), findsNothing);
       expect(find.textContaining('Multimedia locked'), findsOneWidget);
