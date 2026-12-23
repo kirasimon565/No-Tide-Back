@@ -442,6 +442,8 @@ class _ChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool fresh = unread > 0;
     final bool typing = thread.onlineStatus == ThreadStatus.typing;
+    // Local copy so the null check below promotes (fields never do).
+    final ChatMessage? lastMessage = this.lastMessage;
     final String rawStamp = thread.lastUpdatedInGameTime.isNotEmpty
         ? thread.lastUpdatedInGameTime
         : (lastMessage?.inGameTimestamp ?? '');
