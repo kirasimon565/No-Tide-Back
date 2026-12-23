@@ -26,7 +26,6 @@ import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
 import 'package:no_tide_back/models/player_profile.dart';
-import 'package:no_tide_back/providers/app_providers.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';

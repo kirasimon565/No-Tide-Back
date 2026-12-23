@@ -5,7 +5,6 @@ import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
-import 'package:no_tide_back/services/local_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
