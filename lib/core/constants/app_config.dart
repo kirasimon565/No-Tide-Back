@@ -28,7 +28,7 @@ abstract final class AppConfig {
   /// reads from this table.
   static const List<EpisodeInfo> season = <EpisodeInfo>[
     EpisodeInfo(number: 1, title: 'The Contract', achievementId: 'ach_ep1_clear'),
-    EpisodeInfo(number: 2, title: 'Side Effects'),
+    EpisodeInfo(number: 2, title: 'Side Effects', achievementId: 'ach_ep2_clear'),
     EpisodeInfo(number: 3, title: 'Low Tide'),
     EpisodeInfo(number: 4, title: 'The Second Body'),
     EpisodeInfo(number: 5, title: 'No Tide Back'),
@@ -307,6 +307,7 @@ abstract final class EpisodeWaitConfig {
   /// entry.
   static const Map<int, String> lastKnownTimeByEpisode = <int, String>{
     1: '01:03 AM',
+    2: '10:15 AM',
   };
 
   static const String lastKnownCoordinates = '50 MILES OFFSHORE';
@@ -326,6 +327,7 @@ abstract final class EpisodeWaitConfig {
   static const Map<int, List<CharacterStatus>> statusByEpisode =
       <int, List<CharacterStatus>>{
     1: lastKnownStatus,
+    2: lastKnownStatusEp2,
   };
 
   /// The status cards for the given episode, falling back to Episode 1's.
@@ -373,6 +375,54 @@ abstract final class EpisodeWaitConfig {
       location: 'SAFE AT HOME',
       condition: 'UNAWARE',
       signal: 'safe',
+      threadId: 'dm_mom',
+      isLocked: false,
+    ),
+  ];
+
+  /// Episode 2's cards: the harbour reached and the signal frozen mid-typing,
+  /// Jessica alive but unraised, Kathy still inside Sub-Level B looking for
+  /// her, and Chloe at home with someone at the door.
+  static const List<CharacterStatus> lastKnownStatusEp2 = <CharacterStatus>[
+    CharacterStatus(
+      characterId: 'beatrice',
+      names: 'Beatrice · Abigail · Maya',
+      location: 'THE HARBOUR',
+      condition: 'SIGNAL LOST',
+      signal: 'lost',
+      threadId: 'group_island',
+    ),
+    CharacterStatus(
+      characterId: 'jessica',
+      names: 'Jessica',
+      location: 'SUB-LEVEL B',
+      condition: 'ALIVE — UNREACHABLE',
+      signal: 'unreachable',
+      threadId: 'dm_jessica',
+    ),
+    CharacterStatus(
+      characterId: 'kathy',
+      names: 'Kathy',
+      location: 'SUB-LEVEL B',
+      condition: 'SIGNAL LOST',
+      signal: 'lost',
+      threadId: 'dm_kathy',
+    ),
+    CharacterStatus(
+      characterId: 'kai',
+      names: 'Captain Kai',
+      location: 'THE HARBOUR',
+      condition: 'STANDING BY',
+      signal: 'standing_by',
+      threadId: 'dm_kai',
+      isLocked: false,
+    ),
+    CharacterStatus(
+      characterId: 'mom',
+      names: 'Mom & Chloe',
+      location: 'AT HOME',
+      condition: 'UNAWARE',
+      signal: 'unreachable',
       threadId: 'dm_mom',
       isLocked: false,
     ),
