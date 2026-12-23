@@ -203,7 +203,8 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     // not by where the other person lives.
     final List<ChatThread> threads = <ChatThread>[
       ...ref.watch(visibleThreadsProvider(null)),
-    ]..sort(_byRecency);
+    ]..sort((ChatThread a, ChatThread b) =>
+          _byRecency(a, b, game.environmentTime));
 
     final String? choiceThread = game.pendingChoiceThread;
     // Answered: forget the thread, so the next choice in the same conversation
@@ -377,15 +378,22 @@ class _MessagesHeader extends StatelessWidget {
   }
 }
 
-/// Row stamp (spec §2): `now`, `2m`, `1h`, `Yesterday` — a phone list
-/// never shows a raw clock time. Time-of-day stamps wrap past midnight
-/// the way [StoryClock.relativeAgo] already handles them.
-String _inboxStamp(String raw, String now) {
+/// Minutes from [raw] to [now] on the story clock, wrapping past
+/// midnight. Null when either stamp does not parse.
+int? _ageMinutes(String raw, String now) {
   final DateTime? then = StoryClock.parse(raw);
   final DateTime? current = StoryClock.parse(now);
-  if (then == null || current == null) return raw;
+  if (then == null || current == null) return null;
   int minutes = current.difference(then).inMinutes;
   if (minutes < 0) minutes += 24 * 60;
+  return minutes;
+}
+
+/// Row stamp (spec §2): `now`, `2m`, `1h`, `Yesterday` — a phone list
+/// never shows a raw clock time.
+String _inboxStamp(String raw, String now) {
+  final int? minutes = _ageMinutes(raw, now);
+  if (minutes == null) return raw;
   if (minutes < 1) return 'now';
   if (minutes < 60) return '${minutes}m';
   final int hours = minutes ~/ 60;
@@ -393,13 +401,15 @@ String _inboxStamp(String raw, String now) {
   return 'Yesterday';
 }
 
-/// Most-recent-first for the unified list (spec §2): by parsed story
-/// time; an unparseable stamp compares equal and sinks with its peers.
-int _byRecency(ChatThread a, ChatThread b) {
-  final DateTime? ta = StoryClock.parse(a.lastUpdatedInGameTime);
-  final DateTime? tb = StoryClock.parse(b.lastUpdatedInGameTime);
-  if (ta == null || tb == null) return 0;
-  return tb.compareTo(ta);
+/// Most-recent-first for the unified list (spec §2): by age against the
+/// story clock, so a late-evening thread viewed after midnight sinks to
+/// the bottom instead of floating to the top. Unparseable stamps
+/// compare equal and sink with their peers.
+int _byRecency(ChatThread a, ChatThread b, String now) {
+  final int? ageA = _ageMinutes(a.lastUpdatedInGameTime, now);
+  final int? ageB = _ageMinutes(b.lastUpdatedInGameTime, now);
+  if (ageA == null || ageB == null) return 0;
+  return ageA.compareTo(ageB);
 }
 
 /// One conversation row (spec §2, revised): trust rule on the far-left
