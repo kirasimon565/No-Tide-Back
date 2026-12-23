@@ -444,60 +444,6 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
   });
-}
-
-/// Records the Episode 2 commands; everything else is swallowed the way
-/// `_SilentRuntime` in story_clock_test does it.
-class _Ep2Runtime implements NtbRuntime {
-  final List<ChatMessage> messages = <ChatMessage>[];
-  final List<({String character, double seconds})> hallucinations =
-      <({String character, double seconds})>[];
-  final List<({String character, String location, String time})> locations =
-      <({String character, String location, String time})>[];
-  final List<String> floatingThoughts = <String>[];
-
-  @override
-  StoryClockWindow? get sceneWindow => null;
-
-  @override
-  String get currentTime => '12:04 AM';
-
-  @override
-  bool get isMuted => true;
-
-  @override
-  PlayerProfile get profile => const PlayerProfile();
-
-  @override
-  String interpolate(String text) => text;
-
-  @override
-  void onMessage(ChatMessage message) => messages.add(message);
-
-  @override
-  void onHallucination(String character, double durationSeconds) =>
-      hallucinations.add((character: character, seconds: durationSeconds));
-
-  @override
-  void onCharacterLocation(String character, String location, String time) =>
-      locations.add((character: character, location: location, time: time));
-
-  @override
-  void onFloatingThought(String text) => floatingThoughts.add(text);
-
-  @override
-  void onFault(String message) {}
-
-  @override
-  void onEnvironment({
-    String? time,
-    String? location,
-    String? weather,
-    String? network,
-  }) {}
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
 
   group('relative row stamps (§2)', () {
     test('minutes and hours read as ago', () {
@@ -629,4 +575,60 @@ class _Ep2Runtime implements NtbRuntime {
       expect(tester.takeException(), isNull);
     });
   });
+
+}
+
+/// Records the Episode 2 commands; everything else is swallowed the way
+/// `_SilentRuntime` in story_clock_test does it.
+class _Ep2Runtime implements NtbRuntime {
+  final List<ChatMessage> messages = <ChatMessage>[];
+  final List<({String character, double seconds})> hallucinations =
+      <({String character, double seconds})>[];
+  final List<({String character, String location, String time})> locations =
+      <({String character, String location, String time})>[];
+  final List<String> floatingThoughts = <String>[];
+
+  @override
+  StoryClockWindow? get sceneWindow => null;
+
+  @override
+  String get currentTime => '12:04 AM';
+
+  @override
+  bool get isMuted => true;
+
+  @override
+  PlayerProfile get profile => const PlayerProfile();
+
+  @override
+  String interpolate(String text) => text;
+
+  @override
+  void onMessage(ChatMessage message) => messages.add(message);
+
+  @override
+  void onHallucination(String character, double durationSeconds) =>
+      hallucinations.add((character: character, seconds: durationSeconds));
+
+  @override
+  void onCharacterLocation(String character, String location, String time) =>
+      locations.add((character: character, location: location, time: time));
+
+  @override
+  void onFloatingThought(String text) => floatingThoughts.add(text);
+
+  @override
+  void onFault(String message) {}
+
+  @override
+  void onEnvironment({
+    String? time,
+    String? location,
+    String? weather,
+    String? network,
+  }) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+
 }
