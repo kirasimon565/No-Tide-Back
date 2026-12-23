@@ -1155,22 +1155,8 @@ void main() {
       // inbox is the Messages app inside it (spec §1).
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
-      final int preTapMessages = find.text('Messages').evaluate().length;
-      int countType<T>() =>
-          find.byType(T, skipOffstage: false).evaluate().length;
-      await tester.tapAt(tester.getCenter(find.text('Messages')));
-      await tester.pump(const Duration(milliseconds: 60));
-      final String at60 = 'i${countType<PhoneInboxScreen>()}/c${countType<ChatRoomScreen>()}/h${countType<PhoneHomeScreen>()}';
-      await tester.pump(const Duration(milliseconds: 140));
-      final String at200 = 'i${countType<PhoneInboxScreen>()}/c${countType<ChatRoomScreen>()}/h${countType<PhoneHomeScreen>()}';
-      await tester.pump(const Duration(milliseconds: 300));
-      final String at500 = 'i${countType<PhoneInboxScreen>()}/c${countType<ChatRoomScreen>()}/h${countType<PhoneHomeScreen>()}';
-      await tester.pump(const Duration(milliseconds: 700));
-      final String at1200 = 'i${countType<PhoneInboxScreen>()}/c${countType<ChatRoomScreen>()}/h${countType<PhoneHomeScreen>()}';
-      if (countType<PhoneInboxScreen>() != 1) {
-        fail('BOOT8>>> pre=$preTapMessages at60=$at60 at200=$at200 '
-            'at500=$at500 at1200=$at1200');
-      }
+      await tester.tap(find.text('Messages'));
+      await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
       // The boot plate must be off the screen entirely: no lingering spinner.
       expect(find.byType(PlayerSetupScreen), findsNothing);
@@ -2627,19 +2613,6 @@ void main() {
       // Tall surface (above) builds the whole lazy sheet: below the fold the
       // ListView neither builds nor scrolls reliably under test drags (the
       // colour wheel's pan gesture wins the arena at the scrollable centre).
-      final int profPortrait =
-          find.text('Portrait frame').evaluate().length;
-      final int profPortraitAll = find
-          .text('Portrait frame', skipOffstage: false)
-          .evaluate()
-          .length;
-      final int profSaved =
-          find.text('Saved to Device').evaluate().length;
-      if (profPortrait != 1) {
-        fail('PROF5>>> portrait=$profPortrait portraitAll=$profPortraitAll '
-            'saved=$profSaved '
-            'exception=${tester.takeException()}');
-      }
       expect(find.text('Portrait frame'), findsOneWidget);
       expect(find.text('Saved to Device'), findsOneWidget);
       expect(find.textContaining('Multimedia included'), findsNothing);

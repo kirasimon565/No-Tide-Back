@@ -1179,8 +1179,8 @@ class _AccentWheelState extends ConsumerState<_AccentWheel> {
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: <Color>[
-                                    HSVColor.fromAHSV(1, accent.hue, accent.saturation * 100, 0).toColor(),
-                                    HSVColor.fromAHSV(1, accent.hue, accent.saturation * 100, 100).toColor(),
+                                    HSVColor.fromAHSV(1, accent.hue, accent.saturation, 0).toColor(),
+                                    HSVColor.fromAHSV(1, accent.hue, accent.saturation, 1).toColor(),
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(5),
@@ -1259,7 +1259,7 @@ class _HsvWheelPainter extends CustomPainter {
     // coordinates, so hue climbs clockwise).
     for (int step = 0; step < 120; step++) {
       final double startDeg = step * 3.0;
-      final Color c = HSVColor.fromAHSV(1, startDeg, 100, value * 100).toColor();
+      final Color c = HSVColor.fromAHSV(1, startDeg, 1, value).toColor();
       canvas.drawArc(
         rect,
         startDeg * math.pi / 180,
@@ -1277,7 +1277,7 @@ class _HsvWheelPainter extends CustomPainter {
     final Offset thumb = center +
         Offset(math.cos(rad), math.sin(rad)) * radius * 0.79 * saturation;
     final Color current =
-        HSVColor.fromAHSV(1, hue, saturation * 100, value * 100).toColor();
+        HSVColor.fromAHSV(1, hue, saturation, value).toColor();
     canvas.drawCircle(
       thumb,
       11,
