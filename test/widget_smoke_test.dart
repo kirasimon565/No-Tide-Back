@@ -1156,7 +1156,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
       await tester.tap(find.text('Messages'));
-      await tester.pump(const Duration(milliseconds: 800));
+      // Pump in steps, not one long jump: a single 800 ms pump skips the
+      // frame boundaries the route entry schedules its frames on, and the
+      // inbox never lands (observed on CI). Same loop shape as the wait
+      // for Home above.
+      for (int i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.byType(PhoneInboxScreen).evaluate().isNotEmpty) break;
+      }
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
       // The boot plate must be off the screen entirely: no lingering spinner.
       expect(find.byType(PlayerSetupScreen), findsNothing);
