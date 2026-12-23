@@ -12,6 +12,7 @@ import '../../services/audio_service.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/phone_dock.dart';
 import '../widgets/edge_swipe_back.dart';
+import '../widgets/phone_navigator.dart';
 import '../widgets/phone_wallpaper.dart';
 import 'blue_lab_screen.dart';
 import 'wallpaper_picker_screen.dart';

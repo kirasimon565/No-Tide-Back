@@ -8,7 +8,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/player_note.dart';
 import '../../providers/app_providers.dart';
-import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
 import '../../services/audio_service.dart';

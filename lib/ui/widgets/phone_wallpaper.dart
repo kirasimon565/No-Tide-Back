@@ -1,9 +1,5 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
-
-import 'package:flutter/material.dart';
-
 import '../../models/phone_os.dart';
 import '../../services/wallpaper_picker.dart';
 

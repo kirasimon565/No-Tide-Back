@@ -23,7 +23,6 @@ import '../../services/profile_photo.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
 import '../widgets/ntb_status_bar.dart';
-import '../widgets/store_modal_sheet.dart';
 
 /// The player's own dossier.
 ///

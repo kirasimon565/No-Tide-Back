@@ -12,7 +12,6 @@ import '../../models/cast_member.dart';
 import '../../models/chat_thread.dart';
 import '../../models/phone_os.dart' show CharacterPresence;
 import '../../models/character_gallery.dart';
-import '../../providers/auth_store_provider.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/common_widgets.dart';
