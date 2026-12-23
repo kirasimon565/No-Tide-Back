@@ -2797,6 +2797,16 @@ void main() {
 
 /// GameStore with no Firebase app: every cloud call falls back to the local
 /// values, which is what the app does on a signed-out device.
+/// A run whose `openThread` never settles — the persist tail stalled behind
+/// a mirror that is not open yet. Banner and inbox navigation must not wait
+/// on it (regression: the tap used to dismiss the card and open nothing).
+class _StalledOpenNotifier extends GameStateNotifier {
+  @override
+  Future<void> openThread(String threadId) async {
+    await Completer<void>().future;
+  }
+}
+
 class _OfflineGameStore extends GameStore {
   _OfflineGameStore()
       : super(auth: StubFirebaseAuth(), firestore: StubFirestore());

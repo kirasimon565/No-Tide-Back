@@ -107,8 +107,20 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     return TrustBand.forTrust(trustFor(ChatThreads.characterForThread(thread.threadId)));
   }
 
+  /// Applies a thread-open to the run, best-effort. `openThread` sets its
+  /// state synchronously; only its persist tail is async, and navigation
+  /// must never wait on that (see `NotificationBannerHost` — a tap that
+  /// awaits the write can dismiss-and-open-nothing).
+  Future<void> _openThreadBestEffort(String threadId) async {
+    try {
+      await ref.read(gameStateProvider.notifier).openThread(threadId);
+    } catch (error) {
+      debugPrint('PhoneInbox: opening $threadId failed: $error');
+    }
+  }
+
   Future<void> _openThread(ChatThread thread) async {
-    await ref.read(gameStateProvider.notifier).openThread(thread.threadId);
+    unawaited(_openThreadBestEffort(thread.threadId));
     if (!mounted) return;
     await _pushThread(thread);
   }

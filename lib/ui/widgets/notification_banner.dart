@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../providers/game_state_provider.dart';
 import '../../core/constants/asset_catalog.dart';
 import '../../models/chat_thread.dart';
 import 'chat_room_screen_route.dart';
+import 'glitch_effects.dart';
 
 /// The app's navigator, reachable from above it.
 ///
@@ -48,6 +50,22 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
     });
   }
 
+  /// Applies the thread-open to the run without letting its persist tail
+  /// gate navigation.
+  ///
+  /// `openThread` sets its state synchronously and only then awaits the
+  /// thread-state write (every thread, every message, the evidence list —
+  /// through a mirror that may not be open yet early in a session, where
+  /// the `db` getter throws). Awaiting it here meant a slow or failing
+  /// write dismissed the card and opened nothing: the tap looked dead.
+  Future<void> _openThreadBestEffort(String threadId) async {
+    try {
+      await ref.read(gameStateProvider.notifier).openThread(threadId);
+    } catch (error) {
+      debugPrint('NotificationBannerHost: opening $threadId failed: $error');
+    }
+  }
+
   Future<void> _open(InAppNotification notification) async {
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
     notifier.dismissNotification();
@@ -56,9 +74,9 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
     final NavigatorState? navigator = rootNavigatorKey.currentState;
     final GameScreenState state = ref.read(gameStateProvider);
     final bool alreadyThere = state.openThreadId == notification.threadId;
-    await notifier.openThread(notification.threadId);
+    unawaited(_openThreadBestEffort(notification.threadId));
     if (!mounted || navigator == null || alreadyThere) return;
-    await navigator.push(chatRoomRoute(notification.threadId));
+    unawaited(navigator.push(chatRoomRoute(notification.threadId)));
   }
 
   @override
@@ -107,7 +125,7 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                         // divider hairline, 20px corners. The shadow lives on
                         // the outer box so the clip cannot crop it.
                         child: DecoratedBox(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: <BoxShadow>[
                               BoxShadow(
@@ -180,16 +198,28 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: <Widget>[
-                                        Text(
-                                          notification.threadId.startsWith('group')
-                                              ? 'the island group'
-                                              : '${notification.senderName} · private',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppTypography.scriptCaption.copyWith(
-                                            fontSize: 14,
-                                            color: AppColors.accentTide,
-                                          ),
+                                        Row(
+                                          children: <Widget>[
+                                            // The Ep2 unread mark: same blue
+                                            // dot the inbox rows pulse.
+                                            const PulseDot(
+                                              color: AppColors.unreadDot,
+                                              size: 7,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                notification.threadId
+                                                        .startsWith('group')
+                                                    ? 'the island group'
+                                                    : notification.senderName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTypography.sectionTitle
+                                                    .copyWith(fontSize: 14.5),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
@@ -198,7 +228,7 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTypography.bodySmall.copyWith(
                                             fontSize: 12.5,
-                                            color: AppColors.textPrimary,
+                                            color: AppColors.textMuted,
                                           ),
                                         ),
                                       ],
