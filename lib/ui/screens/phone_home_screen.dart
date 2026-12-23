@@ -94,7 +94,10 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
   }
 
   Future<void> _openApp(Widget screen) async {
-    await ref.read(hapticsServiceProvider).openTap();
+    // Fire-and-forget: navigation must never wait on a platform channel
+    // (in widget tests the reply is not guaranteed to land, and on device
+    // a slow haptic service would make every app open feel drunk).
+    unawaited(ref.read(hapticsServiceProvider).openTap());
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(

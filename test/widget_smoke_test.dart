@@ -2609,7 +2609,19 @@ void main() {
       // chats, so there is deliberately no cast section here any more.
       expect(find.text('Notes'), findsNothing);
       expect(find.text('Your colour'), findsOneWidget);
+      // The sheet is a lazy ListView and Episode 2 made it taller than the
+      // test surface: scroll each later section into view like a player.
+      await tester.scrollUntilVisible(
+        find.text('Portrait frame'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Portrait frame'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Saved to Device'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Saved to Device'), findsOneWidget);
       expect(find.textContaining('Multimedia included'), findsNothing);
       expect(find.textContaining('Multimedia locked'), findsOneWidget);
