@@ -56,7 +56,12 @@ def horizontal_gradient(width: int, height: int, start: int, end: int,
 
 
 def compose_screenshots() -> list:
-    shots = sorted(GEN.glob("*.png"))
+    # phone-N.png captures are the Play listing set (renumbered in capture
+    # order); review-*.png captures are for looking at screens in the repo
+    # (docs/store-graphics) and bypass the Play 2-8 screenshot cap, so they
+    # are flattened under their own names and never renumbered into the set.
+    shots = sorted(p for p in GEN.glob("phone-*.png"))
+    reviews = sorted(p for p in GEN.glob("review-*.png"))
     if not shots:
         raise SystemExit(
             "no captures in store_assets/generated - render them first:\n"
@@ -65,6 +70,10 @@ def compose_screenshots() -> list:
     written = []
     for index, src in enumerate(shots, start=1):
         out = OUT / f"phone-{index}.png"
+        flatten(Image.open(src), PHONE).save(out, "PNG", optimize=True)
+        written.append(out)
+    for src in reviews:
+        out = OUT / src.name
         flatten(Image.open(src), PHONE).save(out, "PNG", optimize=True)
         written.append(out)
     return written

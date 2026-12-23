@@ -630,19 +630,20 @@ Future<void> main() async {
       const CharacterProfileScreen(characterId: 'maya'),
     );
 
-    // 8. The OS home screen (review capture, like phone-7): the frosted
-    // dock, the native status bar and the 2x3 grid over the cliff.
+    // Review captures (review-* names bypass the Play screenshot cap in
+    // compose_play_assets.py; they publish to docs/store-graphics only):
+    // the OS home screen — frosted dock, native status bar, 2x3 grid.
     await _capture(
       tester,
-      'phone-8',
+      'review-home',
       const PhoneHomeScreen(),
     );
 
-    // 9. The wallpaper picker, open from the Settings gear: My Photos and
+    // The wallpaper picker, open from the Settings gear: My Photos and
     // the Default Wallpapers strip over #121212.
     await _capture(
       tester,
-      'phone-9',
+      'review-picker',
       const PhoneHomeScreen(),
       prepare: () async {
         await tester.tap(find.text('Settings'));

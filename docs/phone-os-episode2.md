@@ -246,5 +246,6 @@ Wallpapers strip (Fog/Cliff/Ocean stills; Moving fog + Tide neon
 animated with the 25 Coins tag). Selections persist via
 `phoneOsProvider` and repaint Home instantly. Custom photos now sit
 under `Color(0x40000000)` (25% black), replacing the earlier 40%.
-Review captures: `docs/store-graphics/phone-8.png` (home) and
-`phone-9.png` (picker open), rendered by the store-graphics test.
+Review captures: `docs/store-graphics/review-home.png` and
+`review-picker.png` (picker open), rendered by the store-graphics test
+with the `review-` prefix so they bypass Play's 8-screenshot cap.
