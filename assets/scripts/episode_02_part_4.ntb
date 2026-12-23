@@ -440,6 +440,18 @@
 @message id="ep2_p4_m143" chat="group_island" sender="maya" text="mine too typing indicator keeps freezing and unfreezing"
 @typing character="beatrice" duration="2"
 @message id="ep2_p4_m144" chat="group_island" sender="beatrice" text="jammer partial theyre trying to cut signal but its not all the way on yet"
+@choice id="ep2_p4_c09"
+  @reply text="Then don't waste it. Harbour, all three of you."
+    @goto ep2_p4_c09_r1
+  @reply text="Stay together and stay loud on this channel. No quiet."
+    @goto ep2_p4_c09_r2
+:: ep2_p4_c09_r1
+@message id="ep2_p4_c09_m1" chat="group_island" sender="beatrice" text="harbour. we go now"
+@goto ep2_p4_c09_next
+:: ep2_p4_c09_r2
+@message id="ep2_p4_c09_m2" chat="group_island" sender="abigail" text="no quiet. got it"
+@goto ep2_p4_c09_next
+:: ep2_p4_c09_next
 @typing character="abigail" duration="2"
 @message id="ep2_p4_m145" chat="group_island" sender="abigail" text="so we have a tiny bit of time what do we do with it"
 @typing character="beatrice" duration="2"

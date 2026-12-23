@@ -564,6 +564,18 @@
 @thought text="A locker with Beatrice's name on it. That's not proof. That's a whisper. But it's the second whisper tonight with her name in it."
 @typing character="beatrice" duration="2"
 @message id="ep2_p2_m183" chat="group_island" sender="beatrice" text="my locker the one ive had since we got here of course it has my name on it"
+@choice id="ep2_p2_c12"
+  @reply text="Beatrice. What is in that locker?"
+    @goto ep2_p2_c12_r1
+  @reply text="Nobody touches it until we all know what's inside."
+    @goto ep2_p2_c12_r2
+:: ep2_p2_c12_r1
+@message id="ep2_p2_c12_m1" chat="group_island" sender="beatrice" text="nothing u need to worry about. probably"
+@goto ep2_p2_c12_next
+:: ep2_p2_c12_r2
+@message id="ep2_p2_c12_m2" chat="group_island" sender="maya" text="agreed. nobody opens it alone"
+@goto ep2_p2_c12_next
+:: ep2_p2_c12_next
 @typing character="abigail" duration="2"
 @message id="ep2_p2_m184" chat="group_island" sender="abigail" text="but u dont use the lockers u keep ur stuff in ur room u said so"
 @typing character="beatrice" duration="2"

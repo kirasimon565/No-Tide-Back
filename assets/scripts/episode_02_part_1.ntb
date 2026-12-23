@@ -512,6 +512,18 @@
 @message id="ep2_p1_m155" chat="group_island" sender="abigail" text="took a photo of the wall no flash paint shadow nothing obvious"
 @typing character="beatrice" duration="2"
 @message id="ep2_p1_m156" chat="group_island" sender="beatrice" text="keep the flash off dont announce were in here"
+@choice id="ep2_p1_c14"
+  @reply text="Keep the flash off. Nothing that announces us."
+    @goto ep2_p1_c14_r1
+  @reply text="Get the photo when you can. Don't linger."
+    @goto ep2_p1_c14_r2
+:: ep2_p1_c14_r1
+@message id="ep2_p1_c14_m1" chat="group_island" sender="beatrice" text="flash stays off. we move quiet"
+@goto ep2_p1_c14_next
+:: ep2_p1_c14_r2
+@message id="ep2_p1_c14_m2" chat="group_island" sender="abigail" text="got it. one sec"
+@goto ep2_p1_c14_next
+:: ep2_p1_c14_next
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m157" chat="group_island" sender="abigail" text="done paint line by the desk nothing obvious"
 @typing character="maya" duration="2"

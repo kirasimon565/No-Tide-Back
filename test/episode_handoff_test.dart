@@ -244,12 +244,15 @@ void main() {
     expect(notifier.state.save?.instructionPointerIndex, ending);
   });
 
-  test('the real installed season has no second episode to hand off to', () {
-    // Guards the fixture above from becoming a lie: this is the shipped table, and
-    // it has one episode until Episode 2 lands.
-    expect(AppConfig.episodeScripts.keys, <int>[1]);
-    expect(AppConfig.startPartIn(AppConfig.episodeScripts, 2),
+  test('the real installed season hands off to Episode 2, then stops', () {
+    // Guards the fixture above from becoming a lie: this is the shipped table.
+    // Episode 2 has landed, so Episode 1 hands off to it — and the part after
+    // the installed season is where the still-uninstalled Episode 3 begins.
+    expect(AppConfig.episodeScripts.keys, <int>[1, 2]);
+    expect(AppConfig.episodeStartPart(2), 5,
+        reason: 'Episode 2 begins at global part 5, after Episode 1\'s four');
+    expect(AppConfig.startPartIn(AppConfig.episodeScripts, 3),
         AppConfig.allScripts.length + 1,
-        reason: 'the part after the installed season is where Episode 2 begins');
+        reason: 'the part after the installed season is where Episode 3 begins');
   });
 }
