@@ -1,0 +1,51 @@
+# No Tide Back — the only place the version number lives.
+#
+# Publishing a release means editing this one line and building with
+# `tool/build.sh`, which forwards it as `--build-name` and
+# `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
+# the studio intro footer, the APK's versionName and the CI artifact names all
+# read from here, so nothing else in the repository needs touching.
+version: 2.0.0
+
+# 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
+# refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
+# background silence, the choice flag on the relay board, the purchase rewind
+# fix, the script corrections, the offline notice and the "how you learned it"
+# line on an exhibit. 1.0.3 was skipped rather than renumbered — the number in a
+# bug report has to mean exactly one build.
+#
+# 1.0.5 addressed purchase-completion and grant-recovery paths after internal
+# test failures. The code now records accepted orders before attempting to finish
+# them and exposes a support diagnostic when a grant cannot be persisted. This
+# historical note does not assert Play's refund timing or explain every cancelled
+# test order; confirm current Billing requirements in Play's documentation.
+#
+# 1.0.6's historical client-side flow stopped rejecting a callback solely
+# because its local signature diagnostic failed and retried unfinished orders.
+# That was not trusted server verification and did not make client grants secure.
+# The current release disables paid economy until a trusted grant/spend backend
+# and restrictive rules are in place.
+#
+# 1.0.7 separates checkout cancellation from purchase-state handling. A previous
+# client build displayed a CANCELLED heading with pending-order text; that UI
+# mismatch is not evidence of an order's final settlement. BillingClient states
+# remain PURCHASED, PENDING, or UNSPECIFIED; missing state data maps to -1 and is
+# never eligible for a grant.
+#
+# While fixing this, builds are distinguished by **build number** (the CI run
+# number, which is also in the artifact and release names) and not by bumping this
+# line for every commit. The version is bumped when a build becomes the one
+# testers are asked to install, so the number in a bug report still means exactly
+# one build — that is what the rule was for, and a release tag carries the run
+# number for the same reason.
+#
+# 1.0.9 records the BillingClient state mapping separately from the signed JSON
+# payload's purchaseState representation: 1 = PURCHASED, 2 = PENDING, and
+# 0 = UNSPECIFIED. Do not compare the two integer fields as though they shared a
+# numbering scheme. Everything else in this batch - offline notices, exhibit
+# provenance, replay isolation, the device purchase ledger - is carried here too.
+#
+# 1.0.8 added client-side diagnostics for purchase callbacks: reported state,
+# product IDs, local signature status, and whether the finish call was refused.
+# Those logs are not authoritative evidence of Google's server-side purchase,
+# refund, or chargeback state and are not a reason to enable paid grants.

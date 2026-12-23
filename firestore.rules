@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// No Tide Back — economy + cloud saves.
+// Deploy with: firebase deploy --only firestore:rules
+//
+// Spark-plan architecture: Play purchase callbacks are checked on-device, and
+// the client writes coins / multimediaUnlocked directly. Firestore trusts the
+// signed-in owner for economy fields; there is no trusted server verification
+// backend on the current plan.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function playerPath(uid) {
+      return /databases/$(database)/documents/players/$(uid);
+    }
+
+    function hasPlayer(uid) {
+      return exists(playerPath(uid));
+    }
+
+    // players/{uid}
+    //   coins, multimediaUnlocked, profile, activeSave, evidenceIndex
+    // players/{uid}/saves/{slotId}         full save snapshots
+    // players/{uid}/achievements/{id}      unlocked achievements
+    // players/{uid}/messages/{threadId}    chat history the player has seen
+    // players/{uid}/purchases/{orderId}    idempotent purchase ledger
+    match /players/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /saves/{slotId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /achievements/{achievementId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // The chat the player has already seen, one document per conversation.
+      // Without this a reinstall restores the save pointer but shows an empty
+      // thread, because the messages live only in the on-device mirror.
+      match /messages/{threadId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // Money Google Play took that this app did not manage to honour.
+      // Append-only while the account exists; deletable only during teardown
+      // after the parent document is gone.
+      match /purchaseFailures/{failureId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && hasPlayer(uid);
+        allow update: if false;
+        allow delete: if isOwner(uid) && !hasPlayer(uid);
+      }
+
+      // Purchase ledger: append-only while the account exists, deletable only
+      // during teardown after the parent document is gone. Nothing here lets a
+      // client remove a receipt from a live account.
+      match /purchases/{orderId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && hasPlayer(uid);
+        allow update: if false;
+        allow delete: if isOwner(uid) && !hasPlayer(uid);
+      }
+    }
+  }
+}
