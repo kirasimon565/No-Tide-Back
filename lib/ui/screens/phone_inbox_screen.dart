@@ -232,7 +232,9 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
           SafeArea(
             top: true,
             bottom: false,
-            minimum: const EdgeInsets.only(top: 10, left: 4, right: 4),
+            // Top floor only: the panel owns the full width edge to edge
+            // (spec \u00a72), so no left/right minimum here.
+            minimum: const EdgeInsets.only(top: 10),
             child: Column(
               children: <Widget>[
                 // The bar floats over the sky now instead of sitting on a solid
@@ -260,9 +262,9 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                     },
                   ),
                 ),
-                // The panel takes the middle of the frame but never the whole
-                // width: the fog has to stay visible on both sides or the phone
-                // stops reading as an object in a place.
+                // The panel takes the whole width (spec \u00a72: flat,
+                // full-screen); the wallpaper wash behind it carries the
+                // depth the old floating slab faked with a frame.
                 Expanded(
                   child: _RelayPanel(
                           key: const Key('relay_board_panel'),
@@ -367,6 +369,8 @@ class _RelayPanel extends StatelessWidget {
     // wallpaper shows through at the edges under a dark wash (InboxBackdrop
     // is mostly black by the time rows sit on it), rows separate by hairlines.
     return DecoratedBox(
+      // The key rides the render object so tests can measure the panel rect.
+      key: key,
       decoration: const BoxDecoration(color: Color(0xD90D1216)),
       child: Column(
         children: <Widget>[

@@ -57,7 +57,6 @@ import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
 import 'package:no_tide_back/ui/screens/splash_auth_screen.dart';
 import 'package:no_tide_back/ui/widgets/message_bubble.dart';
-import 'package:no_tide_back/models/phone_os.dart';
 import 'package:no_tide_back/ui/widgets/phone_dock.dart';
 
 /// Every screen is mounted once, so a layout exception (overflow, null
@@ -1155,20 +1154,10 @@ void main() {
       // inbox is the Messages app inside it (spec §1).
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
-      final bool messagesVisible =
-          find.text('Messages').evaluate().isNotEmpty;
-      await tester.tap(find.text('Messages'), warnIfMissed: false);
+      await tester.tap(find.text('Messages'));
       await tester.pump(const Duration(milliseconds: 500));
-      final int inboxCount = find.byType(PhoneInboxScreen).evaluate().length;
-      final int setupCount = find.byType(PlayerSetupScreen).evaluate().length;
-      final bool relayVisible =
-          find.text('RELAY TRAFFIC').evaluate().isNotEmpty;
-      if (inboxCount != 1 || setupCount != 0) {
-        fail('BOOT2>>> messagesVisible=$messagesVisible inbox=$inboxCount '
-            'setup=$setupCount relay=$relayVisible');
-      }
-      // The boot plate must be off the screen entirely: no lingering spinner.
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
+      // The boot plate must be off the screen entirely: no lingering spinner.
       expect(find.byType(PlayerSetupScreen), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
@@ -2131,10 +2120,16 @@ void main() {
       expect(find.byType(PhoneDock), findsOneWidget);
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Back'), findsOneWidget);
-      expect(
-        tester.widget<Icon>(find.byIcon(Icons.home_rounded)).color,
-        HsvAccent.tideDefault.toColor(),
-      );
+      // Home wears the player's accent here; Back (and only Back) stays on
+      // the secondary ink. Compared against each other, not against the
+      // factory default: earlier tests in this file may have stored a
+      // custom accent in the shared mock preferences.
+      final Color homeColor =
+          tester.widget<Icon>(find.byIcon(Icons.home_rounded)).color!;
+      final Color backColor = tester
+          .widget<Icon>(find.byIcon(Icons.arrow_back_ios_new_rounded))
+          .color!;
+      expect(homeColor, isNot(backColor));
       expect(tester.takeException(), isNull);
     });
 
