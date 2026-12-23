@@ -1425,6 +1425,55 @@ void main() {
           reason: 'tapping the banner must open the conversation it names');
     });
 
+    testWidgets('tapping the banner opens its thread even when opening stalls',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          gameStoreProvider.overrideWithValue(offlineStore),
+          gameStateProvider.overrideWith(() => _StalledOpenNotifier()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: rootNavigatorKey,
+            builder: (BuildContext context, Widget? child) =>
+                NotificationBannerHost(
+              child: child ?? const SizedBox.shrink(),
+            ),
+            home: const Scaffold(body: Center(child: Text('home'))),
+          ),
+        ),
+      );
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      notifier.onUiOpen('group_island');
+      notifier.onMessage(
+        const ChatMessage(
+          scriptMessageId: 'banner_stall_ping',
+          threadId: 'dm_abigail',
+          senderId: 'abigail',
+          messageType: MessageType.text,
+          bodyText: 'a ping whose open stalls',
+          sequenceOrder: 7002,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('a ping whose open stalls'), findsOneWidget);
+      await tester.tap(find.text('a ping whose open stalls'));
+      for (int i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(ChatRoomScreen), findsOneWidget,
+          reason: 'navigation must not wait on the thread-open persist tail');
+      expect(tester.takeException(), isNull);
+    });
+
     test('an answered choice persists the next resume pointer', () async {
       final ProviderContainer container = ProviderContainer(
         overrides: [gameStoreProvider.overrideWithValue(offlineStore)],

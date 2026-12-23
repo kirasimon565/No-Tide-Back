@@ -69,6 +69,7 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
 
   @override
   Widget build(BuildContext context) {
+    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
     final GameScreenState state = ref.watch(gameStateProvider);
     final InAppNotification? notification = state.pendingNotification;
 
@@ -101,28 +102,52 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                     ? const SizedBox(height: 0)
                     : Padding(
                         padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () => _open(notification),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceCard,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AppColors.accentTide.withValues(alpha: 0.55),
-                                ),
-                                boxShadow: const <BoxShadow>[
-                                  BoxShadow(
-                                    color: Color(0x66000000),
-                                    blurRadius: 18,
-                                    offset: Offset(0, 6),
-                                  ),
-                                ],
+                        // Episode 2 glass, same family as the status bar and
+                        // the dock: sigma-20 frost over the #0B1116 tint, a
+                        // divider hairline, 20px corners. The shadow lives on
+                        // the outer box so the clip cannot crop it.
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: Color(0x66000000),
+                                blurRadius: 18,
+                                offset: Offset(0, 6),
                               ),
-                              child: Row(
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(
+                                sigmaX: reduceMotion ? 0 : 20,
+                                sigmaY: reduceMotion ? 0 : 20,
+                              ),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0B1116)
+                                      .withValues(alpha: 0.78),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color:
+                                        AppColors.divider.withValues(alpha: 0.85),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(20),
+                                    onTap: () => _open(notification),
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        12,
+                                        11,
+                                        6,
+                                        11,
+                                      ),
+                                      child: Row(
                                 children: <Widget>[
                                   // Their face, not a bell: a pop-up from the
                                   // cast should look like the cast.
@@ -192,6 +217,10 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                                     ),
                                   ),
                                 ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),

@@ -180,7 +180,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     final ChatThread? thread =
         game.thread(threadId) ?? ChatThreads.byId(threadId);
     if (thread == null) return;
-    await ref.read(gameStateProvider.notifier).openThread(thread.threadId);
+    unawaited(_openThreadBestEffort(thread.threadId));
     if (!mounted) return;
     _followedChoiceThread = threadId;
     await _pushThread(thread);

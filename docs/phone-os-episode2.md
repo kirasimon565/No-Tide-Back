@@ -195,3 +195,12 @@ Still substituted, unchanged from the first pass: the tuner's "faint
 voice" is the generated tone (no voice asset exists in the bundle), and
 hallucination muffling is chime ducking to 0.3 because `audioplayers`
 has no low-pass filter.
+
+- **Notification banner tap + Ep2 glass.** The banner's tap awaited
+  `openThread` before pushing the chat; `openThread`'s tail persists every
+  thread/message/evidence through a mirror whose getter *throws* before the
+  mirror opens (early-session pings), so the tap dismissed the card and
+  opened nothing. Navigation is now fire-and-forget on the synchronous
+  state change — same fix in the inbox row and choice-follow paths — and
+  the card wears the Ep2 glass family: σ20 frost over `#0B1116`, divider
+  hairline, 20px corners, section-title sender name, pulsing unread dot.
