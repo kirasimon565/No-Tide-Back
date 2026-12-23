@@ -327,24 +327,11 @@ void main() {
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final List<String> frameErrors = <String>[];
-      final void Function(FlutterErrorDetails)? previousOnError =
-          FlutterError.onError;
-      FlutterError.onError = (FlutterErrorDetails details) {
-        frameErrors.add('${details.exception}');
-      };
-      addTearDown(() => FlutterError.onError = previousOnError);
       await tester.pumpWidget(_host(
         const ChatRoomScreen(threadId: 'dm_kai'),
         store: offlineStore,
       ));
       await tester.pump(const Duration(milliseconds: 300));
-      FlutterError.onError = previousOnError;
-      if (frameErrors.isNotEmpty) {
-        final String joined =
-            frameErrors.join(' ||| ').replaceAll('\n', ' ');
-        fail('FRAMERR>>> ${joined.length > 1600 ? joined.substring(0, 1600) : joined}');
-      }
       // The clock and the balance are the game's status bar; a conversation
       // used to draw neither, so the time of day vanished on the screen the
       // player spends the most time on.
@@ -1155,13 +1142,6 @@ void main() {
       await tester.tap(find.text('SIGN & BEGIN'));
       await tester.pump();
 
-      final List<String> bootErrors = <String>[];
-      final void Function(FlutterErrorDetails)? prevBootOnError =
-          FlutterError.onError;
-      FlutterError.onError = (FlutterErrorDetails details) {
-        bootErrors.add('${details.exception}');
-      };
-      addTearDown(() => FlutterError.onError = prevBootOnError);
       // Registration + parse + first scene. Anything longer than this means the
       // boot path is blocked again.
       for (int i = 0; i < 40; i++) {
@@ -1172,22 +1152,7 @@ void main() {
       // Episode 2: registration lands on the phone OS home screen, and the
       // inbox is the Messages app inside it (spec §1).
       await tester.pump(const Duration(milliseconds: 800));
-      FlutterError.onError = prevBootOnError;
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
-      final List<String> onScreenTexts = find
-          .byType(Text)
-          .evaluate()
-          .map((Element e) => (e.widget as Text).data ?? '')
-          .where((String t) => t.isNotEmpty)
-          .toList();
-      if (bootErrors.isNotEmpty || !onScreenTexts.contains('Messages')) {
-        final String joined =
-            bootErrors.join(' ||| ').replaceAll('\n', ' ');
-        final String shown =
-            joined.length > 1200 ? joined.substring(0, 1200) : joined;
-        fail('BOOTERR>>> $shown ### TEXTS(${onScreenTexts.length})>>> '
-            '${onScreenTexts.join('|')}');
-      }
       await tester.tap(find.text('Messages'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(PhoneInboxScreen), findsOneWidget);

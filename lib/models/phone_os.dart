@@ -124,7 +124,12 @@ class HsvAccent {
   final double saturation;
   final double value;
 
-  Color toColor() => HSVColor.fromAHSV(1, hue, saturation * 100, value * 100).toColor();
+  Color toColor() => HSVColor.fromAHSV(
+        1,
+        hue.clamp(0.0, 360.0).toDouble(),
+        saturation.clamp(0.0, 1.0).toDouble(),
+        value.clamp(0.0, 1.0).toDouble(),
+      ).toColor();
 
   HsvAccent copyWith({double? hue, double? saturation, double? value}) => HsvAccent(
         hue: (hue ?? this.hue).clamp(0.0, 360.0).toDouble(),
@@ -141,9 +146,15 @@ class HsvAccent {
   factory HsvAccent.fromJson(Map<dynamic, dynamic>? json) {
     if (json == null) return tideDefault;
     return HsvAccent(
-      hue: (json['h'] as num?)?.toDouble() ?? tideDefault.hue,
-      saturation: (json['s'] as num?)?.toDouble() ?? tideDefault.saturation,
-      value: (json['v'] as num?)?.toDouble() ?? tideDefault.value,
+      hue: ((json['h'] as num?)?.toDouble() ?? tideDefault.hue)
+          .clamp(0.0, 360.0)
+          .toDouble(),
+      saturation: ((json['s'] as num?)?.toDouble() ?? tideDefault.saturation)
+          .clamp(0.0, 1.0)
+          .toDouble(),
+      value: ((json['v'] as num?)?.toDouble() ?? tideDefault.value)
+          .clamp(0.0, 1.0)
+          .toDouble(),
     );
   }
 

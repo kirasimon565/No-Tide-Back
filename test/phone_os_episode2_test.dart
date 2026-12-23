@@ -33,6 +33,30 @@ void main() {
     await LocalStore.open();
   });
 
+  group('accent colour (§4)', () {
+    test('the default accent converts without throwing', () {
+      // Regression: fromAHSV takes 0..1 saturation/value; scaling by 100 made
+      // every screen that read accentColor throw in debug/test builds.
+      expect(HsvAccent.tideDefault.toColor(), isA<Color>());
+      expect(
+        HsvAccent(hue: 120, saturation: 1, value: 1).toColor(),
+        const Color(0xFF00FF00),
+      );
+    });
+
+    test('out-of-range stored values clamp instead of throwing', () {
+      final HsvAccent accent = HsvAccent.fromJson(<String, dynamic>{
+        'h': 720,
+        's': 92,
+        'v': 76,
+      });
+      expect(accent.hue, 360);
+      expect(accent.saturation, 1.0);
+      expect(accent.value, 1.0);
+      expect(accent.toColor(), isA<Color>());
+    });
+  });
+
   group('trust bands (§2/§4)', () {
     test('null trust is neutral ground', () {
       expect(TrustBand.forTrust(null), TrustBand.neutral);
