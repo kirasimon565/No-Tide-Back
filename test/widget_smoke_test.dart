@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show GestureBinding;
+import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1156,25 +1158,25 @@ void main() {
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
       final int preTapMessages = find.text('Messages').evaluate().length;
       final Offset messagesCentre = tester.getCenter(find.text('Messages'));
+      final HitTestResult hitResult = HitTestResult();
+      (tester.binding as GestureBinding).hitTestOnBinding(hitResult, messagesCentre);
+      final String hitPath = hitResult.path
+          .map((HitTestEntry e) => e.target.runtimeType.toString())
+          .join(',');
       await tester.tapAt(messagesCentre);
+      await tester.pump(const Duration(milliseconds: 60));
+      final Finder iconScale = find.ancestor(
+        of: find.text('Messages'),
+        matching: find.byType(AnimatedScale),
+      );
+      final double scaleAfterDown =
+          tester.widget<AnimatedScale>(iconScale).scale;
       await tester.pump(const Duration(milliseconds: 500));
-      int bootInbox = find.byType(PhoneInboxScreen).evaluate().length;
-      int manualInbox = -1;
+      final int bootInbox = find.byType(PhoneInboxScreen).evaluate().length;
       if (bootInbox != 1) {
-        // Gesture delivery vs navigation: fire the icon's own onTap directly.
-        final Finder detector = find.ancestor(
-          of: find.text('Messages'),
-          matching: find.byType(GestureDetector),
-        );
-        tester.widget<GestureDetector>(detector).onTap?.call();
-        await tester.pump(const Duration(milliseconds: 500));
-        manualInbox = find.byType(PhoneInboxScreen).evaluate().length;
-      }
-      if (bootInbox != 1 || manualInbox == 0) {
-        fail('BOOT6>>> pre=$preTapMessages centre=$messagesCentre '
-            'tapInbox=$bootInbox manualInbox=$manualInbox '
-            'chat=${find.byType(ChatRoomScreen).evaluate().length} '
-            'home=${find.byType(PhoneHomeScreen).evaluate().length}');
+        fail('BOOT7>>> pre=$preTapMessages centre=$messagesCentre '
+            'scale=$scaleAfterDown inbox=$bootInbox '
+            'path=${hitPath.length > 700 ? hitPath.substring(0, 700) : hitPath}');
       }
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
       // The boot plate must be off the screen entirely: no lingering spinner.
