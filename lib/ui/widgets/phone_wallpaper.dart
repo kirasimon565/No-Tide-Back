@@ -12,7 +12,7 @@ import '../../services/wallpaper_picker.dart';
 /// * A still default: the bundled photograph under a readability gradient.
 /// * A paid animated default: painted moving fog / a breathing neon sign on
 ///   canvas (no video asset, no decoder) — [AnimatedWallpaperPainter].
-/// * A custom gallery image: the photograph under the spec's mandatory 40%
+/// * A custom gallery image: the photograph under the spec's mandatory 25%
 ///   black overlay, so icons stay readable over any picture.
 class PhoneWallpaper extends StatefulWidget {
   const PhoneWallpaper({
@@ -106,12 +106,12 @@ class _PhoneWallpaperState extends State<PhoneWallpaper>
       fit: StackFit.expand,
       children: <Widget>[
         base,
-        // Custom uploads get the mandatory 40% black (spec §1). Defaults get
+        // Custom uploads get the mandatory 25% black (spec §1). Defaults get
         // a directional scrim instead: enough for white icon labels, without
         // greying a photograph the player paid coins for.
         DecoratedBox(
           decoration: BoxDecoration(
-            color: custom ? const Color(0x66000000) : null,
+            color: custom ? const Color(0x40000000) : null,
             gradient: custom
                 ? null
                 : const LinearGradient(

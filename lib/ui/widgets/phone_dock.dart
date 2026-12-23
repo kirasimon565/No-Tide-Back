@@ -5,46 +5,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/app_providers.dart';
-import '../../providers/phone_os_provider.dart';
 
-/// The OS dock (master spec §1): a floating frosted-glass bar — 70px tall,
-/// 90% of the screen wide, 24px corners, blur 20 over
-/// `Color(0x33FFFFFF)` — holding exactly two ultra-thin 1px-stroke glyphs:
-/// Home (a house outline) and Back (a left chevron). No labels, no Material
-/// navigation bar; both are custom-built like the rest of the OS chrome.
+/// The OS dock: a floating frosted-glass bar — 80px tall, 95% of the screen
+/// wide, 30px corners, `BackdropFilter` blur 20 over `Color(0x20FFFFFF)`
+/// (10% white) — holding exactly two white 1px-stroke glyphs at 24px: Home
+/// (a house outline) and Back (a left chevron). No labels, no Material bar;
+/// custom-built like the rest of the OS chrome.
 ///
-/// The dock watches the accent itself (see `accentColor` in
-/// `phone_os_provider.dart`), so a colour picked in Profile repaints every
-/// dock on the next frame — the §1 theme-reactivity fix. The current place
-/// reads at full accent strength and the other glyph dims to 45%: at home
-/// Home is current; inside an app, Back is.
-///
-/// Taps answer with `closeThud()` — the medium impact of spec §1 — before
-/// the caller's navigation runs.
+/// Taps answer with `closeThud()` — the medium impact — before the
+/// caller's navigation runs.
 class PhoneDock extends ConsumerWidget {
   const PhoneDock({
     required this.onHome,
     required this.onBack,
-    this.homeIsCurrent = false,
     super.key,
   });
 
   final VoidCallback onHome;
   final VoidCallback onBack;
 
-  /// True only on the Home screen itself (see the class doc).
-  final bool homeIsCurrent;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Color accent = ref.watch(
-      phoneOsProvider.select((PhoneOsState s) => s.accentColor),
-    );
-    final double width = MediaQuery.sizeOf(context).width * 0.9;
-    final Color homeColor =
-        homeIsCurrent ? accent : accent.withValues(alpha: 0.45);
-    final Color backColor =
-        homeIsCurrent ? accent.withValues(alpha: 0.45) : accent;
+    final double width = MediaQuery.sizeOf(context).width * 0.95;
 
     void tap(VoidCallback action) {
       unawaited(ref.read(hapticsServiceProvider).closeThud());
@@ -52,31 +34,33 @@ class PhoneDock extends ConsumerWidget {
     }
 
     return Container(
-      height: 82,
+      height: 92,
       alignment: Alignment.bottomCenter,
       padding: const EdgeInsets.only(bottom: 12),
       child: SizedBox(
         width: width,
-        height: 70,
+        height: 80,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(30),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
             child: Container(
-              color: const Color(0x33FFFFFF),
+              color: const Color(0x20FFFFFF),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: <Widget>[
                   _DockButton(
                     buttonKey: const Key('phone-dock-home'),
                     label: 'Home',
-                    glyph: PhoneDockGlyph(home: true, color: homeColor),
+                    glyph: const PhoneDockGlyph(
+                        home: true, color: Color(0xFFFFFFFF)),
                     onTap: () => tap(onHome),
                   ),
                   _DockButton(
                     buttonKey: const Key('phone-dock-back'),
                     label: 'Back',
-                    glyph: PhoneDockGlyph(home: false, color: backColor),
+                    glyph: const PhoneDockGlyph(
+                        home: false, color: Color(0xFFFFFFFF)),
                     onTap: () => tap(onBack),
                   ),
                 ],
@@ -112,7 +96,7 @@ class _DockButton extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
           child: glyph,
         ),
       ),
@@ -121,9 +105,8 @@ class _DockButton extends StatelessWidget {
 }
 
 /// One dock glyph: a house outline or a left chevron, drawn with a 1px
-/// stroke (spec §1). [color] is the watched accent (or its dimmed
-/// not-current variant); it is a public field so a test can prove that
-/// changing the accent in Profile repainted the dock.
+/// stroke at 24px (spec §1). [color] is a public field so a test can prove
+/// what the dock is painting.
 class PhoneDockGlyph extends StatelessWidget {
   const PhoneDockGlyph({required this.home, required this.color, super.key});
 

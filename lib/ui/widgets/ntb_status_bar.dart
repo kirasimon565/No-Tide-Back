@@ -18,7 +18,8 @@ import '../../providers/phone_os_provider.dart';
 /// hollow battery outline (16×8, 1px white stroke, nub on the right) whose
 /// fill drains 1% per 4 real minutes and turns red #FF3B30 below 20%.
 ///
-/// There is deliberately nothing else here: no back arrow (edge-swipe and
+/// The time is set in Roboto bold — a native sans, not the mono the
+/// game HUD used. There is deliberately nothing else here: no back arrow (edge-swipe and
 /// the dock own navigation), no coin pill (the economy lives on Home and
 /// in the store sheet), no episode text. It replaced the Episode 2 draft
 /// bar, which carried all three — a second, wrong device.
@@ -55,8 +56,9 @@ class NtbStatusBar extends ConsumerWidget {
             game.environmentTime,
             maxLines: 1,
             style: const TextStyle(
-              fontFamily: 'JetBrainsMono',
-              fontSize: 12,
+              fontFamily: 'Roboto',
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
               color: Color(0xFFFFFFFF),
             ),
           ),
@@ -149,23 +151,23 @@ class _BatteryPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final Rect body = Rect.fromLTWH(0, 1, 16, 8);
     final Paint outline = Paint()
-      ..color = _ink.withValues(alpha: 0.9)
+      ..color = _ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(body, const Radius.circular(2.5)),
+      RRect.fromRectAndRadius(body, const Radius.circular(2)),
       outline,
     );
     // The nub.
     canvas.drawRect(
       Rect.fromLTWH(16.6, 3.8, 1.6, 4.4),
-      Paint()..color = _ink.withValues(alpha: 0.9),
+      Paint()..color = _ink,
     );
     final double fraction = (level.clamp(0, 100) / 100).toDouble();
     if (fraction > 0) {
       final double fillWidth = 12.6 * fraction;
       final Paint fill = Paint()
-        ..color = level < 20 ? _low : _ink.withValues(alpha: 0.9);
+        ..color = level < 20 ? _low : _ink;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(1.7, 2.7, fillWidth, 4.6),

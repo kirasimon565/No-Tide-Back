@@ -77,17 +77,17 @@ class WallpaperDef {
   static const List<WallpaperDef> catalogue = <WallpaperDef>[
     WallpaperDef(
       id: 'cliff',
-      label: 'Cliff fog',
+      label: 'Cliff',
       asset: 'assets/images/title/bg_title_screen.png',
     ),
     WallpaperDef(
       id: 'boat',
-      label: 'Night boat',
+      label: 'Ocean',
       asset: 'assets/images/photo_kai_boat_night.jpg',
     ),
     WallpaperDef(
       id: 'window',
-      label: 'Upstairs window',
+      label: 'Fog',
       asset: 'assets/images/photo_window_abigail_back.jpg',
     ),
     WallpaperDef(

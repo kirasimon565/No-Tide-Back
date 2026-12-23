@@ -33,6 +33,7 @@ import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
+import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 
 const Size _logical = Size(360, 640);
@@ -627,6 +628,25 @@ Future<void> main() async {
       tester,
       'phone-7',
       const CharacterProfileScreen(characterId: 'maya'),
+    );
+
+    // 8. The OS home screen (review capture, like phone-7): the frosted
+    // dock, the native status bar and the 2x3 grid over the cliff.
+    await _capture(
+      tester,
+      'phone-8',
+      const PhoneHomeScreen(),
+    );
+
+    // 9. The wallpaper picker, open from the Settings gear: My Photos and
+    // the Default Wallpapers strip over #121212.
+    await _capture(
+      tester,
+      'phone-9',
+      const PhoneHomeScreen(),
+      prepare: () async {
+        await tester.tap(find.text('Settings'));
+      },
     );
 
   });

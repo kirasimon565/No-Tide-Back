@@ -2166,14 +2166,12 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the spec dock rides the phone: two glyphs, accent-watched',
+    testWidgets('the spec dock rides the phone: two white glyphs on frosted glass',
         (WidgetTester tester) async {
-      // Master spec §1: the dock is a floating frosted bar (70px, 90% wide,
-      // r24, blur 20 over 0x33FFFFFF) holding exactly two 1px-stroke glyphs
-      // — Home (house outline) and Back (left chevron) — tinted with the
-      // player's accent, which the dock watches itself: picking a colour in
-      // Profile repaints it without a restart. At home, Home reads at full
-      // strength (the current place) and Back dims to 45%.
+      // Master spec §1: the dock is a floating frosted bar (80px, 95% wide,
+      // r30, blur 20 over 0x20FFFFFF) holding exactly two solid-white
+      // 1px-stroke glyphs at 24px — Home (house outline) and Back (left
+      // chevron). No labels, no accent tint.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -2197,12 +2195,47 @@ void main() {
       expect(glyphs, hasLength(2));
       expect(glyphs[0].home, isTrue);
       expect(glyphs[1].home, isFalse);
-      // Same accent, different strength: at home, Home is current.
-      expect(glyphs[0].color.a, 1.0);
-      expect(glyphs[1].color.a, lessThan(1.0));
-      expect(glyphs[0].color.r, glyphs[1].color.r);
-      expect(glyphs[0].color.g, glyphs[1].color.g);
-      expect(glyphs[0].color.b, glyphs[1].color.b);
+      // Both glyphs painted solid white.
+      expect(glyphs[0].color, const Color(0xFFFFFFFF));
+      expect(glyphs[1].color, const Color(0xFFFFFFFF));
+      expect(tester.takeException(), isNull);
+    });
+
+
+    testWidgets('the wallpaper picker opens from the Settings gear',
+        (WidgetTester tester) async {
+      // The picker used to hide behind a long-press on the wallpaper; the
+      // foundation pass puts it where a phone keeps it — behind the
+      // Settings tile in the 2x3 grid. The page is full-screen on #121212:
+      // My Photos (device gallery) and the Default Wallpapers strip —
+      // Fog/Cliff/Ocean stills plus the two animated defaults carrying
+      // the 25 Coins tag. Choosing saves instantly (phoneOsProvider);
+      // the page stays open to compare, × leaves.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _host(const PhoneHomeScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('My Photos'), findsOneWidget);
+      expect(find.text('Default Wallpapers'), findsOneWidget);
+      expect(find.text('Fog'), findsOneWidget);
+      expect(find.text('Cliff'), findsOneWidget);
+      expect(find.text('Ocean'), findsOneWidget);
+      expect(find.text('25 Coins'), findsNWidgets(2));
+
+      // Picking a default selects it in place.
+      await tester.tap(find.text('Cliff'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('My Photos'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('My Photos'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

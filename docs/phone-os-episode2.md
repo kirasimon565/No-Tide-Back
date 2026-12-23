@@ -231,3 +231,20 @@ has no low-pass filter.
   `cliff` still (the foggy island) free, `fog`/`neon` painted animations
   25 coins — the spec's still + two animated, no GIF assets needed.
   Custom uploads keep the mandatory `0x66000000` overlay.
+
+### §1 revision (home-screen foundation pass)
+
+At the player's direction after seeing the first build: the dock is now
+80px / 95% / r30 over `Color(0x20FFFFFF)` with solid-white 1px glyphs
+(the accent tint is gone from the dock); the status clock is Roboto
+bold 14 (native sans, not mono) with a solid-white battery fill; the
+home grid is a uniform 2x3 — Blue folded in, Settings gear added — and
+press-shrink is 0.90. The wallpaper picker is a full-screen `#121212`
+page (`wallpaper_picker_screen.dart`): My Photos (gallery via
+`ImagePicker`, copied into app storage) + a horizontal Default
+Wallpapers strip (Fog/Cliff/Ocean stills; Moving fog + Tide neon
+animated with the 25 Coins tag). Selections persist via
+`phoneOsProvider` and repaint Home instantly. Custom photos now sit
+under `Color(0x40000000)` (25% black), replacing the earlier 40%.
+Review captures: `docs/store-graphics/phone-8.png` (home) and
+`phone-9.png` (picker open), rendered by the store-graphics test.
