@@ -1156,7 +1156,7 @@ void main() {
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
       final int preTapMessages = find.text('Messages').evaluate().length;
       final Offset messagesCentre = tester.getCenter(find.text('Messages'));
-      await tester.tapAt(messagesCentre, warnIfMissed: false);
+      await tester.tapAt(messagesCentre);
       await tester.pump(const Duration(milliseconds: 500));
       int bootInbox = find.byType(PhoneInboxScreen).evaluate().length;
       int manualInbox = -1;
