@@ -327,11 +327,20 @@ void main() {
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      final List<String> frameErrors = <String>[];
+      final void Function(FlutterErrorDetails)? previousOnError =
+          FlutterError.onError;
+      FlutterError.onError = (FlutterErrorDetails details) {
+        frameErrors.add('${details.exception}');
+      };
+      addTearDown(() => FlutterError.onError = previousOnError);
       await tester.pumpWidget(_host(
         const ChatRoomScreen(threadId: 'dm_kai'),
         store: offlineStore,
       ));
       await tester.pump(const Duration(milliseconds: 300));
+      FlutterError.onError = previousOnError;
+      expect(frameErrors, isEmpty, reason: frameErrors.join('\n---\n'));
       // The clock and the balance are the game's status bar; a conversation
       // used to draw neither, so the time of day vanished on the screen the
       // player spends the most time on.
@@ -1153,6 +1162,14 @@ void main() {
       // inbox is the Messages app inside it (spec §1).
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
+      final List<String> onScreenTexts = find
+          .byType(Text)
+          .evaluate()
+          .map((Element e) => (e.widget as Text).data ?? '')
+          .where((String t) => t.isNotEmpty)
+          .toList();
+      expect(onScreenTexts, contains('Messages'),
+          reason: 'ON-SCREEN TEXTS: $onScreenTexts');
       await tester.tap(find.text('Messages'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
