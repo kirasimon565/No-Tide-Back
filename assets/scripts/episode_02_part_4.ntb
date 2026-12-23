@@ -505,7 +505,7 @@
 @typing character="abigail" duration="2"
 @message id="ep2_p4_x2_m02" chat="group_island" sender="abigail" text="thats kai saying hi in boat language"
 @typing character="maya" duration="2"
-@message id="ep2_p4_x1_m03" chat="group_island" sender="maya" text="tell the horn i said hi back. loudly. marina rules"
+@message id="ep2_p4_x2_m03" chat="group_island" sender="maya" text="tell the horn i said hi back. loudly. marina rules"
 @typing character="abigail" duration="2"
 @message id="ep2_p4_m149" chat="group_island" sender="abigail" text="getting worse screens flickering i can barely read"
 @typing character="maya" duration="2"
