@@ -204,7 +204,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
       setState(() => _pourProgress =
           (watch.elapsed.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0));
       if (watch.elapsed.inMilliseconds % 132 < 33) {
-        unawaited(ref.read(hapticsServiceProvider).selectionClick());
+        unawaited(ref.read(hapticsServiceProvider).checkClick());
       }
     }
     if (!mounted) return;
@@ -490,7 +490,7 @@ class _BottleChip extends ConsumerWidget {
         ),
       ),
       childWhenDragging: Opacity(opacity: 0.35, child: chip),
-      onDragStart: (_) => unawaited(ref.read(hapticsServiceProvider).pickup()),
+      onDragStarted: (_) => unawaited(ref.read(hapticsServiceProvider).pickup()),
       child: chip,
     );
   }

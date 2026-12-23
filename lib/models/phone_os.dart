@@ -1,4 +1,4 @@
-import 'dart:ui' show Color;
+import 'dart:ui' show Color, HSVColor;
 
 import 'package:flutter/foundation.dart';
 

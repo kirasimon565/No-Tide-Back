@@ -310,7 +310,7 @@ class _ProfileDisc extends ConsumerWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius >= 999 ? 999 : radius),
           child: hasPhoto
-              ? Image.file(File(path!), fit: BoxFit.cover)
+              ? Image.file(File(path), fit: BoxFit.cover)
               : Center(
                   child: Text(
                     profile.playerName.isEmpty
@@ -497,15 +497,14 @@ class _GlitchTerminalPainter extends CustomPainter {
       (size.width - base.width) / 2,
       (size.height - base.height) / 2,
     );
+    final TextStyle baseStyle = (base.text as TextSpan).style!;
     for (final (Offset shift, Color color) in <(Offset, Color)>[
       (const Offset(2, 0), const Color(0xFFE5484D).withValues(alpha: 0.75)),
       (const Offset(-2, 0), const Color(0xFF39C2D7).withValues(alpha: 0.75)),
       (Offset.zero, const Color(0xFF3FB96B)),
     ]) {
       final TextPainter tp = TextPainter(
-        text: (base.text as TextSpan).copyWith(
-          style: (base.text as TextSpan).style!.copyWith(color: color),
-        ),
+        text: TextSpan(text: '>_', style: baseStyle.copyWith(color: color)),
         textDirection: TextDirection.ltr,
       )..layout();
       canvas.save();

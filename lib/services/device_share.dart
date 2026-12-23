@@ -77,7 +77,7 @@ abstract final class DeviceShare {
           ? 'image/png'
           : 'image/jpeg';
       final File file = await _exportFile(fileName, bytes);
-      return shareFile(file.path, mimeType: mime);
+      return await shareFile(file.path, mimeType: mime);
     } catch (error) {
       debugPrint('DeviceShare.shareAsset: $error');
       return false;
