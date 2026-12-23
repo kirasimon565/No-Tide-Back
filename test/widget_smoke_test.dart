@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult, RenderBox;
+import 'package:flutter/rendering.dart' show BoxHitTestResult, HitTestEntry, RenderBox;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1157,7 +1157,7 @@ void main() {
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
       final int preTapMessages = find.text('Messages').evaluate().length;
       final Offset messagesCentre = tester.getCenter(find.text('Messages'));
-      final HitTestResult hitResult = HitTestResult();
+      final BoxHitTestResult hitResult = BoxHitTestResult();
       final RenderBox rootBox = tester
           .element(find.byType(MaterialApp).first)
           .findRenderObject()! as RenderBox;
