@@ -142,6 +142,12 @@ abstract final class AppConfig {
       'assets/scripts/episode_01_part_3.ntb',
       'assets/scripts/episode_01_part_4.ntb',
     ],
+    2: <String>[
+      'assets/scripts/episode_02_part_1.ntb',
+      'assets/scripts/episode_02_part_2.ntb',
+      'assets/scripts/episode_02_part_3.ntb',
+      'assets/scripts/episode_02_part_4.ntb',
+    ],
   };
 
   /// Global part number of the first file of [episodeNumber].

@@ -1,0 +1,529 @@
+@version 1.0
+@metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
+@comment Part 4 The Wipe, The Frame, The Cliffhanger — v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Autosave ONLY in Part 4 Scene 10 at episode end. Parts 1-3 ended with @fade_out + @goto.
+@comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
+
+@character id="jessica" name="Jessica" avatar="avatar_jessica.png" status="Offline"
+@character id="abigail" name="Abigail" avatar="avatar_abigail.png" status="Online"
+@character id="beatrice" name="Beatrice" avatar="avatar_beatrice.png" status="Online"
+@character id="maya" name="Maya" avatar="avatar_maya.png" status="Online"
+@character id="kai" name="Kai" avatar="avatar_kai.png" status="Online"
+@character id="kathy" name="Kathy" avatar="avatar_kathy.png" status="Online"
+@character id="mom" name="Mom" avatar="avatar_mom.png" status="Online"
+@character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
+
+:: ep2_p4_scene1
+@environment location="Home - Bedroom" time="08:47 AM"
+@ui open="group_island"
+@system_message chat="group_island" text="Evidence wipe in progress — remote archive deletion"
+@thought text="Wipe. They're wiping the evidence. Everything we found is being deleted while we're standing here."
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m001" chat="group_island" sender="beatrice" text="theyre wiping the archive i can see it on the lab feed files are vanishing one by one"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m002" chat="group_island" sender="abigail" text="what do we do what do we do"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m003" chat="group_island" sender="beatrice" text="save something anything if we lose the archive we lose all proof"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m004" chat="group_island" sender="maya" text="the keycard log the genome match the crash file which one do we save"
+@choice id="ep2_p4_c01"
+  @reply text="Save the crash file. That's the one that connects B.H. to Maya's parents."
+    @goto ep2_p4_c01_r1
+  @reply text="Save the keycard log. That's the one that proves Jessica didn't open the door."
+    @goto ep2_p4_c01_r2
+  @choice_locked id="ep2_p4_c01_prem" coins="15" text="Save all of it. Trigger a full local copy before the wipe finishes."
+    @goto ep2_p4_c01_r3
+:: ep2_p4_c01_r1
+@message id="ep2_p4_m005_r1" chat="group_island" sender="beatrice" text="crash file saved local copy wipe skipped it thats the only one we got"
+@set ep2_saved_evidence_file = true
+@add_evidence ev2_crash_file
+@goto ep2_p4_c01_next
+:: ep2_p4_c01_r2
+@message id="ep2_p4_m005_r2" chat="group_island" sender="beatrice" text="keycard log saved local copy wipe skipped it thats the only one we got"
+@set ep2_saved_evidence_file = true
+@add_evidence ev2_keycard_log
+@goto ep2_p4_c01_next
+:: ep2_p4_c01_r3
+@message id="ep2_p4_m005_r3" chat="group_island" sender="beatrice" text="full local copy grabbed everything before the wipe finished crash file keycard log genome match all saved"
+@set ep2_saved_evidence_file = true
+@add_evidence ev2_crash_file
+@add_evidence ev2_keycard_log
+@add_evidence ev2_genome_match
+:: ep2_p4_c01_next
+@typing character="maya" duration="2"
+@message id="ep2_p4_m006" chat="group_island" sender="maya" text="the archive is empty everything else is gone"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m007" chat="group_island" sender="abigail" text="we saved something thats not nothing"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m008" chat="group_island" sender="beatrice" text="one thread is enough we follow the thread"
+@thought text="One file. One thread. It's not enough to prove anything. But it's enough to keep going."
+@typing character="maya" duration="2"
+@message id="ep2_p4_m009" chat="group_island" sender="maya" text="wait someone is uploading in the lab channel theres a new file"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m010" chat="group_island" sender="abigail" text="what is it what does it say"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m011" chat="group_island" sender="beatrice" text="its a genome match report with a name on it"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m012" chat="group_island" sender="maya" text="whose name bea whose name"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m013" chat="group_island" sender="beatrice" text="mine the file has my name on it"
+@thought text="The wipe wasn't just deleting evidence. It was planting new evidence. Beatrice's name. On the genome report. This is the frame."
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m014" chat="group_island" sender="abigail" text="bea thats not u u didnt write that file"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m015" chat="group_island" sender="beatrice" text="i know i didnt but the file says i did and the rest of the archive is gone"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m016" chat="group_island" sender="maya" text="they wiped everything and then pinned it on u"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m017" chat="group_island" sender="abigail" text="worst night of my life and it isnt even over"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m018" chat="group_island" sender="beatrice" text="move now the dock were out of time"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m019" chat="group_island" sender="maya" text="bea i dont believe it for a second i want u to know that"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m020" chat="group_island" sender="abigail" text="neither do i well fix this after we get out"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m021" chat="group_island" sender="beatrice" text="dont promise things u cant guarantee just move"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m022" chat="group_island" sender="abigail" text="moving moving doors open hallways clear"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m023" chat="group_island" sender="maya" text="im right behind u not letting go of the blanket"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m024" chat="group_island" sender="beatrice" text="blanket stays no lights no talking straight to the dock"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m025" chat="group_island" sender="abigail" text="straight to the dock stick to the plan"
+
+:: ep2_p4_scene2
+@environment location="Home - Bedroom" time="08:55 AM"
+@ui open="group_island"
+@system_message chat="group_island" text="Official frame: genome sequence assigned to Beatrice — lab files"
+@thought text="The official file. The proof the group was waiting for. It's not proof. It's a frame. But it's been delivered as proof."
+@if ep2_saved_evidence_file == true
+@message id="ep2_p4_m026" chat="group_island" sender="beatrice" text="the saved file we copied before the wipe doesnt match this report the markers are different"
+@else
+@message id="ep2_p4_m026" chat="group_island" sender="beatrice" text="we have nothing to compare against archives gone only this report is left"
+@endif
+@if ep2_beatrice_label_seen == true
+@message id="ep2_p4_m027" chat="group_island" sender="abigail" text="the locker label with ur name on it thats what it was for someone was building a paper trail"
+@else
+@message id="ep2_p4_m027" chat="group_island" sender="abigail" text="someone was building a paper trail and now they finished it"
+@endif
+@add_evidence ev2_official_frame
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m028" chat="group_island" sender="beatrice" text="lab files put the genome under my name my research my code my file"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m029" chat="group_island" sender="maya" text="bea it means nothing its a frame we know its a frame"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m030" chat="group_island" sender="abigail" text="except if the file says it and the archive is gone"
+@choice id="ep2_p4_c02"
+  @reply text="Bea, we know you. This is a frame. I'm not going to believe it."
+    @goto ep2_p4_c02_r1
+  @reply text="Bea, I need you to answer this honestly. Did you have anything to do with this?"
+    @goto ep2_p4_c02_r2
+:: ep2_p4_c02_r1
+@message id="ep2_p4_m031_r1" chat="group_island" sender="beatrice" text="thank u i know how it looks thank u for not buying it"
+@goto ep2_p4_c02_next
+:: ep2_p4_c02_r2
+@message id="ep2_p4_m031_r2" chat="group_island" sender="beatrice" text="no i had nothing to do with it ive been locked in the same room with them all night"
+@message id="ep2_p4_m032_r2" chat="group_island" sender="abigail" text="she was with us the whole time door was locked she couldnt have done anything"
+:: ep2_p4_c02_next
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m033" chat="group_island" sender="beatrice" text="then we keep moving the frame can wait the docks closer move"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m034" chat="group_island" sender="maya" text="shes right we can argue about the file on the boat right now we walk"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m035" chat="group_island" sender="abigail" text="walking walking cant feel my legs still walking"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m036" chat="group_island" sender="beatrice" text="hallways clear lights off no footsteps keep going"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m037" chat="group_island" sender="maya" text="how far is the dock"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m038" chat="group_island" sender="beatrice" text="three minutes if were fast longer if were careful we need both"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m039" chat="group_island" sender="abigail" text="fast and careful is what i say right before i trip over nothing"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m040" chat="group_island" sender="maya" text="dont trip please dont trip"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m041" chat="group_island" sender="beatrice" text="two minutes to the main hall then down the service stairs to the dock"
+@thought text="This is the turn. The frame, the wipe, the escape. Everything that was hidden is coming out. And I'm still sitting at home with a phone."
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m042" chat="group_island" sender="abigail" text="two minutes i can count two minutes"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m043" chat="group_island" sender="maya" text="counting makes it feel longer stop counting"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m044" chat="group_island" sender="beatrice" text="both of u stop texting and keep walking quiet"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m045" chat="group_island" sender="abigail" text="quiet walking not counting totally fine everything is fine"
+
+:: ep2_p4_scene3
+@environment location="Home - Bedroom" time="09:05 AM"
+@ui open="dm_kathy"
+@system_message chat="dm_kathy" text="Kathy is online"
+@online character="kathy"
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m046" chat="dm_kathy" sender="kathy" text="i found the full recording it's longer than the fragment playing it now"
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m047" chat="dm_kathy" sender="kathy" text="listen this clears jessica completely she was never the mole"
+@audio file="ep2_jessica_full_voice.mp3"
+@thought text="That's Jessica. Whole sentences this time. She's saying it herself. She was locked in. She didn't open the door. She didn't do any of this."
+@if ep2_jessica_cleared == true
+@message id="ep2_p4_m048" chat="dm_kathy" sender="kathy" text="the voice note confirms what we thought jessica was never the mole"
+@else
+@message id="ep2_p4_m048" chat="dm_kathy" sender="kathy" text="the voice note clears jessica she was never the mole"
+@endif
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m049" chat="dm_kathy" sender="kathy" text="she describes the room the blood being dragged through the pipes she's alive but she's hurt"
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m050" chat="dm_kathy" sender="kathy" text="she also says 'the mole is close to you' doesn't know who but she knows it's close"
+@thought text="The mole is close. Close to who? Close to the group? Close to the compound? Close to me?"
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m051" chat="dm_kathy" sender="kathy" text="the girls are moving i can hear them in the service corridor they're going to make it"
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m052" chat="dm_kathy" sender="kathy" text="i'm staying in sub-level b need to find jessica not leaving without her"
+@choice id="ep2_p4_c03"
+  @reply text="Kathy, stay safe. Find Jessica. We'll keep the channel open."
+    @goto ep2_p4_c03_r1
+  @reply text="Kathy, forget Jessica for now. Get out. Get to the dock with the others."
+    @goto ep2_p4_c03_r2
+  @choice_locked id="ep2_p4_c03_prem" coins="15" text="Send me the full waveform. I want to see the audio details."
+    @goto ep2_p4_c03_r3
+:: ep2_p4_c03_r1
+@message id="ep2_p4_m053_r1" chat="dm_kathy" sender="kathy" text="i'm not leaving her signed a contract did what i was told i'm done with that i'm finding her"
+@goto ep2_p4_c03_next
+:: ep2_p4_c03_r2
+@message id="ep2_p4_m053_r2" chat="dm_kathy" sender="kathy" text="can't do that if i leave she's alone with them won't leave her alone with them"
+@goto ep2_p4_c03_next
+:: ep2_p4_c03_r3
+@message id="ep2_p4_m053_r3" chat="dm_kathy" sender="kathy" text="sending the full waveform look at the end spike shouldn't be there something hit her or someone"
+@image id="ep2_p4_m054_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_full_waveform.jpg" caption="a longer audio waveform — the pattern is steady until the end, where a sharp, unnatural spike breaks the rhythm mid-sentence"
+:: ep2_p4_c03_next
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m055" chat="dm_kathy" sender="kathy" text="one more thing recording's timestamped 08:58 that was seven minutes ago she recorded it this morning"
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m056" chat="dm_kathy" sender="kathy" text="she's alive right now seven minutes ago she was alive she's still here"
+@typing character="kathy" duration="2"
+@message id="ep2_p4_m057" chat="dm_kathy" sender="kathy" text="going dark i'll text when i find her keep the girls moving"
+@system_message chat="dm_kathy" text="Kathy went offline"
+
+:: ep2_p4_scene4
+@environment location="Home - Bedroom" time="09:12 AM"
+@ui open="dm_maya"
+@system_message chat="dm_maya" text="Maya is online"
+@online character="maya"
+@if ep2_maya_trusted_alone == true
+@message id="ep2_p4_m058" chat="dm_maya" sender="maya" text="hey are u there i need to say something just u"
+@else
+@message id="ep2_p4_m058" chat="dm_maya" sender="maya" text="hey are u there i need to talk just u"
+@endif
+@typing character="maya" duration="2"
+@message id="ep2_p4_m059" chat="dm_maya" sender="maya" text="the frame on beatrice isnt right she didnt do this i dont buy it for a second"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m060" chat="dm_maya" sender="maya" text="but i keep thinking if its not her who is it and i keep coming back to the same person"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m061" chat="dm_maya" sender="maya" text="i dont wanna say it i dont wanna think it but ive been quiet this whole time and its eating me alive"
+@choice id="ep2_p4_c04"
+  @reply text="Maya, whatever you're thinking, you can tell me. I trust you."
+    @goto ep2_p4_c04_r1
+  @reply text="Maya, if you know something, tell me. We're past protecting each other."
+    @goto ep2_p4_c04_r2
+:: ep2_p4_c04_r1
+@message id="ep2_p4_m062_r1" chat="dm_maya" sender="maya" text="i trust u too thats why im scared i dont wanna be wrong and accuse the wrong person"
+@set trust_maya = trust_maya + 1
+@goto ep2_p4_c04_next
+:: ep2_p4_c04_r2
+@message id="ep2_p4_m062_r2" chat="dm_maya" sender="maya" text="ur right were past that but i still cant say it yet i need to be sure"
+@goto ep2_p4_c04_next
+:: ep2_p4_c04_next
+@typing character="maya" duration="2"
+@message id="ep2_p4_m063" chat="dm_maya" sender="maya" text="ill tell u when im sure i promise right now i just need to walk and think"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m064" chat="dm_maya" sender="maya" text="were in the service hall docks close i can hear water"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m065" chat="dm_maya" sender="maya" text="going quiet for a bit not because somethings wrong just thinking"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m066" chat="dm_maya" sender="maya" text="thank u for listening for always listening"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m067" chat="dm_maya" sender="maya" text="if im right about who it is this is gonna hurt if im wrong itll hurt worse"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m068" chat="dm_maya" sender="maya" text="ill text u when im sure dont let anyone see this chat"
+@system_message chat="dm_maya" text="Maya went offline"
+
+:: ep2_p4_scene5
+@environment location="Home - Bedroom" time="09:20 AM"
+@ui open="dm_kai"
+@system_message chat="dm_kai" text="Kai is online"
+@online character="kai"
+@if ep2_kai_aware_of_gas == true
+@message id="ep2_p4_m069" chat="dm_kai" sender="kai" text="gas cleared off the dock air is clean i can see the service stairs from here"
+@else
+@message id="ep2_p4_m069" chat="dm_kai" sender="kai" text="docks clear i can see the service stairs from here"
+@endif
+@if kai_boat_ready == true
+@message id="ep2_p4_m070" chat="dm_kai" sender="kai" text="boats ready engine running two lights on if theyre close i can spot them"
+@else
+@message id="ep2_p4_m070" chat="dm_kai" sender="kai" text="boats ready engine running at the inlet tell them run"
+@endif
+@typing character="kai" duration="2"
+@message id="ep2_p4_m071" chat="dm_kai" sender="kai" text="see three shapes on the service stairs moving fast theyre coming"
+@typing character="kai" duration="2"
+@message id="ep2_p4_m072" chat="dm_kai" sender="kai" text="thirty seconds till they hit the dock keeping the engine on"
+@choice id="ep2_p4_c05"
+  @reply text="Kai, get them on the boat. Don't wait for anything else."
+    @goto ep2_p4_c05_r1
+  @reply text="Kai, wait for Kathy. She's still in Sub-Level B. She's looking for Jessica."
+    @goto ep2_p4_c05_r2
+:: ep2_p4_c05_r1
+@message id="ep2_p4_m073_r1" chat="dm_kai" sender="kai" text="theyre on the dock pulling them aboard abigail first then maya then beatrice"
+@message id="ep2_p4_m074_r1" chat="dm_kai" sender="kai" text="all three on deck were moving sorry about kathy cant wait for her"
+@goto ep2_p4_c05_next
+:: ep2_p4_c05_r2
+@message id="ep2_p4_m073_r2" chat="dm_kai" sender="kai" text="cant wait for kathy wind is turning if i stay we all go down she told me go"
+@message id="ep2_p4_m074_r2" chat="dm_kai" sender="kai" text="all three on deck were moving kathy made her call im respecting it"
+:: ep2_p4_c05_next
+@typing character="kai" duration="2"
+@message id="ep2_p4_m075" chat="dm_kai" sender="kai" text="clear of the dock compounds behind us inlets calm heading southwest"
+@typing character="kai" duration="2"
+@message id="ep2_p4_m076" chat="dm_kai" sender="kai" text="abigail is crying maya is holding that blanket beatrice is just staring back at the island"
+@typing character="kai" duration="2"
+@message id="ep2_p4_m077" chat="dm_kai" sender="kai" text="taking them to the mainland theres a harbour town theyll be safe there"
+@typing character="kai" duration="2"
+@message id="ep2_p4_m078" chat="dm_kai" sender="kai" text="ill text u when we land keep ur phone close this isnt over"
+@typing character="kai" duration="2"
+@message id="ep2_p4_m079" chat="dm_kai" sender="kai" text="thinking about leo bought the fishing story hope he still trusts me when i tell him the truth"
+@system_message chat="dm_kai" text="Kai went offline"
+
+:: ep2_p4_scene6
+@environment location="Home - Bedroom" time="09:30 AM"
+@ui open="dm_sister"
+@typing character="sister" duration="2"
+@message id="ep2_p4_m080" chat="dm_sister" sender="sister" text="i saw the locker photo in ur group chat ur phone was on the table and i saw it"
+@typing character="sister" duration="2"
+@message id="ep2_p4_m081" chat="dm_sister" sender="sister" text="u told me they were okay u said everything was fine theres a locker with a name and a door"
+@typing character="sister" duration="2"
+@message id="ep2_p4_m082" chat="dm_sister" sender="sister" text="what is actually happening?? dont say okay dont say fine tell me"
+@if sister_suspicious == true
+@message id="ep2_p4_m083_true" chat="dm_sister" sender="sister" text="i knew something was wrong i knew it from the start i heard ur phone at three in the morning"
+@else
+@message id="ep2_p4_m083_false" chat="dm_sister" sender="sister" text="i shouldve asked sooner i knew something was off and didnt push"
+@endif
+@if chloe_knows_jess_missing == true
+@message id="ep2_p4_m084" chat="dm_sister" sender="sister" text="and jessica u told me she was missing shes still not okay is she??"
+@else
+@message id="ep2_p4_m084" chat="dm_sister" sender="sister" text="and jessica wheres jessica is she okay??"
+@endif
+@choice id="ep2_p4_c06"
+  @reply text="Chloe, it's bad. It's really bad. They're in danger. They're on a boat getting out."
+    @goto ep2_p4_c06_r1
+  @reply text="I can't explain right now. I need you to keep Mom calm. Please."
+    @goto ep2_p4_c06_r2
+:: ep2_p4_c06_r1
+@message id="ep2_p4_m085_r1" chat="dm_sister" sender="sister" text="okay okay bad boats danger im keeping mom calm but youre telling me everything after"
+@message id="ep2_p4_m086_r1" chat="dm_sister" sender="sister" text="everything every single thing"
+@goto ep2_p4_c06_next
+:: ep2_p4_c06_r2
+@message id="ep2_p4_m085_r2" chat="dm_sister" sender="sister" text="im keeping mom calm but im not pretending anymore not after that photo"
+@message id="ep2_p4_m086_r2" chat="dm_sister" sender="sister" text="when u can talk u talk deal"
+:: ep2_p4_c06_next
+@sound file="door_handle_jiggle.mp3"
+@typing character="sister" duration="2"
+@message id="ep2_p4_m087" chat="dm_sister" sender="sister" text="wait i heard something at the front door the handle just moved"
+@typing character="sister" duration="2"
+@message id="ep2_p4_m088" chat="dm_sister" sender="sister" text="probably nothing moms in the kitchen she didnt go near the door"
+@typing character="sister" duration="2"
+@message id="ep2_p4_m089" chat="dm_sister" sender="sister" text="it moved again someones at the door im not opening it"
+@thought text="Someone is at the door. At home. While I'm sitting here. While they're escaping."
+@typing character="sister" duration="2"
+@message id="ep2_p4_m090" chat="dm_sister" sender="sister" text="getting mom away from the door turning off the lights taking her to the back room"
+@typing character="sister" duration="2"
+@message id="ep2_p4_m091" chat="dm_sister" sender="sister" text="dont call the cops yet if they see lights theyll know im handling it"
+@typing character="sister" duration="2"
+@message id="ep2_p4_m092" chat="dm_sister" sender="sister" text="ill text u when i know anything dont text me back if the screen lights up theyll see"
+@system_message chat="dm_sister" text="Chloe went silent"
+
+:: ep2_p4_scene7
+@environment location="Home - Bedroom" time="09:42 AM"
+@ui open="group_island"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m093" chat="group_island" sender="abigail" text="were on the boat actually on the boat compounds behind us i cant stop crying"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m094" chat="group_island" sender="maya" text="were safe were safe keep saying it like i dont believe it yet"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m095" chat="group_island" sender="beatrice" text="not safe yet were on a boat in open water safety is a harbour"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m096" chat="group_island" sender="abigail" text="bea let us have this were out of the room out of the compound"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m097" chat="group_island" sender="beatrice" text="were out but they framed me wiped the archive and i cant prove a thing"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m098" chat="group_island" sender="maya" text="we know u didnt do it that counts for something"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m099" chat="group_island" sender="beatrice" text="u know but the official report says otherwise thats whats left"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m100" chat="group_island" sender="abigail" text="then well fix it we always figure something out"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m101" chat="group_island" sender="beatrice" text="i dont wanna argue im tired just so tired"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m102" chat="group_island" sender="maya" text="rest we can all rest nothing is chasing us right now"
+@sound file="breathing_muffled.mp3"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m103" chat="group_island" sender="abigail" text="wait did anyone just hear that sound like breathing"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m104" chat="group_island" sender="maya" text="its the boat or the engine or the wind its gotta be"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m105" chat="group_island" sender="beatrice" text="water against the hull theres nothing else out here compounds behind us"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m106" chat="group_island" sender="abigail" text="its getting louder i dont think thats water"
+@thought text="Breathing. Through the phone. Or through the speaker. I don't know which. I don't know if it's on the boat with them, or on my end."
+@typing character="maya" duration="2"
+@message id="ep2_p4_m107" chat="group_island" sender="maya" text="kai is anyone else on this boat"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m108" chat="group_island" sender="beatrice" text="kais at the wheel he cant hear us over the waves"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m109" chat="group_island" sender="abigail" text="okay nvm it stopped did it stop"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m110" chat="group_island" sender="maya" text="it stopped i cant hear it anymore"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m111" chat="group_island" sender="beatrice" text="stay right next to each other dont split up"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m112" chat="group_island" sender="abigail" text="right im done talking about breathing on a boat"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m113" chat="group_island" sender="maya" text="staying right beside u guys"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m114" chat="group_island" sender="beatrice" text="quiet listen dont talk"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m115" chat="group_island" sender="abigail" text="listening not talking trying not to spiral"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m116" chat="group_island" sender="maya" text="its gone nothing else out here"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m117" chat="group_island" sender="beatrice" text="were not okay yet but were still in one piece"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m118" chat="group_island" sender="abigail" text="almost to shore just keep holding on"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m119" chat="group_island" sender="maya" text="holding on as tight as i can"
+
+:: ep2_p4_scene8
+@environment location="Home - Bedroom" time="09:55 AM"
+@ui open="secret_relay"
+@thought text="The relay. Kathy, Beatrice, Abigail, me. No Maya. We need to plan the next move without her hearing it. I hate this."
+@message id="ep2_p4_m120" chat="secret_relay" sender="kathy" text="still in sub-level b found jessica's room she's not here but i found her notes"
+@message id="ep2_p4_m121" chat="secret_relay" sender="beatrice" text="notes what notes"
+@message id="ep2_p4_m122" chat="secret_relay" sender="kathy" text="she documented everything the experiments cells gas names dates she kept a journal"
+@message id="ep2_p4_m123" chat="secret_relay" sender="abigail" text="of course jess keeps a journal three pens and hates mislabeled vials thats so her"
+@message id="ep2_p4_m124" chat="secret_relay" sender="kathy" text="she's not in the building anymore checked every room but the journal's here plus a second recording"
+@message id="ep2_p4_m125" chat="secret_relay" sender="beatrice" text="second recording play it we need to hear it"
+@message id="ep2_p4_m126" chat="secret_relay" sender="kathy" text="not jessica's voice it's a man i think it's b.h. operations giving orders"
+@message id="ep2_p4_m127" chat="secret_relay" sender="abigail" text="orders to do what frame bea wipe the archive"
+@message id="ep2_p4_m128" chat="secret_relay" sender="kathy" text="all of it can't hear the whole thing half wiped but i hear enough"
+@message id="ep2_p4_m129" chat="secret_relay" sender="beatrice" text="kathy get out with the journal and the recording boats gone but find another way"
+@message id="ep2_p4_m130" chat="secret_relay" sender="kathy" text="no other way dock's locked kai has the only boat and i'm not leaving without jessica"
+@message id="ep2_p4_m131" chat="secret_relay" sender="abigail" text="kathy u cant save everyone get out first then we come back"
+@message id="ep2_p4_m132" chat="secret_relay" sender="kathy" text="i'm not leaving her final answer tell the girls i'm staying"
+@message id="ep2_p4_m133" chat="secret_relay" sender="beatrice" text="not maya not yet shes not ready"
+@message id="ep2_p4_m134" chat="secret_relay" sender="kathy" text="agreed maya stays off the relay she's fragile needs time"
+@message id="ep2_p4_m135" chat="secret_relay" sender="abigail" text="the mole is close to us jess said so we have to figure out who"
+@message id="ep2_p4_m136" chat="secret_relay" sender="beatrice" text="we need more info answers arent in the journal theyre in whoever did this"
+@message id="ep2_p4_m137" chat="secret_relay" sender="kathy" text="i'll text when i find her keep the girls safe journal and recording are our new proof"
+@message id="ep2_p4_m138" chat="secret_relay" sender="kathy" text="get to the mainland somewhere safe then we plan the next move"
+@message id="ep2_p4_m139" chat="secret_relay" sender="beatrice" text="kais taking us to a harbour town well be safe there"
+@message id="ep2_p4_m140" chat="secret_relay" sender="abigail" text="not really safe until we know who the mole is"
+@message id="ep2_p4_m141" chat="secret_relay" sender="kathy" text="we'll find out just need a little more time"
+@ui open="group_island"
+
+:: ep2_p4_scene9
+@environment location="Home - Bedroom" time="10:05 AM"
+@ui open="group_island"
+@thought text="The channel is quiet. Too quiet. The girls are on the boat. Kathy is in Sub-Level B. Chloe is at home. Something is about to happen."
+@sound file="static_glitch.mp3"
+@system_message chat="group_island" text="Signal interference detected — partial jammer active"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m142" chat="group_island" sender="abigail" text="anyone elses phone glitching screen keeps going static"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m143" chat="group_island" sender="maya" text="mine too typing indicator keeps freezing and unfreezing"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m144" chat="group_island" sender="beatrice" text="jammer partial theyre trying to cut signal but its not all the way on yet"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m145" chat="group_island" sender="abigail" text="so we have a tiny bit of time what do we do with it"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m146" chat="group_island" sender="beatrice" text="get to the harbour get to safety thats all that matters"
+@choice id="ep2_p4_c07"
+  @reply text="Text everyone. Tell them the signal is going. Tell them to get to safety."
+    @goto ep2_p4_c07_r1
+  @reply text="Call Chloe. She needs to know the signal is going before she texts you."
+    @goto ep2_p4_c07_r2
+:: ep2_p4_c07_r1
+@message id="ep2_p4_m147_r1" chat="group_island" sender="beatrice" text="getting to safety harbour town kai knows where"
+@message id="ep2_p4_m148_r1" chat="group_island" sender="maya" text="staying on this boat until kai says its safe not letting go of the blanket"
+@goto ep2_p4_c07_next
+:: ep2_p4_c07_r2
+@message id="ep2_p4_m147_r2" chat="group_island" sender="beatrice" text="call chloe well keep moving text u at the harbour"
+@message id="ep2_p4_m148_r2" chat="group_island" sender="abigail" text="signals going i can feel it like the phone is holding its breath"
+:: ep2_p4_c07_next
+@sound file="static_glitch.mp3"
+@system_message chat="group_island" text="Signal interference increasing — partial jammer active"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m149" chat="group_island" sender="abigail" text="getting worse screens flickering i can barely read"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m150" chat="group_island" sender="maya" text="i can still see ur texts barely"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m151" chat="group_island" sender="beatrice" text="stay together dont scatter kai says ten more minutes to the harbour"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m152" chat="group_island" sender="abigail" text="ten minutes we can survive ten minutes weve survived worse"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m153" chat="group_island" sender="maya" text="weve survived way worse"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m154" chat="group_island" sender="beatrice" text="jammers getting stronger losing the group if we go dark thats why"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m155" chat="group_island" sender="abigail" text="dont say that we literally just got signal back"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m156" chat="group_island" sender="maya" text="signals dying but were still here"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m157" chat="group_island" sender="beatrice" text="stay close dont let go almost there"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m158" chat="group_island" sender="abigail" text="almost i hear the harbour waves and people"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m159" chat="group_island" sender="maya" text="almost there were almost there"
+
+:: ep2_p4_scene10
+@environment location="Home - Bedroom" time="10:15 AM"
+@ui open="group_island"
+@thought text="The signal is going. The screen is flickering. The jammer is stronger than I can fight. I have one last message in me."
+@if final_text_to_chloe == true
+@message id="ep2_p4_m160" chat="dm_sister" sender="sister" text="i know youre there i know the signal is going i know"
+@else
+@message id="ep2_p4_m160" chat="dm_sister" sender="sister" text="u still there?? screens glitching on my end too"
+@endif
+@sound file="signal_lost_tone.mp3"
+@system_message chat="group_island" text="Signal degrading — partial jammer"
+@typing character="beatrice" duration="2"
+@message id="ep2_p4_m161" chat="group_island" sender="beatrice" text="at the harbour getting off the boat we made it"
+@typing character="abigail" duration="2"
+@message id="ep2_p4_m162" chat="group_island" sender="abigail" text="we made it actually made it im crying again"
+@typing character="maya" duration="2"
+@message id="ep2_p4_m163" chat="group_island" sender="maya" text="we made it were safe were safe"
+@choice id="ep2_p4_c08"
+  @reply text="I'm here. I'm still here. Text me when the signal comes back."
+    @goto ep2_p4_c08_r1
+  @reply text="Stay together. Don't go quiet. Don't any of you go quiet."
+    @goto ep2_p4_c08_r2
+:: ep2_p4_c08_r1
+@message id="ep2_p4_m164_r1" chat="group_island" sender="beatrice" text="we will soon as signal comes back we promise"
+@message id="ep2_p4_m165_r1" chat="group_island" sender="abigail" text="when signal comes back even one word even just alive"
+@goto ep2_p4_c08_next
+:: ep2_p4_c08_r2
+@message id="ep2_p4_m164_r2" chat="group_island" sender="maya" text="we wont go quiet promise we wont"
+@message id="ep2_p4_m165_r2" chat="group_island" sender="abigail" text="no quiet absolutely no quiet quiet is banned"
+:: ep2_p4_c08_next
+@typing character="beatrice" duration="2"
+@system_message chat="group_island" text="Typing indicator frozen — Beatrice"
+@thought text="The typing indicator is frozen. The signal is cutting out. The last message is frozen mid-sentence. I don't know what it said."
+@typing character="abigail" duration="2"
+@system_message chat="group_island" text="Typing indicator frozen — Abigail"
+@typing character="maya" duration="2"
+@system_message chat="group_island" text="Typing indicator frozen — Maya"
+@system_message chat="group_island" text="Connection Lost"
+@thought text="They're frozen. The typing indicators. The signal is gone. I'm staring at the same 'Connection Lost' screen as the beginning. But this time I know they're alive."
+@thought text="Beatrice framed. Jessica alive. The mole hidden. The journal at Sub-Level B. The recording of B.H. Operations. Chloe at home with someone at the door. And I'm sitting here with a phone and a frozen screen."
+@thought text="The signal is lost. The episode is over. But it's not over. It's just paused. And I'm not letting go."
+@autosave slot="ep2_complete"
+@unlock_achievement id="ach_ep2_clear" title="Side Effects" description="Completed Episode 2."
+@fade_out duration="2"
+@end_scene title="END OF EPISODE 2: SIDE EFFECTS" next_episode="episode_03_part_1.ntb"

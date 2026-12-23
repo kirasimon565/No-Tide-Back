@@ -1,0 +1,479 @@
+@version 1.0
+@metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
+@comment Part 3 Kathy Protector, Kai, Maya Secret — v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Autosave NOT used in Part 3. Ends with @fade_out + @goto ep2_p4_scene1.
+@comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
+
+@character id="jessica" name="Jessica" avatar="avatar_jessica.png" status="Offline"
+@character id="abigail" name="Abigail" avatar="avatar_abigail.png" status="Online"
+@character id="beatrice" name="Beatrice" avatar="avatar_beatrice.png" status="Online"
+@character id="maya" name="Maya" avatar="avatar_maya.png" status="Online"
+@character id="kai" name="Kai" avatar="avatar_kai.png" status="Online"
+@character id="kathy" name="Kathy" avatar="avatar_kathy.png" status="Online"
+@character id="mom" name="Mom" avatar="avatar_mom.png" status="Online"
+@character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
+
+:: ep2_p3_scene1
+@environment location="Home - Bedroom" time="07:05 AM"
+@ui open="dm_kathy"
+@system_message chat="dm_kathy" text="Kathy is online"
+@online character="kathy"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m001" chat="dm_kathy" sender="kathy" text="i found the cells sub-level b behind the door you opened"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m002" chat="dm_kathy" sender="kathy" text="four rooms six beds all empty all with restraints"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m003" chat="dm_kathy" sender="kathy" text="this isn't an experiment it's a holding facility they've been keeping people here"
+@if ep2_kathy_found_door == true
+@thought text="The door I helped her open. The room I sent her into. She found cells behind it."
+@else
+@thought text="She found cells. Behind the door. The door I helped open."
+@endif
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m004" chat="dm_kathy" sender="kathy" text="i need to tell you something and i need you to hear it"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m005" chat="dm_kathy" sender="kathy" text="i signed a contract did what i was told didn't ask questions"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m006" chat="dm_kathy" sender="kathy" text="i'm done staying quiet i'm with you not with b.h."
+@choice id="ep2_p3_c01"
+  @reply text="I believe you, Kathy. You're with us now."
+    @goto ep2_p3_c01_r1
+  @reply text="I want to believe you. But I need proof you're not still on their side."
+    @goto ep2_p3_c01_r2
+:: ep2_p3_c01_r1
+@message id="ep2_p3_m007_r1" chat="dm_kathy" sender="kathy" text="thank you i don't deserve easy trust but i'll earn it"
+@goto ep2_p3_c01_next
+:: ep2_p3_c01_r2
+@message id="ep2_p3_m007_r2" chat="dm_kathy" sender="kathy" text="fair enough i'll prove it when the time comes you'll know"
+:: ep2_p3_c01_next
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m008" chat="dm_kathy" sender="kathy" text="desk terminal has a second log it's the other half of the west column code"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m009" chat="dm_kathy" sender="kathy" text="can't pull it yet needs my hand on the sensor and the room clear i'll get it soon"
+@message id="ep2_p3_m010" chat="dm_kathy" sender="kathy" text="meanwhile i'm texting kai he needs to know what's in this building"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m011" chat="dm_kathy" sender="kathy" text="stay near your phone things are about to move fast"
+@system_message chat="dm_kathy" text="Kathy went offline"
+
+:: ep2_p3_scene2
+@environment location="Home - Bedroom" time="07:12 AM"
+@ui open="dm_kai"
+@system_message chat="dm_kai" text="Kai is online"
+@online character="kai"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m012" chat="dm_kai" sender="kai" text="{player_name} kathy just told me whats happening im on the boat"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m013" chat="dm_kai" sender="kai" text="anchored off the southwest inlet since last night didnt like how quiet it got now i know why"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m014" chat="dm_kai" sender="kai" text="theres gas coming out of the building can smell it from the deck moving east"
+@choice id="ep2_p3_c02"
+  @reply text="Kai, we need to get the girls out before the gas reaches them. Can you get to the dock?"
+    @goto ep2_p3_c02_r1
+  @reply text="Kai, don't put yourself in danger. You have a family. Warn us, but stay safe."
+    @goto ep2_p3_c02_r2
+:: ep2_p3_c02_r1
+@message id="ep2_p3_m015_r1" chat="dm_kai" sender="kai" text="can make the dock in twenty minutes inlet is tight though need water to stay calm"
+@message id="ep2_p3_m016_r1" chat="dm_kai" sender="kai" text="prepping the boat fuel rope lights if a window opens ill be ready"
+@goto ep2_p3_c02_next
+:: ep2_p3_c02_r2
+@message id="ep2_p3_m015_r2" chat="dm_kai" sender="kai" text="got a wife and two kids i know what im risking also know what happens if i do nothing"
+@message id="ep2_p3_m016_r2" chat="dm_kai" sender="kai" text="prepping the boat not trying to be a hero just want to look my son in the eye"
+:: ep2_p3_c02_next
+@set ep2_kai_aware_of_gas = true
+@set kai_boat_ready = true
+@typing character="kai" duration="2"
+@message id="ep2_p3_m017" chat="dm_kai" sender="kai" text="listen southwest inlet thats where ill be get them to the dock ill get them out"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m018" chat="dm_kai" sender="kai" text="windows tight wind shifts water shifts ill text u every hour on conditions"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m019" chat="dm_kai" sender="kai" text="if u dont hear from me assume the worst tell them find another way"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m020" chat="dm_kai" sender="kai" text="weathers turning waves in the inlet not huge but enough ill manage"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m021" chat="dm_kai" sender="kai" text="my son leo asked this morning why i was up so early said fishing he didnt buy it"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m022" chat="dm_kai" sender="kai" text="hes seven buys everything didnt buy that"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m023" chat="dm_kai" sender="kai" text="bringing these girls home then going home to tell leo the truth"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m024" chat="dm_kai" sender="kai" text="ill be in touch keep ur phone close"
+@system_message chat="dm_kai" text="Kai went offline"
+
+:: ep2_p3_scene3
+@environment location="Home - Bedroom" time="07:20 AM"
+@ui open="dm_maya"
+@system_message chat="dm_maya" text="Maya is online"
+@online character="maya"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m025" chat="dm_maya" sender="maya" text="hey are u there i need to tell u something just u not the group"
+@choice id="ep2_p3_c03"
+  @reply text="I'm here. Whatever it is, you can tell me."
+    @goto ep2_p3_c03_r1
+  @reply text="Maya, are you okay? You sound different."
+    @goto ep2_p3_c03_r2
+:: ep2_p3_c03_r1
+@message id="ep2_p3_m026_r1" chat="dm_maya" sender="maya" text="thank u ive been trying to say this for months and never knew how"
+@goto ep2_p3_c03_next
+:: ep2_p3_c03_r2
+@message id="ep2_p3_m026_r2" chat="dm_maya" sender="maya" text="im not okay i havent been okay since i found out"
+:: ep2_p3_c03_next
+@typing character="maya" duration="2"
+@message id="ep2_p3_m027" chat="dm_maya" sender="maya" text="my parents died in a car crash when i was fifteen thats what i told everyone thats what i believed"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m028" chat="dm_maya" sender="maya" text="i found a folder at my aunts house last year accident reports witness statements a name i didnt recognize"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m029" chat="dm_maya" sender="maya" text="the name was b.h. organization they were in the file in the reports"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m030" chat="dm_maya" sender="maya" text="the crash wasnt an accident it was them they did it i dont know why but they did"
+@thought text="Maya's parents. The crash. B.H. Not an accident. She's been carrying this alone and never said a word."
+@typing character="maya" duration="2"
+@message id="ep2_p3_m031" chat="dm_maya" sender="maya" text="i came on this trip because b.h. was here thought if i got close enough id find out why"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m032" chat="dm_maya" sender="maya" text="never told u because i didnt want u looking at me different didnt want pity i just wanted answers"
+@choice id="ep2_p3_c04"
+  @reply text="Maya, I'm so sorry. You've been carrying this alone. You don't have to carry it alone anymore."
+    @goto ep2_p3_c04_r1
+  @reply text="Why didn't you tell me? We could have helped you sooner."
+    @goto ep2_p3_c04_r2
+:: ep2_p3_c04_r1
+@message id="ep2_p3_m033_r1" chat="dm_maya" sender="maya" text="i dont know what to say thank u for not making me feel small"
+@goto ep2_p3_c04_next
+:: ep2_p3_c04_r2
+@message id="ep2_p3_m033_r2" chat="dm_maya" sender="maya" text="i was scared im still scared youre the first person i told"
+:: ep2_p3_c04_next
+@set ep2_maya_trusted_alone = true
+@set trust_maya = trust_maya + 1
+@typing character="maya" duration="2"
+@message id="ep2_p3_m034" chat="dm_maya" sender="maya" text="im not saying anyone here is the mole i dont know that"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m035" chat="dm_maya" sender="maya" text="im just saying im scared ive been scared since we got here and im glad i told u"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m036" chat="dm_maya" sender="maya" text="dont tell the others yet please i need to tell them myself"
+@message id="ep2_p3_m037" chat="dm_maya" sender="maya" text="going back to sit with them now act normal im good at that"
+@system_message chat="dm_maya" text="Maya went offline"
+
+:: ep2_p3_scene4
+@environment location="Home - Bedroom" time="07:30 AM"
+@ui open="secret_relay"
+@thought text="A secret relay. Kathy, Beatrice, Abigail, me. No Maya. I don't like leaving her out. But if the mole is someone in that room, the relay needs to be clean."
+@message id="ep2_p3_m038" chat="secret_relay" sender="kathy" text="this thread is private just the four of us no maya"
+@message id="ep2_p3_m039" chat="secret_relay" sender="beatrice" text="agreed not because we suspect her shes fragile and we need her calm"
+@message id="ep2_p3_m040" chat="secret_relay" sender="abigail" text="fragile is one word terrified is another shes been shaking since the gas"
+@message id="ep2_p3_m041" chat="secret_relay" sender="kathy" text="heres the plan i pull the second half of the code from the desk terminal you enter it on the west column panel door opens"
+@message id="ep2_p3_m042" chat="secret_relay" sender="kathy" text="when the door opens you girls move kai's at the southwest inlet he's ready"
+@message id="ep2_p3_m043" chat="secret_relay" sender="beatrice" text="maya doesnt know the plan she thinks were still waiting for kathy"
+@choice id="ep2_p3_c05"
+  @reply text="Keep Maya out of it for now. If she's the mole, she'll tip them off. If she's not, we protect her."
+    @goto ep2_p3_c05_r1
+  @reply text="We tell her the plan when we're ready to move. Not before. But she has to know eventually."
+    @goto ep2_p3_c05_r2
+:: ep2_p3_c05_r1
+@message id="ep2_p3_m044_r1" chat="secret_relay" sender="kathy" text="right call if she's not the mole she's safer not knowing if she is she won't see it coming"
+@message id="ep2_p3_m045_r1" chat="secret_relay" sender="abigail" text="i hate that we have to think like this i hate that any of us could be the mole"
+@goto ep2_p3_c05_next
+:: ep2_p3_c05_r2
+@message id="ep2_p3_m044_r2" chat="secret_relay" sender="beatrice" text="agreed tell her when the door is open and boats ready not a minute before"
+@message id="ep2_p3_m045_r2" chat="secret_relay" sender="kathy" text="she'll forgive us if we get out alive she'll forgive us"
+:: ep2_p3_c05_next
+@message id="ep2_p3_m046" chat="secret_relay" sender="kathy" text="going dark to pull the code stay on the relay don't mention this in the main chat"
+@message id="ep2_p3_m047" chat="secret_relay" sender="abigail" text="most stressed ive ever been in a group chat and ive been in plenty"
+@message id="ep2_p3_m048" chat="secret_relay" sender="beatrice" text="stay focused we only get one shot at this"
+@message id="ep2_p3_m049" chat="secret_relay" sender="kathy" text="going in give me ten minutes if i don't come back online the plan dies with me"
+@message id="ep2_p3_m050" chat="secret_relay" sender="beatrice" text="ten minutes well be here"
+@message id="ep2_p3_m051" chat="secret_relay" sender="abigail" text="ten minutes tapping my fingers totally not freaking out"
+@ui open="group_island"
+
+:: ep2_p3_scene5
+@environment location="Home - Bedroom" time="07:40 AM"
+@ui open="group_island"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m052" chat="group_island" sender="maya" text="have u heard from kathy"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m053" chat="group_island" sender="abigail" text="not yet shes still in sub-level b"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m054" chat="group_island" sender="maya" text="i dont like the quiet every time it gets quiet something happens"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m055" chat="group_island" sender="beatrice" text="quiet is better than scratching take the quiet"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m056" chat="group_island" sender="maya" text="counted three times the quiet has lasted nine minutes"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m057" chat="group_island" sender="abigail" text="nine minutes of quiet is a record put it in the wall diary"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m058" chat="group_island" sender="maya" text="if it hits ten im gonna scream"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m059" chat="group_island" sender="beatrice" text="scream quietly we already talked about this"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m060" chat="group_island" sender="abigail" text="quiet screaming is our brand now"
+@sound file="door_lock_click.mp3"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m061" chat="group_island" sender="maya" text="that was the door the lock did someone just unlock the door"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m062" chat="group_island" sender="beatrice" text="dressers still against it handle hasnt moved its still locked from outside"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m063" chat="group_island" sender="abigail" text="locked from outside is definitely worse than locked from inside"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m064" chat="group_island" sender="maya" text="could it be kathy could she be unlocking it from out there"
+@choice id="ep2_p3_c06"
+  @reply text="Stay where you are. Don't touch the door. Wait for Kathy."
+    @goto ep2_p3_c06_r1
+  @reply text="Check the handle. If it's unlocked, we open it. If it's locked, we wait."
+    @goto ep2_p3_c06_r2
+:: ep2_p3_c06_r1
+@message id="ep2_p3_m065_r1" chat="group_island" sender="beatrice" text="staying dresser stays nobody touches the handle"
+@message id="ep2_p3_m066_r1" chat="group_island" sender="abigail" text="staying not touching hands in my pockets"
+@goto ep2_p3_c06_next
+:: ep2_p3_c06_r2
+@message id="ep2_p3_m065_r2" chat="group_island" sender="beatrice" text="checking handle wont turn still locked"
+@message id="ep2_p3_m066_r2" chat="group_island" sender="maya" text="okay still locked thats good i think thats good"
+:: ep2_p3_c06_next
+@typing character="maya" duration="2"
+@message id="ep2_p3_m067" chat="group_island" sender="maya" text="the gas is gone air smells normal again im just gonna sit here and breathe normal air"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m068" chat="group_island" sender="abigail" text="normal air best air top shelf air"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m069" chat="group_island" sender="beatrice" text="drink water eat something we dont know when we move"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m070" chat="group_island" sender="maya" text="eating a biscuit worst biscuit of my life im grateful for it"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m071" chat="group_island" sender="abigail" text="grateful for the worst biscuit thats the whole night in one sentence"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m072" chat="group_island" sender="beatrice" text="were still standing thats what counts"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m073" chat="group_island" sender="maya" text="still here still eating the worst biscuit lol"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m074" chat="group_island" sender="abigail" text="still here still making bad jokes still alive"
+
+:: ep2_p3_scene6
+@environment location="Home - Bedroom" time="07:52 AM"
+@ui open="dm_kathy"
+@system_message chat="dm_kathy" text="Kathy is online"
+@online character="kathy"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m075" chat="dm_kathy" sender="kathy" text="i'm back desk terminal opened with my hand on the sensor"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m076" chat="dm_kathy" sender="kathy" text="second half of the code is in the log sending it through the panel now"
+@choice id="ep2_p3_c07"
+  @reply text="Read the code to me. I'll enter it on the west column panel."
+    @goto ep2_p3_hack
+  @reply text="Kathy, are you alone? Is anyone in the room with you?"
+    @goto ep2_p3_c07_r2
+:: ep2_p3_c07_r2
+@message id="ep2_p3_m077_r2" chat="dm_kathy" sender="kathy" text="alone cells are still empty checked every room twice"
+@message id="ep2_p3_m078_r2" chat="dm_kathy" sender="kathy" text="reading the code now get ready to enter it"
+@goto ep2_p3_hack
+:: ep2_p3_hack
+@custom action="launch_signal_tuner" puzzle_id="ep2_p3_code_half_two" difficulty="medium" target_file="sub_level_b_panel.jpg"
+@wait_input
+@if puzzle_result == "success"
+  @message id="ep2_p3_m079_ok" chat="dm_kathy" sender="kathy" text="code accepted panel's green second half is in"
+  @set ep2_code_half_two = true
+@else
+  @message id="ep2_p3_m079_fail" chat="dm_kathy" sender="kathy" text="panel rejected it i'm locked out of the terminal for a few minutes i'll try again"
+@endif
+@message id="ep2_p3_m080" chat="dm_kathy" sender="kathy" text="getting the west column door ready"
+@message id="ep2_p3_m081" chat="dm_kathy" sender="kathy" text="listen before we open it i need you to know something"
+@message id="ep2_p3_m082" chat="dm_kathy" sender="kathy" text="found something in the cells a recording it's jessica's voice broken but it's her"
+@message id="ep2_p3_m083" chat="dm_kathy" sender="kathy" text="sending it soon listen to it before we move"
+@message id="ep2_p3_m084" chat="dm_kathy" sender="kathy" text="she's alive jessica's alive we're going to find her"
+@system_message chat="dm_kathy" text="Kathy found a recording — playback pending"
+
+:: ep2_p3_scene7
+@environment location="Home - Bedroom" time="08:05 AM"
+@ui open="secret_relay"
+@message id="ep2_p3_m085" chat="secret_relay" sender="kathy" text="i'm at the west column panel"
+@message id="ep2_p3_m086" chat="secret_relay" sender="beatrice" text="were ready by the door mayas with us she knows somethings happening"
+@message id="ep2_p3_m087" chat="secret_relay" sender="abigail" text="shes not asking questions just holding the blanket"
+@if ep2_code_half_one == true && ep2_code_half_two == true
+@message id="ep2_p3_m088" chat="secret_relay" sender="kathy" text="entering the code now six digits both halves combined"
+@message id="ep2_p3_m089" chat="secret_relay" sender="kathy" text="door's opening west column door is open i'm going in"
+@message id="ep2_p3_m090" chat="secret_relay" sender="beatrice" text="door opened i heard it from here lock just released"
+@message id="ep2_p3_m091" chat="secret_relay" sender="abigail" text="were going actually going out of this room"
+@else
+@message id="ep2_p3_m088" chat="secret_relay" sender="kathy" text="code isn't accepted something's missing second half isn't in"
+@message id="ep2_p3_m089" chat="secret_relay" sender="beatrice" text="then were stuck door isnt opening not yet"
+@message id="ep2_p3_m090" chat="secret_relay" sender="abigail" text="stuck is bad stuck is really bad"
+@message id="ep2_p3_m091" chat="secret_relay" sender="kathy" text="i'll find another way keep moving"
+@endif
+@if ep2_kathy_found_door == true
+@message id="ep2_p3_m092" chat="secret_relay" sender="kathy" text="first door is still open from before sub-level b is clear"
+@else
+@message id="ep2_p3_m092" chat="secret_relay" sender="kathy" text="the first door was already open"
+@endif
+@message id="ep2_p3_m093" chat="secret_relay" sender="beatrice" text="maya doesnt know about the relay we need to tell her before we move"
+@message id="ep2_p3_m094" chat="secret_relay" sender="abigail" text="tell her or dont shes gonna notice three of us staring at our phones"
+@choice id="ep2_p3_c08"
+  @reply text="Tell Maya the plan now. We move together or not at all."
+    @goto ep2_p3_c08_r1
+  @reply text="Wait. Don't tell Maya yet. Let her think we're still waiting. We'll move when we're ready."
+    @goto ep2_p3_c08_r2
+:: ep2_p3_c08_r1
+@message id="ep2_p3_m095_r1" chat="secret_relay" sender="beatrice" text="ill tell her she deserves to know even if its bad news"
+@message id="ep2_p3_m096_r1" chat="secret_relay" sender="abigail" text="good nobody gets left behind thats always been the rule"
+@goto ep2_p3_c08_next
+:: ep2_p3_c08_r2
+@message id="ep2_p3_m095_r2" chat="secret_relay" sender="kathy" text="agreed we move when the boat's ready and the route's clear not before"
+@message id="ep2_p3_m096_r2" chat="secret_relay" sender="beatrice" text="i dont like it but ill follow it this time"
+:: ep2_p3_c08_next
+@message id="ep2_p3_m097" chat="secret_relay" sender="kathy" text="i'm heading through i'll text you from the other side"
+@message id="ep2_p3_m098" chat="secret_relay" sender="abigail" text="relief actual relief forgot what it felt like"
+@message id="ep2_p3_m099" chat="secret_relay" sender="beatrice" text="dont relax yet a doors not rescue"
+@message id="ep2_p3_m100" chat="secret_relay" sender="abigail" text="beatrice let me have five seconds of relief then ill be terrified again"
+@message id="ep2_p3_m101" chat="secret_relay" sender="kathy" text="five seconds then we move"
+@ui open="dm_kai"
+
+:: ep2_p3_scene8
+@environment location="Home - Bedroom" time="08:15 AM"
+@if ep2_code_half_two == false
+@ui open="dm_kathy"
+@message id="ep2_p3_m_recovery_01" chat="dm_kathy" sender="kathy" text="terminal unlocked again second attempt i'm reading the second half now"
+@custom action="launch_signal_tuner" puzzle_id="ep2_p3_code_half_two" difficulty="easy" target_file="sub_level_b_panel.jpg"
+@wait_input
+@if puzzle_result == "success"
+  @message id="ep2_p3_m_recovery_02" chat="dm_kathy" sender="kathy" text="got it second half is in panel's green west column door just opened"
+  @set ep2_code_half_two = true
+@else
+  @message id="ep2_p3_m_recovery_03" chat="dm_kathy" sender="kathy" text="rejected again i'll keep trying from here go don't wait for me"
+@endif
+@endif
+@ui open="dm_kai"
+@system_message chat="dm_kai" text="Kai is online"
+@online character="kai"
+@if ep2_kai_aware_of_gas == true
+@message id="ep2_p3_m102" chat="dm_kai" sender="kai" text="gas is thinning smell salt again inlet is clear for now"
+@else
+@message id="ep2_p3_m102" chat="dm_kai" sender="kai" text="dont know whats happening in there but inlets clear for now"
+@endif
+@if kai_boat_ready == true
+@message id="ep2_p3_m103" chat="dm_kai" sender="kai" text="boats fueled ropes ready anchored at the southwest inlet"
+@else
+@message id="ep2_p3_m103" chat="dm_kai" sender="kai" text="at the southwest inlet get them to the dock ill get them out"
+@endif
+@typing character="kai" duration="2"
+@message id="ep2_p3_m104" chat="dm_kai" sender="kai" text="windows small wind turns every hour get them to the dock in forty minutes i can take them"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m105" chat="dm_kai" sender="kai" text="longer than that ill have to move the boat inlet gets rough after nine"
+@choice id="ep2_p3_c09"
+  @reply text="Kai, be ready. The door is open. The girls are moving. Forty minutes."
+    @goto ep2_p3_c09_r1
+  @reply text="Kai, we might need more than forty minutes. Can you hold longer?"
+    @goto ep2_p3_c09_r2
+:: ep2_p3_c09_r1
+@message id="ep2_p3_m106_r1" chat="dm_kai" sender="kai" text="forty minutes ill hold waiting at the dock tell them run"
+@message id="ep2_p3_m107_r1" chat="dm_kai" sender="kai" text="two lights on the boat red and white theyll see them from the dock"
+@goto ep2_p3_c09_next
+:: ep2_p3_c09_r2
+@message id="ep2_p3_m106_r2" chat="dm_kai" sender="kai" text="can hold a bit longer if wind turns cant promise tell them move fast"
+@message id="ep2_p3_m107_r2" chat="dm_kai" sender="kai" text="engine stays running soon as theyre on deck we go"
+:: ep2_p3_c09_next
+@typing character="kai" duration="2"
+@message id="ep2_p3_m108" chat="dm_kai" sender="kai" text="watching the compound lights are on in sub-level b somethings moving down there"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m109" chat="dm_kai" sender="kai" text="dont know if its kathy or someone else but somethings moving"
+@typing character="kai" duration="2"
+@message id="ep2_p3_m110" chat="dm_kai" sender="kai" text="wife called asked if im home for dinner said yes intend to keep that"
+@message id="ep2_p3_m111" chat="dm_kai" sender="kai" text="ill text u when theyre aboard keep ur phone close"
+@system_message chat="dm_kai" text="Kai went offline"
+
+:: ep2_p3_scene9
+@environment location="Home - Bedroom" time="08:25 AM"
+@ui open="dm_kathy"
+@system_message chat="dm_kathy" text="Kathy is online"
+@online character="kathy"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m112" chat="dm_kathy" sender="kathy" text="i'm in the west column room it's a radio room there's a recorder on the desk"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m113" chat="dm_kathy" sender="kathy" text="file's labeled with jessica's name playing it now listen"
+@audio file="ep2_jessica_voice_fragment.mp3"
+@thought text="That's Jessica's voice. Broken. But it's her."
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m114" chat="dm_kathy" sender="kathy" text="she says 'the door is not the door' she says 'look at the pipes' she says 'i'm still in the building'"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m115" chat="dm_kathy" sender="kathy" text="repeats 'the pipes' three times sounds hurt but she's alive"
+@choice id="ep2_p3_c10"
+  @reply text="Kathy, can you play it again? I want to hear every word."
+    @goto ep2_p3_c10_r1
+  @reply text="That's Jessica. That's her voice. She's alive. Kathy, we're going to find her."
+    @goto ep2_p3_c10_r2
+  @choice_locked id="ep2_p3_c10_prem" coins="15" text="Send me the waveform file. I want to see the audio details."
+    @goto ep2_p3_c10_r3
+:: ep2_p3_c10_r1
+@message id="ep2_p3_m116_r1" chat="dm_kathy" sender="kathy" text="playing it again same words same pauses she recorded this right here in this room"
+@goto ep2_p3_c10_next
+:: ep2_p3_c10_r2
+@message id="ep2_p3_m116_r2" chat="dm_kathy" sender="kathy" text="she's alive i've been walking these halls for six hours and this is the first thing that felt like hope"
+@goto ep2_p3_c10_next
+:: ep2_p3_c10_r3
+@message id="ep2_p3_m116_r3" chat="dm_kathy" sender="kathy" text="sending the waveform look at the spikes something cut her off mid-sentence"
+@image id="ep2_p3_m117_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_waveform.jpg" caption="a screenshot of an audio waveform — the spikes are sharp and uneven, and the last spike cuts off abruptly mid-pattern"
+:: ep2_p3_c10_next
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m118" chat="dm_kathy" sender="kathy" text="recording stops dead like she got interrupted someone walked in on her"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m119" chat="dm_kathy" sender="kathy" text="file's dated 22:15 twelve minutes after the alarm she was alive after the alarm"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m120" chat="dm_kathy" sender="kathy" text="i'll keep looking might be more files more recordings i'll text when i find something"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m121" chat="dm_kathy" sender="kathy" text="tell the girls jessica is alive that's what they need to hear first"
+@typing character="kathy" duration="2"
+@message id="ep2_p3_m122" chat="dm_kathy" sender="kathy" text="and tell them the door's open we're moving"
+@message id="ep2_p3_m123" chat="dm_kathy" sender="kathy" text="going dark again radio room's got a jammer signal i have to be careful"
+@system_message chat="dm_kathy" text="Kathy went offline"
+
+:: ep2_p3_scene10
+@environment location="Home - Bedroom" time="08:40 AM"
+@ui open="group_island"
+@thought text="Jessica is alive. The door is open. Kai is waiting. The plan is moving. But something is still wrong. I can feel it."
+@typing character="maya" duration="2"
+@message id="ep2_p3_m124" chat="group_island" sender="maya" text="the doors open youre sure kathy actually got it open"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m125" chat="group_island" sender="beatrice" text="confirmed codes are in west column door is open"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m126" chat="group_island" sender="abigail" text="were moving finally moving whats the plan"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m127" chat="group_island" sender="beatrice" text="kais at the southwest inlet dock is a straight shot from here"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m128" chat="group_island" sender="maya" text="what about the gas what about the people in the compound"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m129" chat="group_island" sender="beatrice" text="gas is thinning we move fast and stay quiet"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m130" chat="group_island" sender="abigail" text="fast and quiet my two worst qualities combined"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m131" chat="group_island" sender="maya" text="jessica did kathy find anything about jessica"
+@choice id="ep2_p3_c11"
+  @reply text="Kathy found a recording. Jessica's alive. She's still in the building."
+    @goto ep2_p3_c11_r1
+  @reply text="Kathy found something. We'll tell you when we're safe."
+    @goto ep2_p3_c11_r2
+:: ep2_p3_c11_r1
+@message id="ep2_p3_m132_r1" chat="group_island" sender="maya" text="shes alive oh my god shes alive"
+@message id="ep2_p3_m133_r1" chat="group_island" sender="abigail" text="alive were gonna find her were getting her out"
+@message id="ep2_p3_m134_r1" chat="group_island" sender="beatrice" text="jessicas alive thats confirmed now we move"
+@goto ep2_p3_c11_next
+:: ep2_p3_c11_r2
+@message id="ep2_p3_m132_r2" chat="group_island" sender="maya" text="tell me when were safe thats not reassuring at all"
+@message id="ep2_p3_m133_r2" chat="group_island" sender="beatrice" text="maya jessicas alive that matters right now rest comes after"
+@message id="ep2_p3_m134_r2" chat="group_island" sender="maya" text="alive okay alive is everything"
+:: ep2_p3_c11_next
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m135" chat="group_island" sender="beatrice" text="moving at 08:45 straight to the dock no talking no flashlights"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m136" chat="group_island" sender="maya" text="what if someone sees us"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m137" chat="group_island" sender="beatrice" text="then we run kai is at the inlet boat is ready"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m138" chat="group_island" sender="abigail" text="straight to the dock no talking never done no talking in my life but ill try"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m139" chat="group_island" sender="maya" text="im terrified but im moving"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m140" chat="group_island" sender="beatrice" text="being scared while moving is fine standing still is not"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m141" chat="group_island" sender="abigail" text="scared and moving my official status"
+@typing character="maya" duration="2"
+@message id="ep2_p3_m142" chat="group_island" sender="maya" text="right behind u not letting go of this blanket"
+@typing character="beatrice" duration="2"
+@message id="ep2_p3_m143" chat="group_island" sender="beatrice" text="keep it tight only warmth weve got"
+@typing character="abigail" duration="2"
+@message id="ep2_p3_m144" chat="group_island" sender="abigail" text="hold tight move fast dont look back horror movie rules"
+@thought text="The door is open. The boat is ready. Jessica is alive. But the plan hasn't started yet. And plans don't survive contact."
+@fade_out duration="2"
+@goto ep2_p4_scene1
