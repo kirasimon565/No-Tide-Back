@@ -2224,8 +2224,13 @@ void main() {
 
       // The drawer: chevron tap opens the alphabetical catalogue.
       await tester.tap(find.byKey(const Key('os-drawer-handle')));
+      // Stepped pumps, like a real 60fps push: one big jump can leave
+      // the transition mid-flight with Home still onstage, doubling
+      // every label the home grid/dock also carries.
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
       for (final String label in <String>[
         'Blue',
         'Files',
@@ -2244,10 +2249,13 @@ void main() {
       expect(tester.getTopLeft(find.text('Terminal')).dy,
           greaterThan(tester.getTopLeft(find.text('Settings')).dy));
 
-      // Pill tap in the drawer pops back to Home.
+      // Pill tap in the drawer pops back to Home (stepped pumps again:
+      // the exiting drawer stays findable until its transition ends).
       await tester.tap(find.byKey(const Key('gesture-pill-home')));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
       expect(find.text('Terminal'), findsNothing);
       expect(tester.takeException(), isNull);
     });
