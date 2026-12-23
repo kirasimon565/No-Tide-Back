@@ -267,7 +267,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                 // depth the old floating slab faked with a frame.
                 Expanded(
                   child: _RelayPanel(
-                          key: const Key('relay_board_panel'),
+                          panelKey: const Key('relay_board_panel'),
                           tab: _tab,
                           unreadTotal: game.unreadTotal,
                           onTab: (_InboxTab tab) => setState(() => _tab = tab),
@@ -349,13 +349,17 @@ class InboxBackdrop extends StatelessWidget {
 /// deep enough to lift the slab off the scene.
 class _RelayPanel extends StatelessWidget {
   const _RelayPanel({
-    super.key,
+    required this.panelKey,
     required this.tab,
     required this.unreadTotal,
     required this.onTab,
     required this.onRefresh,
     required this.children,
   });
+
+  /// Rides the [DecoratedBox] below so exactly one widget carries the key
+  /// (tests measure the panel rect through it).
+  final Key panelKey;
 
   final _InboxTab tab;
   final int unreadTotal;
@@ -369,8 +373,7 @@ class _RelayPanel extends StatelessWidget {
     // wallpaper shows through at the edges under a dark wash (InboxBackdrop
     // is mostly black by the time rows sit on it), rows separate by hairlines.
     return DecoratedBox(
-      // The key rides the render object so tests can measure the panel rect.
-      key: key,
+      key: panelKey,
       decoration: const BoxDecoration(color: Color(0xD90D1216)),
       child: Column(
         children: <Widget>[

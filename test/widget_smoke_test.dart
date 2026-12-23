@@ -2124,10 +2124,14 @@ void main() {
       // the secondary ink. Compared against each other, not against the
       // factory default: earlier tests in this file may have stored a
       // custom accent in the shared mock preferences.
-      final Color homeColor =
-          tester.widget<Icon>(find.byIcon(Icons.home_rounded)).color!;
+      final Finder dock = find.byType(PhoneDock);
+      final Color homeColor = tester
+          .widget<Icon>(
+              find.descendant(of: dock, matching: find.byIcon(Icons.home_rounded)))
+          .color!;
       final Color backColor = tester
-          .widget<Icon>(find.byIcon(Icons.arrow_back_ios_new_rounded))
+          .widget<Icon>(find.descendant(
+              of: dock, matching: find.byIcon(Icons.arrow_back_ios_new_rounded)))
           .color!;
       expect(homeColor, isNot(backColor));
       expect(tester.takeException(), isNull);
