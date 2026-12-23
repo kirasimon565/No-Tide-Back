@@ -50,6 +50,7 @@ import 'package:no_tide_back/ui/screens/episode_waiting_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
+import 'package:no_tide_back/ui/screens/wallpaper_picker_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
@@ -2219,23 +2220,33 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       await tester.tap(find.text('Settings'));
-      await tester.pump(const Duration(milliseconds: 500));
+      // Stepped pumps, like a real 60fps push: one big pump can leave the
+      // transition mid-flight with the incoming page still offstage.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
 
-      expect(find.text('MY PHOTOS'), findsOneWidget);
-      expect(find.text('DEFAULT WALLPAPERS'), findsOneWidget);
-      expect(find.text('Fog'), findsOneWidget);
-      expect(find.text('Cliff'), findsOneWidget);
-      expect(find.text('Ocean'), findsOneWidget);
-      expect(find.text('25 Coins'), findsNWidgets(2));
+      expect(find.byType(WallpaperPickerScreen), findsOneWidget);
+      expect(find.text('MY PHOTOS', skipOffstage: false), findsOneWidget);
+      expect(find.text('DEFAULT WALLPAPERS', skipOffstage: false), findsOneWidget);
+      expect(find.text('Fog', skipOffstage: false), findsOneWidget);
+      expect(find.text('Cliff', skipOffstage: false), findsOneWidget);
+      expect(find.text('Ocean', skipOffstage: false), findsOneWidget);
+      expect(find.text('25 Coins', skipOffstage: false), findsNWidgets(2));
 
       // Picking a default selects it in place.
       await tester.tap(find.text('Cliff'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('MY PHOTOS'), findsOneWidget);
+      expect(find.byType(WallpaperPickerScreen), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.close_rounded));
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('MY PHOTOS'), findsNothing);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(find.byType(WallpaperPickerScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
