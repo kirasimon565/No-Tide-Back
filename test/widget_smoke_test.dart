@@ -2,8 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart' show GestureBinding;
-import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult;
+import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult, RenderObject;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1159,7 +1158,10 @@ void main() {
       final int preTapMessages = find.text('Messages').evaluate().length;
       final Offset messagesCentre = tester.getCenter(find.text('Messages'));
       final HitTestResult hitResult = HitTestResult();
-      (tester.binding as GestureBinding).hitTestOnBinding(hitResult, messagesCentre);
+      final RenderObject rootObject = tester
+          .element(find.byType(MaterialApp).first)
+          .findRenderObject()!;
+      rootObject.hitTest(hitResult, position: messagesCentre);
       final String hitPath = hitResult.path
           .map((HitTestEntry e) => e.target.runtimeType.toString())
           .join(',');
