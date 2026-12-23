@@ -560,6 +560,7 @@ class _AppDrawerScreenState extends State<_AppDrawerScreen> {
       rows.add(widget.apps.sublist(i, end));
     }
     return Scaffold(
+      key: const Key('os-app-drawer'),
       backgroundColor: const Color(0xFF0B1116),
       body: Listener(
         onPointerDown: (PointerDownEvent e) => _dragStart = e.localPosition,

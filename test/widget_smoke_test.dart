@@ -2231,6 +2231,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
+      // Scope every label assert to the drawer subtree: while the push
+      // settles, Home can still count as onstage, and its grid/dock
+      // labels would double the drawer ones in a global find.
+      expect(find.byKey(const Key('os-app-drawer')), findsOneWidget);
+      Finder drawerText(String label) => find.descendant(
+            of: find.byKey(const Key('os-app-drawer')),
+            matching: find.text(label, skipOffstage: false),
+          );
       for (final String label in <String>[
         'Blue',
         'Files',
@@ -2240,14 +2248,14 @@ void main() {
         'Settings',
         'Terminal',
       ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
+        expect(drawerText(label), findsOneWidget, reason: label);
       }
       // Alphabetical: Files left of Messages on row one; Terminal (last)
       // below the Settings row.
-      expect(tester.getTopLeft(find.text('Files')).dx,
-          lessThan(tester.getTopLeft(find.text('Messages')).dx));
-      expect(tester.getTopLeft(find.text('Terminal')).dy,
-          greaterThan(tester.getTopLeft(find.text('Settings')).dy));
+      expect(tester.getTopLeft(drawerText('Files')).dx,
+          lessThan(tester.getTopLeft(drawerText('Messages')).dx));
+      expect(tester.getTopLeft(drawerText('Terminal')).dy,
+          greaterThan(tester.getTopLeft(drawerText('Settings')).dy));
 
       // Pill tap in the drawer pops back to Home (stepped pumps again:
       // the exiting drawer stays findable until its transition ends).
@@ -2256,7 +2264,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
-      expect(find.text('Terminal'), findsNothing);
+      // Drawer gone (the dock's own Terminal label, of course, stays).
+      expect(find.byKey(const Key('os-app-drawer')), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
