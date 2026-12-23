@@ -294,41 +294,48 @@ class _DecryptingImageState extends State<DecryptingImage>
   @override
   Widget build(BuildContext context) {
     final ui.Image? image = _image;
-    if (image == null) {
-      return SizedBox(width: widget.width, height: widget.height);
-    }
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (BuildContext context, Widget? child) {
-        // Pixelation resolving to clear (spec §3): block cells shrink from
-        // 20px to 1px over the 0.5s, with the old sideways jitter kept so
-        // the resolve still reads as decryption, not a fade.
-        if (_controller.isCompleted) {
-          // Resolved: the plain image widget is cheaper (and identical)
-          // than a 1px-cell painter pass.
-          return SizedBox(
-            width: widget.width,
-            height: widget.height,
-            child: Image(
-              image: AssetImage(widget.assetPath),
-              width: widget.width,
-              height: widget.height,
-              fit: BoxFit.cover,
-            ),
-          );
-        }
-        final double p = Curves.easeOutCubic.transform(_controller.value);
-        final double dx = 3 * (1 - p) * math.sin(_controller.value * 40);
-        return ClipRect(
-          child: Transform.translate(
-            offset: Offset(dx, 0),
-            child: CustomPaint(
-              size: Size(widget.width, widget.height),
-              painter: _PixelatePainter(image, block: math.max(1.0, 20 * (1 - p))),
-            ),
+    // The plain image is always in the tree (it is what remains once the
+    // resolve finishes); while the 0.5s decrypt runs, the pixelation
+    // painter sits on top of it with opaque cells, so the two passes are
+    // visually identical to painter-only.
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Image(
+            image: AssetImage(widget.assetPath),
+            fit: BoxFit.cover,
           ),
-        );
-      },
+          if (image != null)
+            AnimatedBuilder(
+              animation: _controller,
+              builder: (BuildContext context, Widget? child) {
+                if (_controller.isCompleted) {
+                  return const SizedBox.shrink();
+                }
+                // Pixelation resolving to clear (spec §3): block cells
+                // shrink from 20px to 1px over the 0.5s, with the old
+                // sideways jitter kept so the resolve still reads as
+                // decryption, not a fade.
+                final double p =
+                    Curves.easeOutCubic.transform(_controller.value);
+                final double dx =
+                    3 * (1 - p) * math.sin(_controller.value * 40);
+                return ClipRect(
+                  child: Transform.translate(
+                    offset: Offset(dx, 0),
+                    child: CustomPaint(
+                      painter: _PixelatePainter(image,
+                          block: math.max(1.0, 20 * (1 - p))),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
 }
