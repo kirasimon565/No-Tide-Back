@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show Image as UiImage;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/material.dart';
 
@@ -257,7 +257,7 @@ class _DecryptingImageState extends State<DecryptingImage>
     duration: const Duration(milliseconds: 500),
   );
 
-  UiImage? _image;
+  ui.Image? _image;
   Object? _decodeKey;
 
   @override
@@ -293,7 +293,7 @@ class _DecryptingImageState extends State<DecryptingImage>
 
   @override
   Widget build(BuildContext context) {
-    final UiImage? image = _image;
+    final ui.Image? image = _image;
     if (image == null) {
       return SizedBox(width: widget.width, height: widget.height);
     }
@@ -326,7 +326,7 @@ class _DecryptingImageState extends State<DecryptingImage>
 class _PixelatePainter extends CustomPainter {
   const _PixelatePainter(this.image, {required this.block});
 
-  final UiImage image;
+  final ui.Image image;
   final double block;
 
   @override
