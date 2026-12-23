@@ -2221,8 +2221,8 @@ void main() {
       await tester.tap(find.text('Settings'));
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('My Photos'), findsOneWidget);
-      expect(find.text('Default Wallpapers'), findsOneWidget);
+      expect(find.text('MY PHOTOS'), findsOneWidget);
+      expect(find.text('DEFAULT WALLPAPERS'), findsOneWidget);
       expect(find.text('Fog'), findsOneWidget);
       expect(find.text('Cliff'), findsOneWidget);
       expect(find.text('Ocean'), findsOneWidget);
@@ -2231,11 +2231,11 @@ void main() {
       // Picking a default selects it in place.
       await tester.tap(find.text('Cliff'));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('My Photos'), findsOneWidget);
+      expect(find.text('MY PHOTOS'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('My Photos'), findsNothing);
+      expect(find.text('MY PHOTOS'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
