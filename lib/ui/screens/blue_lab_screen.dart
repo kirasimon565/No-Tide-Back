@@ -13,7 +13,6 @@ import '../widgets/phone_dock.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
-import '../widgets/store_modal_sheet.dart';
 
 /// One of Blue's four bottles. Viscosity is the pour feel: thin fluids run,
 /// gels stretch (spec §8). Verdant is the gel.
@@ -398,7 +397,6 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
         ],
       ),
       bottomNavigationBar: PhoneDock(
-        accent: os.accentColor,
         onHome: () => Navigator.of(context).maybePop(),
         onBack: () => Navigator.of(context).maybePop(),
       ),
@@ -406,8 +404,8 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
   }
 }
 
-/// Status chrome for Blue: the full OS status bar (clock, signal, coins —
-/// the story still owns the top of the phone), plus the one control Maya's
+/// Status chrome for Blue: the pure OS status bar (clock, signal, battery;
+/// spec §1 took the coins out of the phone's top), plus the one control Maya's
 /// page allows itself: a mono `rinse` word under the bar, small enough to
 /// read as part of the bench rather than as a button. No label explains it;
 /// rinsing an empty beaker does nothing, which teaches the gesture.
@@ -419,19 +417,11 @@ class _BlueStatusBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final GameScreenState game = ref.watch(gameStateProvider);
-    final PlayerEconomyState economy = ref.watch(economyProvider);
     return Stack(
       clipBehavior: Clip.none,
       children: <Widget>[
         NtbStatusBar(
-          game: game,
-          coins: economy.coins,
-          onStore: () => showStoreModalSheet(context),
-          onClose: () {
-            unawaited(ref.read(hapticsServiceProvider).closeThud());
-            Navigator.of(context).maybePop();
-          },
-        ),
+          game: game),
         Positioned(
           top: 58,
           right: 16,

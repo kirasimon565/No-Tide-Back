@@ -435,16 +435,9 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
           bottom: false,
           child: Column(
             children: <Widget>[
-              // The game's status bar, as on every other page.
+              // The OS status bar, as on every other page (spec §1).
               NtbStatusBar(
-                game: ref.watch(gameStateProvider),
-                coins: ref.watch(economyProvider).coins,
-                onStore: () => showStoreModalSheet(
-                  context,
-                  focusMultimedia: !ref.read(economyProvider).multimediaUnlocked,
-                ),
-                onClose: _close,
-              ),
+                game: ref.watch(gameStateProvider)),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -465,8 +458,16 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       : Color(profile.frameGlowColor!),
                   frameRadius: profile.frameRadius,
                   compact: true,
-                  // The status bar above carries the back arrow; the page does
-                  // not need a second way out.
+                  // Spec §1: no back arrow in the OS bar — this close is the
+                  // way out, and it flushes the pending write first.
+                  trailing: IconButton(
+                    onPressed: _close,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
               Expanded(

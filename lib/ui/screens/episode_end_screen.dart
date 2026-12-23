@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/episode_wait_provider.dart';
 import '../../providers/game_state_provider.dart';
@@ -258,14 +259,7 @@ class EpisodeEndSummary extends ConsumerWidget {
           child: Column(
             children: <Widget>[
               NtbStatusBar(
-                game: ref.watch(gameStateProvider),
-                coins: ref.watch(economyProvider).coins,
-                onStore: () => showStoreModalSheet(
-                  context,
-                  focusMultimedia: !ref.read(economyProvider).multimediaUnlocked,
-                ),
-                onClose: () => Navigator.of(context).maybePop(),
-              ),
+                game: ref.watch(gameStateProvider)),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -375,6 +369,30 @@ class EpisodeEndSummary extends ConsumerWidget {
                       style: AppTypography.scriptCaption.copyWith(
                         fontSize: 15,
                         color: AppColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    // Spec §1: the OS bar carries no buttons, so the sign-off
+                    // carries its own way out.
+                    GestureDetector(
+                      onTap: () {
+                        unawaited(ref.read(hapticsServiceProvider).closeThud());
+                        Navigator.of(context).maybePop();
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(
+                          child: Text(
+                            'RETURN',
+                            style: TextStyle(
+                              fontFamily: 'JetBrainsMono',
+                              fontSize: 12,
+                              letterSpacing: 2,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],

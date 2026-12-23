@@ -185,17 +185,41 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
           SafeArea(
             child: Column(
               children: <Widget>[
-                // The game's status bar on the page the player sits on between
-                // episodes, and the way out: the only exit used to be a quiet
-                // line at the very bottom, under everything else.
+                // The OS status bar (spec §1) on the page the player sits on
+                // between episodes. The way out is the HUB chip under it —
+                // the bar itself carries no buttons any more.
                 NtbStatusBar(
-                  game: ref.watch(gameStateProvider),
-                  coins: economy.coins,
-                  onStore: () => showStoreModalSheet(
-                    context,
-                    focusMultimedia: !economy.multimediaUnlocked,
+                  game: ref.watch(gameStateProvider)),
+                // Back to the OS hub (see the bar comment above).
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: GestureDetector(
+                    onTap: _backToHub,
+                    behavior: HitTestBehavior.opaque,
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(18, 4, 18, 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 12,
+                            color: Color(0xFF9AA7B1),
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'HUB',
+                            style: TextStyle(
+                              fontFamily: 'JetBrainsMono',
+                              fontSize: 11,
+                              letterSpacing: 1.8,
+                              color: Color(0xFF9AA7B1),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  onClose: _backToHub,
                 ),
                 Expanded(
                   child: ListView(

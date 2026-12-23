@@ -16,7 +16,6 @@ import '../../services/device_share.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/edge_swipe_back.dart';
 import '../widgets/phone_dock.dart';
-import '../widgets/store_modal_sheet.dart';
 
 /// The Notes app (spec §6): a premium dark notes surface. Flat `#2C2C2E`
 /// cards in a two-column masonry-style grid, colour tag on the left edge,
@@ -47,7 +46,6 @@ class NotesScreen extends ConsumerWidget {
     final PhoneOsState os = ref.watch(phoneOsProvider);
     final List<PlayerNote> notes = ref.watch(phoneOsProvider.notifier).sortedNotes;
     final GameScreenState game = ref.watch(gameStateProvider);
-    final PlayerEconomyState economy = ref.watch(economyProvider);
 
     Future<void> openEditor(PlayerNote note) async {
       // Fire-and-forget: navigation never waits on a platform channel.
@@ -89,14 +87,7 @@ class NotesScreen extends ConsumerWidget {
             child: Column(
               children: <Widget>[
                 NtbStatusBar(
-                  game: game,
-                  coins: economy.coins,
-                  onStore: () => showStoreModalSheet(context),
-                  onClose: () {
-                    unawaited(ref.read(hapticsServiceProvider).closeThud());
-                    Navigator.of(context).maybePop();
-                  },
-                ),
+                  game: game),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
                   child: Row(
@@ -175,7 +166,6 @@ class NotesScreen extends ConsumerWidget {
         ],
       )),
       bottomNavigationBar: PhoneDock(
-        accent: os.accentColor,
         onHome: () => Navigator.of(context).maybePop(),
         onBack: () => Navigator.of(context).maybePop(),
       ),

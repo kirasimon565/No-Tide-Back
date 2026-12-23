@@ -237,31 +237,3 @@ class AnimatedWallpaperPainter extends CustomPainter {
   bool shouldRepaint(AnimatedWallpaperPainter oldDelegate) =>
       oldDelegate.kind != kind || oldDelegate.t != t;
 }
-
-/// Frosted-glass dock surface (spec §1): blur(20) over the wallpaper.
-class FrostedBar extends StatelessWidget {
-  const FrostedBar({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF0E141A).withValues(alpha: 0.42),
-            border: Border(
-              top: BorderSide(
-                color: Colors.white.withValues(alpha: 0.10),
-                width: 0.8,
-              ),
-            ),
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
-}

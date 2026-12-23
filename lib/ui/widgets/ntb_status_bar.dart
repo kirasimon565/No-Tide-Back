@@ -1,288 +1,181 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
-import 'common_widgets.dart';
 
-/// The fake native status bar (Episode 2 Phone OS, spec §1).
+/// The fake native status bar (master spec §1) — a real phone's bar, not a
+/// game HUD.
 ///
-/// Left: back. Centre-left: the *story* clock from `@environment` (never the
-/// device clock — the island runs on its own night). Right: signal bars,
-/// battery (100% draining 1% per 4 real minutes, see `PhoneOsNotifier`) and
-/// the coin pill, which stays because it is the only way to the store.
+/// Fixed at the top, 44px tall including the safe-area inset, fully
+/// transparent so it blends with whatever is behind it (wallpaper on Home,
+/// the app canvas elsewhere). Left: the *story* clock from `@environment`
+/// in 12px monospace white. Right: four signal bars (heights 4/6/8/10,
+/// white; when the relay drops — jammer/lockdown readout, `signalStrength`
+/// at 1, or a hallucination — the top two fall to dark grey #4A4A4A) and a
+/// hollow battery outline (16×8, 1px white stroke, nub on the right) whose
+/// fill drains 1% per 4 real minutes and turns red #FF3B30 below 20%.
 ///
-/// When the relay drops — jammer/lockdown readout, `signalStrength <= 1`, or
-/// a hallucination — the bars fall to one, "NO SERVICE" replaces them, and
-/// the whole readout turns muted red.
-///
-/// This replaced the earlier bar deliberately: that one hid the battery and
-/// signal on purpose ("a second, wrong device"), which was right for the
-/// floating-phone composition and wrong for a full-screen OS. Now the phone
-/// *is* the screen, so its hardware is the fiction's hardware.
+/// There is deliberately nothing else here: no back arrow (edge-swipe and
+/// the dock own navigation), no coin pill (the economy lives on Home and
+/// in the store sheet), no episode text. It replaced the Episode 2 draft
+/// bar, which carried all three — a second, wrong device.
 class NtbStatusBar extends ConsumerWidget {
   const NtbStatusBar({
     required this.game,
-    required this.coins,
-    required this.onStore,
-    required this.onClose,
-    this.subtitle,
     super.key,
   });
 
   final GameScreenState game;
-  final int coins;
-
-  /// Retained for callers that used it for chat presence; the chat header now
-  /// draws presence itself, so this only renders when a caller still passes
-  /// one (a small second line under the clock).
-  final String? subtitle;
-
-  final VoidCallback onStore;
-  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final int battery = ref.watch(phoneOsProvider.select((PhoneOsState s) => s.batteryLevel));
+    final int battery = ref.watch(
+      phoneOsProvider.select((PhoneOsState s) => s.batteryLevel),
+    );
     final bool lost = game.signalLost;
-    final Color ink = lost ? const Color(0xFFC65B57) : AppColors.textPrimary;
-    final int bars = lost ? 1 : game.signalStrength.clamp(0, 4).toInt();
+    final int litBars = lost ? 2 : game.signalStrength.clamp(1, 4).toInt();
 
-    return GlassChrome(
-      tint: const Color(0xFF0B1116),
-      opacity: 0.55,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 6, 12, 8),
-        child: Row(
-          children: <Widget>[
-            InkResponse(
-              onTap: onClose,
-              radius: 22,
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 15,
-                  color: ink.withValues(alpha: 0.85),
-                ),
-              ),
+    // 44px including the safe-area inset (spec §1): the inset is paid out
+    // of the 44, never added to it, with a floor so the icons stay sane
+    // under a tall notch.
+    final double topInset = MediaQuery.of(context).viewPadding.top;
+    final double contentHeight = math.max(22.0, 44.0 - topInset);
+
+    return Container(
+      height: topInset + contentHeight,
+      padding: EdgeInsets.only(top: topInset, left: 16, right: 14),
+      color: Colors.transparent,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Text(
+            game.environmentTime,
+            maxLines: 1,
+            style: const TextStyle(
+              fontFamily: 'JetBrainsMono',
+              fontSize: 12,
+              color: Color(0xFFFFFFFF),
             ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      game.environmentTime,
-                      maxLines: 1,
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 16,
-                        color: ink,
-                      ),
-                    ),
-                  ),
-                  if (subtitle != null && subtitle!.isNotEmpty)
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 13,
-                        color: ink.withValues(alpha: 0.7),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            _SignalReadout(bars: bars, lost: lost, ink: ink),
-            const SizedBox(width: 10),
-            _BatteryReadout(level: battery, ink: ink),
-            const SizedBox(width: 10),
-            _CoinsPill(coins: coins, onTap: onStore),
-          ],
-        ),
+          ),
+          const Spacer(),
+          _SignalBars(litBars: litBars),
+          const SizedBox(width: 8),
+          _BatteryReadout(level: battery),
+        ],
       ),
     );
   }
 }
 
-class _SignalReadout extends StatelessWidget {
-  const _SignalReadout({required this.bars, required this.lost, required this.ink});
-
-  final int bars;
-  final bool lost;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    if (lost) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          _SignalBars(bars: 1, color: ink),
-          const SizedBox(width: 5),
-          Text(
-            'NO SERVICE',
-            style: AppTypography.scriptCaption.copyWith(fontSize: 12, color: ink),
-          ),
-        ],
-      );
-    }
-    return _SignalBars(bars: bars, color: ink);
-  }
-}
-
-/// Four ascending bars; [bars] are lit.
+/// Four ascending bars (heights 4/6/8/10); [litBars] are white, the rest
+/// dark grey — the dropped-signal state of spec §1.
 class _SignalBars extends StatelessWidget {
-  const _SignalBars({required this.bars, required this.color});
+  const _SignalBars({required this.litBars});
 
-  final int bars;
-  final Color color;
+  final int litBars;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: const Size(18, 12),
-      painter: _SignalBarsPainter(bars: bars, color: color),
+      size: const Size(17, 10),
+      painter: _SignalBarsPainter(litBars: litBars),
     );
   }
 }
 
 class _SignalBarsPainter extends CustomPainter {
-  const _SignalBarsPainter({required this.bars, required this.color});
+  const _SignalBarsPainter({required this.litBars});
 
-  final int bars;
-  final Color color;
+  final int litBars;
+
+  static const List<double> _heights = <double>[4, 6, 8, 10];
+  static const Color _lit = Color(0xFFFFFFFF);
+  static const Color _unlit = Color(0xFF4A4A4A);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double step = size.width / 4;
+    const double barWidth = 2.8;
+    const double gap = 1.8;
     for (int i = 0; i < 4; i++) {
-      final double h = 3 + i * 3;
+      final double h = _heights[i];
+      final Rect rect = Rect.fromLTWH(
+        i * (barWidth + gap),
+        size.height - h,
+        barWidth,
+        h,
+      );
       final Paint paint = Paint()
-        ..color = i < bars ? color : color.withValues(alpha: 0.28)
+        ..color = i < litBars ? _lit : _unlit
         ..style = PaintingStyle.fill;
-      canvas.drawRect(
-        Rect.fromLTWH(i * step, size.height - h, step - 2, h),
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(0.8)),
         paint,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_SignalBarsPainter old) => old.bars != bars || old.color != color;
+  bool shouldRepaint(_SignalBarsPainter old) => old.litBars != litBars;
 }
 
+/// The hollow battery: 16×8 outline, 1px white stroke, nub on the right,
+/// fill proportional to [level], red below 20% (spec §1).
 class _BatteryReadout extends StatelessWidget {
-  const _BatteryReadout({required this.level, required this.ink});
+  const _BatteryReadout({required this.level});
 
   final int level;
-  final Color ink;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          '$level%',
-          style: AppTypography.scriptCaption.copyWith(fontSize: 13, color: ink),
-        ),
-        const SizedBox(width: 5),
-        CustomPaint(
-          size: const Size(24, 12),
-          painter: _BatteryPainter(level: level, ink: ink),
-        ),
-      ],
+    return CustomPaint(
+      size: const Size(19, 10),
+      painter: _BatteryPainter(level: level),
     );
   }
 }
 
 class _BatteryPainter extends CustomPainter {
-  const _BatteryPainter({required this.level, required this.ink});
+  const _BatteryPainter({required this.level});
 
   final int level;
-  final Color ink;
+
+  static const Color _ink = Color(0xFFFFFFFF);
+  static const Color _low = Color(0xFFFF3B30);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Rect body = Rect.fromLTWH(0, 1, size.width - 4, size.height - 2);
+    final Rect body = Rect.fromLTWH(0, 1, 16, 8);
     final Paint outline = Paint()
-      ..color = ink.withValues(alpha: 0.7)
+      ..color = _ink.withValues(alpha: 0.9)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(body, const Radius.circular(3)),
+      RRect.fromRectAndRadius(body, const Radius.circular(2.5)),
       outline,
     );
-    final double fillWidth = (body.width - 2) * (level.clamp(0, 100) / 100);
-    if (fillWidth > 0) {
-      final Color fill = level <= 20 ? const Color(0xFFE5484D) : ink;
+    // The nub.
+    canvas.drawRect(
+      Rect.fromLTWH(16.6, 3.8, 1.6, 4.4),
+      Paint()..color = _ink.withValues(alpha: 0.9),
+    );
+    final double fraction = (level.clamp(0, 100) / 100).toDouble();
+    if (fraction > 0) {
+      final double fillWidth = 12.6 * fraction;
+      final Paint fill = Paint()
+        ..color = level < 20 ? _low : _ink.withValues(alpha: 0.9);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(1, 2, fillWidth, body.height - 2),
-          const Radius.circular(2),
+          Rect.fromLTWH(1.7, 2.7, fillWidth, 4.6),
+          const Radius.circular(1.2),
         ),
-        Paint()..color = fill,
+        fill,
       );
     }
-    canvas.drawRect(
-      Rect.fromLTWH(size.width - 3, size.height / 2 - 2, 2, 4),
-      Paint()..color = ink.withValues(alpha: 0.7),
-    );
   }
 
   @override
-  bool shouldRepaint(_BatteryPainter old) => old.level != level || old.ink != ink;
-}
-
-/// One icon for the economy.
-class _CoinsPill extends StatelessWidget {
-  const _CoinsPill({required this.coins, required this.onTap});
-
-  final int coins;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkResponse(
-      onTap: onTap,
-      radius: 24,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: AppColors.accentPremium.withValues(alpha: 0.10),
-          border: Border.all(
-            color: AppColors.accentPremium.withValues(alpha: 0.28),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              Icons.toll_rounded,
-              size: 14,
-              color: AppColors.accentPremium.withValues(alpha: 0.95),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              '$coins',
-              style: AppTypography.scriptCaption.copyWith(
-                fontSize: 14,
-                color: AppColors.accentPremium,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  bool shouldRepaint(_BatteryPainter old) => old.level != level;
 }

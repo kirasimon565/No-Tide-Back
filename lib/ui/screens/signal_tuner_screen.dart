@@ -303,21 +303,41 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
               child: Column(
                 children: <Widget>[
                   NtbStatusBar(
-                    game: ref.watch(gameStateProvider),
-                    coins: economy.coins,
-                    onStore: () => showStoreModalSheet(
-                      context,
-                      focusMultimedia: !economy.multimediaUnlocked,
-                    ),
-                    onClose: () => _finish(success: false, abandoned: true),
-                  ),
+                    game: ref.watch(gameStateProvider)),
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
                       children: <Widget>[
-                        Text(
-                          'SIGNAL TUNER · ${widget.difficulty.toUpperCase()} · DUAL-AXIS PHASE LOCK',
-                          style: AppTypography.scriptCaption.copyWith(fontSize: 13),
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                'SIGNAL TUNER · ${widget.difficulty.toUpperCase()} · DUAL-AXIS PHASE LOCK',
+                                style: AppTypography.scriptCaption.copyWith(fontSize: 13),
+                              ),
+                            ),
+                            // The abandon (spec §1: the close left the status
+                            // bar; a modal tuner must still be walkable-away).
+                            GestureDetector(
+                              onTap: () {
+                                unawaited(ref.read(hapticsServiceProvider).closeThud());
+                                _finish(success: false, abandoned: true);
+                              },
+                              behavior: HitTestBehavior.opaque,
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                child: Text(
+                                  'ABANDON',
+                                  style: TextStyle(
+                                    fontFamily: 'JetBrainsMono',
+                                    fontSize: 11,
+                                    letterSpacing: 1.6,
+                                    color: Color(0xFF636366),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 6),
                         Text(

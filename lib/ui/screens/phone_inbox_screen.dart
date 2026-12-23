@@ -13,7 +13,6 @@ import '../../models/chat_message.dart';
 import '../../models/chat_thread.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../models/phone_os.dart' show TrustBand;
-import '../../providers/app_providers.dart' show hapticsServiceProvider;
 import '../../providers/chat_threads_provider.dart';
 import '../../providers/phone_os_provider.dart';
 import '../../providers/game_state_provider.dart';
@@ -23,7 +22,6 @@ import '../widgets/glitch_effects.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/phone_dock.dart';
 import '../widgets/phone_wallpaper.dart';
-import '../widgets/store_modal_sheet.dart';
 import 'character_profile_screen.dart';
 
 /// Screen 4 — Simulated phone inbox, laid out as a wall of pinned records.
@@ -201,7 +199,6 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
   @override
   Widget build(BuildContext context) {
     final GameScreenState game = ref.watch(gameStateProvider);
-    final PlayerEconomyState economy = ref.watch(economyProvider);
     final List<ChatThread> threads = ref.watch(visibleThreadsProvider(_category));
 
     final String? choiceThread = game.pendingChoiceThread;
@@ -266,17 +263,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                       ],
                     ),
                   ),
-                  child: NtbStatusBar(
-                    game: game,
-                    coins: economy.coins,
-                    onStore: () => showStoreModalSheet(context),
-                    onClose: () {
-                      // Messages sits on the OS home screen now: back means
-                      // one pop, to the grid — the title screen is Home's back.
-                      unawaited(ref.read(hapticsServiceProvider).closeThud());
-                      Navigator.of(context).maybePop();
-                    },
-                  ),
+                  child: NtbStatusBar(game: game),
                 ),
                 // The panel takes the whole width (spec \u00a72: flat,
                 // full-screen); the wallpaper wash behind it carries the
@@ -320,16 +307,11 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
         ],
       )),
       bottomNavigationBar: PhoneDock(
-        accent: ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor)),
-        onHome: () {
-          unawaited(ref.read(hapticsServiceProvider).openTap());
-          // One pop: Home is the route underneath Messages in the OS stack.
-          Navigator.of(context).maybePop();
-        },
-        onBack: () {
-          unawaited(ref.read(hapticsServiceProvider).closeThud());
-          Navigator.of(context).maybePop();
-        },
+        // The dock answers taps with its own medium thud (spec §1); these
+        // callbacks only navigate. One pop: Home is the route underneath
+        // Messages in the OS stack, and Back pops it the same way.
+        onHome: () => Navigator.of(context).maybePop(),
+        onBack: () => Navigator.of(context).maybePop(),
       ),
     );
   }

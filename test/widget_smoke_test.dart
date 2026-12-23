@@ -324,7 +324,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the console bar rides on a conversation, not just the inbox',
+    testWidgets('the OS bar rides on a conversation, not just the inbox',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -333,11 +333,14 @@ void main() {
         store: offlineStore,
       ));
       await tester.pump(const Duration(milliseconds: 300));
-      // The clock and the balance are the game's status bar; a conversation
-      // used to draw neither, so the time of day vanished on the screen the
-      // player spends the most time on.
+      // Master spec §1: the bar is the phone's bar, not the game's — story
+      // clock, signal, battery, nothing else. A conversation used to draw
+      // no clock at all, so the time of day vanished on the screen the
+      // player spends the most time on; and the bar must never carry the
+      // coin pill or a back arrow again.
       expect(find.byType(NtbStatusBar), findsOneWidget);
-      expect(find.byIcon(Icons.toll_rounded), findsWidgets);
+      expect(find.text('07:42 AM'), findsOneWidget);
+      expect(find.byIcon(Icons.toll_rounded), findsNothing);
       expect(find.text('private relay'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -1920,10 +1923,11 @@ void main() {
       await tester.pumpWidget(_host(const PhoneInboxScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
-      // Coins and the pack are one control now: the old separate folder icon
-      // must be gone from the status bar. Episode 2: the profile entry lives
-      // on the OS home screen (the framed portrait disc), not the status bar.
-      expect(find.byIcon(Icons.toll_rounded), findsOneWidget);
+      // Spec §1: the status bar is pure OS chrome — no coin pill, no profile
+      // entry, no back arrow. Coins live on Home and in the store sheet; the
+      // profile entry is the framed portrait disc on the OS home screen.
+      expect(find.byIcon(Icons.toll_rounded), findsNothing);
+      expect(find.text('07:42 AM'), findsOneWidget);
       expect(find.byIcon(Icons.person_outline_rounded), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -2135,11 +2139,14 @@ void main() {
           reason: 'the bars are not re-hidden after a resume');
     });
 
-    testWidgets('the inbox header is the clock and the coins, nothing else',
+    testWidgets('the inbox header is the OS bar: clock, signal, battery, nothing else',
         (WidgetTester tester) async {
-      // The location readout truncated to "Home - Be..." and sat on top of a
-      // simulated signal meter and battery — a second phone drawn inside the
-      // first one. What is left must be the console: back, time, coins.
+      // Master spec §1: the bar is a real phone's status bar. What used to
+      // sit up here — a truncated location readout, a simulated signal
+      // meter, a battery percentage, a coin pill and a back arrow — was a
+      // second phone drawn inside the first, and a game HUD besides. Gone:
+      // the clock (from @environment), four signal bars and a painted
+      // battery outline are all that remain.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -2149,7 +2156,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('07:42 AM'), findsOneWidget);
-      expect(find.byIcon(Icons.toll_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.toll_rounded), findsNothing);
       // The old hardware readout is gone.
       expect(find.text('Home - Bedroom'), findsNothing);
       expect(find.text('ONLINE'), findsNothing);
@@ -2159,12 +2166,14 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the Ep2 dock rides the phone: Home wears the accent at home',
+    testWidgets('the spec dock rides the phone: two glyphs, accent-watched',
         (WidgetTester tester) async {
-      // Episode 1's dock was a tab bar (messages/vault/terminal/cloud/profile)
-      // whose active tab wore the studio red. Episode 2 replaces it with the
-      // OS dock (spec \u00a71): frosted glass, a Home button in the player's
-      // accent colour, and Back. At home, Home reads as the current place.
+      // Master spec §1: the dock is a floating frosted bar (70px, 90% wide,
+      // r24, blur 20 over 0x33FFFFFF) holding exactly two 1px-stroke glyphs
+      // — Home (house outline) and Back (left chevron) — tinted with the
+      // player's accent, which the dock watches itself: picking a colour in
+      // Profile repaints it without a restart. At home, Home reads at full
+      // strength (the current place) and Back dims to 45%.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -2173,23 +2182,27 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.byType(PhoneDock), findsOneWidget);
-      expect(find.text('Home'), findsOneWidget);
-      expect(find.text('Back'), findsOneWidget);
-      // Home wears the player's accent here; Back (and only Back) stays on
-      // the secondary ink. Compared against each other, not against the
-      // factory default: earlier tests in this file may have stored a
-      // custom accent in the shared mock preferences.
       final Finder dock = find.byType(PhoneDock);
-      final Color homeColor = tester
-          .widget<Icon>(
-              find.descendant(of: dock, matching: find.byIcon(Icons.home_rounded)))
-          .color!;
-      final Color backColor = tester
-          .widget<Icon>(find.descendant(
-              of: dock, matching: find.byIcon(Icons.arrow_back_ios_new_rounded)))
-          .color!;
-      expect(homeColor, isNot(backColor));
+      expect(dock, findsOneWidget);
+      // Icon-only: the old labelled pill buttons are gone.
+      expect(find.descendant(of: dock, matching: find.text('Home')), findsNothing);
+      expect(find.descendant(of: dock, matching: find.text('Back')), findsNothing);
+      expect(find.byKey(const Key('phone-dock-home')), findsOneWidget);
+      expect(find.byKey(const Key('phone-dock-back')), findsOneWidget);
+
+      final List<PhoneDockGlyph> glyphs = tester
+          .widgetList<PhoneDockGlyph>(
+              find.descendant(of: dock, matching: find.byType(PhoneDockGlyph)))
+          .toList();
+      expect(glyphs, hasLength(2));
+      expect(glyphs[0].home, isTrue);
+      expect(glyphs[1].home, isFalse);
+      // Same accent, different strength: at home, Home is current.
+      expect(glyphs[0].color.a, 1.0);
+      expect(glyphs[1].color.a, lessThan(1.0));
+      expect(glyphs[0].color.r, glyphs[1].color.r);
+      expect(glyphs[0].color.g, glyphs[1].color.g);
+      expect(glyphs[0].color.b, glyphs[1].color.b);
       expect(tester.takeException(), isNull);
     });
 

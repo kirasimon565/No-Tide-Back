@@ -61,19 +61,10 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
           bottom: false,
           child: Column(
             children: <Widget>[
-              // The game's status bar: clock and balance, here as everywhere.
+              // The OS status bar (spec §1): clock, signal, battery —
+              // chrome, not commerce; the balance lives on Home.
               NtbStatusBar(
-                game: game,
-                coins: economy.coins,
-                onStore: () => showStoreModalSheet(
-                  context,
-                  focusMultimedia: !economy.multimediaUnlocked,
-                ),
-                onClose: () {
-                  unawaited(ref.read(hapticsServiceProvider).closeThud());
-                  Navigator.of(context).maybePop();
-                },
-              ),
+                game: game),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -90,8 +81,19 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                   accent: all.isEmpty
                       ? AppColors.accentTide
                       : AppColors.accentSuccess,
-                  // No close button: the status bar above it carries the back
-                  // arrow now, and two ways off the same page is one too many.
+                  // Spec §1: the OS bar has no back arrow, so the case file
+                  // carries its own close, top-right of the masthead.
+                  trailing: IconButton(
+                    onPressed: () {
+                      unawaited(ref.read(hapticsServiceProvider).closeThud());
+                      Navigator.of(context).maybePop();
+                    },
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
               Expanded(

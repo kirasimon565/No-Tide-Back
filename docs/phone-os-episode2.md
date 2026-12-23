@@ -204,3 +204,30 @@ has no low-pass filter.
   state change — same fix in the inbox row and choice-follow paths — and
   the card wears the Ep2 glass family: σ20 frost over `#0B1116`, divider
   hairline, 20px corners, section-title sender name, pulsing unread dot.
+
+
+## §1 as built (master-prompt pass)
+
+- Status bar (`ntb_status_bar.dart`) is pure OS chrome per §1: fixed 44px
+  incl. safe-area inset, transparent, 12px mono story clock from
+  `@environment`, four signal bars (4/6/8/10; top two `#4A4A4A` when
+  `signalLost`), hollow 16x8 battery (1px stroke + nub, fill drains
+  1%/4min, red `#FF3B30` below 20%). No coins, no back, no episode text —
+  the Ep2 HUD bar is gone from all 12 screens; exits moved in-screen
+  (masthead × on dossiers/profile via `trailing`, chat chevron, hacking ×
+  beside the countdown, tuner ABANDON, episode-end RETURN, waiting HUB
+  chip, dock Back, edge-swipe).
+- Dock (`phone_dock.dart`) is the spec's floating frosted bar: 70px tall,
+  90% wide, r24, blur 20 over `Color(0x33FFFFFF)`, two 1px-stroke glyphs
+  (house outline / left chevron), medium impact on tap. `FrostedBar`
+  deleted — the dock was its only user.
+- Dock self-watches `accentColor` (`select`), so Profile colour picks
+  repaint every dock next frame; current place reads full accent, the
+  other glyph 45%. `frameColor` of the spec = `frameInnerColor` on the
+  player profile (already persisted + reactive through `DossierHeader`).
+- Home: episode/location readout removed (profile disc stays top-right);
+  icons 64px (56 compact for Blue, which still sits apart per §8), r16,
+  no shadow, press scales to 0.95 easeOut. Wallpaper defaults unchanged:
+  `cliff` still (the foggy island) free, `fog`/`neon` painted animations
+  25 coins — the spec's still + two animated, no GIF assets needed.
+  Custom uploads keep the mandatory `0x66000000` overlay.

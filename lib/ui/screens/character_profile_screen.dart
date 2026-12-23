@@ -19,7 +19,6 @@ import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/ntb_status_bar.dart';
-import '../widgets/store_modal_sheet.dart';
 
 /// One character's dossier — the page the player keeps on someone.
 ///
@@ -71,7 +70,6 @@ class _CharacterProfileScreenState
     }
 
     final GameScreenState game = ref.watch(gameStateProvider);
-    final PlayerEconomyState economy = ref.watch(economyProvider);
     final CharacterDossier dossier = CharacterDossier.of(
       member,
       // The save's variable map is the run: `trust_*` and every script flag
@@ -114,17 +112,7 @@ class _CharacterProfileScreenState
               // The game's status bar, on the dossier as on every other screen:
               // the clock and the balance, so the page never hides the run.
               NtbStatusBar(
-                game: game,
-                coins: economy.coins,
-                onStore: () => showStoreModalSheet(
-                  context,
-                  focusMultimedia: !economy.multimediaUnlocked,
-                ),
-                onClose: () {
-                  unawaited(ref.read(hapticsServiceProvider).closeThud());
-                  Navigator.of(context).maybePop();
-                },
-              ),
+                game: game),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
@@ -134,7 +122,19 @@ class _CharacterProfileScreenState
                   accent: accent,
                   hallucinating: hallucinatingThis,
                   compact: true,
-                  // The status bar above carries the back arrow now.
+                  // Spec §1: the OS bar carries no back arrow — the exit
+                  // lives here, top-right of the masthead.
+                  trailing: IconButton(
+                    onPressed: () {
+                      unawaited(ref.read(hapticsServiceProvider).closeThud());
+                      Navigator.of(context).maybePop();
+                    },
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
               Expanded(

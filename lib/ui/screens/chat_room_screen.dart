@@ -542,21 +542,29 @@ class _ChatHeader extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         NtbStatusBar(
-          game: ref.watch(gameStateProvider),
-          coins: economy.coins,
-          onStore: () => showStoreModalSheet(
-            context,
-            focusMultimedia: !economy.multimediaUnlocked,
-          ),
-          onClose: () {
-            unawaited(ref.read(hapticsServiceProvider).closeThud());
-            Navigator.of(context).pop();
-          },
-        ),
+          game: ref.watch(gameStateProvider)),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 2, 12, 8),
           child: Row(
             children: <Widget>[
+              // The way back (spec §1 took it out of the status bar): a
+              // quiet chevron and a medium thud; the thread itself closes
+              // in dispose.
+              GestureDetector(
+                onTap: () {
+                  unawaited(ref.read(hapticsServiceProvider).closeThud());
+                  Navigator.of(context).pop();
+                },
+                behavior: HitTestBehavior.opaque,
+                child: const Padding(
+                  padding: EdgeInsets.only(right: 10),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 18,
+                    color: Color(0xFF9AA7B1),
+                  ),
+                ),
+              ),
               GestureDetector(
                 onTap: dossierId == null
                     ? null

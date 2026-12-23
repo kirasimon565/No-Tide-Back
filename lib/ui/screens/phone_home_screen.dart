@@ -175,29 +175,15 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
               child: Column(
                 children: <Widget>[
                   NtbStatusBar(
-                    game: game,
-                    coins: economy.coins,
-                    onStore: () => showStoreModalSheet(context),
-                    onClose: _backToTitle,
-                  ),
+                    game: game),
+                  // Spec §1: Home is a phone's home screen, not a game menu —
+                  // no episode/location readout. The framed portrait disc
+                  // stays top-right: the profile entry, drawn as OS chrome.
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
                     child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            '${AppConfig.episodeLabel(game.save?.episodeNumber ?? AppConfig.currentEpisode).toUpperCase()} · ${game.environmentLocation.toUpperCase()}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: 'JetBrainsMono',
-                              fontSize: 10,
-                              letterSpacing: 1.6,
-                              color: Color(0xFFC9D2D9),
-                              shadows: <Shadow>[Shadow(color: Colors.black54, blurRadius: 6)],
-                            ),
-                          ),
-                        ),
                         _ProfileDisc(
                           onTap: () => _openApp(const PlayerProfileScreen()),
                         ),
@@ -268,7 +254,6 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
                     ),
                   ),
                   PhoneDock(
-                    accent: os.accentColor,
                     homeIsCurrent: true,
                     onHome: () => _wake(),
                     onBack: _backToTitle,
@@ -345,7 +330,8 @@ class _ProfileDisc extends ConsumerWidget {
   }
 }
 
-/// One OS icon: frosted tile, bespoke glyph, label, press-lift (§1).
+/// One OS icon (spec §1): flat 64px tile (56 compact), 16px corners,
+/// bespoke glyph, label, press-shrink to 0.95.
 class _OsAppIcon extends StatefulWidget {
   const _OsAppIcon({
     required this.label,
@@ -370,7 +356,7 @@ class _OsAppIconState extends State<_OsAppIcon> {
 
   @override
   Widget build(BuildContext context) {
-    final double side = widget.compact ? 56 : 72;
+    final double side = widget.compact ? 56 : 64;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _pressed = true),
@@ -381,8 +367,8 @@ class _OsAppIconState extends State<_OsAppIcon> {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           AnimatedScale(
-            scale: _pressed ? 1.05 : 1.0,
-            duration: const Duration(milliseconds: 140),
+            scale: _pressed ? 0.95 : 1.0,
+            duration: const Duration(milliseconds: 110),
             curve: Curves.easeOut,
             child: Stack(
               clipBehavior: Clip.none,
@@ -392,15 +378,9 @@ class _OsAppIconState extends State<_OsAppIcon> {
                   height: side,
                   decoration: BoxDecoration(
                     color: const Color(0xFF141B21).withValues(alpha: 0.72),
-                    borderRadius: BorderRadius.circular(18),
+                    // Quarter-side corners: 16px on the 64px tile, no shadow.
+                    borderRadius: BorderRadius.circular(side * 0.25),
                     border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.35),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
                   ),
                   child: CustomPaint(painter: widget.painter),
                 ),

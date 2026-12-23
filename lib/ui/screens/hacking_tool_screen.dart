@@ -366,21 +366,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
           SafeArea(
             child: Column(
               children: <Widget>[
-                // The game's status bar, so the clock and the balance ride on
-                // the decryption tool too. Mid-puzzle the balance is the one
-                // number the player might want to check.
-                NtbStatusBar(
-                  game: ref.watch(gameStateProvider),
-                  coins: ref.watch(economyProvider).coins,
-                  onStore: () => showStoreModalSheet(
-                    context,
-                    focusMultimedia:
-                        !ref.read(economyProvider).multimediaUnlocked,
-                  ),
-                  // The tool is a modal the run is waiting on: closing it is
-                  // walking away, which has to go through _finish.
-                  onClose: () => _finish(success: false, abandoned: true),
-                ),
+                // The OS status bar (spec §1), so the clock rides on the
+                // decryption tool too. The balance moved off the bar; the
+                // bypass labels below carry the economy instead.
+                NtbStatusBar(game: ref.watch(gameStateProvider)),
                 // The masthead is the same sheet the dossiers use: the tool is
                 // something B.H. left running, not a different app.
                 SizedBox(
@@ -397,10 +386,13 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                     accent: _succeeded
                         ? AppColors.accentSuccess
                         : AppColors.accentTide,
-                    trailing: Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Center(
-                        child: Text(
+                    // The countdown keeps its corner; the × beside it is
+                    // the abandon (spec §1 moved the close out of the status
+                    // bar, and a modal tool must still be walkable-away-from).
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
                           '$_secondsLeft s',
                           style: AppTypography.scriptCaption.copyWith(
                             fontSize: 18,
@@ -409,7 +401,23 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
                                 : AppColors.textSecondary,
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 2),
+                        GestureDetector(
+                          onTap: () {
+                            unawaited(ref.read(hapticsServiceProvider).closeThud());
+                            _finish(success: false, abandoned: true);
+                          },
+                          behavior: HitTestBehavior.opaque,
+                          child: const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 20,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
