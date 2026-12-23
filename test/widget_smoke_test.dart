@@ -57,6 +57,8 @@ import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
 import 'package:no_tide_back/ui/screens/splash_auth_screen.dart';
 import 'package:no_tide_back/ui/widgets/message_bubble.dart';
+import 'package:no_tide_back/models/phone_os.dart';
+import 'package:no_tide_back/ui/widgets/phone_dock.dart';
 
 /// Every screen is mounted once, so a layout exception (overflow, null
 /// provider, bad asset path) fails CI instead of shipping. The screens read
@@ -1153,10 +1155,20 @@ void main() {
       // inbox is the Messages app inside it (spec §1).
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
-      await tester.tap(find.text('Messages'));
+      final bool messagesVisible =
+          find.text('Messages').evaluate().isNotEmpty;
+      await tester.tap(find.text('Messages'), warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byType(PhoneInboxScreen), findsOneWidget);
+      final int inboxCount = find.byType(PhoneInboxScreen).evaluate().length;
+      final int setupCount = find.byType(PlayerSetupScreen).evaluate().length;
+      final bool relayVisible =
+          find.text('RELAY TRAFFIC').evaluate().isNotEmpty;
+      if (inboxCount != 1 || setupCount != 0) {
+        fail('BOOT2>>> messagesVisible=$messagesVisible inbox=$inboxCount '
+            'setup=$setupCount relay=$relayVisible');
+      }
       // The boot plate must be off the screen entirely: no lingering spinner.
+      expect(find.byType(PhoneInboxScreen), findsOneWidget);
       expect(find.byType(PlayerSetupScreen), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
@@ -1864,10 +1876,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
       // Coins and the pack are one control now: the old separate folder icon
-      // must be gone from the status bar, and the profile needs a way in with
-      // the hub deleted.
+      // must be gone from the status bar. Episode 2: the profile entry lives
+      // on the OS home screen (the framed portrait disc), not the status bar.
       expect(find.byIcon(Icons.toll_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.person_outline_rounded), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -2102,51 +2114,26 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the active dock tab wears the studio red, not the teal',
+    testWidgets('the Ep2 dock rides the phone: Home wears the accent at home',
         (WidgetTester tester) async {
-      // Cyan is the interactive accent everywhere else in the game; the dock
-      // was the one place it doubled as "you are here", and the player asked
-      // for the logo's red instead. Asserted on the pixels the widget actually
-      // paints, so re-tinting the icon but not the underline fails here.
+      // Episode 1's dock was a tab bar (messages/vault/terminal/cloud/profile)
+      // whose active tab wore the studio red. Episode 2 replaces it with the
+      // OS dock (spec \u00a71): frosted glass, a Home button in the player's
+      // accent colour, and Back. At home, Home reads as the current place.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
-        _host(const PhoneInboxScreen(), store: offlineStore),
+        _host(const PhoneHomeScreen(), store: offlineStore),
       );
       await tester.pump(const Duration(milliseconds: 400));
 
-      final Iterable<Icon> dockIcons = tester
-          .widgetList<Icon>(find.byIcon(Icons.chat_bubble_outline_rounded));
-      expect(dockIcons, hasLength(1));
-      expect(dockIcons.first.color, AppColors.accentEye);
-
-      // The underline under the active tab. Asserted by identity: it is an
-      // AnimatedContainer, whose colour is not a plain field to read back.
-      expect(find.byKey(const Key('dock_active_ribbon')), findsOneWidget);
+      expect(find.byType(PhoneDock), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Back'), findsOneWidget);
       expect(
-        tester
-            .widget<AnimatedContainer>(
-                find.byKey(const Key('dock_active_ribbon')))
-            .decoration,
-        isA<BoxDecoration>().having(
-          (BoxDecoration d) => d.color,
-          'colour',
-          AppColors.accentEye,
-        ),
-      );
-
-      // Nothing in the dock is still teal.
-      expect(
-        tester
-            .widgetList<Icon>(find.byType(Icon))
-            .where((Icon i) => i.color == AppColors.accentTide)
-            .where((Icon i) =>
-                i.icon == Icons.folder_copy_outlined ||
-                i.icon == Icons.terminal_rounded ||
-                i.icon == Icons.cloud_queue_rounded ||
-                i.icon == Icons.person_outline_rounded),
-        isEmpty,
+        tester.widget<Icon>(find.byIcon(Icons.home_rounded)).color,
+        HsvAccent.tideDefault.toColor(),
       );
       expect(tester.takeException(), isNull);
     });
