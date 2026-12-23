@@ -1154,8 +1154,13 @@ void main() {
       // inbox is the Messages app inside it (spec §1).
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
-      await tester.tap(find.text('Messages'));
+      debugPrint('ZZBOOT preTap messages=${find.text('Messages').evaluate().length}');
+      await tester.tap(find.text('Messages'), warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 500));
+      debugPrint('ZZBOOT postTap inbox=${find.byType(PhoneInboxScreen).evaluate().length} '
+          'chat=${find.byType(ChatRoomScreen).evaluate().length} '
+          'home=${find.byType(PhoneHomeScreen).evaluate().length} '
+          'relay=${find.text('RELAY TRAFFIC').evaluate().length}');
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
       // The boot plate must be off the screen entirely: no lingering spinner.
       expect(find.byType(PlayerSetupScreen), findsNothing);
@@ -2609,6 +2614,9 @@ void main() {
       // chats, so there is deliberately no cast section here any more.
       expect(find.text('Notes'), findsNothing);
       expect(find.text('Your colour'), findsOneWidget);
+      debugPrint('ZZPROF scrollables=${find.byType(Scrollable).evaluate().length} '
+          'portrait=${find.text('Portrait frame').evaluate().length} '
+          'saved=${find.text('Saved to Device').evaluate().length}');
       // The sheet is a lazy ListView and Episode 2 made it taller than the
       // test surface: scroll each later section into view like a player.
       await tester.scrollUntilVisible(
