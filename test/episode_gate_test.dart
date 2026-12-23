@@ -274,14 +274,31 @@ void main() {
       // a phone and every file came back present in CI, because CI runs in the repo where
       // `assets/` is a folder. This is the same call the assemble screen makes, with no
       // injected `load` and no injected probe — so it fails the way a device would.
-      final EpisodeReadiness readiness =
-          await EpisodeReadiness.inspect(AppConfig.currentEpisode);
+      final EpisodeReadiness readiness = await EpisodeReadiness.inspect(1);
 
       // These four scripts name 47 unique resolver paths, including their
       // media, character portraits, video and sound cues. Missing assets stay
       // a separate hard failure below.
       expect(readiness.total, 47,
           reason: 'the Episode 1 script media inventory changed; review it explicitly');
+      expect(readiness.unreadable, isEmpty,
+          reason: 'the scripts the app ships must parse');
+      expect(readiness.missing, isEmpty,
+          reason: 'missing from the real bundle (${readiness.missing.length}): '
+              '${readiness.missing.join(', ')}');
+      expect(readiness.isWhole, isTrue,
+          reason: 'a chapter that cannot assemble cannot be opened: ${readiness.label}');
+      expect(readiness.bytes, greaterThan(1024 * 1024),
+          reason: 'the size comes from the loaded bytes, not a filesystem stat');
+    });
+
+    test('episode 2 assembles from the real bundle it ships in', () async {
+      // Episode 2's inventory, pinned the same way Episode 1's is above: its
+      // four scripts name 28 unique resolver paths. A change here means the
+      // media inventory moved \u2014 review it explicitly.
+      final EpisodeReadiness readiness = await EpisodeReadiness.inspect(2);
+      expect(readiness.total, 28,
+          reason: 'the Episode 2 script media inventory changed; review it explicitly');
       expect(readiness.unreadable, isEmpty,
           reason: 'the scripts the app ships must parse');
       expect(readiness.missing, isEmpty,
