@@ -340,7 +340,9 @@ void main() {
       ));
       await tester.pump(const Duration(milliseconds: 300));
       FlutterError.onError = previousOnError;
-      expect(frameErrors, isEmpty, reason: frameErrors.join('\n---\n'));
+      if (frameErrors.isNotEmpty) {
+        fail('FRAMERR>>> ${frameErrors.first.split('\n').first}');
+      }
       // The clock and the balance are the game's status bar; a conversation
       // used to draw neither, so the time of day vanished on the screen the
       // player spends the most time on.
@@ -1168,8 +1170,9 @@ void main() {
           .map((Element e) => (e.widget as Text).data ?? '')
           .where((String t) => t.isNotEmpty)
           .toList();
-      expect(onScreenTexts, contains('Messages'),
-          reason: 'ON-SCREEN TEXTS: $onScreenTexts');
+      if (!onScreenTexts.contains('Messages')) {
+        fail('TEXTS>>> ${onScreenTexts.join('|')}');
+      }
       await tester.tap(find.text('Messages'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(PhoneInboxScreen), findsOneWidget);
