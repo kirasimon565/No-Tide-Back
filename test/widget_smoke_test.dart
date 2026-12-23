@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show BoxHitTestResult, HitTestEntry, RenderBox;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1430,7 +1429,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final ProviderContainer container = ProviderContainer(
-        overrides: <Override>[
+        overrides: [
           gameStoreProvider.overrideWithValue(offlineStore),
           gameStateProvider.overrideWith(() => _StalledOpenNotifier()),
         ],

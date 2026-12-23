@@ -34,7 +34,6 @@ import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
-import 'package:no_tide_back/ui/widgets/choice_drawer.dart';
 
 const Size _logical = Size(360, 640);
 const double _pixelRatio = 3.0;
