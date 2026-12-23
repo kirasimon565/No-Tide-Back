@@ -2257,13 +2257,21 @@ void main() {
       expect(tester.getTopLeft(drawerText('Terminal')).dy,
           greaterThan(tester.getTopLeft(drawerText('Settings')).dy));
 
-      // Pill tap in the drawer pops back to Home (stepped pumps again:
-      // the exiting drawer stays findable until its transition ends).
-      await tester.tap(find.byKey(const Key('gesture-pill-home')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pump();
+      // Pill tap in the drawer pops back to Home. Scoped to the drawer
+      // subtree: find.byKey alone also matches Home's pill underneath
+      // (the previous route stays onstage-flagged in this harness).
+      await tester.tap(find.descendant(
+        of: find.byKey(const Key('os-app-drawer')),
+        matching: find.byKey(const Key('gesture-pill-home')),
+      ));
+      // Bounded pump-loop until the exit transition has fully run (the
+      // exiting route stays in the tree until its animation ends).
+      for (int i = 0;
+          i < 24 &&
+              find.byKey(const Key('os-app-drawer')).evaluate().isNotEmpty;
+          i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       // Drawer gone (the dock's own Terminal label, of course, stays).
       expect(find.byKey(const Key('os-app-drawer')), findsNothing);
       expect(tester.takeException(), isNull);
