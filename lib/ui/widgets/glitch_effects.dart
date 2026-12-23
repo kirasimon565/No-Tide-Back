@@ -303,6 +303,20 @@ class _DecryptingImageState extends State<DecryptingImage>
         // Pixelation resolving to clear (spec §3): block cells shrink from
         // 20px to 1px over the 0.5s, with the old sideways jitter kept so
         // the resolve still reads as decryption, not a fade.
+        if (_controller.isCompleted) {
+          // Resolved: the plain image widget is cheaper (and identical)
+          // than a 1px-cell painter pass.
+          return SizedBox(
+            width: widget.width,
+            height: widget.height,
+            child: Image(
+              image: AssetImage(widget.assetPath),
+              width: widget.width,
+              height: widget.height,
+              fit: BoxFit.cover,
+            ),
+          );
+        }
         final double p = Curves.easeOutCubic.transform(_controller.value);
         final double dx = 3 * (1 - p) * math.sin(_controller.value * 40);
         return ClipRect(

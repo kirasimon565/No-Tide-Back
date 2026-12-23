@@ -526,7 +526,12 @@ void main() {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (BuildContext _) => const EdgeSwipeBack(
-                      child: Scaffold(body: Center(child: Text('page two'))),
+                      child: Scaffold(
+                        body: ColoredBox(
+                          color: Color(0xFF101418),
+                          child: Center(child: Text('page two')),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -537,10 +542,21 @@ void main() {
         ),
       );
       await tester.tap(find.text('open'));
-      await tester.pump(const Duration(milliseconds: 400));
+      for (int i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('page two'), findsOneWidget);
-      await tester.dragFrom(const Offset(6, 300), const Offset(160, 0));
-      await tester.pump(const Duration(milliseconds: 400));
+      final TestGesture gesture =
+          await tester.startGesture(const Offset(6, 300));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(70, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(90, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.up();
+      for (int i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('page two'), findsNothing);
       expect(tester.takeException(), isNull);
     });
