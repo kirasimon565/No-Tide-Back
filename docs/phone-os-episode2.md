@@ -52,9 +52,10 @@ rule, and script writers own the lift — see `docs/script-reference.md`.)
   (full-width top, 50% bottom tail, 1px `#333333` diagonal edges) over
   an 8px charcoal bar, title in `#0A84FF` 24px; below it the list is a
   floating panel (round 10): `#1A1A1A`, 16px side gutters, 24px rounded
-  corners, a 2px `#FF3B30` top border with a soft red `boxShadow` glow
-  (`0.4` alpha, blur 12, offset `0,-4`) bleeding upward, and 1px
-  `#333333` on the other three sides; no tabs — DMs and the group live in one list sorted
+  corners, a 1px `#333333` border on all sides, and the red at the top
+  is light only — a soft `boxShadow` glow (`#FF3B30` at `0.6` alpha,
+  blur 15, spread 2, offset `0,-5`) bleeding upward into the gap
+  under the trapezoid, no red border (round 11); no tabs — DMs and the group live in one list sorted
   by recency (story-clock). Rows (76px): 3px trust rule on the panel's
   inner left edge
   (green `#34C759` >= 7, yellow `#FFCC00` 4-6, red `#FF3B30` <= 3, from
