@@ -180,8 +180,8 @@ class _Incoming extends StatelessWidget {
     final String name = message.senderNameOverride ??
         (AppConfig.characterNames[message.senderId] ??
             _titleCase(message.senderId));
-    // Master prompt §2: bespoke asymmetric bubble (top-left 4px, the
-    // other corners 12px), #1E1E1E fill, 1px #333333 stroke. The sender
+    // Round 5 §2: bespoke asymmetric bubble (top-left 4px sharp, the
+    // other corners 16px), #1E1E1E fill, 1px #333333 stroke. The sender
     // name rides INSIDE the bubble top-left on every message (group and
     // DM alike); the timestamp sits OUTSIDE below, right-aligned, and
     // only cluster heads carry one. While the sender hallucinates,
@@ -215,9 +215,9 @@ class _Incoming extends StatelessWidget {
               color: const Color(0xFF1E1E1E),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(4),
-                topRight: Radius.circular(12),
-                bottomRight: Radius.circular(12),
-                bottomLeft: Radius.circular(12),
+                topRight: Radius.circular(16),
+                bottomRight: Radius.circular(16),
+                bottomLeft: Radius.circular(16),
               ),
               border: Border.all(color: const Color(0xFF333333), width: 1),
               boxShadow: glitching
@@ -304,9 +304,10 @@ class _Outgoing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Master prompt §2A (mirrored): top-right 4px, the other corners
-    // 12px, fill = the player's accent, no stroke, white 15px text.
-    // The sender name rides inside top-left like every other bubble;
+    // Round 5 §2 (mirrored): top-right 4px sharp, the other corners
+    // 16px; a secure-terminal bubble — #1E1E1E fill (never a solid
+    // accent block) with a 2px accent ring, white 15px text. The
+    // sender name rides inside top-left like every other bubble;
     // the timestamp sits outside below, left-aligned, cluster heads only.
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, left: 56),
@@ -320,19 +321,17 @@ class _Outgoing extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 320),
               padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
               decoration: BoxDecoration(
-                color: accent ?? AppColors.bubbleOutgoing,
+                color: const Color(0xFF1E1E1E),
                 borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(12),
+                  topLeft: Radius.circular(16),
                   topRight: Radius.circular(4),
-                  bottomRight: Radius.circular(12),
-                  bottomLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
                 ),
-                border: accent == null
-                    ? Border.all(
-                        color: AppColors.accentTide.withValues(alpha: 0.35),
-                        width: 1,
-                      )
-                    : null,
+                border: Border.all(
+                  color: accent ?? AppColors.accentTide,
+                  width: 2,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,7 +351,7 @@ class _Outgoing extends StatelessWidget {
                     text,
                     style: AppTypography.body.copyWith(
                       fontSize: 15,
-                      color: accent != null ? Colors.white : null,
+                      color: Colors.white,
                     ),
                   ),
                 ],

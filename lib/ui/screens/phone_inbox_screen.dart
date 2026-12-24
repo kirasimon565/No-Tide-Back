@@ -365,7 +365,7 @@ class _MessagesHeader extends StatelessWidget {
       clipper: const _ConcaveNotchClipper(),
       child: Container(
         color: const Color(0xFF1C1C1E),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
         alignment: Alignment.center,
         child: const Text(
           'Messenger',
@@ -393,8 +393,8 @@ class _ConcaveNotchClipper extends CustomClipper<Path> {
     final double w = size.width;
     final double h = size.height;
     final double cx = w / 2;
-    const double halfWidth = 64;
-    const double depth = 16;
+    const double halfWidth = 46;
+    const double depth = 20;
     return Path()
       ..moveTo(0, 0)
       ..lineTo(w, 0)

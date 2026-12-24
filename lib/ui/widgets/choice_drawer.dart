@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,12 +10,12 @@ import '../../models/ntb_ast_node.dart';
 import '../../models/player_profile.dart';
 import '../../providers/auth_store_provider.dart';
 
-/// The reply terminal (master prompt §4): where the player picks their
-/// line. A flat `#121212` panel under one hairline, the player's avatar
-/// anchored dead-centre overlapping the seam, and the options as plain
-/// rounded blocks — no game-y prompts, no signature lines, nothing that
-/// says "what do you say". Premium options carry their lock and cost on
-/// the right edge, cost in the player's accent.
+/// The reply options (round 5 §5): plain rounded blocks floating
+/// between the feed-notch avatar and the write-message anchor — no
+/// panel, no prompts, nothing game-y. Premium options carry their lock
+/// and cost on the right edge, cost in the player's accent. The
+/// player's avatar itself lives in the feed's bottom notch (chat
+/// screen), not here.
 class ChoiceDrawer extends StatelessWidget {
   const ChoiceDrawer({
     required this.options,
@@ -24,7 +23,6 @@ class ChoiceDrawer extends StatelessWidget {
     required this.onSelected,
     this.busyChoiceId,
     this.profile = const PlayerProfile(),
-    this.avatarCacheKey,
     this.playerAccent,
     super.key,
   });
@@ -37,10 +35,6 @@ class ChoiceDrawer extends StatelessWidget {
   /// The player's identity: their portrait (or initial) anchors the seam.
   final PlayerProfile profile;
 
-  /// Changes when the photo file changes, so the portrait is not served
-  /// from a stale image-cache entry.
-  final Object? avatarCacheKey;
-
   /// The player's accent (ThemeNotifier via the OS provider), used for
   /// locked-choice costs. Null keeps the legacy tide fallback.
   final Color? playerAccent;
@@ -48,131 +42,29 @@ class ChoiceDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color accent = playerAccent ?? AppColors.accentTide;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: <Widget>[
-        Container(
-          decoration: const BoxDecoration(
-            color: Color(0xFF121212),
-            border: Border(
-              top: BorderSide(color: Color(0xFF2C2C2E), width: 1),
+    return Padding(
+      // Top room clears the feed-notch avatar hanging below the feed;
+      // the buttons then sit between the avatar and the input anchor.
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (int i = 0; i < options.length; i++) ...<Widget>[
+            if (i > 0) const SizedBox(height: 8),
+            _ChoiceButton(
+              option: options[i],
+              economy: economy,
+              profile: profile,
+              accent: accent,
+              busy: busyChoiceId == options[i].param('id'),
+              onTap: () => onSelected(options[i]),
             ),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              // Top room for the avatar's lower half (it hangs 28px into
-              // the panel from its -16px anchor).
-              padding: const EdgeInsets.fromLTRB(16, 36, 16, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  for (int i = 0; i < options.length; i++) ...<Widget>[
-                    if (i > 0) const SizedBox(height: 8),
-                    _ChoiceButton(
-                      option: options[i],
-                      economy: economy,
-                      profile: profile,
-                      accent: accent,
-                      busy: busyChoiceId == options[i].param('id'),
-                      onTap: () => onSelected(options[i]),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-        // The speaker anchor: dead centre, overlapping the hairline seam
-        // by 16px, so the blocks below read as this person's words.
-        Positioned(
-          top: -16,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: _PlayerAnchorAvatar(
-              size: 44,
-              photoFile: _photoFile(profile),
-              initial: _initial(profile),
-              cacheKey: avatarCacheKey,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _initial(PlayerProfile profile) {
-    final String name = profile.playerName.trim();
-    return name.isEmpty ? 'N' : name.substring(0, 1).toUpperCase();
-  }
-
-  String? _photoFile(PlayerProfile profile) {
-    final String? path = profile.photoPath;
-    if (path == null || path.isEmpty) return null;
-    return File(path).existsSync() ? path : null;
-  }
-}
-
-/// The player's portrait disc on the seam: photo when they have one, the
-/// initial (default `N`) when they don't. The `#121212` ring cuts it out
-/// of the hairline so it sits *on* the seam, not glued over it.
-class _PlayerAnchorAvatar extends StatelessWidget {
-  const _PlayerAnchorAvatar({
-    required this.size,
-    required this.photoFile,
-    required this.initial,
-    this.cacheKey,
-  });
-
-  final double size;
-  final String? photoFile;
-  final String initial;
-  final Object? cacheKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget core = photoFile != null
-        ? Image.file(
-            File(photoFile!),
-            key: ValueKey<Object?>(cacheKey ?? photoFile),
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
-                _initialDisc(),
-          )
-        : _initialDisc();
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: const Color(0xFF1C1C1E),
-        border: Border.all(color: const Color(0xFF121212), width: 2),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
+          ],
         ],
       ),
-      child: ClipOval(child: Center(child: core)),
     );
   }
-
-  Widget _initialDisc() => Text(
-        initial,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: size * 0.46,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-          height: 1.0,
-        ),
-      );
 }
 
 /// One reply block (master prompt §4C): rounded rectangle, `#1C1C1E` on
