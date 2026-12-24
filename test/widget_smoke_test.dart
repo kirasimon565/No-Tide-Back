@@ -259,7 +259,7 @@ void main() {
       // Tall enough that every field builds: the assertions below are about
       // which sections exist, and a lazy ListView below the fold looks
       // exactly like an absent section.
-      await tester.binding.setSurfaceSize(const Size(400, 1800));
+      await tester.binding.setSurfaceSize(const Size(400, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(_host(
         const CharacterProfileScreen(characterId: 'maya'),
