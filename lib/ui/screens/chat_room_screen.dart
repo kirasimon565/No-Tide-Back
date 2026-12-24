@@ -850,7 +850,7 @@ class _PackageOffer extends StatelessWidget {
   }
 }
 
-/// The input anchor (round 5 §1): the persistent write-message field at
+/// The input anchor (round 5 §1): the persistent message field at
 /// the foot of the conversation, above the gesture pill. It is not a
 /// text entry — the blinking cursor sells "about to type"; tapping it
 /// is the reader's turn to advance (with choices pending, the canned
@@ -883,7 +883,7 @@ class _InputAnchorBar extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 const Text(
-                  'write message',
+                  'Type a message',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 15,
@@ -901,7 +901,7 @@ class _InputAnchorBar extends StatelessWidget {
   }
 }
 
-/// The cursor after "write message": a 1x18px white bar hard-blinking on
+/// The cursor after "Type a message": a 1x18px white bar hard-blinking on
 /// an 0.8s cycle (1.6s controller, thresholded at the midpoint).
 class _BlinkingCursor extends StatefulWidget {
   const _BlinkingCursor();

@@ -137,6 +137,7 @@ Future<void> _capture(
   Widget screen, {
   Future<void> Function()? prepare,
   bool alignBlinkCursor = false,
+  double? cropLogicalHeight,
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
@@ -203,10 +204,31 @@ Future<void> _capture(
   final Uint8List? png = await tester.runAsync<Uint8List?>(() async {
     final ui.Image image = await boundary.toImage(pixelRatio: _pixelRatio);
     expect(image.width, 1080, reason: 'Play wants 1080px wide');
-    expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
-    final ByteData? data =
-        await image.toByteData(format: ui.ImageByteFormat.png);
+    if (cropLogicalHeight == null) {
+      expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
+      final ByteData? data =
+          await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      return data?.buffer.asUint8List();
+    }
+    // Header-detail crop (round 7): re-rasterise only the top strip so
+    // the inbox curve edge can be judged at full resolution.
+    final int cropPx = (cropLogicalHeight * _pixelRatio).round();
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    final Canvas canvas = Canvas(recorder);
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), cropPx.toDouble()),
+      Rect.fromLTWH(0, 0, image.width.toDouble(), cropPx.toDouble()),
+      Paint(),
+    );
+    final ui.Picture picture = recorder.endRecording();
+    final ui.Image cropped = await picture.toImage(image.width, cropPx);
+    picture.dispose();
     image.dispose();
+    final ByteData? data =
+        await cropped.toByteData(format: ui.ImageByteFormat.png);
+    cropped.dispose();
     return data?.buffer.asUint8List();
   });
   expect(png, isNotNull, reason: 'could not encode $file');
@@ -728,6 +750,14 @@ Future<void> main() async {
 
     // The same screen as a repo-only approval shot (bypasses the cap).
     await _capture(tester, 'review-inbox', const PhoneInboxScreen());
+    // Header-only crop of the same seeded state, so the notch curve
+    // edge can be judged at full resolution (round 7).
+    await _capture(
+      tester,
+      'review-inbox-header',
+      const PhoneInboxScreen(),
+      cropLogicalHeight: 215,
+    );
     await isar.saveActive(const GameSaveState());
 
     // 7. A dossier. Not in the upload list — the listing is capped at six — but
