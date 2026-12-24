@@ -309,13 +309,13 @@ class InboxBackdrop extends StatelessWidget {
       const ColoredBox(color: Color(0xFF0F0F0F));
 }
 
-/// The message list surface (round 10, glow revised round 11): the
+/// The message list surface (round 10, cleaned up round 12): the
 /// trapezoid header over a floating rounded panel — `#1A1A1A`, 24px
-/// corners, 16px gutters, a 1px `#333333` rule on all sides, and a
-/// soft red neon glow bleeding upward from the top edge (`boxShadow`
-/// `#FF3B30` at 0.6 alpha, blur 15, spread 2, offset `0,-5`). The red
-/// is light only — no red border anywhere. Pull-to-refresh stays (it
-/// refreshes the economy), recoloured to the OS blue.
+/// corners, 16px gutters so the charcoal screen shows through on the
+/// sides, and a plain 1px `#333333` border. Nothing else defines the
+/// panel: no red, no glow, no shadow (round 11's red `boxShadow` was
+/// deleted on instruction). Pull-to-refresh stays (it refreshes the
+/// economy), recoloured to the OS blue.
 class _MessagesPanel extends StatelessWidget {
   const _MessagesPanel({
     required this.panelKey,
@@ -340,27 +340,17 @@ class _MessagesPanel extends StatelessWidget {
           const _MessagesHeader(),
           Expanded(
             child: Padding(
-              // Vertical breathing room so the panel truly floats and the
-              // upward red glow has charcoal to bleed into above it.
+              // Vertical breathing room so the panel truly floats.
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1A1A1A),
                   borderRadius: BorderRadius.circular(24),
-                  // Uniform 1px `#333333` on all sides. The red at the
-                  // top is light, not a border: the shadow below is the
-                  // only red — soft, blurred, and thrown upward.
+                  // The panel is defined by its margin (charcoal shows
+                  // through on the sides) and this plain 1px border.
+                  // No shadow, no glow, no red (round 12).
                   border: Border.all(color: const Color(0xFF333333)),
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color:
-                          const Color(0xFFFF3B30).withValues(alpha: 0.6),
-                      blurRadius: 15,
-                      spreadRadius: 2,
-                      offset: const Offset(0, -5),
-                    ),
-                  ],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(23),
