@@ -383,8 +383,8 @@ for that person (Mom/Chloe in a fresh run). The stacked cards
 Points (STATUS Reachable/Offline from live presence, CONNECTION as the
 relation line's first phrase, LAST SEEN location + time), C Timeline
 (THEN/NOW where the cast file carries them), D Locked Intel (`#121212`,
-red-orange warning border, lock icon; locked reads "Still locked — story
-has not reached this yet." in italic grey, opened by its script flag to
+red-orange warning border, lock icon; locked reads "Still locked. The
+story has not reached this yet." in italic grey, opened by its script flag to
 the secret text, tap is a no-op) and E Voice (16px white quote behind a
 2px character-accent rule). Dropped from this screen per spec: tagline,
 opening line, wristband note, gallery strip, clue list and the
@@ -405,4 +405,7 @@ section headers 18px + italic subtitles for Data Points / Timeline /
 Locked Intel / Voice). Same data, same gating, same trust bar — now
 sitting as the first field under the divider. Captures regenerated:
 `phone-7`, `review-dossier-beatrice(+lower)`, `review-dossier-chloe(+lower)`.
+Follow-up: all em dashes removed from every profile string (bios,
+Timeline fields, relations, wristbands, LAST SEEN, the locked line),
+pinned by a smoke assert over the whole cast file's profile text.
 

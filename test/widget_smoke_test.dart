@@ -335,7 +335,7 @@ void main() {
       expect(find.text('Timeline'), findsOneWidget);
       expect(find.text('Locked Intel'), findsOneWidget);
       expect(
-        find.text('Still locked — story has not reached this yet.'),
+        find.text('Still locked. The story has not reached this yet.'),
         findsOneWidget,
       );
       expect(find.text('Voice'), findsOneWidget);
@@ -2933,9 +2933,25 @@ void main() {
         final String firstLine = member.bio.split(RegExp(r'\n+')).first.trim();
         expect(find.text(firstLine), findsWidgets,
             reason: '${member.id} dossier lost its summary bio');
-        // No em dashes in the Summary text (round 15 follow-up).
-        expect(firstLine.contains('—'), isFalse,
-            reason: '${member.id} summary carries an em dash');
+        // No em dashes anywhere in the profile text (round 15 follow-up):
+        // every string the dossier can print for this person is checked.
+        for (final String text in <String>[
+          member.bio,
+          member.tagline,
+          member.relation,
+          member.lastSeen,
+          member.wristband,
+          member.secretPrompt,
+          member.secretRevealed,
+          if (member.voice != null) member.voice!,
+          for (final CastField field in member.fields) ...<String>[
+            field.label,
+            field.value,
+          ],
+        ]) {
+          expect(text.contains('—'), isFalse,
+              reason: '${member.id} profile text carries an em dash: $text');
+        }
         for (final String label in <String>[
           'STATUS',
           'CONNECTION',

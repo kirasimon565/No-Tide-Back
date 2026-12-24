@@ -5,7 +5,7 @@ import '../../models/cast_member.dart';
 ///
 /// Written from the character bibles (Jessica / Abigail / Beatrice / Maya / Kai,
 /// plus Kathy and the two at home). Voice notes here match how each of them is
-/// *supposed* to write in the `.ntb` scripts — the scripts are the source of
+/// *supposed* to write in the `.ntb` scripts. The scripts are the source of
 /// truth for dialogue, this file is the source of truth for identity.
 abstract final class CastDirectory {
   static const List<CastMember> island = <CastMember>[
@@ -28,13 +28,13 @@ abstract final class CastDirectory {
       fields: <CastField>[
         CastField('ROLE', 'Lab lead, contract hire'),
         CastField('BASED', 'Wing A, third bench'),
-        CastField('THEN', 'Research associate — contract not renewed'),
+        CastField('THEN', 'Research associate, contract not renewed'),
         CastField('NOW', 'Hired for the Sector Four launch'),
       ],
-      relation: 'your ride home — you two came out together, and you are the one '
+      relation: 'your ride home. You two came out together, and you are the one '
           'who talked her into the contract',
       lastSeen: 'Wing A lit lab, 00:47',
-      wristband: 'red — Wing A, lab access',
+      wristband: 'red: Wing A, lab access',
       bioMore: 'The precision is not arrogance; it is the only thing she can '
           'control. Her mother starts treatment next month, her last lab still '
           'owes her three months of overtime, and she has done the arithmetic on '
@@ -70,11 +70,11 @@ abstract final class CastDirectory {
         CastField('ROLE', 'Freelance photographer / videographer'),
         CastField('BASED', 'Wherever the light is'),
         CastField('THEN', 'Travel and wildlife commissions'),
-        CastField('NOW', 'Documenting the launch — and the crew'),
+        CastField('NOW', 'Documenting the launch, and the crew'),
       ],
       relation: 'the one who took your side before she knew the facts',
       lastSeen: 'Wing B stairwell, 00:41',
-      wristband: 'amber — visitor, no wing access',
+      wristband: 'amber: visitor, no wing access',
       secretPrompt: 'What she was actually filming when the jammer hit.',
       secretFlag: 'hack_1_success',
       secretRevealed: 'She was not filming the launch. She was filming who went '
@@ -101,11 +101,11 @@ abstract final class CastDirectory {
         CastField('ROLE', 'Independent genetic consultant'),
         CastField('BASED', 'Lab and records room'),
         CastField('THEN', "Jessica's assistant"),
-        CastField('NOW', 'Consultant — and your cousin'),
+        CastField('NOW', 'Consultant, and your cousin'),
       ],
-      relation: 'your cousin — the one who gets seated in the middle of the boat',
+      relation: 'your cousin. The one who gets seated in the middle of the boat',
       lastSeen: 'records room, 00:52',
-      wristband: 'red — Wing A, lab access',
+      wristband: 'red: Wing A, lab access',
       secretPrompt: 'Something she has not told the group about the contract.',
       secretFlag: 'trust_beatrice',
       secretRevealed: 'She has read the clause nobody else has: the one that says '
@@ -135,9 +135,9 @@ abstract final class CastDirectory {
         CastField('THEN', 'Freelance, three months behind on invoices'),
         CastField('NOW', 'Contract hire for the launch materials'),
       ],
-      relation: 'your oldest friend — since before either of you could drive',
+      relation: 'your oldest friend, since before either of you could drive',
       lastSeen: 'media room, 01:03',
-      wristband: 'blue — media and design',
+      wristband: 'blue: media and design',
       secretPrompt: 'Why the requests come in at two in the morning.',
       secretFlag: 'ev_maya_burner',
       secretRevealed: 'The second phone is not for work. B.H. gave her a number '
@@ -167,8 +167,8 @@ abstract final class CastDirectory {
         CastField('NOW', 'Standing by, engine warm'),
       ],
       relation: 'the stranger you are all trusting with the way out',
-      lastSeen: 'south cove, anchored offshore — never comes ashore',
-      wristband: 'none — he never comes ashore',
+      lastSeen: 'south cove, anchored offshore, never comes ashore',
+      wristband: 'none. He never comes ashore',
       secretPrompt: 'What B.H. is paying him that he has not mentioned.',
       secretFlag: 'ev_southwest_inlet',
       secretRevealed: 'The rate is triple his usual because the contract says '
@@ -198,7 +198,7 @@ abstract final class CastDirectory {
       ],
       relation: 'the person who decides whether you are allowed to leave',
       lastSeen: 'front desk, Sub-Level A, 00:39',
-      wristband: 'black — site authority',
+      wristband: 'black: site authority',
       secretPrompt: 'Something she has not put in an incident report.',
       secretFlag: 'trust_kathy',
       secretRevealed: 'She logged the corridor camera as faulty three days before '

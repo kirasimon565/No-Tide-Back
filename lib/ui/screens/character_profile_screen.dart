@@ -135,10 +135,11 @@ class _CharacterProfileScreenState
         presence.online || presence.lastSeenLabel.isNotEmpty;
 
     final String status = _statusFor(member, game, presence);
-    // CONNECTION is the first phrase of the relation line: "your cousin —
-    // the one who gets seated in the middle of the boat" files as a field
+    // CONNECTION is the first sentence of the relation line: "your cousin.
+    // The one who gets seated in the middle of the boat" files as a field
     // value, not a sentence.
-    final String connection = dossier.relation.split('—').first.trim();
+    final String connection =
+        dossier.relation.split(RegExp(r'[.]')).first.trim();
     final String lastSeen = hasLivePresence &&
             presence.lastSeenLabel.isNotEmpty
         ? presence.lastSeenLabel
@@ -685,7 +686,7 @@ class _LockedField extends StatelessWidget {
                 child: Text(
                   open
                       ? dossier.secretText
-                      : 'Still locked — story has not reached this yet.',
+                      : 'Still locked. The story has not reached this yet.',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 15,
