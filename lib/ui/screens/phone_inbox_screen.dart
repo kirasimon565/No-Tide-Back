@@ -352,9 +352,9 @@ class _MessagesPanel extends StatelessWidget {
 }
 
 /// The title bar (spec §2, revised): "Messenger" dead-centre on a
-/// `#1C1C1E` block whose own bottom edge is clipped by a wide, shallow
-/// scoop at the horizontal centre (custom clipper on the container
-/// itself) — the charcoal list shows through the cut, hard edge.
+/// `#1C1C1E` block whose bottom edge stops short of the container's
+/// foot and is cut by a wide shallow U at centre (custom clipper on
+/// the container itself) — the charcoal list shows through the hole.
 class _MessagesHeader extends StatelessWidget {
   const _MessagesHeader();
 
@@ -364,7 +364,7 @@ class _MessagesHeader extends StatelessWidget {
       clipper: const _ConcaveNotchClipper(),
       child: Container(
         color: const Color(0xFF1C1C1E),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
         alignment: Alignment.center,
         child: const Text(
           'Messenger',
@@ -380,11 +380,12 @@ class _MessagesHeader extends StatelessWidget {
   }
 }
 
-/// Header outline: straight top and sides; the bottom edge runs
-/// straight until centre, where a single quadratic curve — control
-/// pulled clearly upward — scoops UP into the block (180px wide,
-/// 22px deep) and settles back. The scooped region is clipped away,
-/// showing the charcoal list through a hard, clean edge.
+/// Header outline (round 8, the user's exact logic): straight top
+/// and sides; the bottom edge stops 20px above the container bottom,
+/// then a single quadratic curve — control pulled clearly UP into
+/// the block — scoops the centre (180px wide, 22px deep). Everything
+/// below that edge is clipped away: the header is simply missing
+/// there, and the charcoal list shows through the hole.
 class _ConcaveNotchClipper extends CustomClipper<Path> {
   const _ConcaveNotchClipper();
 
@@ -394,14 +395,16 @@ class _ConcaveNotchClipper extends CustomClipper<Path> {
     final double h = size.height;
     final double cx = w / 2;
     const double halfWidth = 90;
+    const double edgeInset = 20;
     const double depth = 22;
+    final double edgeY = h - edgeInset;
     return Path()
       ..moveTo(0, 0)
       ..lineTo(w, 0)
-      ..lineTo(w, h)
-      ..lineTo(cx + halfWidth, h)
-      ..quadraticBezierTo(cx, h - 2 * depth, cx - halfWidth, h)
-      ..lineTo(0, h)
+      ..lineTo(w, edgeY)
+      ..lineTo(cx + halfWidth, edgeY)
+      ..quadraticBezierTo(cx, edgeY - 2 * depth, cx - halfWidth, edgeY)
+      ..lineTo(0, edgeY)
       ..close();
   }
 
