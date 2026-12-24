@@ -161,18 +161,25 @@ Future<void> _capture(
       hostWrapper: hostWrapper,
     );
   } catch (error) {
-    final String headline = error
+    // Drain anything the binding also collected, then fail with a short,
+    // self-describing message: the raw exception's stack is ~700 rebuild
+    // frames, which pushes its own headline out of the CI log tail the
+    // workflow promotes to annotations (title=render). A TestFailure's
+    // stack is a dozen frames, so the headline stays in the window.
+    tester.takeException();
+    final List<String> lines = error
         .toString()
         .split('\n')
         .map((String line) => line.trim())
-        .firstWhere((String line) => line.isNotEmpty,
-            orElse: () => 'unknown error')
-        .replaceAll('%', '%25');
-    final String trimmed =
-        headline.length > 220 ? headline.substring(0, 220) : headline;
+        .where((String line) => line.isNotEmpty)
+        .take(6)
+        .toList();
+    final String detail =
+        (lines.isEmpty ? 'unknown error' : lines.join(' | '))
+            .replaceAll('%', '%25');
     // ignore: avoid_print
-    print('::error title=capture-$file::CAPTURE $file FAILED: $trimmed');
-    rethrow;
+    print('::error title=capture-$file::CAPTURE $file FAILED: $detail');
+    fail('CAPTURE $file FAILED: $detail');
   }
 }
 
