@@ -50,11 +50,17 @@ rule, and script writers own the lift — see `docs/script-reference.md`.)
   `#0F0F0F` charcoal, no wallpaper/glass/radio chrome. One clean
   "Messenger" title centred in a `#1C1C1E` inverted-trapezoid header
   (full-width top, 50% bottom tail, 1px `#333333` diagonal edges) over
-  an 8px charcoal bar, title in `#0A84FF` 24px; no tabs — DMs and the group live in one list sorted
-  by recency (story-clock). Rows: 2px trust rule on the far left
+  an 8px charcoal bar, title in `#0A84FF` 24px; below it the list is a
+  floating panel (round 10): `#1A1A1A`, 16px side gutters, 24px rounded
+  corners, a 2px `#FF3B30` top border with a soft red `boxShadow` glow
+  (`0.4` alpha, blur 12, offset `0,-4`) bleeding upward, and 1px
+  `#333333` on the other three sides; no tabs — DMs and the group live in one list sorted
+  by recency (story-clock). Rows (76px): 3px trust rule on the panel's
+  inner left edge
   (green `#34C759` >= 7, yellow `#FFCC00` 4-6, red `#FF3B30` <= 3, from
-  `trust_<character>`; the group averages the island cast), 48px circular
-  avatar (30% black overlay when offline), Inter 16 bold white name
+  `trust_<character>`; the group averages the island cast), 50px circular
+  avatar (30% black overlay when offline), Inter 17 bold white name, with a
+  1px `#2C2C2E` separator inset 76px from the left
   (group = "Island Group"), 14px grey one-line preview from the last
   message, 12px stamp (`now`/`2m`/`1h`/`Yesterday`) + 10px lock
   (`#8E8E93`; green `#34C759` with a 2s opacity pulse when

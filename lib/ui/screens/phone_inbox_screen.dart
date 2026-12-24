@@ -256,23 +256,24 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
                     onRefresh: () =>
                         ref.read(economyProvider.notifier).refresh(),
                     children: <Widget>[
-                      for (final ChatThread thread in threads)
+                      for (int i = 0; i < threads.length; i++)
                         _ChatRow(
-                          thread: thread,
+                          thread: threads[i],
+                          showSeparator: i < threads.length - 1,
                           nowTime: game.environmentTime,
-                          trustColor: _trustColorFor(thread, game),
+                          trustColor: _trustColorFor(threads[i], game),
                           secretTeamUnlocked: game
                                   .save?.variables['secret_team_unlocked'] ==
                               true,
                           unread:
-                              game.unreadByThread[thread.threadId] ?? 0,
+                              game.unreadByThread[threads[i].threadId] ?? 0,
                           lastMessage: ref
                               .read(gameStateProvider.notifier)
-                              .lastMessageFor(thread.threadId),
+                              .lastMessageFor(threads[i].threadId),
                           typingName: ref
                               .read(gameStateProvider.notifier)
-                              .typingNameFor(thread.threadId),
-                          onTap: () => _openThread(thread),
+                              .typingNameFor(threads[i].threadId),
+                          onTap: () => _openThread(threads[i]),
                         ),
                       if (threads.isEmpty) const _EmptyBoard(),
                     ],
@@ -308,9 +309,12 @@ class InboxBackdrop extends StatelessWidget {
       const ColoredBox(color: Color(0xFF0F0F0F));
 }
 
-/// The message list surface: flat charcoal, one clean title, a hairline
-/// under it, rows edge to edge. Pull-to-refresh stays (it refreshes the
-/// economy), recoloured to the OS blue.
+/// The message list surface (round 10): the trapezoid header over a
+/// floating rounded panel — `#1A1A1A`, 24px corners, 16px gutters, a
+/// sharp `#FF3B30` top border with a soft red glow bleeding upward
+/// (`boxShadow` offset `0,-4`), and a 1px `#333333` rule on the other
+/// three sides against the charcoal ground. Pull-to-refresh stays (it
+/// refreshes the economy), recoloured to the OS blue.
 class _MessagesPanel extends StatelessWidget {
   const _MessagesPanel({
     required this.panelKey,
@@ -334,14 +338,43 @@ class _MessagesPanel extends StatelessWidget {
         children: <Widget>[
           const _MessagesHeader(),
           Expanded(
-            child: RefreshIndicator(
-              color: const Color(0xFF0A84FF),
-              backgroundColor: const Color(0xFF1C1C1E),
-              onRefresh: onRefresh,
-              child: ListView(
-                padding: EdgeInsets.zero,
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: children,
+            child: Padding(
+              // Vertical breathing room so the panel truly floats and the
+              // upward red glow has charcoal to bleed into above it.
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1A1A),
+                  borderRadius: BorderRadius.circular(24),
+                  border: const Border(
+                    top: BorderSide(color: Color(0xFFFF3B30), width: 2),
+                    left: BorderSide(color: Color(0xFF333333), width: 1),
+                    right: BorderSide(color: Color(0xFF333333), width: 1),
+                    bottom: BorderSide(color: Color(0xFF333333), width: 1),
+                  ),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color:
+                          const Color(0xFFFF3B30).withValues(alpha: 0.4),
+                      blurRadius: 12,
+                      offset: const Offset(0, -4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: RefreshIndicator(
+                    color: const Color(0xFF0A84FF),
+                    backgroundColor: const Color(0xFF1C1C1E),
+                    onRefresh: onRefresh,
+                    child: ListView(
+                      padding: EdgeInsets.zero,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: children,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -478,12 +511,15 @@ int _byRecency(ChatThread a, ChatThread b, String now) {
   return ageA.compareTo(ageB);
 }
 
-/// One conversation row (spec §2, revised): trust rule on the far-left
-/// edge, 48px circular avatar (dimmed under a 30% black overlay when the
-/// character is offline), bold name, one-line grey preview, relative
-/// stamp with the encryption lock beside it — and, when unread, a
-/// `#1C1C1E` fill with a 6px blue dot right of the avatar. Nothing else:
-/// no badges, no thumbnails, no exclamation marks.
+/// One conversation row (spec §2, revised round 10): 76px tall inside
+/// the floating panel — a 3px trust rule on the panel's inner left
+/// edge, 50px circular avatar (dimmed under a 30% black overlay when
+/// the character is offline), 17px bold name, 14px grey one-line
+/// preview, relative stamp with the encryption lock beside it, and a
+/// 1px `#2C2C2E` separator inset 76px from the left (under the text
+/// column) — and, when unread, a `#1C1C1E` fill with a 6px blue dot
+/// right of the avatar. Nothing else: no badges, no thumbnails, no
+/// exclamation marks.
 class _ChatRow extends StatelessWidget {
   const _ChatRow({
     required this.thread,
@@ -494,9 +530,14 @@ class _ChatRow extends StatelessWidget {
     this.lastMessage,
     this.typingName,
     this.secretTeamUnlocked = false,
+    this.showSeparator = true,
   });
 
   final ChatThread thread;
+
+  /// The 1px separator under this row (inset 76px from the left);
+  /// suppressed on the panel's last row.
+  final bool showSeparator;
   final int unread;
   final VoidCallback onTap;
   final ChatMessage? lastMessage;
@@ -537,19 +578,22 @@ class _ChatRow extends StatelessWidget {
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          color: fresh ? const Color(0xFF1C1C1E) : const Color(0xFF0F0F0F),
+          color: fresh ? const Color(0xFF1C1C1E) : const Color(0xFF1A1A1A),
           border: Border(
-            left: BorderSide(color: trustColor, width: 2),
-            bottom: const BorderSide(color: Color(0xFF2C2C2E), width: 0.5),
+            left: BorderSide(color: trustColor, width: 3),
           ),
         ),
         child: InkWell(
           onTap: onTap,
           splashColor: Colors.white.withValues(alpha: 0.05),
           highlightColor: Colors.white.withValues(alpha: 0.03),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-            child: Row(
+          child: SizedBox(
+            height: 76,
+            child: Stack(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+                  child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 Stack(
@@ -562,7 +606,7 @@ class _ChatRow extends StatelessWidget {
                     if (fresh)
                       const Positioned(
                         right: -10,
-                        top: 21,
+                        top: 22,
                         child: SizedBox(
                           width: 6,
                           height: 6,
@@ -588,7 +632,7 @@ class _ChatRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 16,
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
@@ -636,6 +680,17 @@ class _ChatRow extends StatelessWidget {
                 ),
               ],
             ),
+                ),
+                if (showSeparator)
+                  const Positioned(
+                    left: 76,
+                    right: 0,
+                    bottom: 0,
+                    height: 1,
+                    child: ColoredBox(color: Color(0xFF2C2C2E)),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -661,7 +716,7 @@ class _ChatRow extends StatelessWidget {
   }
 }
 
-/// The 48px circular avatar (spec §2). An offline character dims under a
+/// The 50px circular avatar (spec §2, round 10). An offline character dims under a
 /// 30% black overlay; there is no presence dot — online-ness reads from
 /// the overlay alone, the way a real phone list does it.
 class _CardAvatar extends StatelessWidget {
@@ -673,7 +728,7 @@ class _CardAvatar extends StatelessWidget {
   final ChatThread thread;
   final VoidCallback onTap;
 
-  static const double _size = 48;
+  static const double _size = 50;
 
   @override
   Widget build(BuildContext context) {
