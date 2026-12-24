@@ -341,11 +341,20 @@ void main() {
       // coin pill again. The back chevron belongs to the conversation
       // header under the bar (master prompt §1C), not to the OS bar.
       expect(find.byType(NtbStatusBar), findsOneWidget);
-      expect(find.text('07:42 AM'), findsOneWidget);
+      // Scoped to the bar: bubble timestamps outside the bubbles may
+      // legitimately carry the same clock reading now.
+      expect(
+        find.descendant(
+          of: find.byType(NtbStatusBar),
+          matching: find.text('07:42 AM'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.toll_rounded), findsNothing);
       // The conversation's own header centres the DM name (master
-      // prompt §1B) — no relay label any more.
-      expect(find.text('Captain Kai'), findsOneWidget);
+      // prompt §1B) — no relay label any more. findsWidgets: Kai's own
+      // bubbles also carry his name inside them now (§2B).
+      expect(find.text('Captain Kai'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

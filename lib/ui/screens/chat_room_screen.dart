@@ -507,51 +507,56 @@ class _ChatHeader extends ConsumerWidget {
             children: <Widget>[
               title,
               const SizedBox(height: 6),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  for (int i = 0; i < CastDirectory.island.length; i++)
-                    Padding(
-                      padding: EdgeInsets.only(left: i == 0 ? 0 : -8),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _pushDossier(
-                            context, CastDirectory.island[i].id),
-                        child: Stack(
-                          children: <Widget>[
-                            Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0xFF1C1C1E),
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: CharacterAvatar(
-                                assetPath: ChatThreads.byId(
-                                            'dm_${CastDirectory.island[i].id}')
-                                        ?.avatarPath ??
-                                    '',
-                                size: 24,
-                                label: CastDirectory.island[i].name,
-                              ),
-                            ),
-                            if (!game
-                                .presenceFor(CastDirectory.island[i].id)
-                                .online)
-                              const Positioned.fill(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Color(0x66000000),
+              // Member discs overlap by 8px: a fixed-width stack with
+              // explicit offsets (each face 24px, stepped 16px).
+              SizedBox(
+                width: 24.0 + (CastDirectory.island.length - 1) * 16,
+                height: 24,
+                child: Stack(
+                  children: <Widget>[
+                    for (int i = 0; i < CastDirectory.island.length; i++)
+                      Positioned(
+                        left: i * 16.0,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _pushDossier(
+                              context, CastDirectory.island[i].id),
+                          child: Stack(
+                            children: <Widget>[
+                              Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: const Color(0xFF1C1C1E),
+                                    width: 1.5,
                                   ),
                                 ),
+                                child: CharacterAvatar(
+                                  assetPath: ChatThreads.byId(
+                                              'dm_${CastDirectory.island[i].id}')
+                                          ?.avatarPath ??
+                                      '',
+                                  size: 24,
+                                  label: CastDirectory.island[i].name,
+                                ),
                               ),
-                          ],
+                              if (!game
+                                  .presenceFor(CastDirectory.island[i].id)
+                                  .online)
+                                const Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0x66000000),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ],
           )
