@@ -92,6 +92,18 @@ flutter:
           weight: 500
         - asset: assets/fonts/JetBrainsMono-Bold.ttf
           weight: 700
+    # Legal-document serif (the release form). Static instances of the
+    # Merriweather variable font, pinned at the text optical size (OFL).
+    - family: Merriweather
+      fonts:
+        - asset: assets/fonts/Merriweather-Regular.ttf
+        - asset: assets/fonts/Merriweather-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Merriweather-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Merriweather-BoldItalic.ttf
+          weight: 700
+          style: italic
     # Handwritten voice — dossier names and pronouns only. Variable weight
     # font (Caveat, OFL), so one file covers the whole range.
     - family: Caveat

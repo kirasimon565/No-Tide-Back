@@ -40,6 +40,7 @@ import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
+import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/customize_screen.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/settings_screen.dart';
@@ -68,6 +69,12 @@ Future<void> _loadFonts() async {
     'JetBrainsMono': <String>[
       'assets/fonts/JetBrainsMono-Regular.ttf',
       'assets/fonts/JetBrainsMono-Bold.ttf',
+    ],
+    'Merriweather': <String>[
+      'assets/fonts/Merriweather-Regular.ttf',
+      'assets/fonts/Merriweather-Bold.ttf',
+      'assets/fonts/Merriweather-Italic.ttf',
+      'assets/fonts/Merriweather-BoldItalic.ttf',
     ],
   };
   // The icon font matters more than it sounds: every bit of real chrome - the
@@ -1090,6 +1097,23 @@ Future<void> main() async {
       prepare: () async {
         await tester.drag(find.byType(ListView), const Offset(0, -80));
       },
+    );
+
+    // The release form as a physical B.H. Holdings document: paper grain
+    // letterhead, serif preamble, the signature line (the harness profile
+    // is already 'Dana', so the signature and the system-log reference box
+    // arrive pre-filled). Top shot for the letterhead and preamble; the
+    // foot shot for the clauses, reference box and execution button.
+    await _capture(
+      tester,
+      'review-release-form',
+      const PlayerSetupScreen(),
+    );
+    await _capture(
+      tester,
+      'review-release-form-sign',
+      const PlayerSetupScreen(),
+      prepare: jumpToFoot,
     );
 
   });

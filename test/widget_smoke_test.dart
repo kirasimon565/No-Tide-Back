@@ -395,10 +395,12 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       expect(find.byType(PlayerSetupScreen), findsOneWidget);
       expect(find.byType(TextField), findsWidgets);
-      // The form is written like the player profile: hand-written masthead,
+      // The form is a printed legal document: letterhead, serif title,
       // clauses, and a signature line instead of a console button.
-      expect(find.text('Release Form'), findsOneWidget);
-      expect(find.text('I sign as'), findsOneWidget);
+      expect(find.text('B.H. HOLDINGS'), findsOneWidget);
+      expect(find.text('CONFIDENTIAL'), findsOneWidget);
+      expect(find.text('RELEASE FORM'), findsOneWidget);
+      expect(find.text('I SIGN AS'), findsOneWidget);
       // The signature is the last thing on the page; scroll it into view rather
       // than depending on the viewport being taller than the whole form.
       await tester.scrollUntilVisible(
@@ -407,7 +409,6 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('SIGN & BEGIN'), findsOneWidget);
-      expect(find.text('X'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
