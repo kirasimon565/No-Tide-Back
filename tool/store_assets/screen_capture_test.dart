@@ -31,6 +31,8 @@ import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/app_providers.dart' show AuthUserInfo, authUserProvider;
 import 'package:no_tide_back/providers/auth_store_provider.dart' show EconomyNotifier, PlayerEconomyState, economyProvider;
 import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/providers/episode_wait_provider.dart';
+import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
@@ -178,6 +180,27 @@ bool _cursorIsLit(WidgetTester tester) {
 /// surfaces only as the tail of a 600-frame rebuild stack in the CI log,
 /// which GitHub's annotations truncate. Naming the capture + headline
 /// here makes the failure self-describing in the annotations API.
+/// Points the completion slot at Episode 2, so the end-cliffhanger and
+/// waiting captures show the current season's cliffhanger instead of the
+/// harness seed save's Episode 1. The wait provider re-reads the slot on
+/// every build, so a rewrite plus an invalidation is enough.
+Future<void> _seedEpisode2Completion() async {
+  final IsarService isar = IsarService.instance;
+  final GameSaveState? finished = isar.loadSave(AppConfig.completionSlot);
+  if (finished == null) return;
+  final bool cleared = finished.achievements.contains('ach_ep2_clear');
+  if (finished.episodeNumber == 2 && cleared) return;
+  await isar.saveGame(
+    AppConfig.completionSlot,
+    finished.copyWith(
+      episodeNumber: 2,
+      achievements: cleared
+          ? finished.achievements
+          : <String>[...finished.achievements, 'ach_ep2_clear'],
+    ),
+  );
+}
+
 Future<void> _capture(
   WidgetTester tester,
   String file,
@@ -1158,12 +1181,31 @@ Future<void> main() async {
           if (find.text('LAST KNOWN LOCATIONS').evaluate().isNotEmpty) break;
         }
         await tester.pump(const Duration(milliseconds: 300));
+        // Recast the cliffhanger as Episode 2's (the seed save finished
+        // Episode 1), rebuild so it re-reads the slot, and give the cast
+        // photographs frames to rasterize in.
+        await _seedEpisode2Completion();
+        ProviderScope.containerOf(
+          tester.element(find.byType(EpisodeEndScreen)),
+        ).invalidate(episodeWaitProvider);
+        for (int i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
       },
     );
     await _capture(
       tester,
       'review-episode-waiting',
       const EpisodeWaitingScreen(),
+      prepare: () async {
+        await _seedEpisode2Completion();
+        ProviderScope.containerOf(
+          tester.element(find.byType(EpisodeWaitingScreen)),
+        ).invalidate(episodeWaitProvider);
+        for (int i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      },
     );
 
   });

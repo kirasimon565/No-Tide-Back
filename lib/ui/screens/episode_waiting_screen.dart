@@ -219,18 +219,20 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                 ),
                 const SizedBox(height: 22),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const Icon(
-                      Icons.check_rounded,
-                      size: 15,
-                      color: CinematicEpisode.green,
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.check_rounded,
+                        size: 15,
+                        color: CinematicEpisode.green,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '${AppConfig.episodeTitle} completed',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: CinematicEpisode.body(
                           15,
                           CinematicEpisode.green,
@@ -240,12 +242,15 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      '${wait.completionPercent}%',
-                      style: CinematicEpisode.mono(
-                        13,
-                        CinematicEpisode.grey,
-                        letterSpacing: 0.8,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Text(
+                        '${wait.completionPercent}%',
+                        style: CinematicEpisode.mono(
+                          13,
+                          CinematicEpisode.grey,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                     ),
                   ],
