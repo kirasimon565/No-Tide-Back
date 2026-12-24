@@ -2337,7 +2337,11 @@ void main() {
       await tester.pump();
 
       expect(find.byType(SettingsScreen), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Wallpaper'), 200);
+      await tester.scrollUntilVisible(
+        find.text('Wallpaper'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text('Wallpaper'));
       await tester.pump();
