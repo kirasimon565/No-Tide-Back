@@ -26,8 +26,11 @@ import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
+import 'package:no_tide_back/models/phone_os.dart' show HsvAccent;
 import 'package:no_tide_back/models/player_profile.dart';
+import 'package:no_tide_back/providers/app_providers.dart' show AuthUserInfo, authUserProvider;
 import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
@@ -36,6 +39,9 @@ import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
+import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
+import 'package:no_tide_back/ui/screens/settings_screen.dart';
+import 'package:no_tide_back/ui/screens/store_screen.dart';
 
 const Size _logical = Size(360, 640);
 const double _pixelRatio = 3.0;
@@ -93,8 +99,9 @@ Future<void> _loadFonts() async {
 
 /// The app's real theme, so screens wear the same shape in the store as on the
 /// phone. No MaterialApp: each capture is the screen itself, edge to edge.
-Widget _host(Widget child) {
+Widget _host(Widget child, {List<Override> overrides = const <Override>[]}) {
   return ProviderScope(
+    overrides: overrides,
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildNoTideBackTheme(),
@@ -138,6 +145,7 @@ Future<void> _capture(
   Future<void> Function()? prepare,
   bool alignBlinkCursor = false,
   double? logicalHeight,
+  List<Override> overrides = const <Override>[],
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
@@ -151,7 +159,7 @@ Future<void> _capture(
         child: SizedBox(
           width: _logical.width,
           height: logicalHeight ?? _logical.height,
-          child: _host(screen),
+          child: _host(screen, overrides: overrides),
         ),
       ),
     ),
@@ -789,8 +797,9 @@ Future<void> main() async {
       },
     );
 
-    // The wallpaper picker, open from the Settings gear: My Photos and
-    // the Default Wallpapers strip over #121212.
+    // The wallpaper picker, open from the Settings gear (round 13: the
+    // gear opens the Settings app; the picker is its Wallpaper group):
+    // My Photos and the Default Wallpapers strip over #121212.
     await _capture(
       tester,
       'review-picker',
@@ -799,6 +808,12 @@ Future<void> main() async {
         await tester.tap(find.text('Settings'));
         // Frames first: inside runAsync nothing pumps on its own, so the
         // pushed page has to be built and settled before it can be dragged.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.scrollUntilVisible(find.text('Wallpaper'), 200);
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('Wallpaper'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pump(const Duration(milliseconds: 200));
@@ -813,6 +828,76 @@ Future<void> main() async {
         );
       },
     );
+
+    // ------------------------------------------------------------ round 13
+    // The rebuilt profile modal (top) and its colour section with a
+    // picked accent (#90CB34 green), plus Home wearing the same accent
+    // (gesture pill) — the live-repaint proof. The account line reads a
+    // seeded uid override: ETN0DRF3… → "Account ID · ETN0-DRF3".
+    final List<Override> profileOverrides = <Override>[
+      authUserProvider.overrideWith(
+        (Ref ref) => Stream<AuthUserInfo>.value(
+          const AuthUserInfo(uid: 'ETN0DRF3a1B2c3D4e5F6g7H8i9J0'),
+        ),
+      ),
+    ];
+
+    Future<void> seedNatalie(WidgetTester tester) async {
+      final BuildContext context =
+          tester.element(find.byType(PlayerProfileScreen));
+      final ProviderContainer container =
+          ProviderScope.containerOf(context, listen: false);
+      await container.read(gameStateProvider.notifier).saveProfile(
+            const PlayerProfile(
+              playerName: 'Natalie',
+              gender: PlayerGender.neutral,
+            ),
+          );
+    }
+
+    await _capture(
+      tester,
+      'review-profile-top',
+      const PlayerProfileScreen(),
+      overrides: profileOverrides,
+      prepare: () => seedNatalie(tester),
+    );
+
+    await _capture(
+      tester,
+      'review-profile-accent',
+      const PlayerProfileScreen(),
+      overrides: profileOverrides,
+      prepare: () async {
+        await seedNatalie(tester);
+        final BuildContext context =
+            tester.element(find.byType(PlayerProfileScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        container.read(phoneOsProvider.notifier).setAccent(
+              const HsvAccent(hue: 89, saturation: 0.79, value: 0.80),
+            );
+        await tester.drag(find.byType(ListView), const Offset(0, -480));
+      },
+    );
+
+    await _capture(
+      tester,
+      'review-home-accent',
+      const PhoneHomeScreen(),
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(PhoneHomeScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        container.read(phoneOsProvider.notifier).setAccent(
+              const HsvAccent(hue: 89, saturation: 0.79, value: 0.80),
+            );
+      },
+    );
+
+    await _capture(tester, 'review-settings', const SettingsScreen());
+    await _capture(tester, 'review-store', const StoreScreen());
 
   });
 }

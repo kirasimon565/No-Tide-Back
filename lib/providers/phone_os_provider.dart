@@ -25,6 +25,9 @@ import '../services/local_store.dart';
 class PhoneOsState {
   const PhoneOsState({
     this.accent = HsvAccent.tideDefault,
+    this.frameInner,
+    this.frameGlow,
+    this.frameCorners = 'circle',
     this.wallpaperId = 'cliff',
     this.ownedWallpaperIds = const <String>{},
     this.customWallpaperPath,
@@ -37,6 +40,22 @@ class PhoneOsState {
   });
 
   final HsvAccent accent;
+
+  /// Portrait frame (round 13): the player's own avatar ring/glow/corner
+  /// choices, device-local like the accent. [frameInner]/[frameGlow] are
+  /// ARGB ints (null = none); [frameCorners] is 'circle' | 'soft' |
+  /// 'squared'. Applied to the profile avatar and the Home disc.
+  final int? frameInner;
+  final int? frameGlow;
+  final String frameCorners;
+
+  /// Corner radius for [frameCorners]: circle is the inherited 999 disc.
+  double get frameRadius => switch (frameCorners) {
+        'soft' => 22,
+        'squared' => 8,
+        _ => 999,
+      };
+
   final String wallpaperId;
 
   /// Paid wallpapers already bought (25 coins each, spec §1).
@@ -72,6 +91,11 @@ class PhoneOsState {
 
   PhoneOsState copyWith({
     HsvAccent? accent,
+    int? frameInner,
+    bool clearFrameInner = false,
+    int? frameGlow,
+    bool clearFrameGlow = false,
+    String? frameCorners,
     String? wallpaperId,
     Set<String>? ownedWallpaperIds,
     String? customWallpaperPath,
@@ -85,6 +109,9 @@ class PhoneOsState {
   }) =>
       PhoneOsState(
         accent: accent ?? this.accent,
+        frameInner: clearFrameInner ? null : (frameInner ?? this.frameInner),
+        frameGlow: clearFrameGlow ? null : (frameGlow ?? this.frameGlow),
+        frameCorners: frameCorners ?? this.frameCorners,
         wallpaperId: wallpaperId ?? this.wallpaperId,
         ownedWallpaperIds: ownedWallpaperIds ?? this.ownedWallpaperIds,
         customWallpaperPath:
@@ -103,6 +130,9 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
   Future<void> _writeTail = Future<void>.value();
 
   static const String _kAccent = 'phoneos.accent';
+  static const String _kFrameInner = 'phoneos.frameInner';
+  static const String _kFrameGlow = 'phoneos.frameGlow';
+  static const String _kFrameCorners = 'phoneos.frameCorners';
   static const String _kWallpaper = 'phoneos.wallpaper';
   static const String _kOwned = 'phoneos.wallpapersOwned';
   static const String _kCustom = 'phoneos.wallpaperCustom';
@@ -153,6 +183,9 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
         accent: HsvAccent.fromJson(
           (flags[_kAccent] as Map?)?.cast<dynamic, dynamic>(),
         ),
+        frameInner: (flags[_kFrameInner] as num?)?.toInt(),
+        frameGlow: (flags[_kFrameGlow] as num?)?.toInt(),
+        frameCorners: (flags[_kFrameCorners] as String?) ?? 'circle',
         wallpaperId: (flags[_kWallpaper] as String?) ?? 'cliff',
         ownedWallpaperIds: <String>{
           for (final Object? id in (flags[_kOwned] as List?) ?? const <Object?>[])
@@ -202,6 +235,28 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
   void setAccent(HsvAccent accent) {
     state = state.copyWith(accent: accent);
     unawaited(_persist(<String, Object?>{_kAccent: accent.toJson()}));
+  }
+
+  // ------------------------------------------------------- portrait frame
+  void setFrameInner(int? value) {
+    state = state.copyWith(
+      frameInner: value,
+      clearFrameInner: value == null,
+    );
+    unawaited(_persist(<String, Object?>{_kFrameInner: value}));
+  }
+
+  void setFrameGlow(int? value) {
+    state = state.copyWith(
+      frameGlow: value,
+      clearFrameGlow: value == null,
+    );
+    unawaited(_persist(<String, Object?>{_kFrameGlow: value}));
+  }
+
+  void setFrameCorners(String value) {
+    state = state.copyWith(frameCorners: value);
+    unawaited(_persist(<String, Object?>{_kFrameCorners: value}));
   }
 
   /// Leave-and-resume (spec §10.3): persist the serialised OS navigation

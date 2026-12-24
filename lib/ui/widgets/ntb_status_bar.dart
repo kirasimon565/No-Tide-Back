@@ -12,7 +12,10 @@ import '../../providers/phone_os_provider.dart';
 /// Fixed at the top, 44px tall including the safe-area inset, fully
 /// transparent so it blends with whatever is behind it (wallpaper on Home,
 /// the app canvas elsewhere). Left: the *story* clock from `@environment`
-/// in 12px monospace white. Right: four signal bars (heights 4/6/8/10,
+/// in 12px monospace white. Right, in order: the WiFi arcs (three stacked
+/// 1px white arcs; dimmed to 30% with a diagonal slash when the relay is
+/// lost — the same `signalLost` / strength-1 condition that drops the
+/// bars), four signal bars (heights 4/6/8/10,
 /// white; when the relay drops — jammer/lockdown readout, `signalStrength`
 /// at 1, or a hallucination — the top two fall to dark grey #4A4A4A) and a
 /// hollow battery outline (16×8, 1px white stroke, nub on the right) whose
@@ -38,6 +41,9 @@ class NtbStatusBar extends ConsumerWidget {
     );
     final bool lost = game.signalLost;
     final int litBars = lost ? 2 : game.signalStrength.clamp(1, 4).toInt();
+    // WiFi mirrors the bars' dropped-relay rule: lost, or strength pinned
+    // at the floor, and the arcs dim to 30% behind a slash.
+    final bool wifiOff = lost || game.signalStrength <= 1;
 
     // 44px including the safe-area inset (spec §1): the inset is paid out
     // of the 44, never added to it, with a floor so the icons stay sane
@@ -63,6 +69,8 @@ class NtbStatusBar extends ConsumerWidget {
             ),
           ),
           const Spacer(),
+          _WifiGlyph(off: wifiOff),
+          const SizedBox(width: 8),
           _SignalBars(litBars: litBars),
           const SizedBox(width: 8),
           _BatteryReadout(level: battery),
@@ -70,6 +78,58 @@ class NtbStatusBar extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The WiFi glyph: three stacked 1px white arcs, ~16px wide, centred on
+/// a point at the glyph's base. When [off] (relay lost), the arcs drop to
+/// 30% opacity and a diagonal slash crosses them.
+class _WifiGlyph extends StatelessWidget {
+  const _WifiGlyph({required this.off});
+
+  final bool off;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(16, 11),
+      painter: _WifiPainter(off: off),
+    );
+  }
+}
+
+class _WifiPainter extends CustomPainter {
+  const _WifiPainter({required this.off});
+
+  final bool off;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset center = Offset(size.width / 2, size.height - 1);
+    final Paint arcs = Paint()
+      ..color = const Color(0xFFFFFFFF).withValues(alpha: off ? 0.3 : 1)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..strokeCap = StrokeCap.round;
+    // Three arcs fanning upward from the base point: -135°…-45° about it.
+    for (final double radius in <double>[2.6, 5.2, 7.8]) {
+      final Rect rect = Rect.fromCircle(center: center, radius: radius);
+      canvas.drawArc(rect, -2.356, 1.571, false, arcs);
+    }
+    if (off) {
+      final Paint slash = Paint()
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.9)
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(
+        Offset(0.5, size.height - 0.5),
+        Offset(size.width - 0.5, 0.5),
+        slash,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WifiPainter old) => old.off != off;
 }
 
 /// Four ascending bars (heights 4/6/8/10); [litBars] are white, the rest

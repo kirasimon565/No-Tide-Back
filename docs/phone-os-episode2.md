@@ -287,9 +287,9 @@ keep `EdgeSwipeBack` and take the pill only (`edgeBack: false`).
 - The home grid is Blue / Profile / Settings only. Swipe up from the
   grid (or tap the faint chevron) opens the app drawer: the wallpaper
   blurred (sigma 18) and darkened 45% behind the full alphabetical
-  catalogue — Blue, Files, Messages, Notes, Profile, Settings,
-  Terminal. Nothing else exists: no dummy apps, every tile opens a
-  working screen.
+  catalogue — Blue, Files, Messages, Notes, Profile, Settings, Store,
+  Terminal (Store added round 13). Nothing else exists: no dummy apps,
+  every tile opens a working screen.
 - Renames: "Signal Tuner" -> Terminal, "Evidence" -> Files
   (player-facing titles; internal class/route names unchanged).
 
@@ -308,3 +308,33 @@ consumers/tests. The group thread's display name is now "Island Group"
 (seed rename; the row also normalises it so persisted saves repaint).
 The choice-follow behaviour (auto-opening the conversation a pending
 choice belongs to when the board has no row for it) is unchanged.
+
+### Round 13 revision (profile modal, Settings app, Store app)
+
+The Player Profile screen was rebuilt from scratch as a full-screen
+modal on `#0F0F0F` (thin white 24px X top-right, swipe-down dismiss, one
+curved 1px `#262626` divider under the identity band): 84px framed
+avatar with camera-glyph badge, the name in Caveat (the only handwriting
+on the screen; everything else Inter sans), pronouns, and the real
+account line — `Account ID · XXXX-XXXX` from the first 8 chars of the
+signed-in uid, long-press copies the full uid. Identity fields
+(name/pronouns/bio), Your colour (HSV wheel + brightness slider + hex;
+writes `phoneOsProvider.setAccent` and prefs `accent_hex`, repainting
+bubbles, the gesture pill and every active state live), Portrait frame
+(`frameInner`/`frameGlow`/`frameCorners` on `PhoneOsState`, applied to
+the modal avatar and the Home disc) and Saved to Device (64px export
+thumbnails, dashed empty box, full-screen preview + native share) stay
+in the modal. Deleted outright: teal fill, dotted/striped band, lock
+icon (the chosen name renders as a read-only boxed field), the coins
+line and the version line.
+
+Device behaviour moved to a new Settings app (gear tile): grouped cards
+(`#1C1C1E`, r14, 1px `#2C2C2E`, 54px rows) — Sound (key/text, music
+toggles), Playback (master mute; message pace 1x/2x/4x/6x via selector
+sheet, writing the chat's `paceMultiplier`), Wallpaper (the existing
+picker, unchanged) and Account (sign out / delete account, native
+confirm dialogs). Coins and the Multimedia Package moved to a new Store
+app in the drawer (balance, package buy/owned, coin packs; purchases
+through `economyProvider.purchase` with Play prices). The status bar
+gained the WiFi glyph left of the signal bars (three 1px white arcs;
+30% + slash on the dropped-relay rule).

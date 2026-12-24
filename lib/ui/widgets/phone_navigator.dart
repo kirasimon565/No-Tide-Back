@@ -10,6 +10,8 @@ import '../screens/hacking_tool_screen.dart';
 import '../screens/notes_screen.dart';
 import '../screens/phone_inbox_screen.dart';
 import '../screens/player_profile_screen.dart';
+import '../screens/settings_screen.dart';
+import '../screens/store_screen.dart';
 import 'chat_room_screen_route.dart';
 
 /// Leave-and-resume for the Phone OS (spec §10.3: "resumes exactly where it
@@ -114,6 +116,8 @@ String? descriptorForSettings(RouteSettings settings) {
     case 'blue':
     case 'evidence':
     case 'profile':
+    case 'settings':
+    case 'store':
     case 'tunerManual':
       return name;
     case 'chat':
@@ -170,6 +174,16 @@ Route<dynamic>? routeForDescriptor(String descriptor, List<PlayerNote> notes) {
       return MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'profile'),
         builder: (BuildContext _) => const PlayerProfileScreen(),
+      );
+    case 'settings':
+      return MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'settings'),
+        builder: (BuildContext _) => const SettingsScreen(),
+      );
+    case 'store':
+      return MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'store'),
+        builder: (BuildContext _) => const StoreScreen(),
       );
     case 'dossier':
       return arg.isEmpty

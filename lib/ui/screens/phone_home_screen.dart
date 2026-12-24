@@ -24,6 +24,8 @@ import 'hacking_tool_screen.dart';
 import 'notes_screen.dart';
 import 'phone_inbox_screen.dart';
 import 'player_profile_screen.dart';
+import 'settings_screen.dart';
+import 'store_screen.dart';
 
 /// The Phone OS home screen (Episode 2 spec §1/§9).
 ///
@@ -114,6 +116,8 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         BlueLabScreen => 'blue',
         EvidenceVaultScreen => 'evidence',
         PlayerProfileScreen => 'profile',
+        SettingsScreen => 'settings',
+        StoreScreen => 'store',
         HackingToolScreen => 'tunerManual',
         _ => 'phone_app',
       };
@@ -160,10 +164,12 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
     final GameScreenState game = ref.watch(gameStateProvider);
     final int unread = game.unreadTotal;
 
-    // The whole OS catalogue (spec §1, revised inventory): seven apps,
+    // The whole OS catalogue (spec §1, revised inventory): eight apps,
     // no filler — every tile opens a working screen. Messages, Notes,
     // Files and Terminal ride the dock; Blue, Profile and Settings sit
-    // in the home grid; the drawer lists all seven alphabetically.
+    // in the home grid (Store lives in the drawer); the drawer lists
+    // all eight alphabetically. Settings opens the Settings app, which
+    // reaches the wallpaper picker as one of its groups.
     // (The retired titles "Signal Tuner" and "Evidence" never reach the
     // player: the tuner is Terminal, the vault is Files.)
     final List<_OsAppEntry> allApps = <_OsAppEntry>[
@@ -199,7 +205,12 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
       _OsAppEntry(
         label: 'Settings',
         painter: const GearPainter(),
-        onTap: () => _openApp(const WallpaperPickerScreen()),
+        onTap: () => _openApp(const SettingsScreen()),
+      ),
+      _OsAppEntry(
+        label: 'Store',
+        painter: const StoreBagPainter(),
+        onTap: () => _openApp(const StoreScreen()),
       ),
       _OsAppEntry(
         label: 'Terminal',
@@ -368,16 +379,15 @@ class _ProfileDisc extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(gameStateProvider.select((g) => g.profile));
+    // Portrait frame lives on the device prefs now (round 13) — the same
+    // values the profile modal's frame section writes.
+    final PhoneOsState os = ref.watch(phoneOsProvider);
     final String? path = profile.photoPath;
     final bool hasPhoto = path != null && path.isNotEmpty && File(path).existsSync();
-    final Color? inner = profile.frameInnerColor == null
-        ? null
-        : Color(profile.frameInnerColor!);
-    final Color? glow = profile.frameGlowColor == null
-        ? null
-        : Color(profile.frameGlowColor!);
+    final Color? inner = os.frameInner == null ? null : Color(os.frameInner!);
+    final Color? glow = os.frameGlow == null ? null : Color(os.frameGlow!);
     final double radius =
-        profile.frameRadius >= 999 ? 999 : profile.frameRadius.clamp(0, 40).toDouble();
+        os.frameRadius >= 999 ? 999 : os.frameRadius.clamp(0, 40).toDouble();
     return GestureDetector(
       onTap: onTap,
       child: Container(

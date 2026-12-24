@@ -269,3 +269,46 @@ class ProfileGlyphPainter extends CustomPainter {
   @override
   bool shouldRepaint(ProfileGlyphPainter old) => false;
 }
+
+/// Store: a shopping bag with a coin at its heart — the multimedia/coins
+/// shop. Silver line-work like the rest of the set, gold coin as the
+/// single colour note.
+class StoreBagPainter extends CustomPainter {
+  const StoreBagPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Paint stroke = Paint()
+      ..color = const Color(0xFFC9D2D9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    // Bag body: slightly tapered, rounded bottom corners.
+    final Path bag = Path()
+      ..moveTo(w * 0.24, h * 0.34)
+      ..lineTo(w * 0.76, h * 0.34)
+      ..lineTo(w * 0.81, h * 0.82)
+      ..quadraticBezierTo(w * 0.81, h * 0.88, w * 0.74, h * 0.88)
+      ..lineTo(w * 0.26, h * 0.88)
+      ..quadraticBezierTo(w * 0.19, h * 0.88, w * 0.19, h * 0.82)
+      ..close();
+    canvas.drawPath(bag, stroke);
+    // Handle: a half-loop rising from the bag's top edge.
+    final Path handle = Path()
+      ..moveTo(w * 0.38, h * 0.34)
+      ..quadraticBezierTo(w * 0.5, h * 0.14, w * 0.62, h * 0.34);
+    canvas.drawPath(handle, stroke);
+    // The coin.
+    canvas.drawCircle(
+      Offset(w * 0.5, h * 0.62),
+      w * 0.11,
+      Paint()..color = const Color(0xFFFFD60A),
+    );
+  }
+
+  @override
+  bool shouldRepaint(StoreBagPainter old) => false;
+}

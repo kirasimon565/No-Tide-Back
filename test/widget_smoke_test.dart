@@ -53,6 +53,8 @@ import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/wallpaper_picker_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
+import 'package:no_tide_back/ui/screens/settings_screen.dart';
+import 'package:no_tide_back/ui/screens/store_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
@@ -2169,14 +2171,14 @@ void main() {
           reason: 'the bars are not re-hidden after a resume');
     });
 
-    testWidgets('the inbox header is the OS bar: clock, signal, battery, nothing else',
+    testWidgets('the inbox header is the OS bar: clock, wifi, signal, battery, nothing else',
         (WidgetTester tester) async {
       // Master spec §1: the bar is a real phone's status bar. What used to
       // sit up here — a truncated location readout, a simulated signal
       // meter, a battery percentage, a coin pill and a back arrow — was a
       // second phone drawn inside the first, and a game HUD besides. Gone:
-      // the clock (from @environment), four signal bars and a painted
-      // battery outline are all that remain.
+      // the clock (from @environment), the wifi arcs, four signal bars and
+      // a painted battery outline are all that remain.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -2275,6 +2277,7 @@ void main() {
         'Notes',
         'Profile',
         'Settings',
+        'Store',
         'Terminal',
       ]) {
         expect(drawerText(label), findsOneWidget, reason: label);
@@ -2311,11 +2314,13 @@ void main() {
         (WidgetTester tester) async {
       // The picker used to hide behind a long-press on the wallpaper; the
       // foundation pass puts it where a phone keeps it — behind the
-      // Settings tile in the 2x3 grid. The page is full-screen on #121212:
-      // My Photos (device gallery) and the Default Wallpapers strip —
-      // Fog/Cliff/Ocean stills plus the two animated defaults carrying
-      // the 25 Coins tag. Choosing saves instantly (phoneOsProvider);
-      // the page stays open to compare, × leaves.
+      // Settings tile in the home grid. Since round 13 the gear opens the
+      // Settings app, and the picker is its Wallpaper group. The picker
+      // page is full-screen on #121212: My Photos (device gallery) and
+      // the Default Wallpapers strip — Fog/Cliff/Ocean stills plus the two
+      // animated defaults carrying the 25 Coins tag. Choosing saves
+      // instantly (phoneOsProvider); the page stays open to compare, ×
+      // leaves.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
@@ -2326,6 +2331,15 @@ void main() {
       await tester.tap(find.text('Settings'));
       // Stepped pumps, like a real 60fps push: one big pump can leave the
       // transition mid-flight with the incoming page still offstage.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Wallpaper'), 200);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Wallpaper'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump(const Duration(milliseconds: 200));
@@ -2833,11 +2847,15 @@ void main() {
       // colour wheel's pan gesture wins the arena at the scrollable centre).
       expect(find.text('Portrait frame'), findsOneWidget);
       expect(find.text('Saved to Device'), findsOneWidget);
+      // Round 13: coins/multimedia moved to the Store app, sound/playback/
+      // account to Settings — the modal is identity only.
       expect(find.textContaining('Multimedia included'), findsNothing);
-      expect(find.textContaining('Multimedia locked'), findsOneWidget);
-      // The account reference is labelled ID, not "vault", and it must never
-      // be the Google address.
-      expect(find.textContaining('ID '), findsWidgets);
+      expect(find.textContaining('Multimedia locked'), findsNothing);
+      expect(find.text('Key and text sounds'), findsNothing);
+      expect(find.text('Sign out'), findsNothing);
+      // The account line is the real reference: `Account ID · XXXX-XXXX`
+      // from the signed-in uid, never the Google address.
+      expect(find.textContaining('Account ID ·'), findsOneWidget);
       expect(find.textContaining('vault'), findsNothing);
       expect(find.text('THE PEOPLE IN THIS STORY'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -2868,6 +2886,58 @@ void main() {
         expect(tester.takeException(), isNull,
             reason: '${member.id} dossier overflowed');
       }
+    });
+
+    testWidgets('the settings app holds sound, playback, wallpaper and account',
+        (WidgetTester tester) async {
+      // Round 13: device behaviour lives in Settings, not the profile.
+      await tester.binding.setSurfaceSize(const Size(400, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const SettingsScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('Key and text sounds'), findsOneWidget);
+      expect(find.text('Music'), findsOneWidget);
+      expect(find.text('Master mute'), findsOneWidget);
+      expect(find.text('Message pace'), findsOneWidget);
+      expect(find.text('Wallpaper'), findsOneWidget);
+      // Signed out in this harness: no account actions to offer.
+      expect(find.text('Sign out'), findsNothing);
+      expect(find.text('Delete my account'), findsNothing);
+
+      // The pace selector sheet offers 1x/2x/4x/6x and writes the choice.
+      await tester.tap(find.text('Message pace'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('4x'), findsOneWidget);
+      await tester.tap(find.text('4x'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('4x'), findsOneWidget,
+          reason: 'the pace row should show the chosen speed');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the store app shows the balance and the multimedia package',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const StoreScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(StoreScreen), findsOneWidget);
+      expect(find.text('COIN BALANCE'), findsOneWidget);
+      expect(find.text('MULTIMEDIA PACKAGE'), findsOneWidget);
+      expect(find.text('COIN PACKS'), findsOneWidget);
+      expect(find.text('Starter Pack'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     test('script entity markup never reaches a bubble', () {
