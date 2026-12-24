@@ -807,14 +807,52 @@ Future<void> main() async {
     );
     await isar.saveActive(const GameSaveState());
 
-    // 7. A dossier. Not in the upload list — the listing is capped at six — but
-    //    captured so the page can be reviewed as a screen rather than as code,
-    //    and kept current for whenever the cap allows a seventh.
+    // 7. Dossiers — Intel Files (round 15). phone-7 is not in the upload
+    //    list (the listing is capped at six) but stays current for whenever
+    //    the cap allows a seventh. Each dossier seeds its own trust_*
+    //    variable first — the avatar ring and the trust bar read it — and
+    //    restores the empty save after, so no other capture sees them.
+    //    Maya at trust 5: steady, yellow band.
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_maya': 5},
+    ));
     await _capture(
       tester,
       'phone-7',
       const CharacterProfileScreen(characterId: 'maya'),
     );
+
+    // Repo-only approval shots of the two dossiers the round-15 spec names,
+    // captured tall (past the 9:16 listing frame) so all five stacked cards
+    // are judged in one image. Beatrice at trust 1: wary, red ring. Her
+    // secret flag is trust_beatrice itself, raised only by the story, so
+    // Locked Intel stays locked here.
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_beatrice': 1},
+    ));
+    await _capture(
+      tester,
+      'review-dossier-beatrice',
+      const CharacterProfileScreen(characterId: 'beatrice'),
+      logicalHeight: 1080,
+    );
+
+    // Chloe at trust 5: steady, yellow ring — neutral band. She has no
+    // THEN/NOW fields and no secret, so her file is Summary, Data Points
+    // and Voice only.
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_sister': 5},
+    ));
+    await _capture(
+      tester,
+      'review-dossier-chloe',
+      const CharacterProfileScreen(characterId: 'sister'),
+      logicalHeight: 880,
+    );
+    await isar.saveActive(const GameSaveState());
 
     // Review captures (review-* names bypass the Play screenshot cap in
     // compose_play_assets.py; they publish to docs/store-graphics only):

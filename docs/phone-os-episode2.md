@@ -359,3 +359,37 @@ surface identically. Settings was verified already system-only
 its toggles keep the accent tint from round 13. Captures:
 `review-customize` + `review-customize-frame` replace the old profile
 colour/frame shots; `review-profile-top` now shows the Customize button.
+
+## Round 15 revision — Character dossiers as Intel Files
+
+`CharacterProfileScreen` was rewritten from the old handwritten case
+sheet (teal `OceanBackdrop`, Caveat script faces, the shared
+`DossierHeader` masthead, tagline + opening line, wristband margin note,
+sent-photo gallery, "what you know" clue list, hallucination vignette)
+into a dark, read-only Intel File in the round 13–14 native style: solid
+`#0F0F0F`, Inter throughout with JetBrainsMono only for the Data Points
+labels, white headers on `#8E8E93` body grey, no cursive anywhere. The
+header is now local to this screen (the shared `DossierHeader` used by
+episode-end/vault/hacking/setup is untouched): an 84px circular avatar
+whose ring is the character's trust band colour (red ≤ 3, yellow 4–6 or
+untracked, green ≥ 7 — the inbox bands, never the player's designer
+frame), 24px bold name, 14px grey pronouns and a close X top-right.
+Below it, the hero trust bar: a full red → yellow → green gradient with a
+white marker at `CharacterDossier.trustFractionFor`, `Trust` left and the
+capitalised trust word right; absent only when the run tracks no trust
+for that person (Mom/Chloe in a fresh run). The stacked cards
+(`#1C1C1E`, r12, 1px `#333333`) are A Summary (the bio's first paragraph,
+15px grey — the one place the bio is printed again, by spec), B Data
+Points (STATUS Reachable/Offline from live presence, CONNECTION as the
+relation line's first phrase, LAST SEEN location + time), C Timeline
+(THEN/NOW where the cast file carries them), D Locked Intel (`#121212`,
+red-orange warning border, lock icon; locked reads "Still locked — story
+has not reached this yet." in italic grey, opened by its script flag to
+the secret text, tap is a no-op) and E Voice (16px white quote behind a
+2px character-accent rule). Dropped from this screen per spec: tagline,
+opening line, wristband note, gallery strip, clue list and the
+hallucination overlay — `CharacterGallery`, `CharacterDossier` and the
+glitch widgets are untouched. Captures: `phone-7` (Maya, seeded steady)
+plus tall repo-only `review-dossier-beatrice` (seeded trust 1, red ring)
+and `review-dossier-chloe` (seeded trust_sister 5, yellow ring) so all
+five cards are judged in one image.

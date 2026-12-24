@@ -254,9 +254,12 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a dossier galleries every photograph its character sent',
+    testWidgets('a dossier is an intel file: summary, locked intel, voice',
         (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 900));
+      // Tall enough that every card builds: the assertions below are about
+      // which sections exist, and a lazy ListView below the fold looks
+      // exactly like an absent section.
+      await tester.binding.setSurfaceSize(const Size(400, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(_host(
         const CharacterProfileScreen(characterId: 'maya'),
@@ -264,10 +267,9 @@ void main() {
       ));
       await tester.pump(const Duration(milliseconds: 200));
 
-      // Nothing has arrived yet, so there is no gallery — a slot that shows
-      // nothing is worse than no section at all. Asserted on the model, not on
-      // the widget: the page is a lazy ListView, so an absent section and a
-      // section too far down to have been built look identical to a finder.
+      // Round 15 removed the sent-photo gallery from the dossier, but the
+      // ledger underneath it is untouched: photographs still file by sender.
+      // Nothing has arrived yet, so hers is empty — asserted on the model.
       final GameStateNotifier notifier = ProviderScope.containerOf(
         tester.element(find.byType(CharacterProfileScreen)),
         listen: false,
@@ -313,19 +315,40 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 200));
 
-      // Scroll to the quote: the gallery is directly above it, so this builds
-      // both and proves the order the player asked for in one gesture.
-      await tester.scrollUntilVisible(
-        find.text('How they talk'),
-        240,
-        scrollable: find.byType(Scrollable).first,
+      // Two of hers in the ledger, not the third one, which Abigail sent
+      // into the same relay — the sender filter still holds even though
+      // the dossier no longer prints the strip.
+      expect(
+        CharacterGallery.forCharacter('maya',
+            threads: notifier.receivedMessages),
+        hasLength(2),
       );
-      expect(find.text('What they sent'), findsOneWidget);
-      // Two of hers, not the third one, which Abigail sent into the same relay.
-      expect(find.text('2 photographs'), findsOneWidget);
-      final double galleryY = tester.getTopLeft(find.text('What they sent')).dy;
-      final double quoteY = tester.getTopLeft(find.text('How they talk')).dy;
-      expect(galleryY, lessThan(quoteY));
+
+      // The Intel File layout: Summary first (the bio's first paragraph),
+      // then Data Points, Timeline, Locked Intel, and Voice last — and
+      // none of the old sheet's headings survive.
+      final CastMember maya = CastDirectory.byId('maya')!;
+      final String firstLine =
+          maya.bio.split(RegExp(r'\n+')).first.trim();
+      expect(find.text(firstLine), findsOneWidget);
+      expect(find.text('Data Points'), findsOneWidget);
+      expect(find.text('Timeline'), findsOneWidget);
+      expect(find.text('Locked Intel'), findsOneWidget);
+      expect(
+        find.text('Still locked — story has not reached this yet.'),
+        findsOneWidget,
+      );
+      expect(find.text('Voice'), findsOneWidget);
+      expect(find.text(maya.voice!), findsOneWidget);
+      expect(find.text('What they sent'), findsNothing);
+      expect(find.text('How they talk'), findsNothing);
+      expect(find.text('What you know'), findsNothing);
+      final double summaryY = tester.getTopLeft(find.text('Summary')).dy;
+      final double lockedY =
+          tester.getTopLeft(find.text('Locked Intel')).dy;
+      final double voiceY = tester.getTopLeft(find.text('Voice')).dy;
+      expect(summaryY, lessThan(lockedY));
+      expect(lockedY, lessThan(voiceY));
       expect(tester.takeException(), isNull);
     });
 
@@ -2832,9 +2855,9 @@ void main() {
 
     testWidgets('the player profile renders and every dossier opens',
         (WidgetTester tester) async {
-      // Tall: a dossier is masthead, status bar, data points, the locked line
-      // and then the gallery and the quote. A lazy ListView never builds what
-      // is below the fold, and an unbuilt widget is not an absent one.
+      // Tall: an Intel File dossier is status bar, header, trust bar and
+      // five stacked cards. A lazy ListView never builds what is below the
+      // fold, and an unbuilt widget is not an absent one.
       await tester.binding.setSurfaceSize(const Size(400, 4200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -2881,7 +2904,9 @@ void main() {
       expect(find.byType(PlayerProfileScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Every dossier still opens with its prose.
+      // Every dossier still opens — round 15: as an Intel File. The bio's
+      // first paragraph now lives on the Summary card (it was deliberately
+      // unprinted before), and the tagline is no longer on the page at all.
       for (final CastMember member in <CastMember>[
         ...CastDirectory.island,
         ...CastDirectory.home,
@@ -2892,15 +2917,26 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         expect(find.text(member.name), findsWidgets,
             reason: '${member.id} dossier did not render its name');
-        expect(find.text(member.tagline), findsWidgets,
-            reason: '${member.id} dossier lost its tagline');
-        // The biography is gone on purpose: the page carries three labelled
-        // facts instead of a paragraph. Asserting the absence keeps a future
-        // edit from quietly putting the wall of text back.
+        expect(find.text(member.tagline), findsNothing,
+            reason: '${member.id} dossier printed its tagline again');
+        expect(find.text('Summary'), findsWidgets,
+            reason: '${member.id} dossier lost its Summary card');
+        // The trust bar is the hero element: Beatrice ships at trust 6 in a
+        // fresh run, reading "Steady" beside the gradient.
+        if (member.id == 'beatrice') {
+          expect(find.text('Trust'), findsOneWidget,
+              reason: 'beatrice dossier lost its trust bar');
+          expect(find.text('Steady'), findsOneWidget,
+              reason: 'beatrice dossier lost its trust word');
+        }
         final String firstLine = member.bio.split(RegExp(r'\n+')).first.trim();
-        expect(find.text(firstLine), findsNothing,
-            reason: '${member.id} dossier printed its biography again');
-        for (final String label in <String>['STATUS', 'LAST SEEN']) {
+        expect(find.text(firstLine), findsWidgets,
+            reason: '${member.id} dossier lost its summary bio');
+        for (final String label in <String>[
+          'STATUS',
+          'CONNECTION',
+          'LAST SEEN',
+        ]) {
           expect(find.text(label), findsWidgets,
               reason: '${member.id} dossier lost the $label data point');
         }
