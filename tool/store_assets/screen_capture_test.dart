@@ -1191,12 +1191,11 @@ Future<void> main() async {
         for (int i = 0; i < 6; i++) {
           await tester.pump(const Duration(milliseconds: 300));
         }
-        // The cliffhanger only just built; let the cast photographs finish
-        // their real async decode before the shutter, or the grid shoots
-        // with empty avatar circles.
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 500));
-        });
+        // The cliffhanger only just built; prepare runs in the real async
+        // zone, so a real delay here lets the cast photographs finish
+        // decoding before the shutter, or the grid shoots with empty
+        // avatar circles.
+        await Future<void>.delayed(const Duration(milliseconds: 600));
         await tester.pump();
       },
     );
