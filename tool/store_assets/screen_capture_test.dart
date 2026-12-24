@@ -929,6 +929,11 @@ Future<void> main() async {
       hostWrapper: profileHost,
       prepare: () async {
         await seedNatalie(tester);
+        // Scroll first, from a start point clear of the colour wheel (its
+        // Listener seeks on any pointer move crossing it — a centre-screen
+        // drag would repaint the accent to whatever hue it passes), then
+        // set the accent so the shot's colour is exact.
+        await tester.dragFrom(const Offset(320, 520), const Offset(0, -480));
         final BuildContext context =
             tester.element(find.byType(PlayerProfileScreen));
         final ProviderContainer container =
@@ -936,7 +941,6 @@ Future<void> main() async {
         container.read(phoneOsProvider.notifier).setAccent(
               const HsvAccent(hue: 89, saturation: 0.79, value: 0.80),
             );
-        await tester.drag(find.byType(ListView), const Offset(0, -480));
       },
     );
 
@@ -963,11 +967,10 @@ Future<void> main() async {
       const PlayerProfileScreen(),
       hostWrapper: profileHost,
       prepare: () async {
-        await tester.scrollUntilVisible(
-          find.text('Saved to Device'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
+        // From x=320 — clear of the colour wheel (see review-profile-
+        // accent): scrollUntilVisible drags through screen centre and
+        // would seek the accent to whatever hue the drag crosses.
+        await tester.dragFrom(const Offset(320, 520), const Offset(0, -1200));
       },
     );
 
