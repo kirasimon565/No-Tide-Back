@@ -90,8 +90,10 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   /// changes on Play's side, not the app's, and there is no callback for it.
   Future<void> _checkPendingOrders() async {
     if (!StoreSkus.paidEconomyEnabled) return;
-    final GameStore store = ref.read(gameStoreProvider);
     try {
+      // Inside the try: gameStoreProvider is in error state (and throws
+      // on read) when Firebase was never initialized — see StoreScreen.
+      final GameStore store = ref.read(gameStoreProvider);
       // A completed-but-unfinished order is settled here as well: restore grants
       // anything Play reports as purchased, which is what recovers a purchase
       // whose app was killed mid-flow.
@@ -136,8 +138,9 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       _catalogueChecked = true;
       return;
     }
-    final GameStore store = ref.read(gameStoreProvider);
     try {
+      // Inside the try: see _checkPendingOrders.
+      final GameStore store = ref.read(gameStoreProvider);
       final List<PlayProduct> loaded = await store.play.loadProducts(<String>[
         StoreSkus.multimediaPack,
         for (final CoinPack pack in StoreSkus.coinPacks) pack.sku,

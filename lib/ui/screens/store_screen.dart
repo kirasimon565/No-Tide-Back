@@ -44,8 +44,13 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
       if (mounted) setState(() => _catalogueChecked = true);
       return;
     }
-    final GameStore store = ref.read(gameStoreProvider);
     try {
+      // Inside the try on purpose: gameStoreProvider constructs GameStore,
+      // whose constructor touches FirebaseAuth.instance — without an
+      // initialized Firebase app (widget tests, a broken
+      // google-services.json) the provider is in error state and reading
+      // it throws. Prices then simply stay unloaded.
+      final GameStore store = ref.read(gameStoreProvider);
       final List<PlayProduct> loaded = await store.play.loadProducts(<String>[
         StoreSkus.multimediaPack,
         for (final CoinPack pack in StoreSkus.coinPacks) pack.sku,

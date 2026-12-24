@@ -73,7 +73,7 @@ jobs:
             while IFS= read -r line; do
               clean=$(printf '%s' "$line" | tr -d '\r' | sed -e 's/::/:/g')
               [ -n "$clean" ] && echo "::error title=render::${clean}"
-            done < <( { grep -m 2 -A 10 'EXCEPTION CAUGHT BY' /tmp/render.log; tail -n 80 /tmp/render.log; } )
+            done < <( { grep -m 2 -A 16 'EXCEPTION CAUGHT BY' /tmp/render.log; tail -n 80 /tmp/render.log; } )
           fi
           exit "$status"
 
