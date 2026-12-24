@@ -390,6 +390,6 @@ the secret text, tap is a no-op) and E Voice (16px white quote behind a
 opening line, wristband note, gallery strip, clue list and the
 hallucination overlay — `CharacterGallery`, `CharacterDossier` and the
 glitch widgets are untouched. Captures: `phone-7` (Maya, seeded steady)
-plus tall repo-only `review-dossier-beatrice` (seeded trust 1, red ring)
-and `review-dossier-chloe` (seeded trust_sister 5, yellow ring) so all
-five cards are judged in one image.
+plus repo-only `review-dossier-beatrice` (seeded trust 1, red ring) and
+`review-dossier-chloe` (seeded trust_sister 5, yellow ring), each with a
+scrolled `-lower` variant so Locked Intel and Voice are judged too.

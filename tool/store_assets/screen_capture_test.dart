@@ -823,11 +823,13 @@ Future<void> main() async {
       const CharacterProfileScreen(characterId: 'maya'),
     );
 
-    // Repo-only approval shots of the two dossiers the round-15 spec names,
-    // captured tall (past the 9:16 listing frame) so all five stacked cards
-    // are judged in one image. Beatrice at trust 1: wary, red ring. Her
-    // secret flag is trust_beatrice itself, raised only by the story, so
-    // Locked Intel stays locked here.
+    // Repo-only approval shots of the two dossiers the round-15 spec names.
+    // Beatrice at trust 1: wary, red ring. Her secret flag is
+    // trust_beatrice itself, raised only by the story, so Locked Intel
+    // stays locked here. The header/trust/summary/data cards show in the
+    // top shot; a second, scrolled shot shows the cards below the fold
+    // (a taller logicalHeight overhangs the fixed capture surface and
+    // the raster encode comes back null).
     await isar.saveActive(const GameSaveState(
       environmentTime: '02:52 AM',
       variables: <String, dynamic>{'trust_beatrice': 1},
@@ -836,12 +838,20 @@ Future<void> main() async {
       tester,
       'review-dossier-beatrice',
       const CharacterProfileScreen(characterId: 'beatrice'),
-      logicalHeight: 1080,
+    );
+    await _capture(
+      tester,
+      'review-dossier-beatrice-lower',
+      const CharacterProfileScreen(characterId: 'beatrice'),
+      prepare: () => tester.dragFrom(
+        const Offset(200, 520),
+        const Offset(0, -500),
+      ),
     );
 
     // Chloe at trust 5: steady, yellow ring — neutral band. She has no
     // THEN/NOW fields and no secret, so her file is Summary, Data Points
-    // and Voice only.
+    // and Voice only; the scrolled shot brings the Voice card up.
     await isar.saveActive(const GameSaveState(
       environmentTime: '02:52 AM',
       variables: <String, dynamic>{'trust_sister': 5},
@@ -850,7 +860,15 @@ Future<void> main() async {
       tester,
       'review-dossier-chloe',
       const CharacterProfileScreen(characterId: 'sister'),
-      logicalHeight: 880,
+    );
+    await _capture(
+      tester,
+      'review-dossier-chloe-lower',
+      const CharacterProfileScreen(characterId: 'sister'),
+      prepare: () => tester.dragFrom(
+        const Offset(200, 520),
+        const Offset(0, -400),
+      ),
     );
     await isar.saveActive(const GameSaveState());
 
