@@ -29,6 +29,7 @@ import 'package:no_tide_back/models/evidence_item.dart';
 import 'package:no_tide_back/models/phone_os.dart' show HsvAccent;
 import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/app_providers.dart' show AuthUserInfo, authUserProvider;
+import 'package:no_tide_back/providers/auth_store_provider.dart' show EconomyNotifier, PlayerEconomyState, economyProvider;
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
@@ -102,6 +103,30 @@ Future<void> _loadFonts() async {
 /// phone. No MaterialApp: each capture is the screen itself, edge to edge.
 Widget _host(Widget child) {
   return ProviderScope(
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildNoTideBackTheme(),
+      home: child,
+    ),
+  );
+}
+
+/// Forces the multimedia pack locked, so a capture can show a genuinely
+/// empty Case File: the harness economy otherwise owns the pack and the
+/// bonus archive fills the board before any seeding happens.
+class _LockedEconomyNotifier extends EconomyNotifier {
+  @override
+  PlayerEconomyState build() =>
+      const PlayerEconomyState(multimediaUnlocked: false);
+}
+
+/// [_host] with the economy pinned locked (see [_LockedEconomyNotifier]).
+Widget _lockedHost(Widget child) {
+  return ProviderScope(
+    // No explicit type annotation: Riverpod 3 renamed the override type.
+    overrides: [
+      economyProvider.overrideWith(() => _LockedEconomyNotifier()),
+    ],
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildNoTideBackTheme(),
@@ -665,6 +690,30 @@ Future<void> main() async {
             'sequenceOrder': entry.value.last.sequenceOrder,
           },
     });
+    // The empty Case File on both tabs. These run before the evidence is
+    // seeded, with the pack locked (the harness economy otherwise owns it
+    // and the bonus archive fills the board): the secure-locker empty
+    // states, captured for review.
+    await _capture(
+      tester,
+      'review-casefile-board-empty',
+      const EvidenceVaultScreen(),
+      hostWrapper: _lockedHost,
+    );
+    await _capture(
+      tester,
+      'review-casefile-media-empty',
+      const EvidenceVaultScreen(),
+      hostWrapper: _lockedHost,
+      prepare: () async {
+        await tester.tap(find.text('Multimedia Files'));
+        // Frames first: inside runAsync nothing pumps on its own, so settle
+        // the tab switch before real time passes.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+      },
+    );
+
     await isar.saveEvidence(_evidence());
     await isar.saveProfile(const PlayerProfile(playerName: 'Dana'));
 
