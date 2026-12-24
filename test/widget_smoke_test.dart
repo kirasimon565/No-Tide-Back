@@ -2866,27 +2866,19 @@ void main() {
       expect(find.text('THE PEOPLE IN THIS STORY'), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // The Customize button opens the designer sub-screen (round 14):
-      // chat colour, the frame sliders and the interests fields.
+      // The Customize button opens the designer sub-screen (round 14) and
+      // the back chevron returns. Popped explicitly: a pushed route
+      // survives the pumpWidget root swap below (MaterialApp updates in
+      // place), which would bury every dossier under Customize.
       await tester.tap(find.text('Customize'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(CustomizeScreen), findsOneWidget);
       expect(find.text('Chat Bubble Color'), findsOneWidget);
-      expect(find.text('Avatar Frame'), findsOneWidget);
-      expect(find.text('Your Interests'), findsOneWidget);
-      expect(find.text('Favorite movies'), findsOneWidget);
-      expect(find.text('e.g., Blade Runner, Alien...'), findsOneWidget);
-      // The designer sliders write through to the device prefs state.
-      final BuildContext customizeContext =
-          tester.element(find.byType(CustomizeScreen));
-      final ProviderContainer container =
-          ProviderScope.containerOf(customizeContext, listen: false);
-      expect(container.read(phoneOsProvider).frameShape, 0);
-      await tester.tap(find.byKey(const ValueKey('frame-shape-slider')));
+      await tester.tap(find.byIcon(Icons.chevron_left));
       await tester.pump();
-      expect(container.read(phoneOsProvider).frameShape, greaterThan(0),
-          reason: 'tapping the shape track should morph the frame');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(PlayerProfileScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // Every dossier still opens with its prose.
@@ -2915,6 +2907,46 @@ void main() {
         expect(tester.takeException(), isNull,
             reason: '${member.id} dossier overflowed');
       }
+    });
+
+    testWidgets('the customize screen holds colour, frame designer and interests',
+        (WidgetTester tester) async {
+      // Round 14: personalization lives here (under Profile), not in
+      // Settings. Pumped directly like the Settings/Store tests below.
+      await tester.binding.setSurfaceSize(const Size(400, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const CustomizeScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(CustomizeScreen), findsOneWidget);
+      expect(find.text('Chat Bubble Color'), findsOneWidget);
+      expect(
+        find.text('drives your message bubbles and system accents.'),
+        findsOneWidget,
+      );
+      expect(find.text('Avatar Frame'), findsOneWidget);
+      expect(find.text('Your Interests'), findsOneWidget);
+      expect(find.text('Favorite movies'), findsOneWidget);
+      expect(find.text('Favorite music'), findsOneWidget);
+      expect(find.text('One thing you love'), findsOneWidget);
+      expect(find.text('e.g., Blade Runner, Alien...'), findsOneWidget);
+      expect(find.text('e.g., Synthwave, 80s pop...'), findsOneWidget);
+      expect(find.text('e.g., Black coffee, rainy days...'), findsOneWidget);
+
+      // The designer sliders write through to the device prefs state.
+      final BuildContext context =
+          tester.element(find.byType(CustomizeScreen));
+      final ProviderContainer container =
+          ProviderScope.containerOf(context, listen: false);
+      expect(container.read(phoneOsProvider).frameShape, 0);
+      await tester.tap(find.byKey(const ValueKey('frame-shape-slider')));
+      await tester.pump();
+      expect(container.read(phoneOsProvider).frameShape, greaterThan(0),
+          reason: 'tapping the shape track should morph the frame');
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the settings app holds sound, playback, wallpaper and account',
