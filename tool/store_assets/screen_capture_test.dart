@@ -99,9 +99,8 @@ Future<void> _loadFonts() async {
 
 /// The app's real theme, so screens wear the same shape in the store as on the
 /// phone. No MaterialApp: each capture is the screen itself, edge to edge.
-Widget _host(Widget child, {List<dynamic> overrides = const <dynamic>[]}) {
+Widget _host(Widget child) {
   return ProviderScope(
-    overrides: overrides,
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildNoTideBackTheme(),
@@ -145,7 +144,7 @@ Future<void> _capture(
   Future<void> Function()? prepare,
   bool alignBlinkCursor = false,
   double? logicalHeight,
-  List<dynamic> overrides = const <dynamic>[],
+  Widget Function(Widget)? hostWrapper,
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
@@ -159,7 +158,7 @@ Future<void> _capture(
         child: SizedBox(
           width: _logical.width,
           height: logicalHeight ?? _logical.height,
-          child: _host(screen, overrides: overrides),
+          child: hostWrapper?.call(screen) ?? _host(screen),
         ),
       ),
     ),
@@ -834,13 +833,23 @@ Future<void> main() async {
     // picked accent (#90CB34 green), plus Home wearing the same accent
     // (gesture pill) — the live-repaint proof. The account line reads a
     // seeded uid override: ETN0DRF3… → "Account ID · ETN0-DRF3".
-    final List<dynamic> profileOverrides = <dynamic>[
-      authUserProvider.overrideWith(
-        (Ref ref) => Stream<AuthUserInfo>.value(
-          const AuthUserInfo(uid: 'ETN0DRF3a1B2c3D4e5F6g7H8i9J0'),
-        ),
-      ),
-    ];
+    // The overrides list is built inside the wrapper so its element type
+    // is inferred from ProviderScope itself (Riverpod 3 does not export
+    // the `Override` type name to this file).
+    Widget profileHost(Widget child) => ProviderScope(
+          overrides: [
+            authUserProvider.overrideWith(
+              (Ref ref) => Stream<AuthUserInfo>.value(
+                const AuthUserInfo(uid: 'ETN0DRF3a1B2c3D4e5F6g7H8i9J0'),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildNoTideBackTheme(),
+            home: child,
+          ),
+        );
 
     Future<void> seedNatalie(WidgetTester tester) async {
       final BuildContext context =
@@ -859,7 +868,7 @@ Future<void> main() async {
       tester,
       'review-profile-top',
       const PlayerProfileScreen(),
-      overrides: profileOverrides,
+      hostWrapper: profileHost,
       prepare: () => seedNatalie(tester),
     );
 
@@ -867,7 +876,7 @@ Future<void> main() async {
       tester,
       'review-profile-accent',
       const PlayerProfileScreen(),
-      overrides: profileOverrides,
+      hostWrapper: profileHost,
       prepare: () async {
         await seedNatalie(tester);
         final BuildContext context =
