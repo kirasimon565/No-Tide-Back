@@ -141,14 +141,18 @@ Future<void> _capture(
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
-    RepaintBoundary(
-      key: key,
-      child: SizedBox(
-        width: _logical.width,
-        // Header crops pump the screen in a short box so the boundary
-        // itself is the strip (no post-hoc image scaling).
-        height: logicalHeight ?? _logical.height,
-        child: _host(screen),
+    // The Align loosens the surface-tight constraints pumpWidget
+    // imposes, so a header crop can pump the screen in a short box
+    // and the boundary itself becomes the strip (no image scaling).
+    Align(
+      alignment: Alignment.topCenter,
+      child: RepaintBoundary(
+        key: key,
+        child: SizedBox(
+          width: _logical.width,
+          height: logicalHeight ?? _logical.height,
+          child: _host(screen),
+        ),
       ),
     ),
   );
