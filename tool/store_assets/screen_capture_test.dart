@@ -229,7 +229,10 @@ String _stamp({bool player = false}) {
   final int total = 2 * 60 + _clock;
   final int hour = (total ~/ 60) % 24;
   final int minute = total % 60;
-  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+  // AM/PM suffix matters: StoryClock.parse (and with it the feed's
+  // timestamp clustering) only understands the 12-hour form the app
+  // itself stamps with.
+  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} AM';
 }
 
 ChatMessage _line(
