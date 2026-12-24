@@ -376,7 +376,7 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
 
                   return GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTapDown: (DragDownDetails d) => seek(d.localPosition.dx),
+                    onTapDown: (TapDownDetails d) => seek(d.localPosition.dx),
                     onHorizontalDragUpdate: (DragUpdateDetails d) =>
                         seek(d.localPosition.dx),
                     child: Container(

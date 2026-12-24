@@ -4,7 +4,6 @@ import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/chat_message.dart';
-import '../widgets/common_widgets.dart';
 import '../widgets/glitch_effects.dart';
 import '../widgets/media_viewer_overlay.dart';
 
@@ -640,7 +639,7 @@ class _VideoAttachment extends StatelessWidget {
                 )
               : InlineVideoPlayer(
                   assetPath: message.mediaPath ?? '',
-                  accent: accent,
+                  accent: accent ?? AppColors.accentTide,
                 ),
         ),
         if (message.mediaCaption != null && message.mediaCaption!.isNotEmpty) ...<Widget>[

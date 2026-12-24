@@ -409,6 +409,17 @@ class _ConcaveNotchClipper extends CustomClipper<Path> {
   bool shouldReclip(_ConcaveNotchClipper oldClipper) => false;
 }
 
+/// Minutes from [raw] to [now] on the story clock, wrapping past
+/// midnight. Null when either stamp does not parse.
+int? _ageMinutes(String raw, String now) {
+  final DateTime? then = StoryClock.parse(raw);
+  final DateTime? current = StoryClock.parse(now);
+  if (then == null || current == null) return null;
+  int minutes = current.difference(then).inMinutes;
+  if (minutes < 0) minutes += 24 * 60;
+  return minutes;
+}
+
 /// Row stamp (spec §2): `now`, `2m`, `1h`, `Yesterday` — a phone list
 /// never shows a raw clock time.
 String _inboxStamp(String raw, String now) {

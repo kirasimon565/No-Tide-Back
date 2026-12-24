@@ -415,11 +415,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     );
   }
 
-  String _displayName(String threadId, ChatThread thread) {
-    if (thread.isGroup) return 'Someone';
-    final String id = ChatThreads.characterForThread(threadId);
-    return id.isEmpty ? thread.displayName : id[0].toUpperCase() + id.substring(1);
-  }
 }
 
 /// "New messages" pill: the thread is still running while the player reads back.
