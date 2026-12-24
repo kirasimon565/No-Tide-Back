@@ -137,7 +137,7 @@ Future<void> _capture(
   Widget screen, {
   Future<void> Function()? prepare,
   bool alignBlinkCursor = false,
-  double? cropLogicalHeight,
+  double? logicalHeight,
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
@@ -145,7 +145,9 @@ Future<void> _capture(
       key: key,
       child: SizedBox(
         width: _logical.width,
-        height: _logical.height,
+        // Header crops pump the screen in a short box so the boundary
+        // itself is the strip (no post-hoc image scaling).
+        height: logicalHeight ?? _logical.height,
         child: _host(screen),
       ),
     ),
@@ -204,31 +206,18 @@ Future<void> _capture(
   final Uint8List? png = await tester.runAsync<Uint8List?>(() async {
     final ui.Image image = await boundary.toImage(pixelRatio: _pixelRatio);
     expect(image.width, 1080, reason: 'Play wants 1080px wide');
-    if (cropLogicalHeight == null) {
+    if (logicalHeight == null) {
       expect(image.height, 1920, reason: 'Play wants 1920px tall (9:16)');
-      final ByteData? data =
-          await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      return data?.buffer.asUint8List();
+    } else {
+      expect(
+        image.height,
+        (logicalHeight * _pixelRatio).round(),
+        reason: 'header crop height',
+      );
     }
-    // Header-detail crop (round 7): re-rasterise only the top strip so
-    // the inbox curve edge can be judged at full resolution.
-    final int cropPx = (cropLogicalHeight * _pixelRatio).round();
-    final ui.PictureRecorder recorder = ui.PictureRecorder();
-    final Canvas canvas = Canvas(recorder);
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), cropPx.toDouble()),
-      Rect.fromLTWH(0, 0, image.width.toDouble(), cropPx.toDouble()),
-      Paint(),
-    );
-    final ui.Picture picture = recorder.endRecording();
-    final ui.Image cropped = await picture.toImage(image.width, cropPx);
-    picture.dispose();
-    image.dispose();
     final ByteData? data =
-        await cropped.toByteData(format: ui.ImageByteFormat.png);
-    cropped.dispose();
+        await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
     return data?.buffer.asUint8List();
   });
   expect(png, isNotNull, reason: 'could not encode $file');
@@ -756,7 +745,7 @@ Future<void> main() async {
       tester,
       'review-inbox-header',
       const PhoneInboxScreen(),
-      cropLogicalHeight: 215,
+      logicalHeight: 215,
     );
     await isar.saveActive(const GameSaveState());
 
