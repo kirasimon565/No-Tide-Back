@@ -137,7 +137,46 @@ bool _cursorIsLit(WidgetTester tester) {
   return false;
 }
 
+/// Diagnostic wrapper: a build exception deep in a capture otherwise
+/// surfaces only as the tail of a 600-frame rebuild stack in the CI log,
+/// which GitHub's annotations truncate. Naming the capture + headline
+/// here makes the failure self-describing in the annotations API.
 Future<void> _capture(
+  WidgetTester tester,
+  String file,
+  Widget screen, {
+  Future<void> Function()? prepare,
+  bool alignBlinkCursor = false,
+  double? logicalHeight,
+  Widget Function(Widget)? hostWrapper,
+}) async {
+  try {
+    await _captureBody(
+      tester,
+      file,
+      screen,
+      prepare: prepare,
+      alignBlinkCursor: alignBlinkCursor,
+      logicalHeight: logicalHeight,
+      hostWrapper: hostWrapper,
+    );
+  } catch (error) {
+    final String headline = error
+        .toString()
+        .split('\n')
+        .map((String line) => line.trim())
+        .firstWhere((String line) => line.isNotEmpty,
+            orElse: () => 'unknown error')
+        .replaceAll('%', '%25');
+    final String trimmed =
+        headline.length > 220 ? headline.substring(0, 220) : headline;
+    // ignore: avoid_print
+    print('::error title=capture-$file::CAPTURE $file FAILED: $trimmed');
+    rethrow;
+  }
+}
+
+Future<void> _captureBody(
   WidgetTester tester,
   String file,
   Widget screen, {
