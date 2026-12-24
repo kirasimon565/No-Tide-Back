@@ -74,7 +74,9 @@ def compose_screenshots() -> list:
         written.append(out)
     for src in reviews:
         out = OUT / src.name
-        flatten(Image.open(src), PHONE).save(out, "PNG", optimize=True)
+        # Reviews keep their native size/aspect (the header crop is a
+        # 1080x645 strip; forcing PHONE size would stretch it).
+        flatten(Image.open(src)).save(out, "PNG", optimize=True)
         written.append(out)
     return written
 
