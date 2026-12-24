@@ -2913,7 +2913,10 @@ void main() {
         (WidgetTester tester) async {
       // Round 14: personalization lives here (under Profile), not in
       // Settings. Pumped directly like the Settings/Store tests below.
-      await tester.binding.setSurfaceSize(const Size(400, 1200));
+      // Tall surface: placeholder-font metrics run tall, and a lazy
+      // ListView only builds the viewport + cache — the third interests
+      // field sits past 1200.
+      await tester.binding.setSurfaceSize(const Size(400, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
