@@ -254,12 +254,12 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a dossier is an intel file: summary, locked intel, voice',
+    testWidgets('a dossier is a profile: summary, locked intel, voice',
         (WidgetTester tester) async {
-      // Tall enough that every card builds: the assertions below are about
+      // Tall enough that every field builds: the assertions below are about
       // which sections exist, and a lazy ListView below the fold looks
       // exactly like an absent section.
-      await tester.binding.setSurfaceSize(const Size(400, 1400));
+      await tester.binding.setSurfaceSize(const Size(400, 1800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(_host(
         const CharacterProfileScreen(characterId: 'maya'),
@@ -324,9 +324,9 @@ void main() {
         hasLength(2),
       );
 
-      // The Intel File layout: Summary first (the bio's first paragraph),
-      // then Data Points, Timeline, Locked Intel, and Voice last — and
-      // none of the old sheet's headings survive.
+      // The Profile-form layout: Summary first (the bio's first paragraph,
+      // in its field box), then Data Points, Timeline, Locked Intel, and
+      // Voice last — and none of the old sheet's headings survive.
       final CastMember maya = CastDirectory.byId('maya')!;
       final String firstLine =
           maya.bio.split(RegExp(r'\n+')).first.trim();
@@ -2855,9 +2855,9 @@ void main() {
 
     testWidgets('the player profile renders and every dossier opens',
         (WidgetTester tester) async {
-      // Tall: an Intel File dossier is status bar, header, trust bar and
-      // five stacked cards. A lazy ListView never builds what is below the
-      // fold, and an unbuilt widget is not an absent one.
+      // Tall: a dossier is status bar, X row, header band, trust bar and
+      // every field. A lazy ListView never builds what is below the fold,
+      // and an unbuilt widget is not an absent one.
       await tester.binding.setSurfaceSize(const Size(400, 4200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -2904,9 +2904,10 @@ void main() {
       expect(find.byType(PlayerProfileScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Every dossier still opens — round 15: as an Intel File. The bio's
-      // first paragraph now lives on the Summary card (it was deliberately
-      // unprinted before), and the tagline is no longer on the page at all.
+      // Every dossier still opens — round 15 (corrected): in the Player
+      // Profile's field form. The bio's first paragraph lives in the
+      // Summary field box (it was deliberately unprinted before), and the
+      // tagline is no longer on the page at all.
       for (final CastMember member in <CastMember>[
         ...CastDirectory.island,
         ...CastDirectory.home,

@@ -393,3 +393,16 @@ glitch widgets are untouched. Captures: `phone-7` (Maya, seeded steady)
 plus repo-only `review-dossier-beatrice` (seeded trust 1, red ring) and
 `review-dossier-chloe` (seeded trust_sister 5, yellow ring), each with a
 scrolled `-lower` variant so Locked Intel and Voice are judged too.
+
+Correction (same round, on review): the first Intel Files pass stacked
+the five sections as titled bordered cards and read as a diary, not a
+profile. Rebuilt exactly on the Player Profile's form: thin white X on
+its own row plus swipe-down dismiss, the centred identity band (84px
+trust-ring avatar, Caveat name only, pronouns, role as the monospace
+third line in the account-reference slot), the sagging curved divider,
+then 13px grey field labels over simple `#1C1C1E` boxed fields (profile
+section headers 18px + italic subtitles for Data Points / Timeline /
+Locked Intel / Voice). Same data, same gating, same trust bar — now
+sitting as the first field under the divider. Captures regenerated:
+`phone-7`, `review-dossier-beatrice(+lower)`, `review-dossier-chloe(+lower)`.
+
