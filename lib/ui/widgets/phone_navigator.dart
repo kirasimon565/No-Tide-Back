@@ -5,6 +5,7 @@ import '../../models/player_note.dart';
 import '../../providers/phone_os_provider.dart';
 import '../screens/blue_lab_screen.dart';
 import '../screens/character_profile_screen.dart';
+import '../screens/customize_screen.dart';
 import '../screens/evidence_vault_screen.dart';
 import '../screens/hacking_tool_screen.dart';
 import '../screens/notes_screen.dart';
@@ -118,6 +119,7 @@ String? descriptorForSettings(RouteSettings settings) {
     case 'profile':
     case 'settings':
     case 'store':
+    case 'customize':
     case 'tunerManual':
       return name;
     case 'chat':
@@ -184,6 +186,11 @@ Route<dynamic>? routeForDescriptor(String descriptor, List<PlayerNote> notes) {
       return MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'store'),
         builder: (BuildContext _) => const StoreScreen(),
+      );
+    case 'customize':
+      return MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'customize'),
+        builder: (BuildContext _) => const CustomizeScreen(),
       );
     case 'dossier':
       return arg.isEmpty

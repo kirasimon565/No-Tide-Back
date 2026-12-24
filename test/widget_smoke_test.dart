@@ -52,6 +52,8 @@ import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/wallpaper_picker_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
+import 'package:no_tide_back/ui/screens/customize_screen.dart';
+import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/settings_screen.dart';
 import 'package:no_tide_back/ui/screens/store_screen.dart';
@@ -2839,17 +2841,17 @@ void main() {
       await tester.pumpWidget(_host(const PlayerProfileScreen(), store: offlineStore));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(PlayerProfileScreen), findsOneWidget);
-      // The page is a written sheet now: name, pronouns, the colour wheel,
-      // the portrait frame, the exported-clue shelf, and the account
-      // reference. Episode 2 deleted the Notes section from this page —
+      // The page is a written sheet now: name, pronouns, the Customize
+      // button, the exported-clue shelf, and the account reference.
+      // Colour and frame editing moved to the Customize sub-screen
+      // (round 14) — asserting their absence keeps them from drifting
+      // back inline. Episode 2 deleted the Notes section from this page —
       // notes are their own app now (spec §4). The cast list moved into the
       // chats, so there is deliberately no cast section here any more.
       expect(find.text('Notes'), findsNothing);
-      expect(find.text('Your colour'), findsOneWidget);
-      // Tall surface (above) builds the whole lazy sheet: below the fold the
-      // ListView neither builds nor scrolls reliably under test drags (the
-      // colour wheel's pan gesture wins the arena at the scrollable centre).
-      expect(find.text('Portrait frame'), findsOneWidget);
+      expect(find.text('Your colour'), findsNothing);
+      expect(find.text('Portrait frame'), findsNothing);
+      expect(find.text('Customize'), findsOneWidget);
       expect(find.text('Saved to Device'), findsOneWidget);
       // Round 13: coins/multimedia moved to the Store app, sound/playback/
       // account to Settings — the modal is identity only.
@@ -2862,6 +2864,29 @@ void main() {
       expect(find.textContaining('Account ID ·'), findsOneWidget);
       expect(find.textContaining('vault'), findsNothing);
       expect(find.text('THE PEOPLE IN THIS STORY'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // The Customize button opens the designer sub-screen (round 14):
+      // chat colour, the frame sliders and the interests fields.
+      await tester.tap(find.text('Customize'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(CustomizeScreen), findsOneWidget);
+      expect(find.text('Chat Bubble Color'), findsOneWidget);
+      expect(find.text('Avatar Frame'), findsOneWidget);
+      expect(find.text('Your Interests'), findsOneWidget);
+      expect(find.text('Favorite movies'), findsOneWidget);
+      expect(find.text('e.g., Blade Runner, Alien...'), findsOneWidget);
+      // The designer sliders write through to the device prefs state.
+      final BuildContext customizeContext =
+          tester.element(find.byType(CustomizeScreen));
+      final ProviderContainer container =
+          ProviderScope.containerOf(customizeContext, listen: false);
+      expect(container.read(phoneOsProvider).frameShape, 0);
+      await tester.tap(find.byKey(const ValueKey('frame-shape-slider')));
+      await tester.pump();
+      expect(container.read(phoneOsProvider).frameShape, greaterThan(0),
+          reason: 'tapping the shape track should morph the frame');
       expect(tester.takeException(), isNull);
 
       // Every dossier still opens with its prose.

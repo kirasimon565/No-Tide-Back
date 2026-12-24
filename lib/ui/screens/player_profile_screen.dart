@@ -7,11 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import 'customize_screen.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/util/report.dart';
-import '../../models/phone_os.dart' show HsvAccent;
 import '../../models/player_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
@@ -54,7 +53,6 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
   /// Text is written 400 ms after typing stops.
   Timer? _saveDebounce;
 
-  Future<SharedPreferences>? _prefs;
 
   /// Swipe-down-to-dismiss bookkeeping: where the drag began and whether
   /// the sheet was already scrolled (a mid-sheet downward scroll must
@@ -468,26 +466,70 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       ),
                       const SizedBox(height: 28),
 
-                      // ------------------------------------------------ colour
-                      const _SectionHeader('Your colour'),
-                      const SizedBox(height: 4),
-                      const _SectionSubtitle(
-                        'drives your bubbles, the home button and active '
-                        'states. saved on this phone only.',
+                      // ------------------------------------------------ customize
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            settings: const RouteSettings(name: 'customize'),
+                            builder: (BuildContext _) =>
+                                const CustomizeScreen(),
+                          ),
+                        ),
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1C1C1E),
+                            borderRadius: BorderRadius.circular(14),
+                            border:
+                                Border.all(color: const Color(0xFF2C2C2E)),
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.tune_rounded,
+                                size: 22,
+                                color: accent,
+                              ),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      'Customize',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFFFFFFFF),
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'chat colour, avatar frame and interests',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 12,
+                                        color: Color(0xFF8E8E93),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right,
+                                size: 20,
+                                color: Color(0xFF8E8E93),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 14),
-                      _AccentWheel(onAccent: _applyAccent),
-                      const SizedBox(height: 28),
-
-                      // ------------------------------------------------ frame
-                      const _SectionHeader('Portrait frame'),
-                      const SizedBox(height: 4),
-                      const _SectionSubtitle(
-                        'the ring, the glow and the corners of your picture, '
-                        'here and on the home screen.',
-                      ),
-                      const SizedBox(height: 14),
-                      const _FrameControls(),
                       const SizedBox(height: 28),
 
                       // ------------------------------------------------ saved
@@ -566,18 +608,6 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     );
   }
 
-  /// Wheel/slider input (spec §4): repaint the whole OS through
-  /// `phoneOsProvider.setAccent` and mirror the hex into prefs.
-  void _applyAccent(HsvAccent next) {
-    ref.read(phoneOsProvider.notifier).setAccent(next);
-    _prefs ??= SharedPreferences.getInstance();
-    unawaited(_prefs!.then((SharedPreferences prefs) {
-      unawaited(prefs.setString(
-        'accent_hex',
-        next.toColor().toARGB32().toRadixString(16),
-      ));
-    }));
-  }
 }
 
 /// `Account ID · ETN0-DRF3` — the first 8 characters of the signed-in
@@ -759,11 +789,6 @@ class _ModalAvatar extends StatelessWidget {
     final bool hasPhoto = profile.photoPath != null &&
         profile.photoPath!.isNotEmpty &&
         File(profile.photoPath!).existsSync();
-    final double radius = os.frameRadius;
-    final bool circle = radius >= 999;
-    final Color? inner =
-        os.frameInner == null ? null : Color(os.frameInner!);
-    final Color? glow = os.frameGlow == null ? null : Color(os.frameGlow!);
     final String initial = profile.playerName.isEmpty
         ? '?'
         : profile.playerName.substring(0, 1).toUpperCase();
@@ -776,25 +801,9 @@ class _ModalAvatar extends StatelessWidget {
           Container(
             width: 84,
             height: 84,
-            decoration: BoxDecoration(
-              shape: circle ? BoxShape.circle : BoxShape.rectangle,
-              borderRadius: circle ? null : BorderRadius.circular(radius),
-              color: const Color(0xFF232B32),
-              border: Border.all(
-                color: inner ?? const Color(0xFF333333),
-                width: inner == null ? 1 : 2,
-              ),
-              boxShadow: glow == null
-                  ? null
-                  : <BoxShadow>[
-                      BoxShadow(
-                        color: glow.withValues(alpha: 0.8),
-                        blurRadius: 12,
-                      ),
-                    ],
-            ),
+            decoration: avatarFrameDecoration(os: os, side: 84),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(circle ? 999 : radius),
+              borderRadius: BorderRadius.circular(os.radiusForSide(84)),
               child: hasPhoto
                   ? Image.file(
                       File(profile.photoPath!),
@@ -891,361 +900,6 @@ class _DashedBorderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedBorderPainter old) => false;
-}
-
-// ------------------------------------------------------------ accent wheel
-
-/// The HSV accent wheel (spec §4): hue around the ring, saturation out
-/// from the centre, brightness on the slider to its right. Every change
-/// calls [onAccent], which repaints the whole OS live.
-class _AccentWheel extends ConsumerStatefulWidget {
-  const _AccentWheel({required this.onAccent});
-
-  final ValueChanged<HsvAccent> onAccent;
-
-  @override
-  ConsumerState<_AccentWheel> createState() => _AccentWheelState();
-}
-
-class _AccentWheelState extends ConsumerState<_AccentWheel> {
-  int _lastApplyMicros = 0;
-
-  void _apply(HsvAccent next) {
-    final int now = DateTime.now().microsecondsSinceEpoch;
-    if (now - _lastApplyMicros < 60000) return; // 60ms throttle while dragging
-    _lastApplyMicros = now;
-    widget.onAccent(next);
-  }
-
-  void _seekWheel(Offset local, Size size, HsvAccent current) {
-    final Offset center = Offset(size.width / 2, size.height / 2);
-    final Offset d = local - center;
-    final double radius = math.min(size.width, size.height) / 2;
-    if (radius <= 0) return;
-    final double hue =
-        (math.atan2(d.dy, d.dx) * 180 / math.pi + 360) % 360;
-    final double saturation = (d.distance / radius).clamp(0.0, 1.0).toDouble();
-    _apply(current.copyWith(hue: hue, saturation: saturation));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final HsvAccent accent =
-        ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accent));
-    final Color color = accent.toColor();
-    final String hex =
-        '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
-    const Size wheelSize = Size(170, 170);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (PointerDownEvent e) =>
-              _seekWheel(e.localPosition, wheelSize, accent),
-          onPointerMove: (PointerMoveEvent e) =>
-              _seekWheel(e.localPosition, wheelSize, accent),
-          child: CustomPaint(
-            size: wheelSize,
-            painter: _HsvWheelPainter(
-              hue: accent.hue,
-              saturation: accent.saturation,
-              value: accent.value,
-            ),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints constraints) {
-                  // 180px where the phone allows it; narrower phones give
-                  // the slider whatever the wheel leaves them.
-                  final double w = math.min(180.0, constraints.maxWidth);
-                  void seek(Offset local) {
-                    _apply(accent.copyWith(
-                      value: (local.dx / w).clamp(0.02, 1.0).toDouble(),
-                    ));
-                  }
-
-                  return Listener(
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: (PointerDownEvent e) => seek(e.localPosition),
-                    onPointerMove: (PointerMoveEvent e) => seek(e.localPosition),
-                    child: SizedBox(
-                      width: w,
-                      height: 28,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: <Widget>[
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            top: 9,
-                            child: Container(
-                              height: 10,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: <Color>[
-                                    HSVColor.fromAHSV(
-                                        1, accent.hue, accent.saturation, 0)
-                                        .toColor(),
-                                    HSVColor.fromAHSV(
-                                        1, accent.hue, accent.saturation, 1)
-                                        .toColor(),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: (accent.value * w - 9).clamp(0.0, w - 18).toDouble(),
-                            top: 5,
-                            child: Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: color,
-                                border: Border.all(color: Colors.white, width: 2),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 14),
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color,
-                  border: Border.all(color: const Color(0xFF333333)),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                hex,
-                style: const TextStyle(
-                  fontFamily: 'JetBrainsMono',
-                  fontSize: 14,
-                  color: Color(0xFF8E8E93),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HsvWheelPainter extends CustomPainter {
-  const _HsvWheelPainter({
-    required this.hue,
-    required this.saturation,
-    required this.value,
-  });
-
-  final double hue;
-  final double saturation;
-  final double value;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Offset center = Offset(size.width / 2, size.height / 2);
-    final double radius = math.min(size.width, size.height) / 2 - 4;
-    final Rect rect = Rect.fromCircle(center: center, radius: radius);
-    // Hue ring segments (angle matches the drag mapping: atan2 in canvas
-    // coordinates, so hue climbs clockwise).
-    for (int step = 0; step < 120; step++) {
-      final double startDeg = step * 3.0;
-      final Color c = HSVColor.fromAHSV(1, startDeg, 1, value).toColor();
-      canvas.drawArc(
-        rect,
-        startDeg * math.pi / 180,
-        3.4 * math.pi / 180,
-        false,
-        Paint()
-          ..color = c
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = radius * 0.42
-          ..strokeCap = StrokeCap.butt,
-      );
-    }
-    // Thumb: angle = hue, distance = saturation.
-    final double rad = hue * math.pi / 180;
-    final Offset thumb = center +
-        Offset(math.cos(rad), math.sin(rad)) * radius * 0.79 * saturation;
-    final Color current =
-        HSVColor.fromAHSV(1, hue, saturation, value).toColor();
-    canvas.drawCircle(
-      thumb,
-      11,
-      Paint()
-        ..color = current
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawCircle(
-      thumb,
-      11,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2,
-    );
-    canvas.drawCircle(center, 2.5, Paint()..color = Colors.white24);
-  }
-
-  @override
-  bool shouldRepaint(_HsvWheelPainter old) =>
-      old.hue != hue || old.saturation != saturation || old.value != value;
-}
-
-// ---------------------------------------------------------- portrait frame
-
-/// Portrait-frame controls (spec §5): inner ring and outer glow swatches
-/// (none, white, red, yellow, teal, purple) plus corner shape text
-/// options. Values persist on [phoneOsProvider] and apply to the modal
-/// avatar and the Home floating disc alike.
-class _FrameControls extends ConsumerWidget {
-  const _FrameControls();
-
-  static const List<int> _presets = <int>[
-    0xFFFFFFFF, // white
-    0xFFFF3B30, // red
-    0xFFFFCC00, // yellow
-    0xFF2EC4B6, // teal
-    0xFF8B7CF6, // purple
-  ];
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final PhoneOsState os = ref.watch(phoneOsProvider);
-    final Color accent = os.accentColor;
-    final PhoneOsNotifier notifier = ref.read(phoneOsProvider.notifier);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        const _FieldLabel('Inner ring'),
-        const SizedBox(height: 14),
-        _SwatchRow(
-          selected: os.frameInner,
-          onPick: notifier.setFrameInner,
-        ),
-        const SizedBox(height: 16),
-        const _FieldLabel('Outer glow'),
-        const SizedBox(height: 14),
-        _SwatchRow(
-          selected: os.frameGlow,
-          onPick: notifier.setFrameGlow,
-        ),
-        const SizedBox(height: 16),
-        const _FieldLabel('Corners'),
-        const SizedBox(height: 14),
-        Row(
-          children: <Widget>[
-            for (final ({String label, String value}) option
-                in const <({String label, String value})>[
-              (label: 'Circle', value: 'circle'),
-              (label: 'Soft', value: 'soft'),
-              (label: 'Squared', value: 'squared'),
-            ]) ...<Widget>[
-              GestureDetector(
-                onTap: () => notifier.setFrameCorners(option.value),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    option.label,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
-                      color: os.frameCorners == option.value
-                          ? const Color(0xFFFFFFFF)
-                          : const Color(0xFF8E8E93),
-                      decoration: os.frameCorners == option.value
-                          ? TextDecoration.underline
-                          : TextDecoration.none,
-                      decorationColor: accent,
-                      decorationThickness: 2,
-                    ),
-                  ),
-                ),
-              ),
-              if (option.value != 'squared') const SizedBox(width: 18),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _SwatchRow extends StatelessWidget {
-  const _SwatchRow({required this.selected, required this.onPick});
-
-  /// ARGB of the selected swatch; null = "none" selected.
-  final int? selected;
-  final ValueChanged<int?> onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget swatch(int? value) {
-      final bool isSelected = value == selected;
-      return GestureDetector(
-        onTap: () => onPick(value),
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: value == null ? const Color(0xFF1C1C1E) : Color(value),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFFFFFFFF)
-                  : const Color(0xFF333333),
-              width: isSelected ? 2 : 1,
-            ),
-          ),
-          child: isSelected
-              ? Icon(
-                  Icons.check,
-                  size: 14,
-                  color: value == 0xFFFFFFFF
-                      ? const Color(0xFF1C1C1E)
-                      : const Color(0xFFFFFFFF),
-                )
-              : value == null
-                  ? const Icon(
-                      Icons.block_rounded,
-                      size: 13,
-                      color: Color(0xFF8E8E93),
-                    )
-                  : null,
-        ),
-      );
-    }
-
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: <Widget>[
-        swatch(null),
-        for (final int v in _FrameControls._presets) swatch(v),
-      ],
-    );
-  }
 }
 
 /// Full-screen preview of a "Saved to Device" export, with the native

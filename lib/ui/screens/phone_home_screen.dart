@@ -379,31 +379,20 @@ class _ProfileDisc extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(gameStateProvider.select((g) => g.profile));
-    // Portrait frame lives on the device prefs now (round 13) — the same
-    // values the profile modal's frame section writes.
+    // The frame is the Customize designer's work (round 14): shape,
+    // thickness and glow live on the device prefs and repaint here live.
     final PhoneOsState os = ref.watch(phoneOsProvider);
     final String? path = profile.photoPath;
     final bool hasPhoto = path != null && path.isNotEmpty && File(path).existsSync();
-    final Color? inner = os.frameInner == null ? null : Color(os.frameInner!);
-    final Color? glow = os.frameGlow == null ? null : Color(os.frameGlow!);
-    final double radius =
-        os.frameRadius >= 999 ? 999 : os.frameRadius.clamp(0, 40).toDouble();
+    const double side = 38;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          shape: radius >= 999 ? BoxShape.circle : BoxShape.rectangle,
-          borderRadius: radius >= 999 ? null : BorderRadius.circular(radius),
-          color: const Color(0xFF232B32),
-          border: Border.all(color: inner ?? Colors.white24, width: inner == null ? 1 : 2),
-          boxShadow: glow == null
-              ? null
-              : <BoxShadow>[BoxShadow(color: glow.withValues(alpha: 0.8), blurRadius: 12)],
-        ),
+        width: side,
+        height: side,
+        decoration: avatarFrameDecoration(os: os, side: side),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius >= 999 ? 999 : radius),
+          borderRadius: BorderRadius.circular(os.radiusForSide(side)),
           child: hasPhoto
               ? Image.file(File(path), fit: BoxFit.cover)
               : Center(

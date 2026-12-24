@@ -338,3 +338,24 @@ app in the drawer (balance, package buy/owned, coin packs; purchases
 through `economyProvider.purchase` with Play prices). The status bar
 gained the WiFi glyph left of the signal bars (three 1px white arcs;
 30% + slash on the dropped-relay rule).
+
+## Round 14 revision — Customize sub-screen, designer frame
+
+The Profile modal (approved in round 13) is unchanged except one thing:
+the inline colour/frame sections moved out into a new `Customize`
+sub-screen behind a Customize button (back chevron / edge swipe returns).
+Customize holds Section A (160px colour wheel + brightness + mock-bubble
+live preview; writes `phoneOsProvider.setAccent` so Messenger bubbles,
+the home button and the gesture bar repaint instantly), Section B
+(Avatar Frame designer: 120px live preview, Shape 0–100% / Thickness
+0–4px / Glow 0–15px sliders — white ring, accent glow — persisted as
+`phoneos.frameShape` / `frameThickness` / `frameGlowBlur`, migrated from
+the discrete round-13 keys), and Section C (Your Interests: favourite
+movies / music / one thing you love, saved to plain prefs). The Home
+disc, the modal avatar and the designer preview all render through one
+shared `avatarFrameDecoration` helper, so a slider move repaints every
+surface identically. Settings was verified already system-only
+(sound/playback/wallpaper/account) — no customization ever lived there;
+its toggles keep the accent tint from round 13. Captures:
+`review-customize` + `review-customize-frame` replace the old profile
+colour/frame shots; `review-profile-top` now shows the Customize button.

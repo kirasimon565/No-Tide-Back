@@ -39,6 +39,7 @@ import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
+import 'package:no_tide_back/ui/screens/customize_screen.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/settings_screen.dart';
 import 'package:no_tide_back/ui/screens/store_screen.dart';
@@ -922,25 +923,36 @@ Future<void> main() async {
       prepare: () => seedNatalie(tester),
     );
 
+    // Round 14: the Customize sub-screen (colour wheel + mock-bubble
+    // preview on top; frame designer below). Frame values are set AFTER
+    // any drag — the designer sliders seek on pointer contact, so a drag
+    // landing on a track would leave the shot at whatever it crossed.
+    Future<void> setDesignerFrame(WidgetTester tester) async {
+      final BuildContext context =
+          tester.element(find.byType(CustomizeScreen));
+      final ProviderContainer container =
+          ProviderScope.containerOf(context, listen: false);
+      final PhoneOsNotifier notifier =
+          container.read(phoneOsProvider.notifier);
+      notifier.setFrameShape(0.35);
+      notifier.setFrameThickness(3);
+      notifier.setFrameGlowBlur(10);
+    }
+
     await _capture(
       tester,
-      'review-profile-accent',
-      const PlayerProfileScreen(),
-      hostWrapper: profileHost,
+      'review-customize',
+      const CustomizeScreen(),
+      prepare: () => setDesignerFrame(tester),
+    );
+
+    await _capture(
+      tester,
+      'review-customize-frame',
+      const CustomizeScreen(),
       prepare: () async {
-        await seedNatalie(tester);
-        // Scroll first, from a start point clear of the colour wheel (its
-        // Listener seeks on any pointer move crossing it — a centre-screen
-        // drag would repaint the accent to whatever hue it passes), then
-        // set the accent so the shot's colour is exact.
-        await tester.dragFrom(const Offset(320, 520), const Offset(0, -480));
-        final BuildContext context =
-            tester.element(find.byType(PlayerProfileScreen));
-        final ProviderContainer container =
-            ProviderScope.containerOf(context, listen: false);
-        container.read(phoneOsProvider.notifier).setAccent(
-              const HsvAccent(hue: 89, saturation: 0.79, value: 0.80),
-            );
+        await tester.dragFrom(const Offset(320, 520), const Offset(0, -420));
+        await setDesignerFrame(tester);
       },
     );
 
@@ -956,21 +968,6 @@ Future<void> main() async {
         container.read(phoneOsProvider.notifier).setAccent(
               const HsvAccent(hue: 89, saturation: 0.79, value: 0.80),
             );
-      },
-    );
-
-    // The profile's tail: Corners choices + Saved to Device (empty state
-    // in the harness — nothing was exported from this phone).
-    await _capture(
-      tester,
-      'review-profile-frame',
-      const PlayerProfileScreen(),
-      hostWrapper: profileHost,
-      prepare: () async {
-        // From x=320 — clear of the colour wheel (see review-profile-
-        // accent): scrollUntilVisible drags through screen centre and
-        // would seek the accent to whatever hue the drag crosses.
-        await tester.dragFrom(const Offset(320, 520), const Offset(0, -1200));
       },
     );
 

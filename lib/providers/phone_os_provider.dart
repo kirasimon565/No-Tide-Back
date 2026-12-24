@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/phone_os.dart';
@@ -28,6 +29,9 @@ class PhoneOsState {
     this.frameInner,
     this.frameGlow,
     this.frameCorners = 'circle',
+    this.frameShape = 0,
+    this.frameThickness = 1,
+    this.frameGlowBlur = 0,
     this.wallpaperId = 'cliff',
     this.ownedWallpaperIds = const <String>{},
     this.customWallpaperPath,
@@ -50,11 +54,26 @@ class PhoneOsState {
   final String frameCorners;
 
   /// Corner radius for [frameCorners]: circle is the inherited 999 disc.
+  /// (Round-13 discrete model — kept only as the migration source for the
+  /// designer values below; no surface reads it any more.)
   double get frameRadius => switch (frameCorners) {
         'soft' => 22,
         'squared' => 8,
         _ => 999,
       };
+
+  /// Frame designer (round 14): continuous values edited by the shape /
+  /// thickness / glow sliders in Customize and saved to prefs.
+  /// [frameShape] 0 = circle … 1 = squared; [frameThickness] is the white
+  /// ring's width in px (0…4); [frameGlowBlur] is the accent glow's blur
+  /// in px (0…15).
+  final double frameShape;
+  final double frameThickness;
+  final double frameGlowBlur;
+
+  /// Corner radius for a square avatar of [side] at [frameShape]:
+  /// circle (0) → side/2, squared (1) → 0.
+  double radiusForSide(double side) => (1 - frameShape) * side / 2;
 
   final String wallpaperId;
 
@@ -96,6 +115,9 @@ class PhoneOsState {
     int? frameGlow,
     bool clearFrameGlow = false,
     String? frameCorners,
+    double? frameShape,
+    double? frameThickness,
+    double? frameGlowBlur,
     String? wallpaperId,
     Set<String>? ownedWallpaperIds,
     String? customWallpaperPath,
@@ -112,6 +134,9 @@ class PhoneOsState {
         frameInner: clearFrameInner ? null : (frameInner ?? this.frameInner),
         frameGlow: clearFrameGlow ? null : (frameGlow ?? this.frameGlow),
         frameCorners: frameCorners ?? this.frameCorners,
+        frameShape: frameShape ?? this.frameShape,
+        frameThickness: frameThickness ?? this.frameThickness,
+        frameGlowBlur: frameGlowBlur ?? this.frameGlowBlur,
         wallpaperId: wallpaperId ?? this.wallpaperId,
         ownedWallpaperIds: ownedWallpaperIds ?? this.ownedWallpaperIds,
         customWallpaperPath:
@@ -125,6 +150,36 @@ class PhoneOsState {
       );
 }
 
+/// The avatar frame decoration (round 14), shared by the Home disc, the
+/// Profile modal avatar and the Customize designer preview so all three
+/// always render the identical frame: a white ring of the designed
+/// thickness, corners morphed by shape for a square of [side], and an
+/// accent-coloured glow at the designed blur.
+BoxDecoration avatarFrameDecoration({
+  required PhoneOsState os,
+  required double side,
+}) {
+  return BoxDecoration(
+    color: const Color(0xFF232B32),
+    borderRadius: BorderRadius.circular(os.radiusForSide(side)),
+    border: os.frameThickness > 0
+        ? Border.all(
+            color: const Color(0xFFFFFFFF),
+            width: os.frameThickness,
+          )
+        : null,
+    boxShadow: os.frameGlowBlur > 0
+        ? <BoxShadow>[
+            BoxShadow(
+              color: os.accentColor.withValues(alpha: 0.55),
+              blurRadius: os.frameGlowBlur,
+              spreadRadius: os.frameGlowBlur * 0.12,
+            ),
+          ]
+        : null,
+  );
+}
+
 class PhoneOsNotifier extends Notifier<PhoneOsState> {
   Timer? _batteryTimer;
   Future<void> _writeTail = Future<void>.value();
@@ -133,6 +188,9 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
   static const String _kFrameInner = 'phoneos.frameInner';
   static const String _kFrameGlow = 'phoneos.frameGlow';
   static const String _kFrameCorners = 'phoneos.frameCorners';
+  static const String _kFrameShape = 'phoneos.frameShape';
+  static const String _kFrameThickness = 'phoneos.frameThickness';
+  static const String _kFrameGlowBlur = 'phoneos.frameGlowBlur';
   static const String _kWallpaper = 'phoneos.wallpaper';
   static const String _kOwned = 'phoneos.wallpapersOwned';
   static const String _kCustom = 'phoneos.wallpaperCustom';
@@ -172,6 +230,25 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
           }
         }
       }
+      // Round-14 designer values, migrated from the discrete round-13
+      // frame choices when the new keys were never written: corners map
+      // onto the shape morph, a chosen inner ring becomes 2px, a chosen
+      // glow colour becomes its old 12px blur.
+      final String legacyCorners =
+          (flags[_kFrameCorners] as String?) ?? 'circle';
+      final double migratedShape =
+          (flags[_kFrameShape] as num?)?.toDouble() ??
+              (switch (legacyCorners) {
+                'soft' => 0.55,
+                'squared' => 1.0,
+                _ => 0.0,
+              });
+      final double migratedThickness =
+          (flags[_kFrameThickness] as num?)?.toDouble() ??
+              (flags[_kFrameInner] != null ? 2.0 : 1.0);
+      final double migratedGlowBlur =
+          (flags[_kFrameGlowBlur] as num?)?.toDouble() ??
+              (flags[_kFrameGlow] != null ? 12.0 : 0.0);
       final Map<String, double> mix = <String, double>{};
       final Object? rawMix = flags[_kBlueMix];
       if (rawMix is Map) {
@@ -186,6 +263,9 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
         frameInner: (flags[_kFrameInner] as num?)?.toInt(),
         frameGlow: (flags[_kFrameGlow] as num?)?.toInt(),
         frameCorners: (flags[_kFrameCorners] as String?) ?? 'circle',
+        frameShape: migratedShape.clamp(0.0, 1.0).toDouble(),
+        frameThickness: migratedThickness.clamp(0.0, 4.0).toDouble(),
+        frameGlowBlur: migratedGlowBlur.clamp(0.0, 15.0).toDouble(),
         wallpaperId: (flags[_kWallpaper] as String?) ?? 'cliff',
         ownedWallpaperIds: <String>{
           for (final Object? id in (flags[_kOwned] as List?) ?? const <Object?>[])
@@ -257,6 +337,28 @@ class PhoneOsNotifier extends Notifier<PhoneOsState> {
   void setFrameCorners(String value) {
     state = state.copyWith(frameCorners: value);
     unawaited(_persist(<String, Object?>{_kFrameCorners: value}));
+  }
+
+  // ------------------------------------------- frame designer (round 14)
+  void setFrameShape(double value) {
+    final double v = value.clamp(0.0, 1.0).toDouble();
+    if (v == state.frameShape) return;
+    state = state.copyWith(frameShape: v);
+    unawaited(_persist(<String, Object?>{_kFrameShape: v}));
+  }
+
+  void setFrameThickness(double value) {
+    final double v = value.clamp(0.0, 4.0).toDouble();
+    if (v == state.frameThickness) return;
+    state = state.copyWith(frameThickness: v);
+    unawaited(_persist(<String, Object?>{_kFrameThickness: v}));
+  }
+
+  void setFrameGlowBlur(double value) {
+    final double v = value.clamp(0.0, 15.0).toDouble();
+    if (v == state.frameGlowBlur) return;
+    state = state.copyWith(frameGlowBlur: v);
+    unawaited(_persist(<String, Object?>{_kFrameGlowBlur: v}));
   }
 
   /// Leave-and-resume (spec §10.3): persist the serialised OS navigation
