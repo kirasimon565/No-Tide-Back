@@ -699,9 +699,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     if (accountUid != null &&
         ref.read(authUserProvider).value?.uid == accountUid) {
-      await _trackAccountScopedWrite(
-        ref.read(gameStoreProvider).saveProfile(next),
-      );
+      try {
+        await _trackAccountScopedWrite(
+          ref.read(gameStoreProvider).saveProfile(next),
+        );
+      } catch (_) {
+        // Best-effort cloud mirror: the local save above already landed.
+        // Without an initialized Firebase app the store provider is in
+        // error state and reading it throws — swallow rather than fail
+        // the whole save (widget tests, a broken google-services.json).
+      }
     }
   }
 
@@ -733,9 +740,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     if (accountUid != null &&
         ref.read(authUserProvider).value?.uid == accountUid) {
-      await _trackAccountScopedWrite(
-        ref.read(gameStoreProvider).saveProfile(next),
-      );
+      try {
+        await _trackAccountScopedWrite(
+          ref.read(gameStoreProvider).saveProfile(next),
+        );
+      } catch (_) {
+        // Best-effort cloud mirror: the local save above already landed.
+        // Without an initialized Firebase app the store provider is in
+        // error state and reading it throws — swallow rather than fail
+        // the whole save (widget tests, a broken google-services.json).
+      }
     }
   }
 
@@ -808,7 +822,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
     //
     // Not awaited: a replay must start even with no network, and `pullMessages`
     // independently refuses a previous run by its run id.
-    final String? accountId = ref.read(gameStoreProvider).uid;
+    String? accountId;
+    try {
+      accountId = ref.read(gameStoreProvider).uid;
+    } catch (_) {
+      // No initialized Firebase on this run: nothing cloud-side to clear.
+    }
     if (accountId != null) {
       unawaited(
         _trackAccountScopedWrite(
