@@ -115,11 +115,28 @@ String lastLineOf(Widget screen) => switch (screen) {
       _ => '',
     };
 
+/// Whether the chat input cursor is in its lit half-cycle: the one
+/// fully-opaque Opacity in the tree wrapping a 1x18 box.
+bool _cursorIsLit(WidgetTester tester) {
+  for (final Opacity opacity
+      in tester.widgetList<Opacity>(find.byType(Opacity))) {
+    final Widget? child = opacity.child;
+    if (opacity.opacity == 1.0 &&
+        child is SizedBox &&
+        child.width == 1 &&
+        child.height == 18) {
+      return true;
+    }
+  }
+  return false;
+}
+
 Future<void> _capture(
   WidgetTester tester,
   String file,
   Widget screen, {
   Future<void> Function()? prepare,
+  bool alignBlinkCursor = false,
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
@@ -160,6 +177,24 @@ Future<void> _capture(
     await tester.runAsync(prepare);
     for (int i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 120));
+    }
+  }
+
+  if (alignBlinkCursor) {
+    // Round 5 chat shot: rest the feed at its newest line so the anchor
+    // avatar clears the last bubble (scrollUntilVisible stops as soon
+    // as the line is merely on screen), then wait for the input
+    // cursor's lit half-cycle — a still caught mid-blink would hide the
+    // very cue the shot exists to prove. Bounded: the cycle is 1.6s,
+    // so 24 x 100ms steps always land inside a lit window.
+    final Finder scrollable = find.byType(Scrollable).first;
+    if (scrollable.evaluate().isNotEmpty) {
+      final ScrollableState state = tester.state(scrollable);
+      state.position.jumpTo(state.position.maxScrollExtent);
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+    for (int i = 0; i < 24 && !_cursorIsLit(tester); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
@@ -615,7 +650,8 @@ Future<void> main() async {
     );
 
     // 5. A one-to-one relay.
-    await _capture(tester, 'phone-5', const ChatRoomScreen(threadId: 'dm_kai'));
+    await _capture(tester, 'phone-5', const ChatRoomScreen(threadId: 'dm_kai'),
+        alignBlinkCursor: true);
 
     // 6. The inbox: a secure phone list on solid charcoal. Seeded with
     //    trust values (green/yellow/red rules) and a story clock four

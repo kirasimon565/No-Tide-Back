@@ -393,8 +393,8 @@ class _ConcaveNotchClipper extends CustomClipper<Path> {
     final double w = size.width;
     final double h = size.height;
     final double cx = w / 2;
-    const double halfWidth = 46;
-    const double depth = 20;
+    const double halfWidth = 36;
+    const double depth = 24;
     return Path()
       ..moveTo(0, 0)
       ..lineTo(w, 0)
