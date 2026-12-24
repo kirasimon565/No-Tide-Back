@@ -329,12 +329,17 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                             decorationColor: CinematicEpisode.grey,
                           ),
                         ),
-                        const Spacer(),
-                        Text(
-                          '$threadCount threads · read-only',
-                          style: CinematicEpisode.mono(
-                            11,
-                            CinematicEpisode.grey,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            '$threadCount threads · read-only',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            style: CinematicEpisode.mono(
+                              11,
+                              CinematicEpisode.grey,
+                            ),
                           ),
                         ),
                       ],
