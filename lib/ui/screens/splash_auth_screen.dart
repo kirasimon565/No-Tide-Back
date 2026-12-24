@@ -1,34 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
 import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
-import '../widgets/common_widgets.dart';
 import 'episode_waiting_screen.dart';
 import 'phone_home_screen.dart';
 import 'player_setup_screen.dart';
 
-/// Screen 1 — the title screen the player lands on every time the app opens.
+/// Screen 1 — the cinematic title screen the player lands on every time the
+/// app opens, between the studio intro and the phone boot-up.
 ///
 /// This is the *only* front door: there is no separate hub. From here the
 /// player either starts a new run (→ device registration), continues the run in
 /// progress, or opens the phone.
 ///
 /// Layout, top to bottom:
-///   • `bg_title_screen.png` full-bleed behind everything;
-///   • the wordmark, centred (the art already carries `HORROR STORY`, so it is
-///     not printed a second time underneath);
-///   • one hero line of writing — "start the story", or "continue" once a run
-///     exists — with an arrow after it and a rule under it;
-///   • the Google line, once, under it (medium, not a hero), with a lock so the
-///     reason for asking is visible;
-///   • studio name bottom-left, animated dots bottom-right.
+///   • the supplied window artwork full-bleed, title baked into the art
+///     itself — no separate wordmark widget, no phone chrome;
+///   • the outlined primary button lower-middle: "Start Game" until the story
+///     has actually begun, then "Continue";
+///   • the standard white Google button under it, only while signed out;
+///   • studio signature bottom-left, animated dots bottom-right.
 class SplashAuthScreen extends ConsumerStatefulWidget {
   const SplashAuthScreen({super.key});
 
@@ -155,7 +153,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     if (_busy) return;
     // Purchases, saves and the balance all key off the Firebase uid, so a run
     // started signed-out can never be recovered. Sign-in is required to start;
-    // the banner below is the only way to do it, and it says why.
+    // the Google button below is the only way to do it, and the note says why.
     if (!ref.read(economyProvider).isSignedIn) {
       setState(() {
         _noteIsError = true;
@@ -254,149 +252,117 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     // pre-restore snapshot as this account's save.
     // A local mirror can still contain the last signed-in account after
     // sign-out or process restart. It is not a resumable session without Auth.
-    final bool hasRun = signedIn && !restoringAccount && game.save != null;
-    final double width = MediaQuery.of(context).size.width;
-    // The wordmark is 2:1; clamp so it never crowds the plate on a short phone.
-    final double logoWidth = (width * 0.78).clamp(200.0, 420.0);
+    final save = game.save;
+    // "Continue" only once the story has actually begun. Neither a chosen
+    // name nor the mere existence of a save proves that:
+    // `startNewGame` writes a fresh save parked exactly at its part's opening
+    // checkpoint during registration, and `autosaveNow` can persist that same
+    // pristine state. The story has begun only when the interpreter's bookmark
+    // has moved past the opening checkpoint of the save's current part. Until
+    // the parsed program is available the comparison cannot be made, so the
+    // button stays on "Start Game" — the safe first-arrival offer.
+    final int? partStart = ref
+        .watch(ntbProgramProvider)
+        .value
+        ?.program
+        .partStartIndex[save?.partNumber];
+    final bool storyBegun = signedIn &&
+        !restoringAccount &&
+        save != null &&
+        partStart != null &&
+        save.instructionPointerIndex > partStart;
+    final bool primaryBusy = _busy || restoringAccount;
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Image.asset(
-            AssetCatalog.titleBackground,
-            fit: BoxFit.cover,
-            errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
-                const ColoredBox(color: AppColors.bgVoid),
-          ),
-          // Darken the top and bottom only: the photo stays readable, the text
-          // stays legible.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: <Color>[
-                  Colors.black.withValues(alpha: 0.72),
-                  Colors.black.withValues(alpha: 0.18),
-                  Colors.black.withValues(alpha: 0.55),
-                  Colors.black.withValues(alpha: 0.92),
+      body: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 800),
+        curve: Curves.easeOut,
+        builder: (BuildContext context, double opacity, Widget? child) =>
+            Opacity(opacity: opacity, child: child),
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            // The title is part of the artwork: there is deliberately no
+            // wordmark widget on top of it.
+            Image.asset(
+              AssetCatalog.splashWindow,
+              fit: BoxFit.cover,
+              errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
+                  const ColoredBox(color: Colors.black),
+            ),
+            SafeArea(
+              child: Column(
+                children: <Widget>[
+                  const Spacer(),
+                  _PrimaryButton(
+                    label: storyBegun ? 'Continue' : 'Start Game',
+                    busy: primaryBusy,
+                    onPressed: primaryBusy
+                        ? null
+                        : (storyBegun ? _continue : _startGame),
+                  ),
+                  // The Google button exists only for players who have never
+                  // signed in. Once the uid is known it never appears again.
+                  if (!signedIn) ...<Widget>[
+                    const SizedBox(height: 24),
+                    _GoogleButton(
+                      busy: _busy,
+                      onPressed: _busy ? null : _signIn,
+                    ),
+                  ],
+                  if (_note != null) ...<Widget>[
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(32, 0, 32, 0),
+                      child: Text(
+                        _note!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.4,
+                          color: _noteIsError
+                              ? AppColors.accentCrimson
+                              : Colors.white.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 48),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
+                    child: Row(
+                      children: <Widget>[
+                        const Text(
+                          AppConfig.studioName,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            color: Color(0xFF8E8E93),
+                          ),
+                        ),
+                        const Spacer(),
+                        const _FooterDots(),
+                      ],
+                    ),
+                  ),
                 ],
-                stops: const <double>[0, 0.32, 0.7, 1],
               ),
             ),
-          ),
-          SafeArea(
-            child: Column(
-              children: <Widget>[
-                const Spacer(flex: 3),
-                Image.asset(
-                  AssetCatalog.titleLogo,
-                  width: logoWidth,
-                  fit: BoxFit.contain,
-                  errorBuilder: (BuildContext c, Object e, StackTrace? s) => Text(
-                    AppConfig.appName,
-                    style: AppTypography.wordmark.copyWith(fontSize: 34),
-                  ),
-                ),
-                // No tagline row here: the wordmark asset already carries
-                // "HORROR STORY" under the title, and printing it again read as
-                // two different subtitles.
-                const Spacer(flex: 4),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(30, 0, 30, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      // Where in the story this is — the one piece of context
-                      // the old plate never gave.
-                      Text(
-                        hasRun
-                            ? 'the story so far is saved'
-                            : 'a story told through your phone',
-                        style: AppTypography.scriptCaption.copyWith(
-                          fontSize: 15,
-                          color: Colors.white.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      _StartLine(
-                        // A signed-in account that already has a character is
-                        // returning, not new: the line resumes rather than
-                        // offering registration again.
-                        label: restoringAccount
-                            ? 'restoring your relay...'
-                            : hasRun || (signedIn && !_needsRegistration())
-                                ? 'continue'
-                                : 'start the story',
-                        busy: _busy || restoringAccount,
-                        // `_startGame` handles both remaining cases: it resumes
-                        // for a returning account and opens registration for a
-                        // new one. Never enter a game before account activation.
-                        onPressed: _busy || restoringAccount
-                            ? null
-                            : (hasRun ? _continue : _startGame),
-                      ),
-                      // The login line is only for players who have never
-                      // signed in. Once the uid is known it never appears again.
-                      if (!signedIn) ...<Widget>[
-                        const SizedBox(height: 14),
-                        _GoogleLine(
-                          busy: _busy,
-                          onPressed: _busy ? null : _signIn,
-                        ),
-                      ],
-                      if (_note != null) ...<Widget>[
-                        const SizedBox(height: 12),
-                        Text(
-                          _note!,
-                          style: AppTypography.scriptBody.copyWith(
-                            fontSize: 16,
-                            height: 1.4,
-                            color: _noteIsError
-                                ? AppColors.accentCrimson
-                                : Colors.white.withValues(alpha: 0.82),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const Spacer(flex: 2),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(30, 0, 24, 18),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          AppConfig.studioName,
-                          style: AppTypography.scriptCaption.copyWith(
-                            fontSize: 14,
-                            color: Colors.white.withValues(alpha: 0.55),
-                          ),
-                        ),
-                      ),
-                      const TypingDots(color: Colors.white54, size: 3, gap: 4),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// The one hero action: a line of writing with an arrow after it and a rule
-/// under it, rather than a boxed plate.
-///
-/// A title screen is the cover of the thing; a bordered button with lettering
-/// tracked out to 3.4px was the only place in the app that read as software.
-class _StartLine extends StatelessWidget {
-  const _StartLine({
+/// The one hero action: a 280×64 outlined plate with a play triangle and a lid
+/// of clean sans-serif — "Start Game" on first arrival, "Continue" once the
+/// story has begun. Pressing it scales briefly to 0.97× with a medium haptic,
+/// then the splash's navigation takes over.
+class _PrimaryButton extends StatefulWidget {
+  const _PrimaryButton({
     required this.label,
     required this.busy,
     required this.onPressed,
@@ -407,113 +373,137 @@ class _StartLine extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
+  State<_PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<_PrimaryButton> {
+  bool _pressed = false;
+
+  void _handleTap() {
+    if (widget.onPressed == null || widget.busy) return;
+    HapticFeedback.mediumImpact();
+    widget.onPressed!();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final bool enabled = onPressed != null && !busy;
-    final Color ink = Colors.white.withValues(alpha: enabled ? 1 : 0.42);
+    final bool enabled = widget.onPressed != null && !widget.busy;
+    final Color border = const Color(0xFF7DD3FC)
+        .withValues(alpha: enabled ? 1 : 0.35);
+    final Color ink = Colors.white.withValues(alpha: enabled ? 1 : 0.5);
     return Semantics(
       button: true,
-      label: label,
+      label: widget.label,
       child: GestureDetector(
-        onTap: onPressed,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: _handleTap,
         behavior: HitTestBehavior.opaque,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.scriptHeading.copyWith(
-                      fontSize: 34,
-                      height: 1.05,
-                      color: ink,
-                    ),
-                  ),
-                ),
-                if (busy)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6, left: 12),
-                    child: SizedBox(
-                      height: 16,
-                      width: 16,
+        child: AnimatedScale(
+          scale: _pressed && enabled ? 0.97 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: Container(
+            width: 280,
+            height: 64,
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.10),
+              border: Border.all(color: border, width: 2),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  if (widget.busy)
+                    SizedBox(
+                      width: 20,
+                      height: 20,
                       child: CircularProgressIndicator(
-                        strokeWidth: 1.4,
+                        strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(ink),
                       ),
-                    ),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4, left: 12),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 22,
+                    )
+                  else
+                    Icon(Icons.play_arrow_rounded, size: 20, color: ink),
+                  const SizedBox(width: 10),
+                  Text(
+                    widget.label,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w500,
                       color: ink,
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
-            Container(
-              height: 1,
-              color: Colors.white.withValues(alpha: enabled ? 0.45 : 0.16),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Medium, not hero: the Google line exists to be found once, not to compete
-/// with the story line above it.
-class _GoogleLine extends StatelessWidget {
-  const _GoogleLine({required this.busy, required this.onPressed});
+/// The standard white Google sign-in button: 240×48, 8px radius, the "G" on
+/// the left. Shown only while signed out — once the account is known, the
+/// press of it is never needed again.
+class _GoogleButton extends StatelessWidget {
+  const _GoogleButton({required this.busy, required this.onPressed});
 
   final bool busy;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final bool enabled = onPressed != null && !busy;
-    return GestureDetector(
-      onTap: onPressed,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: <Widget>[
-            // The Google "G" drawn with four arcs: no bundled brand asset and
-            // no network fetch on the first screen.
-            SizedBox(
-              width: 18,
-              height: 18,
-              child: CustomPaint(painter: _GooglePainter()),
-            ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                'connect with google',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 17,
-                  color: Colors.white.withValues(alpha: enabled ? 0.9 : 0.4),
+    return Semantics(
+      button: true,
+      label: 'Sign in with Google',
+      child: GestureDetector(
+        onTap: onPressed,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 240,
+          height: 48,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                if (busy)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(Colors.black54),
+                    ),
+                  )
+                else
+                  // The Google "G" drawn with four arcs: no bundled brand
+                  // asset and no network fetch on the first screen.
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CustomPaint(painter: _GooglePainter()),
+                  ),
+                const SizedBox(width: 10),
+                const Text(
+                  'Sign in with Google',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF1F1F1F),
+                  ),
                 ),
-              ),
+              ],
             ),
-            // Why it is being asked for, without a paragraph of copy.
-            const SizedBox(width: 8),
-            Icon(
-              Icons.lock_outline_rounded,
-              size: 12,
-              color: Colors.white.withValues(alpha: 0.35),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -561,4 +551,66 @@ class _GooglePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GooglePainter oldDelegate) => false;
+}
+
+/// The footer's three signature dots: 6px circles, 8px apart, one lit white at
+/// a time while the others rest at 40% — a slow pulse travelling left to
+/// right, for as long as the title screen is up.
+class _FooterDots extends StatefulWidget {
+  const _FooterDots();
+
+  @override
+  State<_FooterDots> createState() => _FooterDotsState();
+}
+
+class _FooterDotsState extends State<_FooterDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Opacity of dot [index]: 1.0 at its peak, 0.4 anywhere a full step away,
+  /// easing between as the pulse slides from one dot to the next.
+  double _dotAlpha(int index) {
+    final double step = _controller.value * 3;
+    double distance = (step - index).abs() % 3;
+    if (distance > 1.5) distance = 3 - distance;
+    final double glow = distance >= 1 ? 0 : 1 - distance;
+    return 0.4 + 0.6 * glow;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool still = MediaQuery.of(context).disableAnimations;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? child) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (int i = 0; i < 3; i++) ...<Widget>[
+              if (i > 0) const SizedBox(width: 8),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(
+                    alpha: still ? 0.7 : _dotAlpha(i),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
 }
