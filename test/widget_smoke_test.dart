@@ -1434,7 +1434,11 @@ void main() {
           reason: 'the message banner must sit above a pushed chat route');
 
       await tester.tap(find.text('a message from Abigail'));
-      await tester.pumpAndSettle();
+      // Stepped pumps, never pumpAndSettle: the conversation's input
+      // cursor blinks forever now, so a chat route never settles.
+      for (int i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(container.read(gameStateProvider).openThreadId, 'dm_abigail');
       expect(find.byType(ChatRoomScreen), findsOneWidget,
           reason: 'tapping the banner must open the conversation it names');
