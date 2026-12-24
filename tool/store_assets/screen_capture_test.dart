@@ -99,7 +99,7 @@ Future<void> _loadFonts() async {
 
 /// The app's real theme, so screens wear the same shape in the store as on the
 /// phone. No MaterialApp: each capture is the screen itself, edge to edge.
-Widget _host(Widget child, {List<Override> overrides = const <Override>[]}) {
+Widget _host(Widget child, {List<dynamic> overrides = const <dynamic>[]}) {
   return ProviderScope(
     overrides: overrides,
     child: MaterialApp(
@@ -145,7 +145,7 @@ Future<void> _capture(
   Future<void> Function()? prepare,
   bool alignBlinkCursor = false,
   double? logicalHeight,
-  List<Override> overrides = const <Override>[],
+  List<dynamic> overrides = const <dynamic>[],
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
@@ -834,7 +834,7 @@ Future<void> main() async {
     // picked accent (#90CB34 green), plus Home wearing the same accent
     // (gesture pill) — the live-repaint proof. The account line reads a
     // seeded uid override: ETN0DRF3… → "Account ID · ETN0-DRF3".
-    final List<Override> profileOverrides = <Override>[
+    final List<dynamic> profileOverrides = <dynamic>[
       authUserProvider.overrideWith(
         (Ref ref) => Stream<AuthUserInfo>.value(
           const AuthUserInfo(uid: 'ETN0DRF3a1B2c3D4e5F6g7H8i9J0'),
