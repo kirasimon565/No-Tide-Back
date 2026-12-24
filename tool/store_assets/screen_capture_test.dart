@@ -955,8 +955,33 @@ Future<void> main() async {
       },
     );
 
+    // The profile's tail: Corners choices + Saved to Device (empty state
+    // in the harness — nothing was exported from this phone).
+    await _capture(
+      tester,
+      'review-profile-frame',
+      const PlayerProfileScreen(),
+      hostWrapper: profileHost,
+      prepare: () async {
+        await tester.scrollUntilVisible(
+          find.text('Saved to Device'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+      },
+    );
+
     await _capture(tester, 'review-settings', const SettingsScreen());
-    await _capture(tester, 'review-store', const StoreScreen());
+    await _capture(
+      tester,
+      'review-store',
+      const StoreScreen(),
+      // Nudge the list up a touch so the Relay Pack heading clears the
+      // gesture pill instead of sitting underneath it at the fold.
+      prepare: () async {
+        await tester.drag(find.byType(ListView), const Offset(0, -80));
+      },
+    );
 
   });
 }

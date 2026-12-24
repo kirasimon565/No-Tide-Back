@@ -289,10 +289,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             _ToggleRow(
                               label: 'Master mute',
                               detail: 'silences all story audio',
-                              value: !game.isMuted,
+                              // ON = muted: the switch reads with its label.
+                              value: game.isMuted,
                               accent: accent,
                               onChanged: (bool on) {
-                                if (on != !game.isMuted) notifier.toggleMute();
+                                if (on != game.isMuted) notifier.toggleMute();
                               },
                             ),
                             _NavRow(
