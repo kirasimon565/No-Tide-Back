@@ -347,12 +347,10 @@ class _MessagesPanel extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: const Color(0xFF1A1A1A),
                   borderRadius: BorderRadius.circular(24),
-                  border: const Border(
-                    top: BorderSide(color: Color(0xFFFF3B30), width: 2),
-                    left: BorderSide(color: Color(0xFF333333), width: 1),
-                    right: BorderSide(color: Color(0xFF333333), width: 1),
-                    bottom: BorderSide(color: Color(0xFF333333), width: 1),
-                  ),
+                  // Uniform 1px `#333333` on all sides; the 2px red top
+                  // edge is painted over it by _PanelTopEdgePainter (a
+                  // non-uniform Border is not painted with a radius).
+                  border: Border.all(color: const Color(0xFF333333)),
                   boxShadow: <BoxShadow>[
                     BoxShadow(
                       color:
@@ -362,18 +360,30 @@ class _MessagesPanel extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: RefreshIndicator(
-                    color: const Color(0xFF0A84FF),
-                    backgroundColor: const Color(0xFF1C1C1E),
-                    onRefresh: onRefresh,
-                    child: ListView(
-                      padding: EdgeInsets.zero,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: children,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(23),
+                      child: RefreshIndicator(
+                        color: const Color(0xFF0A84FF),
+                        backgroundColor: const Color(0xFF1C1C1E),
+                        onRefresh: onRefresh,
+                        child: ListView(
+                          padding: EdgeInsets.zero,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: children,
+                        ),
+                      ),
                     ),
-                  ),
+                    const Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _PanelTopEdgePainter(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -475,6 +485,46 @@ class _TrapezoidEdgePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrapezoidEdgePainter old) => false;
+}
+
+/// The list panel's sharp red top edge (round 10): a 2px `#FF3B30`
+/// stroke following the panel's rounded top corners (24px outer
+/// radius; this painter receives the content box, already inset by
+/// the 1px uniform border, so its corner radius is 23). The upward
+/// red glow comes from the panel decoration's `boxShadow`.
+class _PanelTopEdgePainter extends CustomPainter {
+  const _PanelTopEdgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double radius = 23;
+    final Path topEdge = Path()
+      ..moveTo(0, radius)
+      ..arcTo(
+        Rect.fromCircle(center: const Offset(radius, radius), radius: radius),
+        3.141592653589793,
+        1.5707963267948966,
+        false,
+      )
+      ..lineTo(size.width - radius, 0)
+      ..arcTo(
+        Rect.fromCircle(
+          center: Offset(size.width - radius, radius),
+          radius: radius,
+        ),
+        -1.5707963267948966,
+        1.5707963267948966,
+        false,
+      );
+    final Paint stroke = Paint()
+      ..color = const Color(0xFFFF3B30)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(topEdge, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_PanelTopEdgePainter old) => false;
 }
 
 /// Minutes from [raw] to [now] on the story clock, wrapping past
