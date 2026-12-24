@@ -334,12 +334,17 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
                     child: Row(
                       children: <Widget>[
-                        const Text(
-                          AppConfig.studioName,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: Color(0xFF8E8E93),
+                        const Flexible(
+                          fit: FlexFit.loose,
+                          child: Text(
+                            AppConfig.studioName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: Color(0xFF8E8E93),
+                            ),
                           ),
                         ),
                         const Spacer(),
@@ -428,12 +433,19 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
                   else
                     Icon(Icons.play_arrow_rounded, size: 20, color: ink),
                   const SizedBox(width: 10),
-                  Text(
-                    widget.label,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w500,
-                      color: ink,
+                  // Loose flex: at real font metrics the label simply takes
+                  // its width, but the row can never overflow its plate.
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                        color: ink,
+                      ),
                     ),
                   ),
                 ],
@@ -493,12 +505,17 @@ class _GoogleButton extends StatelessWidget {
                     child: CustomPaint(painter: _GooglePainter()),
                   ),
                 const SizedBox(width: 10),
-                const Text(
-                  'Sign in with Google',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF1F1F1F),
+                const Flexible(
+                  fit: FlexFit.loose,
+                  child: Text(
+                    'Sign in with Google',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF1F1F1F),
+                    ),
                   ),
                 ),
               ],
