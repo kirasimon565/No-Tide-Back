@@ -2933,6 +2933,9 @@ void main() {
         final String firstLine = member.bio.split(RegExp(r'\n+')).first.trim();
         expect(find.text(firstLine), findsWidgets,
             reason: '${member.id} dossier lost its summary bio');
+        // No em dashes in the Summary text (round 15 follow-up).
+        expect(firstLine.contains('—'), isFalse,
+            reason: '${member.id} summary carries an em dash');
         for (final String label in <String>[
           'STATUS',
           'CONNECTION',

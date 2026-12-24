@@ -17,8 +17,8 @@ abstract final class CastDirectory {
       pronouns: 'she / her',
       tagline: 'Says the exact number. Every time.',
       bio: 'Runs on cold coffee and worse sleep. She narrates her own life like a '
-          'nature documentary — "the sample degrades in eleven minutes, not ten" — '
-          'and she corrects people mid-sentence without noticing. The precision is '
+          'nature documentary: "the sample degrades in eleven minutes, not ten." '
+          'And she corrects people mid-sentence without noticing. The precision is '
           'not arrogance; it is the only thing she can control. Her mother starts '
           'treatment next month, her last lab still owes her three months of '
           'overtime, and she has done the arithmetic on what this contract covers. '
@@ -53,7 +53,7 @@ abstract final class CastDirectory {
       role: 'Photographer',
       pronouns: 'she / her',
       tagline: 'Shoots everything. Says nothing on the record.',
-      bio: 'Takes pictures the way other people take notes — forty of the pier '
+      bio: 'Takes pictures the way other people take notes: forty of the pier '
           'before breakfast, because one of them will be the one that matters. '
           'Calls everyone by a nickname and narrates horror films like she is '
           'reviewing them for a friend. That is the surface. Underneath, she has '
@@ -90,8 +90,8 @@ abstract final class CastDirectory {
       bio: 'Blunt to the point of discomfort, and completely uninterested in being '
           'liked about it. She read every clause of the contract, counted the '
           'crates on the dock, and will tell you which page a rule is on if you '
-          'argue with her. She used to take Jessica\'s shouting as an assistant — '
-          'the details Jessica corrects now are details Beatrice already fixed. '
+          'argue with her. She used to take Jessica\'s shouting as an assistant. '
+          'The details Jessica corrects now are details Beatrice already fixed. '
           'When she took Jessica\'s old job it was not a betrayal, it was a '
           'promotion with a witness. Family means something specific to her: you '
           'do not get to lie to her and then call her cousin.',
@@ -124,8 +124,8 @@ abstract final class CastDirectory {
           'defuse a fight and last to say what she actually wants. She lost her '
           'parents at fifteen and was raised by an aunt who did her best; she '
           'does not talk about it. On the island she is doing exactly what she '
-          'does at home — polishing other people\'s work until it looks '
-          'effortless — and nobody asks what B.H. said to her when they hired '
+          'does at home: polishing other people\'s work until it looks '
+          'effortless, and nobody asks what B.H. said to her when they hired '
           'her, or why the requests come in at two in the morning.',
       voice: '"Blue and white. Clean. They loved it. I was awake until two, but '
           'they loved it."',
@@ -152,7 +152,7 @@ abstract final class CastDirectory {
       tagline: 'Engine on. Anchor down. Waiting.',
       bio: 'Twelve years running this coastline and he can read weather by the '
           'colour of the water. Hired to bring the crew out and stay on standby '
-          'half a mile offshore — triple his normal rate, engine running, which '
+          'half a mile offshore, triple his normal rate, engine running, which '
           'is not how standby works and he knows it. Two kids, a wife who thinks '
           'the money is too clean, and a promise to his youngest about a boat '
           'ride. He is not brave in the way the news means it. He is a man who '
@@ -183,7 +183,7 @@ abstract final class CastDirectory {
       tagline: 'Rules because she has seen the alternative.',
       bio: 'Senior Operations Manager for B.H. at Sector Four, ten years on remote '
           'sites before that, and military before that. She gives safety briefings '
-          'in a flat voice because she has delivered the other kind of briefing — '
+          'in a flat voice because she has delivered the other kind of briefing: '
           'the one after someone ignored a marker. She runs the site tightly and '
           'is not apologetic about it. Lately she has started to say things off the '
           'record, then ask you to forget she said them, which is not how a person '
