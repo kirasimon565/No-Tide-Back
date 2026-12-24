@@ -41,6 +41,10 @@ import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
+import 'package:no_tide_back/ui/screens/episode_arrival_screen.dart';
+import 'package:no_tide_back/ui/screens/episode_download_screen.dart';
+import 'package:no_tide_back/ui/screens/episode_end_screen.dart';
+import 'package:no_tide_back/ui/screens/episode_waiting_screen.dart';
 import 'package:no_tide_back/ui/screens/customize_screen.dart';
 import 'package:no_tide_back/ui/screens/player_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/settings_screen.dart';
@@ -1114,6 +1118,50 @@ Future<void> main() async {
       'review-release-form-sign',
       const PlayerSetupScreen(),
       prepare: jumpToFoot,
+    );
+
+    // The four episode-boundary screens, in the order a player meets them:
+    // arrival announcement, chapter assembly, the end stinger, and the
+    // waiting hub. Captured last because the stinger autosaves on entry.
+    await _capture(
+      tester,
+      'review-episode-arrival',
+      EpisodeArrivalScreen(
+        episodeNumber: 2,
+        clearedEpisode: 1,
+        onBegin: () {},
+      ),
+    );
+    await _capture(
+      tester,
+      'review-episode-download',
+      EpisodeAssembleScreen(episodeNumber: 1, onDone: () {}),
+      prepare: () async {
+        // Let the readiness inspection land (real asset checks), then run
+        // the assembly ticker to completion: the assembled state with its
+        // OPEN THE RELAY button is the screen's finished form.
+        await Future<void>.delayed(const Duration(seconds: 2));
+        for (int i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      },
+    );
+    await _capture(
+      tester,
+      'review-episode-end',
+      const EpisodeEndScreen(),
+      prepare: () async {
+        // Walk the stinger timeline (fade out, fade in, first card) to land
+        // mid-hold on the second card.
+        for (int i = 0; i < 18; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      },
+    );
+    await _capture(
+      tester,
+      'review-episode-waiting',
+      const EpisodeWaitingScreen(),
     );
 
   });
