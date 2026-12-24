@@ -249,7 +249,11 @@ Future<void> _captureBody(
   // scrollUntilVisible drives the real ListView rather than poking at its
   // controller, and does nothing when the history already fits.
   final Finder newest = find.textContaining(lastLineOf(screen));
-  if (newest.evaluate().isNotEmpty) {
+  // A screen with no scrollable at all (the Case File's centered empty
+  // states) has nowhere to scroll to: the empty-string match above would
+  // otherwise drive `Scrollable.first` into a StateError.
+  if (newest.evaluate().isNotEmpty &&
+      find.byType(Scrollable).evaluate().isNotEmpty) {
     await tester.scrollUntilVisible(
       newest.first,
       300,
