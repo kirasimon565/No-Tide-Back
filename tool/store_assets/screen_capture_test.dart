@@ -653,8 +653,57 @@ Future<void> main() async {
     );
 
     // 5. A one-to-one relay.
-    await _capture(tester, 'phone-5', const ChatRoomScreen(threadId: 'dm_kai'),
-        alignBlinkCursor: true);
+    // Choice pending, so the round-6 panel (notched top, anchor avatar
+    // in the scoop) is in frame; the seeded hook places the state the
+    // interpreter would have produced.
+    await _capture(
+      tester,
+      'phone-5',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      alignBlinkCursor: true,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        ProviderScope.containerOf(context)
+            .read(gameStateProvider.notifier)
+            .setChoiceForTest(
+          <NtbNode>[
+            NtbNode(
+              name: 'reply',
+              params: <String, String>{
+                'text': "Let's take the dinghy in first.",
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 1,
+              partNumber: 1,
+            ),
+            NtbNode(
+              name: 'reply',
+              params: <String, String>{
+                'text': 'Radio the mainland before we move.',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 2,
+              partNumber: 1,
+            ),
+            NtbNode(
+              name: 'choice_locked',
+              params: <String, String>{
+                'text': 'Slip past the pier guards',
+                'cost': '25',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 3,
+              partNumber: 1,
+            ),
+          ],
+          threadId: 'dm_kai',
+        );
+      },
+    );
 
     // 6. The inbox: a secure phone list on solid charcoal. Seeded with
     //    trust values (green/yellow/red rules) and a story clock four

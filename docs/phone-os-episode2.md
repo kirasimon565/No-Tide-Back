@@ -49,8 +49,8 @@ rule, and script writers own the lift — see `docs/script-reference.md`.)
 - **Messages (§2):** the secure-phone inbox, rebuilt 2026-12-23. Solid
   `#0F0F0F` charcoal, no wallpaper/glass/radio chrome. One clean
   "Messenger" title dead-centre in a `#1C1C1E` header whose bottom edge
-  scoops into a concave centre notch (custom clipper; the charcoal list
-  shows through the bite); no tabs — DMs and the group live in one list sorted
+  dips into a shallow U at centre (custom clipper; the charcoal list
+  shows beside the tongue); no tabs — DMs and the group live in one list sorted
   by recency (story-clock). Rows: 2px trust rule on the far left
   (green `#34C759` >= 7, yellow `#FFCC00` 4-6, red `#FF3B30` <= 3, from
   `trust_<character>`; the group averages the island cast), 48px circular

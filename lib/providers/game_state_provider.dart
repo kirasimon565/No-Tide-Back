@@ -3006,6 +3006,17 @@ class GameStateNotifier extends Notifier<GameScreenState>
     );
   }
 
+  /// Places a pending choice without an interpreter behind it, for
+  /// captures and widget tests that need the choice panel on screen.
+  @visibleForTesting
+  void setChoiceForTest(List<NtbNode> options, {String? threadId}) {
+    state = state.copyWith(
+      activeChoice: options,
+      choiceThreadId: threadId,
+      interpreterStatus: InterpreterStatus.awaitingChoice,
+    );
+  }
+
   /// Called by the hacking screen when the puzzle resolves.
   void resolvePuzzle(String result) {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;

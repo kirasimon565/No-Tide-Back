@@ -622,6 +622,35 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                     ),
                     const SizedBox(height: 30),
 
+                    // Playback (round 6): the master mute and pacing the
+                    // old chat bar carried, given their own section here —
+                    // separate from the wallpaper/accent dressing above,
+                    // so the conversation itself never has to show them.
+                    Text('Playback', style: AppTypography.scriptHeading),
+                    const SizedBox(height: 2),
+                    Text(
+                      'how the story plays, not how it looks',
+                      style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 2),
+                    Container(height: 1, color: AppColors.divider.withValues(alpha: 0.5)),
+                    _SoundSwitch(
+                      label: 'Sound',
+                      detail: 'the master switch for all story audio',
+                      value: !game.isMuted,
+                      onChanged: (bool on) {
+                        if (on != !game.isMuted) {
+                          ref.read(gameStateProvider.notifier).toggleMute();
+                        }
+                      },
+                    ),
+                    _PaceRow(
+                      pace: game.paceMultiplier,
+                      onChanged: (double value) =>
+                          ref.read(gameStateProvider.notifier).setPace(value),
+                    ),
+                    const SizedBox(height: 30),
+
                     // Quiet, plain account controls — no panel.
                     Center(
                       child: Text(
@@ -761,6 +790,83 @@ class _SoundSwitch extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Playback pace (round 6): authored / faster / fastest, as three
+/// pills. Moved out of the chat bar into its own Playback section.
+class _PaceRow extends StatelessWidget {
+  const _PaceRow({required this.pace, required this.onChanged});
+
+  final double pace;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const List<double> options = <double>[1, 2, 6];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Playback speed',
+                  style: AppTypography.scriptBody.copyWith(fontSize: 19),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'how fast the story delivers its lines',
+                  style: AppTypography.scriptCaption.copyWith(fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.divider.withValues(alpha: 0.8),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (final double option in options)
+                  GestureDetector(
+                    onTap: () => onChanged(option),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: option == pace
+                            ? AppColors.accentTide
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        '${option.toStringAsFixed(0)}x',
+                        style: AppTypography.scriptCaption.copyWith(
+                          fontSize: 14,
+                          color: option == pace
+                              ? Colors.white
+                              : AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

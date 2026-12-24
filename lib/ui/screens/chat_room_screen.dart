@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -12,7 +11,6 @@ import '../../core/theme/app_typography.dart';
 import '../../engine/ntb_interpreter.dart';
 import '../../models/chat_message.dart';
 import '../../models/chat_thread.dart';
-import '../../models/player_profile.dart';
 import '../../models/ntb_ast_node.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
@@ -244,84 +242,55 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                     children: <Widget>[
                       Expanded(
                         child: Stack(
-                          // The anchor avatar hangs 20px below the feed's
-                          // bottom edge, over the choice/input zone.
-                          clipBehavior: Clip.none,
                           children: <Widget>[
-                            Positioned.fill(
-                              child: ClipPath(
-                                clipper: const _FeedNotchClipper(),
-                                child: Stack(
-                                  children: <Widget>[
-                                    NotificationListener<ScrollNotification>(
-                                      onNotification: (ScrollNotification notification) {
-                                        if (notification is ScrollEndNotification &&
-                                            _newMessageUnread &&
-                                            _pinnedToBottom) {
-                                          setState(() => _newMessageUnread = false);
-                                        }
-                                        return false;
-                                      },
-                                      child: ListView.builder(
-                                        controller: _scrollController,
-                                        // Bottom room clears the notch arch
-                                        // (40px) plus air, so the resting
-                                        // last bubble never sits under the
-                                        // anchor avatar (round 5 §4).
-                                        padding: const EdgeInsets.fromLTRB(14, 112, 14, 56),
-                                        itemCount: messages.length +
-                                            (_newDividerAt == null ? 0 : 1),
-                                        itemBuilder: (BuildContext context, int index) {
-                                          final int dividerAt = _newDividerAt ?? -1;
-                                          if (dividerAt >= 0 && index == dividerAt) {
-                                            return _NewMessagesRule(
-                                              count: messages.length - dividerAt,
-                                            );
-                                          }
-                                          final int at = dividerAt >= 0 && index > dividerAt
-                                              ? index - 1
-                                              : index;
-                                          final ChatMessage message = messages[at];
-                                          return MessageBubble(
-                                            message: message,
-                                            isGroup: thread.isGroup,
-                                            playerAccent: playerAccent,
-                                            playerName: game.profile.playerName,
-                                            showTimestamp: _startsCluster(messages, at),
-                                            hallucinatingCharacter:
-                                                game.hallucinatingCharacter,
-                                            onOpenSender: (String senderId) =>
-                                                _openDossier(context, senderId),
-                                            onDecrypt: message.needsDecryption
-                                                ? () => _openHacking(message.mediaFile ?? '')
-                                                : null,
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                    if (_newMessageUnread)
-                                      Positioned(
-                                        right: 14,
-                                        bottom: 10,
-                                        child: _JumpToLatest(onTap: () => _scrollToBottom()),
-                                      ),
-                                  ],
-                                ),
+                            NotificationListener<ScrollNotification>(
+                              onNotification: (ScrollNotification notification) {
+                                if (notification is ScrollEndNotification &&
+                                    _newMessageUnread &&
+                                    _pinnedToBottom) {
+                                  setState(() => _newMessageUnread = false);
+                                }
+                                return false;
+                              },
+                              child: ListView.builder(
+                                controller: _scrollController,
+                                padding: const EdgeInsets.fromLTRB(14, 112, 14, 16),
+                                itemCount: messages.length +
+                                    (_newDividerAt == null ? 0 : 1),
+                                itemBuilder: (BuildContext context, int index) {
+                                  final int dividerAt = _newDividerAt ?? -1;
+                                  if (dividerAt >= 0 && index == dividerAt) {
+                                    return _NewMessagesRule(
+                                      count: messages.length - dividerAt,
+                                    );
+                                  }
+                                  final int at = dividerAt >= 0 && index > dividerAt
+                                      ? index - 1
+                                      : index;
+                                  final ChatMessage message = messages[at];
+                                  return MessageBubble(
+                                    message: message,
+                                    isGroup: thread.isGroup,
+                                    playerAccent: playerAccent,
+                                    playerName: game.profile.playerName,
+                                    showTimestamp: _startsCluster(messages, at),
+                                    hallucinatingCharacter:
+                                        game.hallucinatingCharacter,
+                                    onOpenSender: (String senderId) =>
+                                        _openDossier(context, senderId),
+                                    onDecrypt: message.needsDecryption
+                                        ? () => _openHacking(message.mediaFile ?? '')
+                                        : null,
+                                  );
+                                },
                               ),
                             ),
-                            // The player's anchor: centred in the feed's
-                            // bottom notch (round 5 §4). Non-interactive.
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: -20,
-                              child: Center(
-                                child: _FeedAnchorAvatar(
-                                  profile: game.profile,
-                                  accent: playerAccent,
-                                ),
+                            if (_newMessageUnread)
+                              Positioned(
+                                right: 14,
+                                bottom: 10,
+                                child: _JumpToLatest(onTap: () => _scrollToBottom()),
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -899,8 +868,7 @@ class _InputAnchorBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        // Top room clears the notch avatar hanging below the feed.
-        padding: const EdgeInsets.fromLTRB(16, 26, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
@@ -971,97 +939,6 @@ class _BlinkingCursorState extends State<_BlinkingCursor>
       },
     );
   }
-}
-
-/// The player's anchor avatar (round 5 §4): a 56px disc floating in the
-/// feed's bottom notch — `#1E1E1E` fill, 2px accent ring, soft accent
-/// glow (8px blur, 30%), the player's initial (or their uploaded photo)
-/// centred. Purely a visual anchor for whose turn it is; no tap target.
-class _FeedAnchorAvatar extends StatelessWidget {
-  const _FeedAnchorAvatar({required this.profile, required this.accent});
-
-  final PlayerProfile profile;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final String? photoPath = profile.photoPath;
-    final String? photo = photoPath != null &&
-            photoPath.isNotEmpty &&
-            File(photoPath).existsSync()
-        ? photoPath
-        : null;
-    final Widget core = photo != null
-        ? Image.file(
-            File(photo),
-            width: 56,
-            height: 56,
-            fit: BoxFit.cover,
-            errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
-                _initialDisc(),
-          )
-        : _initialDisc();
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: const Color(0xFF1E1E1E),
-        border: Border.all(color: accent, width: 2),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: accent.withValues(alpha: 0.3),
-            blurRadius: 8,
-          ),
-        ],
-      ),
-      child: ClipOval(child: core),
-    );
-  }
-
-  Widget _initialDisc() {
-    final String name = profile.playerName.trim();
-    final String initial =
-        name.isEmpty ? 'N' : name.substring(0, 1).toUpperCase();
-    return Center(
-      child: Text(
-        initial,
-        style: const TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 24,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
-/// The feed's bottom edge (round 5 §4): straight sides, then one smooth
-/// arch scooping UP into the feed at dead centre (120px wide, 40px
-/// deep). The anchor avatar floats in the scoop.
-class _FeedNotchClipper extends CustomClipper<Path> {
-  const _FeedNotchClipper();
-
-  @override
-  Path getClip(Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final double cx = w / 2;
-    const double halfWidth = 60;
-    const double depth = 40;
-    return Path()
-      ..moveTo(0, 0)
-      ..lineTo(w, 0)
-      ..lineTo(w, h)
-      ..lineTo(cx + halfWidth, h)
-      ..quadraticBezierTo(cx, h - 2 * depth, cx - halfWidth, h)
-      ..lineTo(0, h)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(_FeedNotchClipper oldClipper) => false;
 }
 
 /// Footer shown in read-only archive mode instead of the input anchor.
