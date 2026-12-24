@@ -749,7 +749,7 @@ Future<void> main() async {
       tester,
       'review-inbox-header',
       const PhoneInboxScreen(),
-      logicalHeight: 200,
+      logicalHeight: 225,
     );
     await isar.saveActive(const GameSaveState());
 

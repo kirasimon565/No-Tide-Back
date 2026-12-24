@@ -351,65 +351,97 @@ class _MessagesPanel extends StatelessWidget {
   }
 }
 
-/// The title bar (spec §2, revised): "Messenger" dead-centre on a
-/// `#1C1C1E` block whose bottom edge stops short of the container's
-/// foot and is cut by a wide shallow U at centre (custom clipper on
-/// the container itself) — the charcoal list shows through the hole.
+/// The title bar (spec §2, revised round 9): "Messenger" centred in
+/// an inverted trapezoid — full-width top, diagonal sides angling in
+/// to a 50%-width tail — over an 8px charcoal bar. The trapezoid is
+/// the header container clipped by _TrapezoidClipper; a 1px painter
+/// stroke defines the diagonals.
 class _MessagesHeader extends StatelessWidget {
   const _MessagesHeader();
 
   @override
   Widget build(BuildContext context) {
-    return ClipPath(
-      clipper: const _ConcaveNotchClipper(),
-      child: Container(
-        color: const Color(0xFF1C1C1E),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
-        alignment: Alignment.center,
-        child: const Text(
-          'Messenger',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        SizedBox(
+          height: 112,
+          child: Stack(
+            children: <Widget>[
+              ClipPath(
+                clipper: const _TrapezoidClipper(),
+                child: Container(
+                  color: const Color(0xFF1C1C1E),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'Messenger',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0A84FF),
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned.fill(
+                child: CustomPaint(painter: _TrapezoidEdgePainter()),
+              ),
+            ],
           ),
         ),
-      ),
+        // The tail bar: list charcoal, full width, 8px.
+        Container(height: 8, color: const Color(0xFF0F0F0F)),
+      ],
     );
   }
 }
 
-/// Header outline (round 8, the user's exact logic): straight top
-/// and sides; the bottom edge stops 20px above the container bottom,
-/// then a single quadratic curve — control pulled clearly UP into
-/// the block — scoops the centre (180px wide, 22px deep). Everything
-/// below that edge is clipped away: the header is simply missing
-/// there, and the charcoal list shows through the hole.
-class _ConcaveNotchClipper extends CustomClipper<Path> {
-  const _ConcaveNotchClipper();
+/// Inverted trapezoid (round 9): full-width top edge, straight
+/// diagonal sides angling inward to a bottom edge half the screen
+/// width (25%..75%). Everything outside the trapezoid is clipped
+/// away, showing the charcoal list beside the header.
+class _TrapezoidClipper extends CustomClipper<Path> {
+  const _TrapezoidClipper();
 
   @override
   Path getClip(Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final double cx = w / 2;
-    const double halfWidth = 90;
-    const double edgeInset = 20;
-    const double depth = 22;
-    final double edgeY = h - edgeInset;
     return Path()
       ..moveTo(0, 0)
-      ..lineTo(w, 0)
-      ..lineTo(w, edgeY)
-      ..lineTo(cx + halfWidth, edgeY)
-      ..quadraticBezierTo(cx, edgeY - 2 * depth, cx - halfWidth, edgeY)
-      ..lineTo(0, edgeY)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width * 0.75, size.height)
+      ..lineTo(size.width * 0.25, size.height)
       ..close();
   }
 
   @override
-  bool shouldReclip(_ConcaveNotchClipper oldClipper) => false;
+  bool shouldReclip(_TrapezoidClipper oldClipper) => false;
+}
+
+/// The 1px `#333333` stroke defining the trapezoid's diagonal sides.
+class _TrapezoidEdgePainter extends CustomPainter {
+  const _TrapezoidEdgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint stroke = Paint()
+      ..color = const Color(0xFF333333)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      const Offset(0, 0),
+      Offset(size.width * 0.25, size.height),
+      stroke,
+    );
+    canvas.drawLine(
+      Offset(size.width, 0),
+      Offset(size.width * 0.75, size.height),
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TrapezoidEdgePainter old) => false;
 }
 
 /// Minutes from [raw] to [now] on the story clock, wrapping past
