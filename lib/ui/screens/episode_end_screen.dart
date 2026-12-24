@@ -18,6 +18,8 @@ import '../widgets/ntb_status_bar.dart';
 import 'phone_home_screen.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
+import '../widgets/chat_room_screen_route.dart';
+import '../widgets/cinematic_episode_widgets.dart';
 
 /// Opens the stinger the moment `@end_scene` raises an ending.
 ///
@@ -128,7 +130,9 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
 ///   `@fade_in` + `@show_text` × 3        → NO TIDE BACK → the next episode's
 ///                                          title … → "on its way", then "hang in
 ///                                          there until the next episode."
-///   `@fade_out duration="2"`             → hand off to the waiting screen
+///                                          → the cliffhanger card (signal lost,
+///                                          last known locations), then the waiting
+///                                          screen on the player's tap
 ///
 /// The cards are the ones the interpreter captured from the script (see
 /// [GameScreenState.showTextCards]); [defaultStingerCards] is the fallback for a
@@ -143,6 +147,7 @@ class EpisodeEndScreen extends ConsumerStatefulWidget {
 class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
   bool _synced = false;
   bool _stingerDone = false;
+  bool _showCliffhanger = false;
   bool _forceSyncStarted = false;
 
   @override
@@ -164,6 +169,14 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     } finally {
       if (mounted) setState(() => _synced = true);
     }
+  }
+
+  /// The stinger cards are done. The cliffhanger card holds the screen —
+  /// signal lost, everyone accounted for — until the player chooses to move
+  /// on; the hand-off that follows is the one this screen always made.
+  void _enterCliffhanger() {
+    if (!mounted || _stingerDone || _showCliffhanger) return;
+    setState(() => _showCliffhanger = true);
   }
 
   void _openWaitingHub() {
@@ -226,6 +239,10 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
         AppConfig.episode(clearedEpisode).achievementId ?? 'ach_ep1_clear';
     final bool cleared = game.achievements.contains(clearedId);
 
+    if (_showCliffhanger) {
+      return _EpisodeEndCliffhanger(onContinue: _openWaitingHub);
+    }
+
     return EpisodeStinger(
       cards: cards,
       synced: _synced,
@@ -233,7 +250,159 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
       achievementTitle: cleared ? AppConfig.episodeLabel(clearedEpisode) : null,
       achievementDescription:
           cleared ? 'Completed ${AppConfig.episodeLabel(clearedEpisode)}.' : null,
-      onFinished: _openWaitingHub,
+      onFinished: _enterCliffhanger,
+    );
+  }
+}
+
+/// The cliffhanger card the stinger lands on: the moment the signal dies,
+/// named in the transition screens' one shared voice. Relay offline, the
+/// finished episode stamped complete, everyone accounted for under
+/// LAST KNOWN LOCATIONS, and the two severed connections left below as an
+/// open log the player can still reach into. Moving on is [_EpisodeEndScreenState]'s
+/// original hand-off, untouched.
+class _EpisodeEndCliffhanger extends ConsumerWidget {
+  const _EpisodeEndCliffhanger({required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  Future<void> _openThread(
+    BuildContext context,
+    WidgetRef ref,
+    String threadId,
+  ) async {
+    ref.read(gameStateProvider.notifier).openThread(threadId);
+    await Navigator.of(context).push(chatRoomRoute(threadId, readOnly: true));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final EpisodeWaitState wait = ref.watch(episodeWaitProvider);
+    final List<CharacterStatus> statuses =
+        EpisodeWaitConfig.statusFor(wait.completedEpisodeNumber);
+    final String completedLabel =
+        AppConfig.episodeLabel(wait.completedEpisodeNumber);
+
+    return Scaffold(
+      backgroundColor: CinematicEpisode.bg,
+      body: Stack(
+        children: <Widget>[
+          SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
+              children: <Widget>[
+                Text(
+                  EpisodeWaitConfig.relayBanner,
+                  style: CinematicEpisode.display(
+                    19,
+                    CinematicEpisode.red,
+                    letterSpacing: 1.4,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Awaiting signal restoration...',
+                  style: CinematicEpisode.body(
+                    14,
+                    CinematicEpisode.grey,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  children: <Widget>[
+                    const Icon(
+                      Icons.check_rounded,
+                      size: 15,
+                      color: CinematicEpisode.green,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '$completedLabel \u2014 COMPLETED',
+                        style: CinematicEpisode.body(
+                          15,
+                          CinematicEpisode.green,
+                          weight: FontWeight.w600,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 1,
+                  color: CinematicEpisode.green.withValues(alpha: 0.35),
+                ),
+                const SizedBox(height: 26),
+                Text(
+                  'LAST KNOWN LOCATIONS',
+                  style: CinematicEpisode.display(
+                    13,
+                    CinematicEpisode.white,
+                    letterSpacing: 2.6,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                EpisodeStatusGrid(
+                  statuses: statuses,
+                  onOpenThread: (String threadId) =>
+                      _openThread(context, ref, threadId),
+                ),
+                const SizedBox(height: 26),
+                for (final CharacterStatus status in statuses.take(2)) ...<Widget>[
+                  Text(
+                    status.condition.toUpperCase(),
+                    style: CinematicEpisode.display(
+                      13,
+                      CinematicEpisode.red,
+                      letterSpacing: 1.8,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (status.threadId != null)
+                    GestureDetector(
+                      onTap: () =>
+                          _openThread(context, ref, status.threadId!),
+                      behavior: HitTestBehavior.opaque,
+                      child: Text(
+                        'open the log',
+                        style: CinematicEpisode.body(
+                          12,
+                          CinematicEpisode.grey,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 18),
+                ],
+                Text(
+                  'signal dead \u00b7 nothing new is coming in',
+                  textAlign: TextAlign.center,
+                  style: CinematicEpisode.body(
+                    12,
+                    CinematicEpisode.grey,
+                    height: 1.3,
+                    style: FontStyle.italic,
+                  ),
+                ),
+                const SizedBox(height: 26),
+                CinematicOutlineButton(
+                  label: AppConfig.hasNextEpisode
+                      ? 'BEGIN THE NEXT CHAPTER'
+                      : 'OPEN THE WAITING RELAY',
+                  onPressed: onContinue,
+                ),
+              ],
+            ),
+          ),
+          const Positioned.fill(child: FilmGrainOverlay()),
+        ],
+      ),
     );
   }
 }

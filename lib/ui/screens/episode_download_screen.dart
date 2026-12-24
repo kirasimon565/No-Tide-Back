@@ -4,9 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_config.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
 import '../../services/episode_readiness.dart';
+import '../widgets/cinematic_episode_widgets.dart';
 
 /// The chapter assembles itself before it starts talking.
 ///
@@ -131,11 +130,11 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
     final bool ready = _done && (readiness?.isWhole ?? false);
 
     return Scaffold(
-      backgroundColor: AppColors.bgVoid,
+      backgroundColor: CinematicEpisode.bg,
       body: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          const ColoredBox(color: AppColors.bgVoid),
+          const ColoredBox(color: CinematicEpisode.bg),
           // The same drifting mist the stinger uses: this screen is part of the
           // broadcast, not a system dialog in front of it.
           Positioned.fill(
@@ -143,7 +142,7 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
               child: AnimatedBuilder(
                 animation: _mist,
                 builder: (BuildContext context, Widget? child) => Opacity(
-                  opacity: 0.18,
+                  opacity: 0.12,
                   child: Transform.translate(
                     offset: Offset(
                       math.sin(_mist.value * math.pi * 2) * 18,
@@ -165,55 +164,46 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
                   const Spacer(),
                   Text(
                     AppConfig.studioName.toUpperCase(),
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 13,
-                      letterSpacing: 3.4,
-                      color: AppColors.textSecondary,
+                    style: CinematicEpisode.display(
+                      11,
+                      CinematicEpisode.grey,
+                      letterSpacing: 3,
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    widget.isNew
-                        ? 'NEW CHAPTER'
-                        : 'CHAPTER ${widget.episodeNumber}',
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 14,
-                      letterSpacing: 4,
-                      color: AppColors.accentTide,
+                    AppConfig.episodeLabel(widget.episodeNumber).toUpperCase(),
+                    style: CinematicEpisode.display(
+                      26,
+                      CinematicEpisode.white,
+                      letterSpacing: 1,
+                      height: 1.2,
+                      weight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    AppConfig.episodeLabel(widget.episodeNumber),
-                    style: AppTypography.scriptHeading.copyWith(
-                      fontSize: 34,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  _Bar(fraction: fraction, complete: ready),
+                  const SizedBox(height: 26),
+                  _Bar(fraction: fraction),
                   const SizedBox(height: 14),
                   Row(
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          _statusLine(readiness, fraction, ready),
-                          style: AppTypography.scriptBody.copyWith(
-                            fontSize: 15,
-                            color: _failed
-                                ? AppColors.accentCrimson
-                                : AppColors.textSecondary,
+                          _statusLine(readiness, ready),
+                          style: CinematicEpisode.mono(
+                            13,
+                            _failed
+                                ? CinematicEpisode.red
+                                : CinematicEpisode.grey,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 12),
                       Text(
                         '${(fraction * 100).round()}%',
-                        style: AppTypography.scriptCaption.copyWith(
-                          fontSize: 20,
-                          letterSpacing: 1.5,
-                          color: ready
-                              ? AppColors.accentSuccess
-                              : AppColors.accentTide,
+                        style: CinematicEpisode.mono(
+                          13,
+                          CinematicEpisode.cyan,
+                          letterSpacing: 0.8,
                         ),
                       ),
                     ],
@@ -239,106 +229,61 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
                           : null,
                     )
                   else if (ready)
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: _finish,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.accentTide,
-                          side: const BorderSide(color: AppColors.accentTide),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                        child: Text(
-                          widget.isNew ? 'BEGIN CHAPTER' : 'OPEN THE RELAY',
-                          style: AppTypography.scriptCaption.copyWith(
-                            fontSize: 15,
-                            letterSpacing: 2.6,
-                          ),
-                        ),
-                      ),
+                    CinematicOutlineButton(
+                      label: 'OPEN THE RELAY',
+                      onPressed: _finish,
                     ),
                   const SizedBox(height: 8),
                 ],
               ),
             ),
           ),
+          const Positioned.fill(child: FilmGrainOverlay()),
         ],
       ),
     );
   }
 
-  String _statusLine(EpisodeReadiness? readiness, double fraction, bool ready) {
-    if (readiness == null) return 'reading the chapter…';
+  String _statusLine(EpisodeReadiness? readiness, bool ready) {
+    if (readiness == null) return 'Reading assets...';
     if (_failed) return readiness.label;
     if (ready) {
-      return widget.isNew
-          ? 'assembled · what you were waiting for is here'
-          : 'assembled · ${readiness.label}';
+      return 'Assembled · ${readiness.total}/${readiness.total} files '
+          '(${readiness.megabytes}MB)';
     }
-    return 'assembling · ${_shown.clamp(0, readiness.total)} of '
-        '${readiness.total}';
+    final int shown = _shown.clamp(0, readiness.total);
+    return 'Downloading assets... $shown/${readiness.total} files '
+        '(${readiness.megabytes}MB)';
   }
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar({required this.fraction, required this.complete});
+  const _Bar({required this.fraction});
 
   final double fraction;
-  final bool complete;
 
   @override
   Widget build(BuildContext context) {
     final double value = fraction.clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        // Hard edges and a hairline, not a rounded pill: every other meter in this
-        // app is a scan bar, and a Material progress pill would look imported.
-        SizedBox(
-          height: 3,
-          child: Stack(
-            children: <Widget>[
-              const Positioned.fill(
-                child: ColoredBox(color: AppColors.surfaceElevated),
-              ),
-              Positioned.fill(
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: value,
-                  child: ColoredBox(
-                    color: complete
-                        ? AppColors.accentSuccess
-                        : AppColors.accentTide,
-                  ),
-                ),
-              ),
-            ],
+    // One clean 2px line on the #1C1C1E track. The segmented tick band this
+    // replaced read as an instrument panel; the transition screens speak in
+    // title cards now, and the bar is allowed to be quiet.
+    return SizedBox(
+      height: 2,
+      child: Stack(
+        children: <Widget>[
+          const Positioned.fill(
+            child: ColoredBox(color: CinematicEpisode.panel),
           ),
-        ),
-        const SizedBox(height: 6),
-        // A tick every tenth: it reads as an instrument, and it makes progress
-        // legible at a glance on a bar that is only three pixels tall.
-        Row(
-          children: <Widget>[
-            for (int i = 0; i < 10; i++)
-              Expanded(
-                child: Container(
-                  height: 4,
-                  margin: const EdgeInsets.only(right: 3),
-                  color: value * 10 > i
-                      ? (complete
-                          ? AppColors.accentSuccess
-                          : AppColors.accentTide)
-                          .withValues(alpha: 0.55)
-                      : AppColors.surfaceElevated,
-                ),
-              ),
-          ],
-        ),
-      ],
+          Positioned.fill(
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: value,
+              child: const ColoredBox(color: CinematicEpisode.cyan),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -362,16 +307,25 @@ class _MissingPlate extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        border: Border.all(color: AppColors.accentCrimson.withValues(alpha: 0.5)),
+        color: CinematicEpisode.panel,
+        border: Border.all(
+          color: CinematicEpisode.red.withValues(alpha: 0.6),
+        ),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            unreadable ? 'This chapter could not be read.' : 'This chapter is incomplete.',
-            style: AppTypography.scriptHeading.copyWith(fontSize: 19),
+            unreadable
+                ? 'This chapter could not be read.'
+                : 'This chapter is incomplete.',
+            style: CinematicEpisode.body(
+              17,
+              CinematicEpisode.white,
+              weight: FontWeight.w600,
+              height: 1.3,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -382,33 +336,27 @@ class _MissingPlate extends StatelessWidget {
                 : '${readiness.missing.length} of ${readiness.total} files it needs are '
                     'not in this installation. Reinstalling or updating the app usually '
                     'fixes it - your progress is not touched.',
-            style: AppTypography.scriptBody.copyWith(
-              fontSize: 14,
+            style: CinematicEpisode.body(
+              14,
+              CinematicEpisode.grey,
               height: 1.5,
-              color: AppColors.textSecondary,
             ),
           ),
-          // The file list only belongs to a missing-file report. A bundle that would
-          // not answer has nothing to list, and printing a hundred names under it
-          // would read as the player's fault. The buttons stay: "check again" is the
-          // first advice in either case.
+          // The file list only belongs to a missing-file report. A bundle that
+          // would not answer has nothing to list, and printing a hundred names
+          // under it would read as the player's fault. The buttons stay:
+          // "check again" is the first advice in either case.
           if (!unreadable) ...<Widget>[
             const SizedBox(height: 10),
             for (int i = 0; i < show; i++)
               Text(
                 readiness.missing[i].split('/').last,
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
+                style: CinematicEpisode.mono(12, CinematicEpisode.grey),
               ),
             if (readiness.missing.length > show)
               Text(
                 'and ${readiness.missing.length - show} more',
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
+                style: CinematicEpisode.mono(12, CinematicEpisode.grey),
               ),
           ],
           const SizedBox(height: 14),
@@ -417,11 +365,12 @@ class _MissingPlate extends StatelessWidget {
               TextButton(
                 onPressed: onRetry,
                 child: Text(
-                  'check again',
-                  style: AppTypography.scriptCaption.copyWith(
-                    fontSize: 13,
-                    letterSpacing: 1.8,
-                    color: AppColors.accentTide,
+                  'CHECK AGAIN',
+                  style: CinematicEpisode.body(
+                    13,
+                    CinematicEpisode.cyan,
+                    weight: FontWeight.w600,
+                    height: 1.2,
                   ),
                 ),
               ),
@@ -430,11 +379,12 @@ class _MissingPlate extends StatelessWidget {
                 TextButton(
                   onPressed: onSkip,
                   child: Text(
-                    'continue anyway',
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 13,
-                      letterSpacing: 1.8,
-                      color: AppColors.textSecondary,
+                    'CONTINUE ANYWAY',
+                    style: CinematicEpisode.body(
+                      13,
+                      CinematicEpisode.greyLight,
+                      weight: FontWeight.w600,
+                      height: 1.2,
                     ),
                   ),
                 ),
@@ -458,7 +408,7 @@ class _MistBand extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: RadialGradient(
             colors: <Color>[
-              AppColors.accentTide.withValues(alpha: 0.22),
+              CinematicEpisode.cyan.withValues(alpha: 0.12),
               Colors.transparent,
             ],
           ),

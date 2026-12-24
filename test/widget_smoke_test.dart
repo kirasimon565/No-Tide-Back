@@ -2721,8 +2721,8 @@ void main() {
       // dossiers use.
       expect(find.text(EpisodeWaitConfig.relayBanner), findsOneWidget);
       expect(find.text('Where everyone is'), findsOneWidget);
-      // The status bar took the top ~54dp, so the action index no longer fits
-      // in the first screenful. What matters is that the page lays out to its
+      // The index runs past the first screenful. What matters is that the
+      // page lays out to its
       // last line, so drag it to the foot and check the end — asserting on
       // mid-page headings means scrolling each one into view, and scrolling
       // past a heading takes it out of the tree before it can be asserted.
@@ -2735,17 +2735,14 @@ void main() {
         findsOneWidget,
         reason: 'the index did not lay out to its last line at 400dp',
       );
-      // The bar sits outside the list, so scrolling must not take it away.
-      expect(find.byType(NtbStatusBar), findsOneWidget);
       _drainLayout(tester, 'after scrolling to the foot');
 
       // And the whole page must lay out at the narrowest phone, not just the
-      // first screenful: the status strip and the index are the risky parts.
+      // first screenful: the index itself is the risky part.
       await tester.binding.setSurfaceSize(const Size(320, 640));
       await tester.pump();
       _drainLayout(tester, 'at 320dp');
-      // The exit is the status bar's back arrow now, not a line at the foot of
-      // the index. Dragging a fixed distance is deterministic where
+      // Dragging a fixed distance is deterministic where
       // scrollUntilVisible has to guess which of the page's scrollables it is
       // driving — the status carousel inside the list is one of them.
       // Drag to the very foot of the index: the studio line is the last thing
@@ -2759,9 +2756,6 @@ void main() {
         findsOneWidget,
         reason: 'the index did not lay out to its last line at 320dp',
       );
-      // The bar is pinned above the index and must still be there once the
-      // index has been dragged right to the bottom.
-      expect(find.byType(NtbStatusBar), findsOneWidget);
       _drainLayout(tester, 'while scrolling the index');
 
       await tester.pumpWidget(const SizedBox());

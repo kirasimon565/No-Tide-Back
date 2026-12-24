@@ -1121,7 +1121,7 @@ Future<void> main() async {
     );
 
     // The four episode-boundary screens, in the order a player meets them:
-    // arrival announcement, chapter assembly, the end stinger, and the
+    // arrival announcement, chapter assembly, the end cliffhanger, and the
     // waiting hub. Captured last because the stinger autosaves on entry.
     await _capture(
       tester,
@@ -1151,11 +1151,13 @@ Future<void> main() async {
       'review-episode-end',
       const EpisodeEndScreen(),
       prepare: () async {
-        // Walk the stinger timeline (fade out, fade in, first card) to land
-        // mid-hold on the second card.
-        for (int i = 0; i < 18; i++) {
+        // Walk the whole stinger timeline (veil, cards, fades) until it hands
+        // off to the cliffhanger card: relay offline, last known locations.
+        for (int i = 0; i < 140; i++) {
           await tester.pump(const Duration(milliseconds: 500));
+          if (find.text('LAST KNOWN LOCATIONS').evaluate().isNotEmpty) break;
         }
+        await tester.pump(const Duration(milliseconds: 300));
       },
     );
     await _capture(

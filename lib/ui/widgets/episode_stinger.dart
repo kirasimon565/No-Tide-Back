@@ -395,16 +395,21 @@ class _AchievementToast extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'earned',
-                  style: AppTypography.scriptCaption.copyWith(
-                    fontSize: 14,
+                  'ACHIEVEMENT EARNED',
+                  style: const TextStyle(
+                    fontFamily: AppTypography.inter,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.6,
                     color: AppColors.accentPremium,
                   ),
                 ),
                 Text(
                   title,
-                  style: AppTypography.scriptHeading.copyWith(
-                    fontSize: 21,
+                  style: const TextStyle(
+                    fontFamily: AppTypography.inter,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -412,9 +417,10 @@ class _AchievementToast extends StatelessWidget {
                   const SizedBox(height: 1),
                   Text(
                     description,
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 14,
-                      height: 1.35,
+                    style: const TextStyle(
+                      fontFamily: AppTypography.inter,
+                      fontSize: 13,
+                      height: 1.4,
                       color: AppColors.textSecondary,
                     ),
                   ),

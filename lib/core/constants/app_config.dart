@@ -28,7 +28,19 @@ abstract final class AppConfig {
   /// reads from this table.
   static const List<EpisodeInfo> season = <EpisodeInfo>[
     EpisodeInfo(number: 1, title: 'The Contract', achievementId: 'ach_ep1_clear'),
-    EpisodeInfo(number: 2, title: 'Side Effects', achievementId: 'ach_ep2_clear'),
+    EpisodeInfo(
+      number: 2,
+      title: 'Side Effects',
+      achievementId: 'ach_ep2_clear',
+      // The Sub-Level B observation cell: where Side Effects spends its locked
+      // hours. Shown as the arrival card's cover.
+      coverAsset: 'assets/images/sub_level_b_room.jpg',
+      // Where Episode 1 left the player, in the arrival card's own voice.
+      recap: 'You reached Sector Four just as its relay began to fail. '
+          'Beatrice is keeping something about the contract close to her '
+          'chest, and whatever she is hiding, the island is already paying '
+          'for it.',
+    ),
     EpisodeInfo(number: 3, title: 'Low Tide'),
     EpisodeInfo(number: 4, title: 'The Second Body'),
     EpisodeInfo(number: 5, title: 'No Tide Back'),
@@ -218,9 +230,21 @@ final class EpisodeInfo {
     required this.number,
     required this.title,
     this.achievementId,
+    this.coverAsset,
+    this.recap,
   });
 
   final int number;
+
+  /// Cover photograph for the arrival card ("Episode N is here"), or null to
+  /// fall back to the title backdrop. One constant per episode, edited in the
+  /// same breath as the season table above.
+  final String? coverAsset;
+
+  /// The "previously on" paragraph for the arrival card: where the story left
+  /// the player at the end of the previous episode. Null gets a generic line
+  /// built from the previous episode's label.
+  final String? recap;
 
   /// Episode title without the "Episode N:" prefix.
   final String title;
