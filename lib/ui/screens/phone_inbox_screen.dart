@@ -333,7 +333,6 @@ class _MessagesPanel extends StatelessWidget {
       child: Column(
         children: <Widget>[
           const _MessagesHeader(),
-          const Divider(height: 1, thickness: 0.5, color: Color(0xFF2C2C2E)),
           Expanded(
             child: RefreshIndicator(
               color: const Color(0xFF0A84FF),
@@ -352,23 +351,27 @@ class _MessagesPanel extends StatelessWidget {
   }
 }
 
-/// The title bar: one clean word. Real phones title this screen "Messages"
-/// (or leave it blank); the list under it is unified and sorted by
-/// recency — nobody sorts their chats by where people live.
+/// The title bar (spec §2, revised): "Messenger" dead-centre on a
+/// `#1C1C1E` block whose bottom edge scoops up into a concave notch at
+/// the horizontal centre (custom clipper), so the charcoal list shows
+/// through the bite and the header reads as one cast shape — not a
+/// rectangle with a rule under it.
 class _MessagesHeader extends StatelessWidget {
   const _MessagesHeader();
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 18, 20, 16),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          'Messages',
+    return ClipPath(
+      clipper: const _ConcaveNotchClipper(),
+      child: Container(
+        color: const Color(0xFF1C1C1E),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        alignment: Alignment.center,
+        child: const Text(
+          'Messenger',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 28,
+            fontSize: 26,
             fontWeight: FontWeight.w700,
             color: Colors.white,
           ),
@@ -378,15 +381,32 @@ class _MessagesHeader extends StatelessWidget {
   }
 }
 
-/// Minutes from [raw] to [now] on the story clock, wrapping past
-/// midnight. Null when either stamp does not parse.
-int? _ageMinutes(String raw, String now) {
-  final DateTime? then = StoryClock.parse(raw);
-  final DateTime? current = StoryClock.parse(now);
-  if (then == null || current == null) return null;
-  int minutes = current.difference(then).inMinutes;
-  if (minutes < 0) minutes += 24 * 60;
-  return minutes;
+/// Header outline: straight top and sides; the bottom edge runs straight
+/// until centre, where a quadratic curve scoops UP into the block (the
+/// bite) and settles back, then continues to the corner. The scooped
+/// region is clipped away, revealing the charcoal list behind.
+class _ConcaveNotchClipper extends CustomClipper<Path> {
+  const _ConcaveNotchClipper();
+
+  @override
+  Path getClip(Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final double cx = w / 2;
+    const double halfWidth = 64;
+    const double depth = 16;
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h)
+      ..lineTo(cx + halfWidth, h)
+      ..quadraticBezierTo(cx, h - 2 * depth, cx - halfWidth, h)
+      ..lineTo(0, h)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_ConcaveNotchClipper oldClipper) => false;
 }
 
 /// Row stamp (spec §2): `now`, `2m`, `1h`, `Yesterday` — a phone list

@@ -1,26 +1,22 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
 import '../../engine/ntb_markup.dart';
 import '../../models/ntb_ast_node.dart';
 import '../../models/player_profile.dart';
 import '../../providers/auth_store_provider.dart';
 
-/// Bottom drawer that renders `@choice`, `@reply`, `@choice_if` and
-/// `@choice_locked` options.
-///
-/// The drawer is the one place in the game where the player speaks as
-/// themselves, so it is built around *their* face: the page has a concave notch
-/// cut into its top edge and the player's portrait floats in it, half on the
-/// conversation and half on the sheet. The options are then written in the same
-/// hand as the dossiers, in the player's own voice.
-///
-/// Premium options are marked in prose. Their labels and unlock behavior follow
-/// the player's Multimedia entitlement and coin balance.
+/// The reply terminal (master prompt §4): where the player picks their
+/// line. A flat `#121212` panel under one hairline, the player's avatar
+/// anchored dead-centre overlapping the seam, and the options as plain
+/// rounded blocks — no game-y prompts, no signature lines, nothing that
+/// says "what do you say". Premium options carry their lock and cost on
+/// the right edge, cost in the player's accent.
 class ChoiceDrawer extends StatelessWidget {
   const ChoiceDrawer({
     required this.options,
@@ -29,6 +25,7 @@ class ChoiceDrawer extends StatelessWidget {
     this.busyChoiceId,
     this.profile = const PlayerProfile(),
     this.avatarCacheKey,
+    this.playerAccent,
     super.key,
   });
 
@@ -37,79 +34,69 @@ class ChoiceDrawer extends StatelessWidget {
   final ValueChanged<NtbNode> onSelected;
   final String? busyChoiceId;
 
-  /// The player's identity: their portrait fills the notch, their name sits
-  /// under it.
+  /// The player's identity: their portrait (or initial) anchors the seam.
   final PlayerProfile profile;
 
-  /// Changes when the photo file changes, so the portrait is not served from a
-  /// stale image-cache entry.
+  /// Changes when the photo file changes, so the portrait is not served
+  /// from a stale image-cache entry.
   final Object? avatarCacheKey;
 
-  static const double notchRadius = 34;
+  /// The player's accent (ThemeNotifier via the OS provider), used for
+  /// locked-choice costs. Null keeps the legacy tide fallback.
+  final Color? playerAccent;
 
   @override
   Widget build(BuildContext context) {
-    const double portrait = notchRadius * 1.55;
-
-    // Two layers: the sheet (with its notch cut out) and the portrait that
-    // floats *in* the notch, straddling the sheet's top edge so it sits half on
-    // the conversation and half on the page.
+    final Color accent = playerAccent ?? AppColors.accentTide;
     return Stack(
       clipBehavior: Clip.none,
-      alignment: Alignment.topCenter,
       children: <Widget>[
-        ClipPath(
-          clipper: const _NotchedSheetClipper(notchRadius: notchRadius),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfacePhone,
-              border: Border(
-                top: BorderSide(
-                  color: AppColors.accentTide.withValues(alpha: 0.35),
-                  width: 0.8,
-                ),
-              ),
+        Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFF121212),
+            border: Border(
+              top: BorderSide(color: Color(0xFF2C2C2E), width: 1),
             ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    _DrawerHead(economy: economy),
-                    const SizedBox(height: 10),
-                    ...options.map(
-                      (NtbNode option) => Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _ChoiceButton(
-                          option: option,
-                          economy: economy,
-                          profile: profile,
-                          busy: busyChoiceId == option.param('id'),
-                          onTap: () => onSelected(option),
-                        ),
-                      ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              // Top room for the avatar's lower half (it hangs 28px into
+              // the panel from its -16px anchor).
+              padding: const EdgeInsets.fromLTRB(16, 36, 16, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (int i = 0; i < options.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(height: 8),
+                    _ChoiceButton(
+                      option: options[i],
+                      economy: economy,
+                      profile: profile,
+                      accent: accent,
+                      busy: busyChoiceId == options[i].param('id'),
+                      onTap: () => onSelected(options[i]),
                     ),
-                    // Room for the lower half of the portrait, and the line
-                    // that says whose answers these are.
-                    SizedBox(height: portrait / 2, child: const SizedBox.expand()),
-                    _SignatureCaption(profile: profile),
                   ],
-                ),
+                ],
               ),
             ),
           ),
         ),
+        // The speaker anchor: dead centre, overlapping the hairline seam
+        // by 16px, so the blocks below read as this person's words.
         Positioned(
-          top: -portrait / 2,
-          child: _NotchPortrait(
-            size: portrait,
-            photoFile: _photoFile(profile),
-            initial: _initial(profile),
-            pronouns: profile.gender.shortPronouns,
-            cacheKey: avatarCacheKey,
+          top: -16,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: _PlayerAnchorAvatar(
+              size: 44,
+              photoFile: _photoFile(profile),
+              initial: _initial(profile),
+              cacheKey: avatarCacheKey,
+            ),
           ),
         ),
       ],
@@ -118,7 +105,7 @@ class ChoiceDrawer extends StatelessWidget {
 
   String _initial(PlayerProfile profile) {
     final String name = profile.playerName.trim();
-    return name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
+    return name.isEmpty ? 'N' : name.substring(0, 1).toUpperCase();
   }
 
   String? _photoFile(PlayerProfile profile) {
@@ -128,113 +115,20 @@ class ChoiceDrawer extends StatelessWidget {
   }
 }
 
-/// `what do you say` with the pack and the purse on the right.
-class _DrawerHead extends StatelessWidget {
-  const _DrawerHead({required this.economy});
-
-  final PlayerEconomyState economy;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Container(width: 12, height: 1, color: AppColors.accentTide),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'what do you say',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.scriptCaption.copyWith(
-              fontSize: 15,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-        // The pack and the purse, in the same hand as the rest of the page —
-        // the console readout this replaced was the last all-caps row on it.
-        if (economy.multimediaUnlocked)
-          Text(
-            'pack active',
-            style: AppTypography.scriptCaption.copyWith(
-              fontSize: 14,
-              color: AppColors.accentPremium,
-            ),
-          )
-        else
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const Icon(
-                Icons.monetization_on_outlined,
-                size: 12,
-                color: AppColors.accentPremium,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '${economy.coins}',
-                style: AppTypography.scriptCaption.copyWith(
-                  fontSize: 14,
-                  color: AppColors.accentPremium,
-                ),
-              ),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
-/// Whether an option leads somewhere different, or just says its piece.
-///
-/// Both are legitimate: a story fork carries `@goto` (or a `choice_locked` /
-/// gated branch), an acknowledgement does not. The drawer shows them
-/// differently so the player can tell a decision from a turn of phrase.
-bool _forks(NtbNode option) {
-  if (option.name == 'choice_locked') return true;
-  if (option.param('goto').isNotEmpty) return true;
-  return option.children.any(
-    (NtbNode c) => c.name == 'goto' || c.name == 'choice_if',
-  );
-}
-
-/// The line under the portrait that says whose answers these are.
-class _SignatureCaption extends StatelessWidget {
-  const _SignatureCaption({required this.profile});
-
-  final PlayerProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final String name =
-        profile.playerName.trim().isEmpty ? 'you' : profile.playerName;
-    return Center(
-      child: Text(
-        'answer as $name',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTypography.scriptCaption.copyWith(
-          fontSize: 15,
-          color: AppColors.textMuted,
-        ),
-      ),
-    );
-  }
-}
-
-class _NotchPortrait extends StatelessWidget {
-  const _NotchPortrait({
+/// The player's portrait disc on the seam: photo when they have one, the
+/// initial (default `N`) when they don't. The `#121212` ring cuts it out
+/// of the hairline so it sits *on* the seam, not glued over it.
+class _PlayerAnchorAvatar extends StatelessWidget {
+  const _PlayerAnchorAvatar({
     required this.size,
     required this.photoFile,
     required this.initial,
-    required this.pronouns,
     this.cacheKey,
   });
 
   final double size;
   final String? photoFile;
   final String initial;
-  final String pronouns;
   final Object? cacheKey;
 
   @override
@@ -250,91 +144,47 @@ class _NotchPortrait extends StatelessWidget {
                 _initialDisc(),
           )
         : _initialDisc();
-
-    return Semantics(
-      image: true,
-      label: 'Your portrait, $pronouns',
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.surfaceInset,
-          border: Border.all(
-            color: AppColors.accentTide.withValues(alpha: 0.85),
-            width: 1.6,
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF1C1C1E),
+        border: Border.all(color: const Color(0xFF121212), width: 2),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: AppColors.accentTide.withValues(alpha: 0.28),
-              blurRadius: 14,
-              spreadRadius: 1,
-            ),
-            const BoxShadow(
-              color: Color(0x99000000),
-              blurRadius: 10,
-              offset: Offset(0, 3),
-            ),
-          ],
-        ),
-        child: ClipOval(child: Center(child: core)),
+        ],
       ),
+      child: ClipOval(child: Center(child: core)),
     );
   }
 
   Widget _initialDisc() => Text(
         initial,
-        style: AppTypography.scriptName.copyWith(
-          fontSize: size * 0.52,
-          color: AppColors.accentTide,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: size * 0.46,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
           height: 1.0,
         ),
       );
 }
 
-/// A sheet whose top edge dips into a half-circle under the portrait.
-///
-/// The notch is cut *out* of the page (a concave arc), so the portrait reads as
-/// floating in front of the conversation rather than sitting in a hole.
-class _NotchedSheetClipper extends CustomClipper<Path> {
-  const _NotchedSheetClipper({required this.notchRadius});
-
-  final double notchRadius;
-
-  @override
-  Path getClip(Size size) {
-    final double r = notchRadius;
-    final double cx = size.width / 2;
-    // The notch's mouth is on the top edge; the arc bulges *down* into the page.
-    final double left = cx - r;
-    final double right = cx + r;
-
-    final Path path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(left, 0)
-      // Clockwise sweep around the notch centre: this carves the page away.
-      ..arcToPoint(
-        Offset(right, 0),
-        radius: Radius.circular(r),
-        clockwise: true,
-      )
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    return path;
-  }
-
-  @override
-  bool shouldReclip(_NotchedSheetClipper oldClipper) =>
-      oldClipper.notchRadius != notchRadius;
-}
-
-class _ChoiceButton extends StatelessWidget {
+/// One reply block (master prompt §4C): rounded rectangle, `#1C1C1E` on
+/// a 1px `#333333` stroke, white 15px left-aligned. Press scales to
+/// 0.98x with a light impact. Locked options carry a half-opacity lock
+/// and their cost in the player's accent on the far right.
+class _ChoiceButton extends StatefulWidget {
   const _ChoiceButton({
     required this.option,
     required this.economy,
     required this.profile,
+    required this.accent,
     required this.onTap,
     this.busy = false,
   });
@@ -342,131 +192,109 @@ class _ChoiceButton extends StatelessWidget {
   final NtbNode option;
   final PlayerEconomyState economy;
   final PlayerProfile profile;
+  final Color accent;
   final VoidCallback onTap;
   final bool busy;
 
   @override
+  State<_ChoiceButton> createState() => _ChoiceButtonState();
+}
+
+class _ChoiceButtonState extends State<_ChoiceButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
+    final NtbNode option = widget.option;
     final bool locked = option.name == 'choice_locked';
     final int cost = option.intParam('cost', 10);
-    final bool freeWithPack = locked && economy.multimediaUnlocked;
-    final bool affordable =
-        locked && !economy.multimediaUnlocked && economy.coins >= cost;
+    final bool freeWithPack = locked && widget.economy.multimediaUnlocked;
     final String unlockLabel = !StoreSkus.paidEconomyEnabled
         ? 'included'
         : freeWithPack
             ? 'free with the pack'
             : '$cost coins';
     String resolvedText = option.param('text');
-    profile.interpolationTokens.forEach((String token, String value) {
+    widget.profile.interpolationTokens.forEach((String token, String value) {
       resolvedText = resolvedText.replaceAll('{$token}', value);
     });
     final String text = NtbMarkup.clean(resolvedText).replaceFirst(
       RegExp(r'^\s*\[[^\]]*\]\s*'),
       '',
     );
+    final bool dimmed = locked && !freeWithPack;
 
-    final Color accent = locked ? AppColors.accentPremium : AppColors.accentTide;
-
-    // A reply whose only job is to be said — no `@goto`, nothing behind it but
-    // the conversation carrying on — is a beat, not a decision. Drawing both
-    // the same way made every question feel like a plot fork, which is the
-    // opposite of how a messaging story reads.
-    final bool forks = _forks(option);
-
-    // The reply is written in the player's hand: this is their line, not the
-    // game's chrome. A ruled line, not a card.
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: busy ? null : onTap,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: widget.busy
+          ? null
+          : (_) => setState(() => _pressed = true),
+      onTapUp: widget.busy ? null : (_) => setState(() => _pressed = false),
+      onTapCancel: widget.busy
+          ? null
+          : () => setState(() => _pressed = false),
+      onTap: widget.busy
+          ? null
+          : () {
+              unawaited(HapticFeedback.lightImpact());
+              widget.onTap();
+            },
+      child: AnimatedScale(
+        scale: _pressed ? 0.98 : 1.0,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           decoration: BoxDecoration(
-            border: Border(
-              left: BorderSide(
-                color: accent.withValues(alpha: locked ? 0.55 : 0.35),
-                width: 1.4,
-              ),
-              bottom: BorderSide(
-                color: AppColors.divider.withValues(alpha: 0.45),
-                width: 0.7,
-              ),
-            ),
+            color: const Color(0xFF1C1C1E),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF333333), width: 1),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Icon(
-                  locked
-                      ? (freeWithPack
-                          ? Icons.workspace_premium_rounded
-                          : Icons.lock_outline_rounded)
-                      : forks
-                          ? Icons.chevron_right_rounded
-                          : Icons.subdirectory_arrow_right_rounded,
-                  size: 15,
-                  color: accent.withValues(alpha: forks ? 1 : 0.6),
-                ),
-              ),
-              const SizedBox(width: 9),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    if (locked)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
-                        child: Row(
-                          children: <Widget>[
-                            Text(
-                              unlockLabel,
-                              style: AppTypography.scriptCaption.copyWith(
-                                fontSize: 14,
-                                color: AppColors.accentPremium,
-                              ),
-                            ),
-                            if (!freeWithPack && !affordable) ...<Widget>[
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  'not enough for this',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.scriptCaption.copyWith(
-                                    fontSize: 14,
-                                    color: AppColors.accentCrimson,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    Text(
-                      text,
-                      style: AppTypography.scriptBody.copyWith(
-                        fontSize: 19,
-                        height: 1.25,
-                        color: locked && !freeWithPack
-                            ? AppColors.textMuted
-                            : AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (busy)
-                const Padding(
-                  padding: EdgeInsets.only(top: 4, left: 6),
-                  child: SizedBox(
-                    width: 13,
-                    height: 13,
-                    child: CircularProgressIndicator(strokeWidth: 1.6),
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    height: 1.3,
+                    color: dimmed
+                        ? Colors.white.withValues(alpha: 0.55)
+                        : Colors.white,
                   ),
                 ),
+              ),
+              if (widget.busy)
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.6,
+                    color: widget.accent,
+                  ),
+                )
+              else if (locked) ...<Widget>[
+                const SizedBox(width: 10),
+                Icon(
+                  freeWithPack
+                      ? Icons.workspace_premium_rounded
+                      : Icons.lock_outline_rounded,
+                  size: 15,
+                  color: Colors.white.withValues(alpha: 0.5),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  unlockLabel,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: widget.accent,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

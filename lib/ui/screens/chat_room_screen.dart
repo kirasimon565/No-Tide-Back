@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +16,7 @@ import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
-import '../../models/phone_os.dart' show CharacterPresence;
+import '../../core/util/story_clock.dart';
 import '../../providers/phone_os_provider.dart';
 import '../widgets/glitch_effects.dart';
 import '../widgets/choice_drawer.dart';
@@ -235,183 +236,152 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             Positioned.fill(child: SlateNoise(opacity: 0.05)),
             SafeArea(
               bottom: false,
-              child: Column(
-            children: <Widget>[
-              _ChatHeader(
-                thread: thread,
-                dossierId: _dossierIdFor(thread),
-                economy: economy,
-                playerName:
-                    ref.read(gameStateProvider.notifier).profile.playerName,
-                typingName: ref
-                    .read(gameStateProvider.notifier)
-                    .typingNameFor(thread.threadId),
-              ),
-              Expanded(
-                child: Stack(
-                  children: <Widget>[
-                    NotificationListener<ScrollNotification>(
-                      onNotification: (ScrollNotification notification) {
-                        // `ScrollEnd` is a scroll *activity*; the notification is
-                        // `ScrollEndNotification`.
-                        if (notification is ScrollEndNotification &&
-                            _newMessageUnread &&
-                            _pinnedToBottom) {
-                          setState(() => _newMessageUnread = false);
-                        }
-                        return false;
-                      },
-                      child: ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
-                      itemCount: messages.length +
-                          (typing ? 1 : 0) +
-                          (_newDividerAt == null ? 0 : 1),
-                      itemBuilder: (BuildContext context, int index) {
-                        final int dividerAt = _newDividerAt ?? -1;
-                        if (dividerAt >= 0 && index == dividerAt) {
-                          return _NewMessagesRule(
-                            count: messages.length - dividerAt,
-                          );
-                        }
-                        final int at = dividerAt >= 0 && index > dividerAt
-                            ? index - 1
-                            : index;
-                        if (at >= messages.length) {
-                          return TypingIndicatorBubble(
-                            // Named from the sender the script is about to
-                            // speak as, so a group thread says "Maya is typing"
-                            // rather than "Someone".
-                            name: ref
-                                    .read(gameStateProvider.notifier)
-                                    .typingNameFor(thread.threadId) ??
-                                _displayName(thread.threadId, thread),
-                            accent: AppColors.forCharacter(
-                              ChatThreads.characterForThread(thread.threadId),
+              child: Stack(
+                children: <Widget>[
+                  Column(
+                    children: <Widget>[
+                      Expanded(
+                        child: Stack(
+                          children: <Widget>[
+                            NotificationListener<ScrollNotification>(
+                              onNotification: (ScrollNotification notification) {
+                                if (notification is ScrollEndNotification &&
+                                    _newMessageUnread &&
+                                    _pinnedToBottom) {
+                                  setState(() => _newMessageUnread = false);
+                                }
+                                return false;
+                              },
+                              child: ListView.builder(
+                                controller: _scrollController,
+                                padding: const EdgeInsets.fromLTRB(14, 112, 14, 8),
+                                itemCount: messages.length +
+                                    (_newDividerAt == null ? 0 : 1),
+                                itemBuilder: (BuildContext context, int index) {
+                                  final int dividerAt = _newDividerAt ?? -1;
+                                  if (dividerAt >= 0 && index == dividerAt) {
+                                    return _NewMessagesRule(
+                                      count: messages.length - dividerAt,
+                                    );
+                                  }
+                                  final int at = dividerAt >= 0 && index > dividerAt
+                                      ? index - 1
+                                      : index;
+                                  final ChatMessage message = messages[at];
+                                  return MessageBubble(
+                                    message: message,
+                                    isGroup: thread.isGroup,
+                                    playerAccent: playerAccent,
+                                    playerName: game.profile.playerName,
+                                    showTimestamp: _startsCluster(messages, at),
+                                    hallucinatingCharacter:
+                                        game.hallucinatingCharacter,
+                                    onOpenSender: (String senderId) =>
+                                        _openDossier(context, senderId),
+                                    onDecrypt: message.needsDecryption
+                                        ? () => _openHacking(message.mediaFile ?? '')
+                                        : null,
+                                  );
+                                },
+                              ),
                             ),
-                          );
-                        }
-                        final ChatMessage message = messages[at];
-                        return MessageBubble(
-                          message: message,
-                          isGroup: thread.isGroup,
-                          playerAccent: playerAccent,
-                          hallucinatingCharacter: game.hallucinatingCharacter,
-                          onOpenSender: (String senderId) =>
-                              _openDossier(context, senderId),
-                          onDecrypt: message.needsDecryption
-                              ? () => _openHacking(message.mediaFile ?? '')
-                              : null,
-                        );
-                      },
-                      ),
-                    ),
-                    // Shown only when the player has scrolled up and the
-                    // script kept talking underneath.
-                    if (_newMessageUnread)
-                      Positioned(
-                        right: 14,
-                        bottom: 10,
-                        child: _JumpToLatest(onTap: () => _scrollToBottom()),
-                      ),
-                    if (messages.isEmpty)
-                      Center(
-                        child: Text(
-                          '> NO MESSAGES ON THIS RELAY YET',
-                          style: AppTypography.monoCaption.copyWith(letterSpacing: 1.6),
+                            if (_newMessageUnread)
+                              Positioned(
+                                right: 14,
+                                bottom: 10,
+                                child: _JumpToLatest(onTap: () => _scrollToBottom()),
+                              ),
+                            if (messages.isEmpty)
+                              Center(
+                                child: Text(
+                                  '> NO MESSAGES ON THIS RELAY YET',
+                                  style: AppTypography.monoCaption.copyWith(letterSpacing: 1.6),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
+                      // Typing bars float directly above the reply/input
+                      // area: no bubble, no background (master prompt §3).
+                      if (typing)
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 2, 16, 12),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: TypingIndicatorBubble(),
+                          ),
+                        ),
+                      if (widget.readOnly)
+                        _ReadOnlyFooter(thread: thread)
+                      else if (!economy.multimediaUnlocked &&
+                          game.packageNoticePart != null)
+                        _PackageOffer(
+                          part: game.packageNoticePart!,
+                          onDismiss: () => ref.read(gameStateProvider.notifier).dismissPackageNotice(),
+                          onOpen: () => showStoreModalSheet(context, focusMultimedia: true),
+                        )
+                      else if (game.activeChoice != null &&
+                          game.activeChoice!.isNotEmpty &&
+                          game.interpreterStatus ==
+                              InterpreterStatus.awaitingChoice &&
+                          _ownsChoice(game))
+                        ChoiceDrawer(
+                          options: game.activeChoice!,
+                          economy: economy,
+                          playerAccent: playerAccent,
+                          profile: game.profile,
+                          avatarCacheKey: game.profile.photoPath,
+                          onSelected: _onChoiceSelected,
+                        )
+                      else if (game.bootError != null)
+                        _FaultPlate(
+                          message: game.bootError!,
+                          onRetry: () => ref.read(gameStateProvider.notifier).resume(),
+                        )
+                      else if (game.interpreterStatus ==
+                          InterpreterStatus.awaitingChoice)
+                        _ChoiceElsewhere(
+                          onOpen: () {
+                            Navigator.of(context).pop();
+                          },
+                        )
+                      else if (game.puzzleRequest != null)
+                        _ToolNotOnScreen(
+                          onOpen: () => ref.read(gameStateProvider.notifier).reopenPuzzle(),
+                        )
+                      else if (game.interpreterStatus == InterpreterStatus.awaitingInput &&
+                          game.waitingOnThreadId != null)
+                        _WaitingOnThread(
+                          waitingOnThisThread: game.waitingOnThreadId == widget.threadId,
+                          onOpen: () => Navigator.of(context).pop(),
+                        )
+                      else if (game.interpreterStatus == InterpreterStatus.awaitingInput)
+                        _TapToContinue(
+                          onTap: () => ref.read(gameStateProvider.notifier).tapToContinue(),
+                        )
+                      else
+                        _Composer(
+                          muted: game.isMuted,
+                          onMute: () => ref.read(gameStateProvider.notifier).toggleMute(),
+                          pace: game.paceMultiplier,
+                          onPace: (double value) =>
+                              ref.read(gameStateProvider.notifier).setPace(value),
+                        ),
+                    ],
+                  ),
+                  // The header floats over the feed under a blur, so
+                  // bubbles smear behind it while scrolling (§1C).
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: _ChatHeader(
+                      thread: thread,
+                      dossierId: _dossierIdFor(thread),
+                    ),
+                  ),
+                ],
               ),
-              if (widget.readOnly)
-                _ReadOnlyFooter(thread: thread)
-              else if (!economy.multimediaUnlocked &&
-                  game.packageNoticePart != null)
-                // The free sample of this part has just been read. Say what it
-                // was part of, where the player is looking, and get on with the
-                // episode — a store sheet would stop the story dead.
-                _PackageOffer(
-                  part: game.packageNoticePart!,
-                  onDismiss: () =>
-                      ref.read(gameStateProvider.notifier).dismissPackageNotice(),
-                  onOpen: () => showStoreModalSheet(context, focusMultimedia: true),
-                )
-              else if (game.activeChoice != null &&
-                  game.activeChoice!.isNotEmpty &&
-                  // Only offer options while the interpreter is genuinely
-                  // parked on them. `activeChoice` is plain state and can
-                  // outlive the choice it belongs to; the interpreter's own
-                  // status is published on every transition, so pairing the two
-                  // makes a stale, already-answered drawer impossible.
-                  game.interpreterStatus ==
-                      InterpreterStatus.awaitingChoice &&
-                  _ownsChoice(game))
-                ChoiceDrawer(
-                  options: game.activeChoice!,
-                  economy: economy,
-                  // The drawer is where the player speaks as themselves, so it
-                  // carries their face and their name.
-                  profile: game.profile,
-                  avatarCacheKey: game.profile.photoPath,
-                  onSelected: _onChoiceSelected,
-                )
-              else if (game.bootError != null)
-                // An interpreter fault used to leave this screen simply
-                // stopped: `bootError` was written and read by no widget, so
-                // there was no message, no retry and no way to tell a fault
-                // from a quiet scene. It has a plate of its own now.
-                _FaultPlate(
-                  message: game.bootError!,
-                  onRetry: () => ref
-                      .read(gameStateProvider.notifier)
-                      .resume(),
-                )
-              else if (game.interpreterStatus ==
-                  InterpreterStatus.awaitingChoice)
-                // A choice is waiting, but it belongs to another conversation.
-                // Showing the composer here would look like nothing is happening
-                // while the story is actually parked — say where it is instead.
-                _ChoiceElsewhere(
-                  onOpen: () {
-                    // The inbox owns the choice-following: popping back is
-                    // enough, it reads `pendingChoiceThread` and opens the right
-                    // conversation. Opening here as well would stack two routes.
-                    Navigator.of(context).pop();
-                  },
-                )
-              else if (game.puzzleRequest != null)
-                // A tool request is live but no tool is on screen: the run is
-                // parked on an answer nothing can give. This is the reported
-                // freeze, and the composer underneath it just looked idle. Say
-                // what is holding the story and offer the restart.
-                _ToolNotOnScreen(
-                  onOpen: () =>
-                      ref.read(gameStateProvider.notifier).reopenPuzzle(),
-                )
-              else if (game.interpreterStatus == InterpreterStatus.awaitingInput &&
-                  game.waitingOnThreadId != null)
-                // The story is holding a conversation for the player. In the
-                // thread it is waiting on that is an invitation; anywhere else
-                // it says where to go, because the composer is not the answer.
-                _WaitingOnThread(
-                  waitingOnThisThread: game.waitingOnThreadId == widget.threadId,
-                  onOpen: () => Navigator.of(context).pop(),
-                )
-              else if (game.interpreterStatus == InterpreterStatus.awaitingInput)
-                _TapToContinue(
-                  onTap: () => ref.read(gameStateProvider.notifier).tapToContinue(),
-                )
-              else
-                _Composer(
-                  muted: game.isMuted,
-                  onMute: () => ref.read(gameStateProvider.notifier).toggleMute(),
-                  pace: game.paceMultiplier,
-                  onPace: (double value) =>
-                      ref.read(gameStateProvider.notifier).setPace(value),
-                ),
-            ],
-          ),
             ),
           ],
         ),
@@ -488,177 +458,225 @@ class _JumpToLatest extends StatelessWidget {
   }
 }
 
+/// Pushes a character dossier (header avatar/name taps, master prompt §1).
+void _pushDossier(BuildContext context, String characterId) {
+  if (CastDirectory.byId(characterId) == null) return;
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      settings: RouteSettings(name: 'dossier', arguments: characterId),
+      builder: (BuildContext _) =>
+          CharacterProfileScreen(characterId: characterId),
+    ),
+  );
+}
+
+/// The chat header (master prompt §1): `#1C1C1E` at 80% over a 10px blur,
+/// back chevron far left, identity dead-centre. Groups centre the name
+/// over an overlapping row of member avatars (tap -> that member's
+/// dossier; offline faces dimmed 40%). DMs centre the name alone with
+/// the 1px profile outline at the right edge (tap -> dossier) — no
+/// avatar image, no relay/status chrome.
 class _ChatHeader extends ConsumerWidget {
-  const _ChatHeader({
-    required this.thread,
-    required this.dossierId,
-    required this.economy,
-    required this.playerName,
-    this.typingName,
-  });
+  const _ChatHeader({required this.thread, required this.dossierId});
 
   final ChatThread thread;
 
-  /// Set for a private relay: tapping the avatar or the name opens that
-  /// person's dossier. The group relay has no single person to open.
+  /// Set for a private relay: the profile outline opens this dossier.
   final String? dossierId;
-  final PlayerEconomyState economy;
-  final String playerName;
-
-  /// Who is typing, when the script identified them.
-  final String? typingName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Color accent = AppColors.forCharacter(
-      ChatThreads.characterForThread(thread.threadId),
-    );
-    final bool records = thread.threadId == 'system';
-    final GameScreenState gameNow = ref.read(gameStateProvider);
+    final GameScreenState game = ref.watch(gameStateProvider);
     final String characterId = ChatThreads.characterForThread(thread.threadId);
-    final CharacterPresence presence = gameNow.presenceFor(characterId);
-    final bool glitching = gameNow.hallucinatingCharacter != null &&
-        (gameNow.hallucinatingCharacter == characterId ||
-            gameNow.hallucinatingCharacter == dossierId);
-    // Spec §3 status line: Online / Offline / "Last seen: [Location], [Time]"
-    // from @environment/@location presence. Typing keeps naming its sender.
-    final String lastSeen = presence.lastSeenLabel;
-    final String status = records
-        ? 'archive'
-        : switch (thread.onlineStatus) {
-            ThreadStatus.online => 'Online',
-            ThreadStatus.offline =>
-              lastSeen.isEmpty ? 'Offline' : 'Last seen: $lastSeen',
-            // A group thread is never just "typing": name the sender.
-            ThreadStatus.typing =>
-              typingName == null ? 'typing back' : '${typingName!} is typing',
-          };
-
-    // The console bar, the same one the inbox draws: clock and balance in the
-    // same place on every screen that has a back arrow. The conversation's own
-    // state — who is typing, whether the relay is live — rides under the clock,
-    // and the who-am-I-talking-to block sits beside it.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        NtbStatusBar(
-          game: ref.watch(gameStateProvider)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 12, 8),
-          child: Row(
+    final bool glitching = game.hallucinatingCharacter != null &&
+        (game.hallucinatingCharacter == characterId ||
+            game.hallucinatingCharacter == dossierId);
+    const TextStyle titleStyle = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      color: Colors.white,
+    );
+    final Widget title = glitching
+        ? ChromaticText(thread.displayName, style: titleStyle)
+        : Text(
+            thread.displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: titleStyle,
+          );
+    final Widget centre = thread.isGroup
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              // The way back (spec §1 took it out of the status bar): a
-              // quiet chevron and a medium thud; the thread itself closes
-              // in dispose.
-              GestureDetector(
-                onTap: () {
-                  unawaited(ref.read(hapticsServiceProvider).closeThud());
-                  Navigator.of(context).pop();
-                },
-                behavior: HitTestBehavior.opaque,
-                child: const Padding(
-                  padding: EdgeInsets.only(right: 10),
-                  child: Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    size: 18,
-                    color: Color(0xFF9AA7B1),
-                  ),
-                ),
+              title,
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  for (int i = 0; i < CastDirectory.island.length; i++)
+                    Padding(
+                      padding: EdgeInsets.only(left: i == 0 ? 0 : -8),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _pushDossier(
+                            context, CastDirectory.island[i].id),
+                        child: Stack(
+                          children: <Widget>[
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFF1C1C1E),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: CharacterAvatar(
+                                assetPath: ChatThreads.byId(
+                                            'dm_${CastDirectory.island[i].id}')
+                                        ?.avatarPath ??
+                                    '',
+                                size: 24,
+                                label: CastDirectory.island[i].name,
+                              ),
+                            ),
+                            if (!game
+                                .presenceFor(CastDirectory.island[i].id)
+                                .online)
+                              const Positioned.fill(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Color(0x66000000),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              GestureDetector(
-                onTap: dossierId == null
-                    ? null
-                    : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            settings: RouteSettings(name: 'dossier', arguments: dossierId),
-                            builder: (BuildContext _) =>
-                                CharacterProfileScreen(characterId: dossierId!),
+            ],
+          )
+        : title;
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          color: const Color(0xFF1C1C1E).withValues(alpha: 0.8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              NtbStatusBar(game: game),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+                child: Row(
+                  children: <Widget>[
+                    GestureDetector(
+                      onTap: () {
+                        unawaited(
+                            ref.read(hapticsServiceProvider).closeThud());
+                        Navigator.of(context).pop();
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: const SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: CustomPaint(painter: _ChevronLeftPainter()),
+                      ),
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: centre,
+                      ),
+                    ),
+                    if (thread.isGroup)
+                      const SizedBox(width: 40, height: 40)
+                    else
+                      GestureDetector(
+                        onTap: dossierId == null
+                            ? null
+                            : () => _pushDossier(context, dossierId!),
+                        behavior: HitTestBehavior.opaque,
+                        child: const SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Center(
+                            child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CustomPaint(
+                                  painter: _ProfileOutlinePainter()),
+                            ),
                           ),
                         ),
-                child: CharacterAvatar(
-                  assetPath: thread.avatarPath,
-                  label: thread.displayName,
-                  isGroup: thread.isGroup,
-                  icon: thread.threadId == 'system'
-                      ? Icons.article_outlined
-                      : null,
-                  size: 30,
-                  accent: accent,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: GestureDetector(
-                  onTap: dossierId == null
-                      ? null
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              settings: RouteSettings(name: 'dossier', arguments: dossierId),
-                            builder: (BuildContext _) =>
-                                  CharacterProfileScreen(characterId: dossierId!),
-                            ),
-                          ),
-                  behavior: HitTestBehavior.opaque,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Flexible(
-                            child: glitching
-                                ? ChromaticText(
-                                    thread.displayName,
-                                    style: AppTypography.sectionTitle.copyWith(
-                                      fontSize: 14.5,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  )
-                                : Text(
-                                    thread.displayName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.sectionTitle.copyWith(
-                                      fontSize: 14.5,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                          ),
-                          if (dossierId != null) ...<Widget>[
-                            const SizedBox(width: 5),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 15,
-                              color: AppColors.textMuted.withValues(alpha: 0.8),
-                            ),
-                          ],
-                        ],
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        status,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.scriptCaption.copyWith(fontSize: 12),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-              ),
-              Text(
-                records
-                    ? 'public records'
-                    : (thread.isGroup ? 'group relay' : 'private relay'),
-                style: AppTypography.scriptCaption.copyWith(fontSize: 13),
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
+
+/// The back chevron (master prompt §1C): one thin white stroke, no fill.
+class _ChevronLeftPainter extends CustomPainter {
+  const _ChevronLeftPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Paint stroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final Path chevron = Path()
+      ..moveTo(w * 0.62, h * 0.18)
+      ..lineTo(w * 0.34, h * 0.5)
+      ..lineTo(w * 0.62, h * 0.82);
+    canvas.drawPath(chevron, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_ChevronLeftPainter old) => false;
+}
+
+/// The DM profile outline (master prompt §1B): person silhouette inside
+/// a circle, thin white stroke, no fill.
+class _ProfileOutlinePainter extends CustomPainter {
+  const _ProfileOutlinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Paint stroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(Offset(w * 0.5, h * 0.5), w * 0.44, stroke);
+    canvas.drawCircle(Offset(w * 0.5, h * 0.40), w * 0.13, stroke);
+    final Path shoulders = Path()
+      ..moveTo(w * 0.30, h * 0.78)
+      ..quadraticBezierTo(w * 0.5, h * 0.56, w * 0.70, h * 0.78);
+    canvas.drawPath(shoulders, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_ProfileOutlinePainter old) => false;
+}
+
 /// Shown in place of the composer while the run waits for the player to walk
 /// into a conversation.
 ///
@@ -1129,6 +1147,26 @@ class _ReadOnlyFooter extends StatelessWidget {
 ///
 /// Only a direct message has one person behind it, and only a person who has a
 /// dossier entry can be opened — a system thread must not create a dead link.
+/// Cluster rule (master prompt §2B): only a cluster's first message
+/// carries the outside timestamp — a cluster is one sender speaking with
+/// under five minutes between lines (system/thought lines always break).
+bool _startsCluster(List<ChatMessage> messages, int index) {
+  if (index <= 0) return true;
+  final ChatMessage prev = messages[index - 1];
+  final ChatMessage cur = messages[index];
+  bool breaks(ChatMessage m) =>
+      m.messageType == MessageType.system ||
+      m.messageType == MessageType.thought;
+  if (prev.senderId != cur.senderId || breaks(prev) || breaks(cur))
+    return true;
+  final DateTime? a = StoryClock.parse(prev.inGameTimestamp);
+  final DateTime? b = StoryClock.parse(cur.inGameTimestamp);
+  if (a == null || b == null) return true;
+  int gap = b.difference(a).inMinutes;
+  if (gap < 0) gap += 24 * 60;
+  return gap >= 5;
+}
+
 String? _dossierIdFor(ChatThread thread) {
   if (thread.isGroup) return null;
   final String id = ChatThreads.characterForThread(thread.threadId);

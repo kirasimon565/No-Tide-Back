@@ -18,6 +18,8 @@ class MessageBubble extends StatelessWidget {
     this.onOpenSender,
     this.playerAccent,
     this.hallucinatingCharacter,
+    this.showTimestamp = true,
+    this.playerName,
     super.key,
   });
 
@@ -32,6 +34,14 @@ class MessageBubble extends StatelessWidget {
 
   /// `@hallucination` target (spec §7): this sender's name and text split.
   final String? hallucinatingCharacter;
+
+  /// Whether this message opens its cluster, so it carries the outside
+  /// timestamp (master prompt §2B). Defaults true for direct callers.
+  final bool showTimestamp;
+
+  /// The player's display name for outgoing sender labels; null draws no
+  /// name (legacy direct callers/tests).
+  final String? playerName;
 
   bool get _glitching =>
       hallucinatingCharacter != null &&
@@ -53,11 +63,14 @@ class MessageBubble extends StatelessWidget {
           text: message.bodyText,
           timestamp: message.inGameTimestamp,
           accent: playerAccent,
+          showTimestamp: showTimestamp,
+          playerName: playerName,
         );
       case MessageType.image:
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          showTimestamp: showTimestamp,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -68,6 +81,7 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          showTimestamp: showTimestamp,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -78,16 +92,22 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          showTimestamp: showTimestamp,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
           glitching: _glitching,
-          child: _VideoAttachment(message: message, onDecrypt: onDecrypt),
+          child: _VideoAttachment(
+            message: message,
+            onDecrypt: onDecrypt,
+            accent: playerAccent,
+          ),
         );
       case MessageType.audio:
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          showTimestamp: showTimestamp,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -105,6 +125,7 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
+          showTimestamp: showTimestamp,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -112,11 +133,17 @@ class MessageBubble extends StatelessWidget {
           child: _glitching
               ? ChromaticText(
                   message.bodyText,
-                  style: AppTypography.body.copyWith(color: AppColors.bubbleIncomingTextEp2),
+                  style: AppTypography.body.copyWith(
+                    fontSize: 15,
+                    color: const Color(0xFFE5E5E5),
+                  ),
                 )
               : Text(
                   message.bodyText,
-                  style: AppTypography.body.copyWith(color: AppColors.bubbleIncomingTextEp2),
+                  style: AppTypography.body.copyWith(
+                    fontSize: 15,
+                    color: const Color(0xFFE5E5E5),
+                  ),
                 ),
         );
     }
@@ -127,6 +154,7 @@ class _Incoming extends StatelessWidget {
   const _Incoming({
     required this.message,
     required this.isGroup,
+    required this.showTimestamp,
     required this.child,
     this.onOpenSender,
     this.onDecrypt,
@@ -136,6 +164,10 @@ class _Incoming extends StatelessWidget {
 
   final ChatMessage message;
   final bool isGroup;
+
+  /// Cluster head (see [MessageBubble.showTimestamp]): draw the outside
+  /// timestamp under the bubble.
+  final bool showTimestamp;
   final Widget child;
   final ValueChanged<String>? onOpenSender;
   final VoidCallback? onDecrypt;
@@ -146,71 +178,49 @@ class _Incoming extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = AppColors.forCharacter(message.senderId);
     final String name = message.senderNameOverride ??
         (AppConfig.characterNames[message.senderId] ??
             _titleCase(message.senderId));
-
+    // Master prompt §2: bespoke asymmetric bubble (top-left 4px, the
+    // other corners 12px), #1E1E1E fill, 1px #333333 stroke. The sender
+    // name rides INSIDE the bubble top-left on every message (group and
+    // DM alike); the timestamp sits OUTSIDE below, right-aligned, and
+    // only cluster heads carry one. While the sender hallucinates,
+    // red/blue glow shadows stand in for a channel-split shader.
+    final Widget nameLabel = glitching
+        ? ChromaticText(
+            name,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11,
+              color: Color(0xFF8E8E93),
+            ),
+          )
+        : Text(
+            name,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 11,
+              color: Color(0xFF8E8E93),
+            ),
+          );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, right: 44),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (isGroup)
-            Padding(
-              padding: const EdgeInsets.only(left: 2, bottom: 5),
-              child: GestureDetector(
-                // In a group thread every name is a way into that person's
-                // dossier: tapping a message would open the thread's own
-                // dossier, which is the wrong person.
-                onTap: onOpenSender == null
-                    ? null
-                    : () => onOpenSender!(message.senderId),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: glitching
-                      ? ChromaticText(
-                          name,
-                          style: AppTypography.scriptCaption.copyWith(
-                            fontSize: 14,
-                            color: accent,
-                          ),
-                        )
-                      : Text(
-                          name,
-                          style: AppTypography.scriptCaption.copyWith(
-                            fontSize: 14,
-                            color: accent,
-                            decoration: onOpenSender == null
-                                ? null
-                                : TextDecoration.underline,
-                            decorationColor: accent.withValues(alpha: 0.45),
-                            decorationStyle: TextDecorationStyle.dotted,
-                          ),
-                        ),
-                ),
-              ),
-            ),
           Container(
             constraints: const BoxConstraints(maxWidth: 320),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            // Spec §3 shape: 12px corners (slightly irregular per corner for
-            // the hand-drawn feel) with a 1px stroke, fill #1E1E1E. While the
-            // sender hallucinates, red/blue glow shadows offset ±3px stand in
-            // for a channel-split shader the bubble text already performs.
+            padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
             decoration: BoxDecoration(
-              color: AppColors.bubbleIncomingEp2,
+              color: const Color(0xFF1E1E1E),
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(10),
+                topLeft: Radius.circular(4),
+                topRight: Radius.circular(12),
                 bottomRight: Radius.circular(12),
-                bottomLeft: Radius.circular(8),
+                bottomLeft: Radius.circular(12),
               ),
-              border: Border.all(
-                color: AppColors.divider.withValues(alpha: 0.85),
-                width: 1,
-              ),
+              border: Border.all(color: const Color(0xFF333333), width: 1),
               boxShadow: glitching
                   ? const <BoxShadow>[
                       BoxShadow(color: Color(0x66FF2B2B), offset: Offset(3, 0), blurRadius: 2),
@@ -221,20 +231,35 @@ class _Incoming extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                child,
-                const SizedBox(height: 5),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      message.inGameTimestamp,
-                      style: AppTypography.scriptCaption.copyWith(fontSize: 12),
-                    ),
-                  ],
+                // In a group thread the name is a way into that person's
+                // dossier; in a DM it is the same tap, harmlessly.
+                GestureDetector(
+                  onTap: onOpenSender == null
+                      ? null
+                      : () => onOpenSender!(message.senderId),
+                  behavior: HitTestBehavior.opaque,
+                  child: nameLabel,
                 ),
+                const SizedBox(height: 4),
+                child,
               ],
             ),
           ),
+          if (showTimestamp)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, right: 2),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  message.inGameTimestamp,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10,
+                    color: Color(0xFF666666),
+                  ),
+                ),
+              ),
+            ),
           if (message.reactionEmoji != null)
             Padding(
               padding: const EdgeInsets.only(left: 8, top: 4),
@@ -258,64 +283,98 @@ class _Incoming extends StatelessWidget {
 }
 
 class _Outgoing extends StatelessWidget {
-  const _Outgoing({required this.text, required this.timestamp, this.accent});
+  const _Outgoing({
+    required this.text,
+    required this.timestamp,
+    required this.showTimestamp,
+    this.accent,
+    this.playerName,
+  });
 
   final String text;
   final String timestamp;
 
-  /// Player accent fill (spec §3/§4); legacy outgoing colour when null.
+  /// Cluster head: draw the outside timestamp under the bubble.
+  final bool showTimestamp;
+
+  /// Player accent fill (master prompt §2A); legacy slate when null.
   final Color? accent;
+
+  /// Sender label inside the bubble (master prompt §2B); null = no name.
+  final String? playerName;
 
   @override
   Widget build(BuildContext context) {
+    // Master prompt §2A (mirrored): top-right 4px, the other corners
+    // 12px, fill = the player's accent, no stroke, white 15px text.
+    // The sender name rides inside top-left like every other bubble;
+    // the timestamp sits outside below, left-aligned, cluster heads only.
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, left: 56),
       child: Align(
         alignment: Alignment.centerRight,
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 320),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            color: accent ?? AppColors.bubbleOutgoing,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(10),
-              topRight: Radius.circular(12),
-              bottomRight: Radius.circular(8),
-              bottomLeft: Radius.circular(12),
-            ),
-            border: Border.all(
-              color: (accent ?? AppColors.accentTide).withValues(alpha: 0.35),
-              width: 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Text(
-                text,
-                style: AppTypography.body.copyWith(
-                  color: accent != null ? Colors.white : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            Container(
+              constraints: const BoxConstraints(maxWidth: 320),
+              padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
+              decoration: BoxDecoration(
+                color: accent ?? AppColors.bubbleOutgoing,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  topRight: Radius.circular(4),
+                  bottomRight: Radius.circular(12),
+                  bottomLeft: Radius.circular(12),
                 ),
+                border: accent == null
+                    ? Border.all(
+                        color: AppColors.accentTide.withValues(alpha: 0.35),
+                        width: 1,
+                      )
+                    : null,
               ),
-              const SizedBox(height: 5),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  if (playerName != null) ...<Widget>[
+                    Text(
+                      playerName!.trim().isEmpty ? 'You' : playerName!,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        color: Color(0xFF8E8E93),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
                   Text(
-                    timestamp,
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 12,
-                      color: accent != null
-                          ? Colors.white.withValues(alpha: 0.75)
-                          : AppColors.accentTide.withValues(alpha: 0.7),
+                    text,
+                    style: AppTypography.body.copyWith(
+                      fontSize: 15,
+                      color: accent != null ? Colors.white : null,
                     ),
                   ),
-                  const SizedBox(width: 5),
-                  const ReadReceipt(),
                 ],
               ),
-            ],
-          ),
+            ),
+            if (showTimestamp)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 2),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    timestamp,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10,
+                      color: Color(0xFF666666),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -529,10 +588,13 @@ class _ImageAttachment extends StatelessWidget {
 }
 
 class _VideoAttachment extends StatelessWidget {
-  const _VideoAttachment({required this.message, this.onDecrypt});
+  const _VideoAttachment({required this.message, this.onDecrypt, this.accent});
 
   final ChatMessage message;
   final VoidCallback? onDecrypt;
+
+  /// Player accent for the scrubber (master prompt §2C).
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -576,7 +638,10 @@ class _VideoAttachment extends StatelessWidget {
                     ],
                   ),
                 )
-              : InlineVideoPlayer(assetPath: message.mediaPath ?? ''),
+              : InlineVideoPlayer(
+                  assetPath: message.mediaPath ?? '',
+                  accent: accent,
+                ),
         ),
         if (message.mediaCaption != null && message.mediaCaption!.isNotEmpty) ...<Widget>[
           const SizedBox(height: 7),

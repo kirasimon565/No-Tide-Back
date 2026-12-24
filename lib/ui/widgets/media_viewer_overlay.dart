@@ -243,11 +243,16 @@ class InlineVideoPlayer extends StatefulWidget {
   const InlineVideoPlayer({
     required this.assetPath,
     this.autoplay = false,
+    this.accent = AppColors.accentTide,
     super.key,
   });
 
   final String assetPath;
   final bool autoplay;
+
+  /// Scrubber + play glyph colour: the player's accent in chat
+  /// (master prompt §2C), tide elsewhere.
+  final Color accent;
 
   @override
   State<InlineVideoPlayer> createState() => _InlineVideoPlayerState();
@@ -356,19 +361,49 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: ValueListenableBuilder<VideoPlayerValue>(
-                valueListenable: controller,
-                builder: (BuildContext context, VideoPlayerValue v, Widget? child) {
-                  final double total = v.duration.inMilliseconds.toDouble();
-                  final double done = total <= 0 ? 0 : v.position.inMilliseconds / total;
-                  return Container(
-                    height: 3,
-                    color: Colors.black.withValues(alpha: 0.45),
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: done.clamp(0.0, 1.0).toDouble(),
-                      child: Container(color: AppColors.accentTide),
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final double width = constraints.maxWidth;
+                  void seek(double dx) {
+                    final Duration total = controller.value.duration;
+                    if (total.inMilliseconds <= 0 || width <= 0) return;
+                    final double fraction = (dx / width).clamp(0.0, 1.0);
+                    unawaited(controller.seekTo(Duration(
+                      milliseconds:
+                          (fraction * total.inMilliseconds).round(),
+                    )));
+                  }
+
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (DragDownDetails d) => seek(d.localPosition.dx),
+                    onHorizontalDragUpdate: (DragUpdateDetails d) =>
+                        seek(d.localPosition.dx),
+                    child: Container(
+                      height: 16,
+                      alignment: Alignment.bottomLeft,
+                      color: Colors.transparent,
+                      child: ValueListenableBuilder<VideoPlayerValue>(
+                        valueListenable: controller,
+                        builder:
+                            (BuildContext context, VideoPlayerValue v, Widget? child) {
+                          final double total =
+                              v.duration.inMilliseconds.toDouble();
+                          final double done = total <= 0
+                              ? 0
+                              : v.position.inMilliseconds / total;
+                          return Container(
+                            height: 3,
+                            color: Colors.black.withValues(alpha: 0.45),
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: done.clamp(0.0, 1.0).toDouble(),
+                              child: Container(color: widget.accent),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   );
                 },
@@ -386,11 +421,11 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColors.bgVoid.withValues(alpha: 0.6),
-                    border: Border.all(color: AppColors.accentTide),
+                    border: Border.all(color: widget.accent),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.play_arrow_rounded,
-                    color: AppColors.accentTide,
+                    color: widget.accent,
                   ),
                 ),
               ),

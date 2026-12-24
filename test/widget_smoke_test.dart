@@ -338,11 +338,14 @@ void main() {
       // clock, signal, battery, nothing else. A conversation used to draw
       // no clock at all, so the time of day vanished on the screen the
       // player spends the most time on; and the bar must never carry the
-      // coin pill or a back arrow again.
+      // coin pill again. The back chevron belongs to the conversation
+      // header under the bar (master prompt §1C), not to the OS bar.
       expect(find.byType(NtbStatusBar), findsOneWidget);
       expect(find.text('07:42 AM'), findsOneWidget);
       expect(find.byIcon(Icons.toll_rounded), findsNothing);
-      expect(find.text('private relay'), findsOneWidget);
+      // The conversation's own header centres the DM name (master
+      // prompt §1B) — no relay label any more.
+      expect(find.text('Captain Kai'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -1985,7 +1988,7 @@ void main() {
 
       // 2. The panel: flat and full-screen under the Episode 2 OS (spec §2),
       //    titled the way a phone titles it — one clean word.
-      expect(find.text('Messages'), findsOneWidget);
+      expect(find.text('Messenger'), findsOneWidget);
       final Rect panel = tester.getRect(find.byKey(const Key('relay_board_panel')));
       expect(panel.left, 0);
       expect(panel.right, 400);
@@ -2094,7 +2097,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(InboxBackdrop), findsOneWidget);
-      expect(find.text('Messages'), findsOneWidget);
+      expect(find.text('Messenger'), findsOneWidget);
       expect(find.text('Island Group'), findsOneWidget);
       expect(find.textContaining('Sector Four'), findsNothing);
       expect(find.text('no active relays'), findsNothing);
