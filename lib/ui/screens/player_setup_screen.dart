@@ -191,36 +191,27 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                 // Letterhead: issuer top-left, classification stamp top-right.
                 const Row(
                   children: <Widget>[
-                    Flexible(
-                      fit: FlexFit.loose,
-                      child: Text(
-                        'B.H. HOLDINGS',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: AppTypography.inter,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2,
-                          color: _ink,
-                        ),
+                    Text(
+                      'B.H. HOLDINGS',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: AppTypography.inter,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2,
+                        color: _ink,
                       ),
                     ),
                     Spacer(),
-                    Flexible(
-                      fit: FlexFit.loose,
-                      child: Text(
-                        'CONFIDENTIAL',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontFamily: AppTypography.inter,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 2,
-                          color: _stampRed,
-                        ),
+                    Text(
+                      'CONFIDENTIAL',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: AppTypography.inter,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2,
+                        color: _stampRed,
                       ),
                     ),
                   ],
