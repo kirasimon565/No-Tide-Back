@@ -250,6 +250,10 @@ void main() {
       // the tile is the hit target that must fire.
       await tester.tap(find.byType(ListTile).at(2));
       await tester.pump(const Duration(milliseconds: 400));
+      // Second pump: the pop animation (installed during the first
+      // pump's frame) finishes, so the sheet's own 'Langue' header is
+      // gone and only the Settings row matches.
+      await tester.pump(const Duration(milliseconds: 300));
       // The list is still scrolled to PLAYBACK, where the Language row
       // is in view: it must already read French — the switch-proof.
       expect(find.text('Langue'), findsOneWidget);
