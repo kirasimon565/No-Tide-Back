@@ -145,7 +145,7 @@ jobs:
               # each) so a composite "Multiple exceptions (2)" names its
               # inners instead of hiding behind the composite header.
               window_start = max(previous_failure + 1, start - 2500)
-              before_window = lines[window_start:start]
+              before_window = lines[window_start:start] + lines[start + 1:start + 400]
               inners = []
               for offset, line in enumerate(before_window):
                   value = line.strip()
