@@ -495,15 +495,16 @@ void main() {
       expect(beakerColor, const Color(0xFF2F81F7),
           reason: 'resting liquid is translucent cool blue');
 
-      String diag(String tag) {
-        final List<String> texts = tester
-            .widgetList<Text>(find.byType(Text))
-            .map((Text t) => t.data ?? '<span>')
-            .toList();
-        final List<String> painters = tester
+      String cdiag(String tag) {
+        bool has(String s) => find.text(s).evaluate().isNotEmpty;
+        final bool arc = tester
             .widgetList<CustomPaint>(find.byType(CustomPaint))
-            .map((CustomPaint c) => c.painter.runtimeType.toString())
-            .toList();
+            .any((CustomPaint c) =>
+                c.painter.runtimeType.toString().contains('PourArc'));
+        final bool react = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .any((CustomPaint c) =>
+                c.painter.runtimeType.toString().contains('Reaction'));
         Object? mix;
         try {
           mix = ProviderScope.containerOf(
@@ -512,35 +513,40 @@ void main() {
               .read(phoneOsProvider)
               .blueMix;
         } catch (e) {
-          mix = 'ERR $e';
+          mix = 'ERR';
         }
-        final Finder cr = find.text('CR');
-        final String crInfo = cr.evaluate().length == 1
-            ? 'center=${tester.getCenter(cr)}'
-            : 'count=${cr.evaluate().length}';
-        return 'DIAG[$tag] mix=$mix cr=$crInfo painters=$painters '
-            'texts=$texts';
+        final String state = has('MIXING')
+            ? 'MIXING'
+            : has('REACTING')
+                ? 'REACTING'
+                : has('IDLE')
+                    ? 'IDLE'
+                    : has('STABLE')
+                        ? 'STABLE'
+                        : has('UNSTABLE')
+                            ? 'UNSTABLE'
+                            : '?';
+        return '$tag mix=$mix st=$state arc=$arc react=$react '
+            'synth=${has('Synthesized: SEQ-02 · Violet Fume')} '
+            'row=${has('SEQ-02 · Violet Fume')}';
       }
 
-      // Azure, then crimson: SEQ-02 Violet Fume synthesizes. (TEMP DIAG)
       await tester.tap(find.text('AZ'));
-      await tester.pump(const Duration(milliseconds: 150));
-      final String dTapAz = diag('after AZ tap+150');
       await tester.pump(const Duration(milliseconds: 650));
-      final String dAzSettled = diag('after AZ settle');
+      final String dAz = cdiag('azSettled');
       await tester.tap(find.text('CR'));
       await tester.pump(const Duration(milliseconds: 150));
-      final String dTapCr = diag('after CR tap+150');
+      final String dCrTap = cdiag('crTap150');
       await tester.pump(const Duration(milliseconds: 900));
       await tester.pump(const Duration(milliseconds: 300));
-      final String dCrSettled = diag('after CR settle');
+      final String dCrSet = cdiag('crSettled');
       final Finder crF = find.text('CR');
       if (crF.evaluate().length == 1) {
         await tester.tapAt(tester.getCenter(crF) - const Offset(0, 45));
         await tester.pump(const Duration(milliseconds: 1200));
       }
-      final String dFallback = diag('after CR body tap');
-      fail('DIAGDUMP\n$dTapAz\n$dAzSettled\n$dTapCr\n$dCrSettled\n$dFallback');
+      final String dFb = cdiag('crBodyTap');
+      fail('CDIAG $dCrTap | $dCrSet | $dFb | $dAz');
 
       // The discovery persists across mounts (device-local, not story).
       await tester.pumpWidget(const SizedBox());
@@ -567,15 +573,8 @@ void main() {
 
       await tester.tap(find.text('rinse'));
       await tester.pump(const Duration(milliseconds: 200));
-      String diag(String tag) {
-        final List<String> texts = tester
-            .widgetList<Text>(find.byType(Text))
-            .map((Text t) => t.data ?? '<span>')
-            .toList();
-        final List<String> painters = tester
-            .widgetList<CustomPaint>(find.byType(CustomPaint))
-            .map((CustomPaint c) => c.painter.runtimeType.toString())
-            .toList();
+      String cdiag(String tag) {
+        bool has(String s) => find.text(s).evaluate().isNotEmpty;
         Object? mix;
         try {
           mix = ProviderScope.containerOf(
@@ -584,27 +583,40 @@ void main() {
               .read(phoneOsProvider)
               .blueMix;
         } catch (e) {
-          mix = 'ERR $e';
+          mix = 'ERR';
         }
-        final Finder cr = find.text('CR');
-        final String crInfo = cr.evaluate().length == 1
-            ? 'center=${tester.getCenter(cr)}'
-            : 'count=${cr.evaluate().length}';
-        return 'DIAG[$tag] mix=$mix cr=$crInfo painters=$painters '
-            'texts=$texts';
+        final String state = has('MIXING')
+            ? 'MIXING'
+            : has('REACTING')
+                ? 'REACTING'
+                : has('IDLE')
+                    ? 'IDLE'
+                    : has('STABLE')
+                        ? 'STABLE'
+                        : '?';
+        return '$tag mix=$mix st=$state '
+            'synth=${has('Synthesized: SEQ-03 · Flashpoint')}';
       }
 
-      await tester.tap(find.text('AM'));
+      Future<void> tapBody(String glyph) async {
+        final Finder f = find.text(glyph);
+        await tester.tapAt(tester.getCenter(f) - const Offset(0, 45));
+      }
+
+      await tapBody('AM');
       await tester.pump(const Duration(milliseconds: 150));
-      final String dTapAm = diag('after AM tap+150');
+      final String dAmTap = cdiag('amBody150');
       await tester.pump(const Duration(milliseconds: 750));
-      final String dAmSettled = diag('after AM settle');
-      await tester.tap(find.text('CR'));
+      final String dAmSet = cdiag('amSettled');
+      await tapBody('CR');
       await tester.pump(const Duration(milliseconds: 150));
-      final String dTapCr = diag('after CR tap+150');
-      await tester.pump(const Duration(milliseconds: 1000));
-      final String dCrSettled = diag('after CR settle');
-      fail('DIAGDUMP\n$dTapAm\n$dAmSettled\n$dTapCr\n$dCrSettled');
+      final String dCrTap = cdiag('crBody150');
+      await tester.pump(const Duration(milliseconds: 1100));
+      final String dCrSet = cdiag('crSettled');
+      expect(find.text('Synthesized: SEQ-03 · Flashpoint'), findsOneWidget,
+          reason: 'CDIAG $dAmTap | $dAmSet | $dCrTap | $dCrSet');
+      expect(find.text('1 of 8 synthesized'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
