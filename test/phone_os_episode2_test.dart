@@ -2,7 +2,6 @@ import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show HitTestResult;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -499,11 +498,7 @@ void main() {
       // Azure, then crimson: SEQ-02 Violet Fume synthesizes.
       await tester.tap(find.text('AZ'));
       await tester.pump(const Duration(milliseconds: 650));
-      final HitTestResult hit = HitTestResult();
-      tester.binding.hitTestOnBinding(
-          hit, tester.getCenter(find.text('CR')));
-      print('PUZZLE test cr-hit center=${tester.getCenter(find.text('CR'))} '
-          'path=${hit.path.map((HitTestEntry e) => e.target.runtimeType).join(' < ')}');
+      debugPrint('PUZZLE test cr center=${tester.getCenter(find.text('CR'))}');
       await tester.tap(find.text('CR'));
       await tester.pump(const Duration(milliseconds: 900));
       await tester.pump(const Duration(milliseconds: 300));
@@ -540,11 +535,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text('AM'));
       await tester.pump(const Duration(milliseconds: 750));
-      final HitTestResult hit = HitTestResult();
-      tester.binding.hitTestOnBinding(
-          hit, tester.getCenter(find.text('CR')));
-      print('PUZZLE test cr-hit center=${tester.getCenter(find.text('CR'))} '
-          'path=${hit.path.map((HitTestEntry e) => e.target.runtimeType).join(' < ')}');
+      debugPrint('PUZZLE test cr center=${tester.getCenter(find.text('CR'))}');
       await tester.tap(find.text('CR'));
       await tester.pump(const Duration(milliseconds: 1000));
       expect(find.text('Synthesized: SEQ-03 · Flashpoint'), findsOneWidget);
