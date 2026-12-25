@@ -212,6 +212,7 @@ Future<void> _capture(
   double? logicalHeight,
   Widget Function(Widget)? hostWrapper,
   bool postPreparePumps = true,
+  bool runPrepareAsync = true,
 }) async {
   try {
     await _captureBody(
@@ -223,6 +224,7 @@ Future<void> _capture(
       logicalHeight: logicalHeight,
       hostWrapper: hostWrapper,
       postPreparePumps: postPreparePumps,
+      runPrepareAsync: runPrepareAsync,
     );
   } catch (error) {
     // Drain anything the binding also collected, then fail with a short,
@@ -256,6 +258,7 @@ Future<void> _captureBody(
   double? logicalHeight,
   Widget Function(Widget)? hostWrapper,
   bool postPreparePumps = true,
+  bool runPrepareAsync = true,
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
@@ -303,7 +306,15 @@ Future<void> _captureBody(
   }
 
   if (prepare != null) {
-    await tester.runAsync(prepare);
+    // Animation shots pass runPrepareAsync: false and drive the scene
+    // with tester.pump durations in the fake-async zone, where the
+    // controllers advance deterministically (real delays inside
+    // runAsync leave tickers half-started).
+    if (runPrepareAsync) {
+      await tester.runAsync(prepare);
+    } else {
+      await prepare();
+    }
     // Shots of a running animation (a mid-pour arc, a burst) opt out:
     // 720ms of settling pumps would fast-forward past the moment.
     if (postPreparePumps) {
@@ -1339,12 +1350,15 @@ Future<void> main() async {
       'review-blue-pour',
       const BlueLabScreen(),
       postPreparePumps: false,
+      runPrepareAsync: false,
       prepare: () async {
-        // Real delays, not pump durations: inside runAsync the pour
-        // controller advances on the real vsync clock.
+        // Fake-time pumps: the pour controller advances step by step
+        // (300ms into azure's ~504ms pour: stream mid-arc, tint rising).
+        await tester.tap(find.text('rinse'));
+        await tester.pump(const Duration(milliseconds: 200));
         await tester.tap(find.text('AZ'));
-        await Future<void>.delayed(const Duration(milliseconds: 210));
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump(const Duration(milliseconds: 150));
       },
     );
     await _capture(
@@ -1352,17 +1366,18 @@ Future<void> main() async {
       'review-blue-reaction',
       const BlueLabScreen(),
       postPreparePumps: false,
+      runPrepareAsync: false,
       prepare: () async {
-        await tester.tap(find.text('AM'));
-        await Future<void>.delayed(const Duration(milliseconds: 700));
-        await tester.pump();
+        // Fake-time pumps: amber settles, crimson lands (724ms pour),
+        // then step 170ms into the Flashpoint burst.
+        await tester.tap(find.text('rinse'));
         await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('AM'));
+        await tester.pump(const Duration(milliseconds: 700));
         await tester.tap(find.text('CR'));
-        // Let the CR pour land (724ms), then step 170ms into the burst.
-        await Future<void>.delayed(const Duration(milliseconds: 900));
-        await tester.pump();
-        await Future<void>.delayed(const Duration(milliseconds: 170));
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump(const Duration(milliseconds: 640));
+        await tester.pump(const Duration(milliseconds: 170));
       },
     );
 

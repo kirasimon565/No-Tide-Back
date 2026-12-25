@@ -590,7 +590,15 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
     // An untouched beaker holds the resting blue pool; a settled blend
     // keeps a whisper of it so it never reads dead.
     final bool resting = fill <= 0.001 && _reactionHue == null && !mixing;
-    final double shelfFill = resting ? 0.22 : fill;
+    // A fresh pour into an empty beaker keeps the resting pool as its
+    // base instead of showing a dry glass until the dose lands.
+    final double fromFill = _fromMix.values
+        .fold<double>(0, (double a, double b) => a + b);
+    final double shelfFill = resting
+        ? 0.22
+        : (mixing && fromFill <= 0.001)
+            ? (0.22 + fill).clamp(0.0, 1.0).toDouble()
+            : fill;
 
     return Scaffold(
       backgroundColor: AppColors.blueBackground,
@@ -1113,9 +1121,13 @@ class _PourArcPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final double p = progress.clamp(0.0, 1.0);
     if (p <= 0.001) return;
+    // Bow the stream outward, away from the beaker's centre line: a
+    // near-straight control point reads as a stick, not a pour.
+    final double bow = (start.dx <= end.dx ? -1.0 : 1.0) *
+        (72 + (end.dx - start.dx).abs() * 0.10);
     final Offset control = Offset(
-      start.dx + (end.dx - start.dx) * 0.72,
-      math.min(start.dy, end.dy) - 46,
+      start.dx + (end.dx - start.dx) * 0.25 + bow,
+      start.dy + (end.dy - start.dy) * 0.45,
     );
     final double head =
         Curves.easeOutCubic.transform((p * 1.45).clamp(0.0, 1.0));
@@ -1128,7 +1140,15 @@ class _PourArcPainter extends CustomPainter {
     }
     final double swell =
         math.sin(math.pi * (p * 1.15).clamp(0.0, 1.0));
-    final double width = isGel ? 3.5 + 5.5 * swell : 3 + 3 * swell;
+    final double width = isGel ? 3 + 4 * swell : 2 + 2.2 * swell;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color.withValues(alpha: 0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width * 2.4,
+    );
     canvas.drawPath(
       path,
       Paint()
