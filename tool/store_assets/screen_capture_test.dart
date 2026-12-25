@@ -1272,10 +1272,14 @@ Future<void> main() async {
       );
       container.read(phoneOsProvider.notifier).setCustomWallpaper(copy.path);
       // File images decode on the real event loop, which the harness's
-      // post-prepare fake-time pumps cannot advance — wait here (prepare
-      // runs inside runAsync) for the decode to land, then paint it.
-      await tester.pump();
-      await Future<void>.delayed(const Duration(milliseconds: 700));
+      // post-prepare fake-time pumps cannot advance. A pump inside
+      // runAsync may not build its frame before returning, so interleave:
+      // pump (starts the load) -> real delay (IO + decode complete) ->
+      // pump (paints it), repeated until the frame is on screen.
+      for (int i = 0; i < 8; i++) {
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      }
       await tester.pump();
     }
 

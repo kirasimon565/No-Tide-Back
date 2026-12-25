@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -320,22 +322,28 @@ void main() {
       await tester.binding.setSurfaceSize(_kPhone);
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      // The 'Key and text sounds' Settings switch drives
-      // setSoundEnabled -> AudioService.setSfxMuted, and every hack SFX
-      // (playSfx, including the tuner's loops) early-returns on that flag.
-      // Assert the flag both ways through the same service the screen uses.
-      final ProviderContainer probe = ProviderContainer(
-        overrides: [gameStoreProvider.overrideWithValue(_OfflineGameStore())],
+      // The 'Key and text sounds' Settings switch drives setSoundEnabled
+      // -> AudioService.setSfxMuted, and every hack SFX (playSfx, including
+      // the tuner's loops) early-returns on that flag. Assert it both ways
+      // through the service instance the mounted tool itself reads — the
+      // widget tree's container, already warm (a bare container would
+      // re-kick first-launch asset loads that hang in the fake zone).
+      await _pumpTool(tester, _easyTool());
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(HackingToolScreen)),
+        listen: false,
       );
-      addTearDown(probe.dispose);
-      probe.read(audioServiceProvider).setSfxMuted(true);
-      expect(probe.read(audioServiceProvider).sfxMuted, isTrue);
-      probe.read(audioServiceProvider).setSfxMuted(false);
-      expect(probe.read(audioServiceProvider).sfxMuted, isFalse);
+      container.read(audioServiceProvider).setSfxMuted(true);
+      expect(container.read(audioServiceProvider).sfxMuted, isTrue);
+      container.read(audioServiceProvider).setSfxMuted(false);
+      expect(container.read(audioServiceProvider).sfxMuted, isFalse);
 
       // Haptics: every pattern the tool names resolves and completes.
-      // (HapticFeedback itself is a test-environment no-op; what is
-      // asserted is that no named pattern is dead or throws.)
+      // Fire-and-forget plus pumps: 'double' awaits a real Future.delayed
+      // internally, and awaiting that directly in the fake zone hangs to
+      // the 10-minute timeout (this is what the first run did). Pumping
+      // flushes each pattern; any platform error surfaces via
+      // takeException.
       final HapticsService haptics = HapticsService();
       for (final String pattern in <String>[
         'double',
@@ -343,9 +351,11 @@ void main() {
         'light',
         'short',
       ]) {
-        await haptics.vibrate(pattern); // must not throw
+        unawaited(haptics.vibrate(pattern));
+        await tester.pump(const Duration(milliseconds: 200));
       }
       expect(tester.takeException(), isNull);
+      await _unmount(tester);
     });
 
     testWidgets('6. pace setting does not touch the hack clock',
