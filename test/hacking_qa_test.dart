@@ -4,14 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:no_tide_back/core/util/system_chrome.dart';
+import 'package:no_tide_back/core/theme/app_colors.dart';
+import 'package:no_tide_back/core/theme/app_typography.dart';
 import 'package:no_tide_back/providers/app_providers.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/services/audio_service.dart';
 import 'package:no_tide_back/services/game_store.dart';
 import 'package:no_tide_back/services/haptics_service.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
-import 'package:no_tide_back/ui/widgets/ntb_overlay_host.dart';
+import 'package:no_tide_back/services/isar_service.dart';
+import 'package:no_tide_back/services/local_store.dart';
 
 import 'stub_firebase.dart';
 
@@ -60,14 +62,19 @@ class _OfflineGameStore extends GameStore {
 
 const Size _kPhone = Size(400, 900);
 
+// Mirrors the smoke suite's _host exactly: the same ProviderScope override,
+// the same theme. (The overlay/system-chrome wrappers my first draft
+// invented do not exist here.)
 Widget _host(Widget child) {
   return ProviderScope(
     overrides: [gameStoreProvider.overrideWithValue(_OfflineGameStore())],
     child: MaterialApp(
-      theme: ThemeData.dark(),
-      home: NtbOverlayHost(child: child),
-      builder: (BuildContext context, Widget? c) =>
-          systemChromeBuilder(context, c),
+      theme: ThemeData(
+        fontFamily: AppTypography.inter,
+        scaffoldBackgroundColor: AppColors.bgVoid,
+        useMaterial3: true,
+      ),
+      home: child,
     ),
   );
 }
@@ -133,6 +140,14 @@ Future<void> _unmount(WidgetTester tester) async {
 }
 
 void main() {
+  // Same first-launch seeding as the smoke suite: local mirror + database
+  // opened against the in-memory prefs mock, so provider reads resolve.
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await LocalStore.open();
+    await IsarService.open();
+  });
+
   group('hacking tool QA', () {
     setUp(() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -304,12 +319,10 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       Future<int> secondsBurnedAtPace(double pace) async {
-        SharedPreferences.setMockInitialValues(<String, Object>{
-          'paceMultiplier': pace,
-        });
         final ProviderContainer container = ProviderContainer();
         addTearDown(container.dispose);
-        await container.read(gameStateProvider.notifier).load();
+        // The exact call the Settings pace sheet makes.
+        container.read(gameStateProvider.notifier).setPace(pace);
         expect(
           container.read(gameStateProvider).paceMultiplier,
           pace,
