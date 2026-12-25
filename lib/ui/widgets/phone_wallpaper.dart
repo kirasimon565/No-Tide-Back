@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/phone_os.dart';
@@ -73,12 +74,27 @@ class _PhoneWallpaperState extends State<PhoneWallpaper>
         WallpaperPicker.exists(widget.customPath);
     final Widget base;
     if (custom) {
-      base = Image.file(
-        File(widget.customPath!),
-        fit: BoxFit.cover,
-        errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
-            const ColoredBox(color: Color(0xFF161C21)),
-      );
+      final String path = widget.customPath!;
+      // Animated GIFs go through ExtendedImage, which plays the animation
+      // with the decode capped at 1080px wide so a big animation can't blow
+      // up memory on a low-end phone. Statics stay on Image.file — crisp,
+      // and no animation machinery spent on a still.
+      base = path.toLowerCase().endsWith('.gif')
+          ? ExtendedImage.file(
+              File(path),
+              fit: BoxFit.cover,
+              cacheWidth: 1080,
+              loadStateChanged: (ExtendedImageState state) =>
+                  state.extendedImageInfo == null
+                      ? const ColoredBox(color: Color(0xFF161C21))
+                      : null,
+            )
+          : Image.file(
+              File(path),
+              fit: BoxFit.cover,
+              errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
+                  const ColoredBox(color: Color(0xFF161C21)),
+            );
     } else if (widget.def.isAnimated && _ticker != null) {
       base = AnimatedBuilder(
         animation: _ticker!,

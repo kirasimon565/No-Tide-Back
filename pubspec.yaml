@@ -36,6 +36,15 @@ dependencies:
   # into app storage by ProfilePhoto, so it survives the picker cache.
   image_picker: ^1.1.2
 
+  # Wallpaper source: file_picker hands over the raw picked file (bytes
+  # and extension intact). image_picker recompresses gallery picks to a
+  # single JPEG frame, which flattened animated GIF wallpapers to stills.
+  file_picker: ^8.0.0
+
+  # Animated GIF wallpaper rendering. Statics keep Image.file; only .gif
+  # wallpapers go through ExtendedImage (decode capped at 1080px wide).
+  extended_image: ^8.0.0
+
   # Media playback
   audioplayers: ^6.1.0
   video_player: ^2.9.2

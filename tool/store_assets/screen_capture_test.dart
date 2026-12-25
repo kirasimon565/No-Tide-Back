@@ -1255,6 +1255,60 @@ Future<void> main() async {
       },
     );
 
+    // Wallpaper rendering proof: an animated GIF must arrive as a GIF and
+    // actually advance (two captures 600ms of pumps apart), while a JPG
+    // renders as a still. The picker stores app-support paths; a temp
+    // absolute path exercises the same renderer code.
+    Future<void> setCaptureWallpaper(
+      WidgetTester tester,
+      File source,
+      String tempName,
+    ) async {
+      final File copy = File('${Directory.systemTemp.path}/$tempName');
+      await copy.writeAsBytes(await source.readAsBytes(), flush: true);
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(PhoneHomeScreen)),
+        listen: false,
+      );
+      container.read(phoneOsProvider.notifier).setCustomWallpaper(copy.path);
+    }
+
+    await _capture(
+      tester,
+      'review-wallpaper-gif-a',
+      const PhoneHomeScreen(),
+      prepare: () => setCaptureWallpaper(
+        tester,
+        File('assets/images/wallpaper_capture.gif'),
+        'ntb_wallpaper_a.gif',
+      ),
+    );
+    await _capture(
+      tester,
+      'review-wallpaper-gif-b',
+      const PhoneHomeScreen(),
+      prepare: () async {
+        await setCaptureWallpaper(
+          tester,
+          File('assets/images/wallpaper_capture.gif'),
+          'ntb_wallpaper_b.gif',
+        );
+        for (int i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 120));
+        }
+      },
+    );
+    await _capture(
+      tester,
+      'review-wallpaper-jpg',
+      const PhoneHomeScreen(),
+      prepare: () => setCaptureWallpaper(
+        tester,
+        File('assets/images/sub_level_b_room.jpg'),
+        'ntb_wallpaper.jpg',
+      ),
+    );
+
   });
 }
 

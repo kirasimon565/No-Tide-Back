@@ -30,6 +30,9 @@ import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/providers/chat_threads_provider.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/providers/interests_provider.dart';
+import 'package:extended_image/extended_image.dart';
+import 'package:no_tide_back/models/phone_os.dart';
+import 'package:no_tide_back/ui/widgets/phone_wallpaper.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/character_gallery.dart';
@@ -2337,6 +2340,69 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+
+    testWidgets('a GIF wallpaper animates via ExtendedImage; a JPG stays Image.file',
+        (WidgetTester tester) async {
+      // The picker used to flatten GIFs to a still JPEG (image_picker
+      // recompression + a hardcoded .jpg target) and the renderer only ever
+      // painted Image.file. Now file_picker preserves the bytes/extension and
+      // the renderer branches on it: GIF through ExtendedImage (animated,
+      // decode capped), statics untouched on Image.file.
+      final Directory dir =
+          await Directory.systemTemp.createTemp('wallpaper_widgets');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final File gif = File('${dir.path}/anim.gif')
+        ..writeAsBytesSync(
+          await File('assets/images/wallpaper_capture.gif').readAsBytes(),
+        );
+      final File jpg = File('${dir.path}/still.jpg')
+        ..writeAsBytesSync(
+          await File('assets/images/sub_level_b_room.jpg').readAsBytes(),
+        );
+
+      await tester.pumpWidget(
+        _host(
+          PhoneWallpaper(
+            def: WallpaperDef.byId('cliff'),
+            customPath: gif.path,
+          ),
+          store: offlineStore,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.byType(ExtendedImage),
+        findsOneWidget,
+        reason: 'a .gif wallpaper must render through the animated path',
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _host(
+          PhoneWallpaper(
+            def: WallpaperDef.byId('cliff'),
+            customPath: jpg.path,
+          ),
+          store: offlineStore,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.byType(ExtendedImage),
+        findsNothing,
+        reason: 'a still wallpaper must not pay for the animated path',
+      );
+      expect(
+        find.byType(Image),
+        findsWidgets,
+        reason: 'a JPG wallpaper renders as a plain Image.file',
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+      tester.takeException();
+    });
 
     testWidgets('the wallpaper picker opens from the Settings gear',
         (WidgetTester tester) async {

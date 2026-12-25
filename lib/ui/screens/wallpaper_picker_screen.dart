@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -258,7 +259,13 @@ class _CurrentPhotoRow extends StatelessWidget {
             height: 58,
             color: const Color(0xFF232B32),
             child: exists
-                ? Image.file(File(path), fit: BoxFit.cover)
+                ? (path.toLowerCase().endsWith('.gif')
+                    ? ExtendedImage.file(
+                        File(path),
+                        fit: BoxFit.cover,
+                        cacheWidth: 160,
+                      )
+                    : Image.file(File(path), fit: BoxFit.cover))
                 : const SizedBox.shrink(),
           ),
         ),
