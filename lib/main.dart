@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import 'core/util/crash.dart';
 import 'core/util/system_chrome.dart';
 import 'core/util/report.dart';
 import 'services/audio_service.dart';
+import 'services/haptics_service.dart';
 import 'providers/app_providers.dart';
 import 'services/isar_service.dart';
 
@@ -19,6 +22,9 @@ import 'services/isar_service.dart';
 /// without a loading flicker.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Warm the vibration gate's cache before the first frame so
+  // every haptic checks a settled flag, never a pending read.
+  unawaited(HapticsService.ensureLoaded());
 
   await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.portraitUp,

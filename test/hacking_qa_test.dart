@@ -349,7 +349,8 @@ void main() {
       // did). Pumping flushes each pattern.
       final VibrationNotifier vibration =
           container.read(vibrationEnabledProvider.notifier);
-      await vibration.setEnabled(true);
+      unawaited(vibration.setEnabled(true));
+      await tester.pump();
       expect(HapticsService.isEnabled, isTrue);
       expect(container.read(vibrationEnabledProvider), isTrue);
 
@@ -358,7 +359,8 @@ void main() {
       // buzz rides an async gate (ensureLoaded -> impact), so tap with
       // pumps until it lands — the same tap/pump rhythm item 3 proves —
       // rather than assuming one tap flushed every microtask.
-      await HapticsService.ensureLoaded();
+      unawaited(HapticsService.ensureLoaded());
+      await tester.pump();
       HapticsService.impactCountForTesting = 0;
       for (int i = 0; i < 3 && HapticsService.impactCountForTesting == 0; i++) {
         await tester.tap(find.text('lock'));
@@ -373,7 +375,8 @@ void main() {
 
       // Disabled: the pref is written, the provider flips, and neither a
       // tool miss nor any named pattern sends a single impact.
-      await vibration.setEnabled(false);
+      unawaited(vibration.setEnabled(false));
+      await tester.pump();
       expect(HapticsService.isEnabled, isFalse);
       expect(container.read(vibrationEnabledProvider), isFalse);
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -411,7 +414,8 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // Leave the world as the player defaults: on.
-      await vibration.setEnabled(true);
+      unawaited(vibration.setEnabled(true));
+      await tester.pump();
       await _unmount(tester);
     });
 

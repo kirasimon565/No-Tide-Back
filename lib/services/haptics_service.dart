@@ -62,11 +62,14 @@ class HapticsService {
     }
   }
 
-  /// The one doorway every impact passes through.
-  Future<void> _guarded(Future<void> Function() action) async {
-    await ensureLoaded();
-    if (!_enabled) return;
-    await action();
+  /// The one doorway every impact passes through. The check is
+  /// SYNCHRONOUS on purpose: the cache is warmed at app start (main()
+  /// kicks [ensureLoaded], as does the settings provider), so by the
+  /// time anything can vibrate the flag is settled — and no call site
+  /// ever awaits SharedPreferences on the haptic path.
+  Future<void> _guarded(Future<void> Function() action) {
+    if (!_enabled) return Future<void>.value();
+    return action();
   }
 
   Future<void> _heavy() async {
