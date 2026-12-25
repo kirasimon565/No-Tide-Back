@@ -495,58 +495,32 @@ void main() {
       expect(beakerColor, const Color(0xFF2F81F7),
           reason: 'resting liquid is translucent cool blue');
 
-      String cdiag(String tag) {
-        bool has(String s) => find.text(s).evaluate().isNotEmpty;
-        final bool arc = tester
-            .widgetList<CustomPaint>(find.byType(CustomPaint))
-            .any((CustomPaint c) =>
-                c.painter.runtimeType.toString().contains('PourArc'));
-        final bool react = tester
-            .widgetList<CustomPaint>(find.byType(CustomPaint))
-            .any((CustomPaint c) =>
-                c.painter.runtimeType.toString().contains('Reaction'));
-        Object? mix;
-        try {
-          mix = ProviderScope.containerOf(
-                  tester.element(find.byType(BlueLabScreen)),
-                  listen: false)
-              .read(phoneOsProvider)
-              .blueMix;
-        } catch (e) {
-          mix = 'ERR';
-        }
-        final String state = has('MIXING')
-            ? 'MIXING'
-            : has('REACTING')
-                ? 'REACTING'
-                : has('IDLE')
-                    ? 'IDLE'
-                    : has('STABLE')
-                        ? 'STABLE'
-                        : has('UNSTABLE')
-                            ? 'UNSTABLE'
-                            : '?';
-        return '$tag mix=$mix st=$state arc=$arc react=$react '
-            'synth=${has('Synthesized: SEQ-02 · Violet Fume')} '
-            'row=${has('SEQ-02 · Violet Fume')}';
-      }
-
+      final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(BlueLabScreen)),
+          listen: false);
+      Map<String, double> mixNow() =>
+          container.read(phoneOsProvider).blueMix;
+      expect(mixNow(), isEmpty, reason: 'T1 after-rinse mix=${mixNow()}');
       await tester.tap(find.text('AZ'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('MIXING'), findsOneWidget,
+          reason: 'T1 AZ tap did not pour mix=${mixNow()}');
       await tester.pump(const Duration(milliseconds: 650));
-      final String dAz = cdiag('azSettled');
+      expect(mixNow(), <String, double>{'azure': 0.34},
+          reason: 'T1 AZ settle mix=${mixNow()}');
       await tester.tap(find.text('CR'));
       await tester.pump(const Duration(milliseconds: 150));
-      final String dCrTap = cdiag('crTap150');
+      expect(find.text('MIXING'), findsOneWidget,
+          reason: 'T1 CR tap did not pour mix=${mixNow()}');
       await tester.pump(const Duration(milliseconds: 900));
       await tester.pump(const Duration(milliseconds: 300));
-      final String dCrSet = cdiag('crSettled');
-      final Finder crF = find.text('CR');
-      if (crF.evaluate().length == 1) {
-        await tester.tapAt(tester.getCenter(crF) - const Offset(0, 45));
-        await tester.pump(const Duration(milliseconds: 1200));
-      }
-      final String dFb = cdiag('crBodyTap');
-      fail('CDIAG $dCrTap | $dCrSet | $dFb | $dAz');
+      expect(find.text('Synthesized: SEQ-02 · Violet Fume'), findsOneWidget,
+          reason: 'T1 CR settle mix=${mixNow()} '
+              'reacting=${find.text('REACTING').evaluate().isNotEmpty}');
+      expect(find.text('1 of 8 synthesized'), findsOneWidget);
+      expect(find.text('SEQ-02 · Violet Fume'), findsOneWidget);
+      expect(find.text('??? · unknown compound'), findsNWidgets(7));
+      expect(tester.takeException(), isNull);
 
       // The discovery persists across mounts (device-local, not story).
       await tester.pumpWidget(const SizedBox());
@@ -573,31 +547,12 @@ void main() {
 
       await tester.tap(find.text('rinse'));
       await tester.pump(const Duration(milliseconds: 200));
-      String cdiag(String tag) {
-        bool has(String s) => find.text(s).evaluate().isNotEmpty;
-        Object? mix;
-        try {
-          mix = ProviderScope.containerOf(
-                  tester.element(find.byType(BlueLabScreen)),
-                  listen: false)
-              .read(phoneOsProvider)
-              .blueMix;
-        } catch (e) {
-          mix = 'ERR';
-        }
-        final String state = has('MIXING')
-            ? 'MIXING'
-            : has('REACTING')
-                ? 'REACTING'
-                : has('IDLE')
-                    ? 'IDLE'
-                    : has('STABLE')
-                        ? 'STABLE'
-                        : '?';
-        return '$tag mix=$mix st=$state '
-            'synth=${has('Synthesized: SEQ-03 · Flashpoint')}';
-      }
-
+      final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(BlueLabScreen)),
+          listen: false);
+      Map<String, double> mixNow() =>
+          container.read(phoneOsProvider).blueMix;
+      expect(mixNow(), isEmpty, reason: 'T2 after-rinse mix=${mixNow()}');
       Future<void> tapBody(String glyph) async {
         final Finder f = find.text(glyph);
         await tester.tapAt(tester.getCenter(f) - const Offset(0, 45));
@@ -605,16 +560,13 @@ void main() {
 
       await tapBody('AM');
       await tester.pump(const Duration(milliseconds: 150));
-      final String dAmTap = cdiag('amBody150');
+      expect(find.text('MIXING'), findsOneWidget,
+          reason: 'T2 AM body tap did not pour mix=${mixNow()}');
       await tester.pump(const Duration(milliseconds: 750));
-      final String dAmSet = cdiag('amSettled');
       await tapBody('CR');
-      await tester.pump(const Duration(milliseconds: 150));
-      final String dCrTap = cdiag('crBody150');
       await tester.pump(const Duration(milliseconds: 1100));
-      final String dCrSet = cdiag('crSettled');
       expect(find.text('Synthesized: SEQ-03 · Flashpoint'), findsOneWidget,
-          reason: 'CDIAG $dAmTap | $dAmSet | $dCrTap | $dCrSet');
+          reason: 'T2 settle mix=${mixNow()}');
       expect(find.text('1 of 8 synthesized'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
