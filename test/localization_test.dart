@@ -242,7 +242,9 @@ void main() {
       expect(find.text('English'), findsOneWidget);
       expect(find.text('Français'), findsOneWidget);
 
-      await tester.tap(find.text('Français'));
+      // Tap the option tile itself (third of en/de/fr), not the text:
+      // the tile is the hit target that must fire.
+      await tester.tap(find.byType(ListTile).at(2));
       await tester.pump(const Duration(milliseconds: 400));
       // The list is still scrolled to PLAYBACK, where the Language row
       // is in view: it must already read French — the switch-proof.
