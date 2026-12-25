@@ -2355,7 +2355,9 @@ void main() {
       }
       // Drawer gone (the dock's own Terminal label, of course, stays).
       expect(find.byKey(const Key('os-app-drawer')), findsNothing);
-      expect(tester.takeException(), isNull);
+      final Object? pendingDrawer = tester.takeException();
+      expect(pendingDrawer, isNull,
+          reason: 'pending exception after drawer flow: $pendingDrawer');
     });
 
 
@@ -2537,7 +2539,9 @@ void main() {
         if (find.byType(WallpaperPickerScreen).evaluate().isEmpty) break;
       }
       expect(find.byType(WallpaperPickerScreen), findsNothing);
-      expect(tester.takeException(), isNull);
+      final Object? pendingPicker = tester.takeException();
+      expect(pendingPicker, isNull,
+          reason: 'pending exception after picker flow: $pendingPicker');
     });
 
     testWidgets('the notch: the header clears the top inset and the art does not',
