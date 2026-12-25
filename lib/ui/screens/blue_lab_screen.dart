@@ -749,7 +749,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
                       ),
                       const SizedBox(height: 10),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
+                        padding: const EdgeInsets.fromLTRB(22, 0, 22, 36),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: <Widget>[
@@ -835,11 +835,17 @@ class _BlueStatusBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final GameScreenState game = ref.watch(gameStateProvider);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: <Widget>[
-        NtbStatusBar(
-          game: game),
+    // Sized to contain the rinse word: a Stack sizes to its non-
+    // positioned children (the 44px status bar), so the rinse at
+    // top:58 would paint outside the bounds (Clip.none) yet never
+    // receive a tap — hit testing stops at the Stack's edge.
+    return SizedBox(
+      height: 84,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          NtbStatusBar(
+            game: game),
         Positioned(
           top: 58,
           right: 16,
@@ -859,8 +865,9 @@ class _BlueStatusBar extends ConsumerWidget {
               ),
             ),
           ),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }

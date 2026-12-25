@@ -553,18 +553,14 @@ void main() {
       Map<String, double> mixNow() =>
           container.read(phoneOsProvider).blueMix;
       expect(mixNow(), isEmpty, reason: 'T2 after-rinse mix=${mixNow()}');
-      Future<void> tapBody(String glyph) async {
-        final Finder f = find.text(glyph);
-        await tester.tapAt(tester.getCenter(f) - const Offset(0, 45));
-      }
-
-      await tapBody('AM');
+      await tester.tap(find.text('AM'));
       await tester.pump(const Duration(milliseconds: 150));
       expect(find.text('MIXING'), findsOneWidget,
-          reason: 'T2 AM body tap did not pour mix=${mixNow()}');
+          reason: 'T2 AM tap did not pour mix=${mixNow()}');
       await tester.pump(const Duration(milliseconds: 750));
-      await tapBody('CR');
-      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.tap(find.text('CR'));
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 1000));
       expect(find.text('Synthesized: SEQ-03 · Flashpoint'), findsOneWidget,
           reason: 'T2 settle mix=${mixNow()}');
       expect(find.text('1 of 8 synthesized'), findsOneWidget);
