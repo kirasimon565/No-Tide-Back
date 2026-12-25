@@ -217,8 +217,9 @@ void main() {
       expect(find.text('Einstellungen'), findsOneWidget);
       expect(find.text('Untertitel'), findsOneWidget);
       expect(find.text('KLANG'), findsOneWidget);
-      expect(tester.takeException(), isNull,
-          reason: 'German Settings must not overflow at 360dp');
+      final Object? pendingGerman = tester.takeException();
+      expect(pendingGerman, isNull,
+          reason: 'exception during German Settings pump: $pendingGerman');
 
       // Bring PLAYBACK (and its Language row) into view.
       await tester.drag(find.byType(ListView), const Offset(0, -420));

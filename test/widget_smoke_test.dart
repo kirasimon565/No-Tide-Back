@@ -2264,10 +2264,6 @@ void main() {
         _host(const PhoneHomeScreen(), store: offlineStore),
       );
       await tester.pump(const Duration(milliseconds: 400));
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_G1_PUMPWIDGET >>> $e <<<');
-      }
 
       // The dock holds apps now — no Home/Back buttons anywhere.
       expect(find.byType(PhoneDock), findsOneWidget);
@@ -2299,10 +2295,6 @@ void main() {
       // Pill tap at Home: wakes in place (already the first route).
       await tester.tap(pill);
       await tester.pump(const Duration(milliseconds: 300));
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_G2_PILLTAP >>> $e <<<');
-      }
 
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
 
@@ -2310,10 +2302,6 @@ void main() {
       // popUntil-first is a no-op and the screen stays.
       await tester.tapAt(const Offset(6, 420));
       await tester.pump(const Duration(milliseconds: 300));
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_G3_EDGETAP >>> $e <<<');
-      }
 
       expect(find.byType(PhoneHomeScreen), findsOneWidget);
 
@@ -2326,10 +2314,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_G4_DRAWEROPEN >>> $e <<<');
-      }
       // Scope every label assert to the drawer subtree: while the push
       // settles, Home can still count as onstage, and its grid/dock
       // labels would double the drawer ones in a global find.
@@ -2374,10 +2358,7 @@ void main() {
       }
       // Drawer gone (the dock's own Terminal label, of course, stays).
       expect(find.byKey(const Key('os-app-drawer')), findsNothing);
-      final Object? pendingDrawer = tester.takeException();
-      if (pendingDrawer != null) {
-        throw StateError('PENDING_DRAWER >>> $pendingDrawer <<<');
-      }
+      expect(tester.takeException(), isNull);
     });
 
 
@@ -2517,10 +2498,6 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
 
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_W1_HOME >>> $e <<<');
-      }
       await tester.tap(find.text('Settings'));
       // Stepped pumps, like a real 60fps push: one big pump can leave the
       // transition mid-flight with the incoming page still offstage.
@@ -2529,10 +2506,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
 
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_W2_SETTINGSPUSH >>> $e <<<');
-      }
       expect(find.byType(SettingsScreen), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Wallpaper'),
@@ -2540,20 +2513,12 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       await tester.pump(const Duration(milliseconds: 200));
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_W3_SCROLL >>> $e <<<');
-      }
       await tester.tap(find.text('Wallpaper'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
 
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_W4_PICKERPUSH >>> $e <<<');
-      }
       expect(find.byType(WallpaperPickerScreen), findsOneWidget);
       expect(find.text('MY PHOTOS', skipOffstage: false), findsOneWidget);
       expect(find.text('DEFAULT WALLPAPERS', skipOffstage: false), findsOneWidget);
@@ -2566,10 +2531,6 @@ void main() {
       await tester.tap(find.text('Cliff'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
-      {
-        final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_W5_CLIFF >>> $e <<<');
-      }
       expect(find.byType(WallpaperPickerScreen), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.close_rounded));
@@ -2580,10 +2541,7 @@ void main() {
         if (find.byType(WallpaperPickerScreen).evaluate().isEmpty) break;
       }
       expect(find.byType(WallpaperPickerScreen), findsNothing);
-      final Object? pendingPicker = tester.takeException();
-      if (pendingPicker != null) {
-        throw StateError('PENDING_PICKER >>> $pendingPicker <<<');
-      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the notch: the header clears the top inset and the art does not',

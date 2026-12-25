@@ -124,14 +124,16 @@ jobs:
               # Some flutter_test failures print their exception before the
               # [E] marker and leave only "See exception logs above" after it.
               # Preserve the line that names the thrown error and its message.
-              for offset, line in enumerate(diagnostic_window):
-                  value = line.strip()
-                  if ('was thrown running a test:' in value or
-                          'was caught by the test expectation' in value):
-                      nearby = [item.strip() for item in diagnostic_window[offset:offset + 8]
-                                if item.strip()]
-                      if nearby:
-                          details = nearby
+              if not details:
+                  for offset, line in enumerate(diagnostic_window):
+                      value = line.strip()
+                      if ('was thrown running a test:' in value or
+                              'was caught by the test expectation' in value):
+                          nearby = [item.strip() for item in diagnostic_window[offset:offset + 8]
+                                    if item.strip()]
+                          if nearby:
+                              details = nearby
+                              break
               # Keep nearby context when no structured detail matched.
               if not details:
                   details = before[-8:] + context[:4]
