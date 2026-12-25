@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/phone_os_provider.dart';
 import '../../services/audio_service.dart';
+import '../../services/haptics_service.dart';
 import '../widgets/gesture_bar.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../../providers/game_state_provider.dart';
@@ -756,8 +757,8 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
                     ],
                   ),
                 ),
-                ),
               ],
+            ),
             ),
           ),
           if (_anomaly)
