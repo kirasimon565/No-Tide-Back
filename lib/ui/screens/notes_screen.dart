@@ -572,7 +572,11 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       if (marker == '*') return after.startsWith('*') && !after.startsWith('**');
       return before.endsWith(marker) && after.contains(marker);
     }
-    final String selected = sel.text(value.text);
+    final int lo =
+        (sel.start < sel.end ? sel.start : sel.end).clamp(0, value.text.length);
+    final int hi =
+        (sel.start < sel.end ? sel.end : sel.start).clamp(0, value.text.length);
+    final String selected = value.text.substring(lo, hi);
     if (marker == '*') {
       return selected.length > 2 &&
           selected.startsWith('*') &&
