@@ -24,10 +24,19 @@ class NoTideBackApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Phase 1: the locale is just another watched provider — changing
+    // it in Settings rebuilds the whole tree in the new language,
+    // no restart. Strings come from assets/translations/*.json.
+    final Locale locale = ref.watch(languageProvider);
     return MaterialApp(
       title: 'No Tide Back',
       debugShowCheckedModeBanner: false,
       theme: buildNoTideBackTheme(),
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+      ],
       navigatorKey: rootNavigatorKey,
       navigatorObservers: <NavigatorObserver>[ref.watch(phoneRouteObserverProvider)],
       home: NtbOverlayHost(

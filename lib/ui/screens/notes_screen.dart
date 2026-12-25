@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/player_note.dart';
@@ -30,15 +31,12 @@ class NotesScreen extends ConsumerWidget {
         NoteTag.yellow => const Color(0xFFE8B93E),
       };
 
-  static String stamp(DateTime at) {
-    const List<String> months = <String>[
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    final String h = at.hour.toString().padLeft(2, '0');
-    final String m = at.minute.toString().padLeft(2, '0');
-    return '${at.day} ${months[at.month - 1]} · $h:$m';
-  }
+  /// Phase 5: formatted in the active locale (`Dec 25 · 5:57 PM` /
+  /// `25. Dez · 17:57` / `25 déc. · 17:57`) via
+  /// [AppLocalizations.formatDateTimeFor] — never a hardcoded
+  /// month table again.
+  static String stamp(DateTime at, Locale locale) =>
+      AppLocalizations.formatDateTimeFor(locale, at);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -105,9 +103,12 @@ class NotesScreen extends ConsumerWidget {
                       Text(
                         notes.isEmpty
                             ? ''
-                            : notes.length == 1
-                                ? '1 note'
-                                : '${notes.length} notes',
+                            : context.l10n.tf(
+                                notes.length == 1
+                                    ? 'notes.count_one'
+                                    : 'notes.count_many',
+                                <String, Object?>{'count': notes.length},
+                              ),
                         style: const TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 13,
@@ -349,7 +350,7 @@ class _NoteCard extends StatelessWidget {
             Align(
               alignment: Alignment.bottomRight,
               child: Text(
-                NotesScreen.stamp(note.updatedAt),
+                NotesScreen.stamp(note.updatedAt, Localizations.localeOf(context)),
                 style: const TextStyle(
                   fontFamily: 'JetBrainsMono',
                   fontSize: 12,
@@ -377,15 +378,14 @@ class _EmptyNotes extends StatelessWidget {
           children: <Widget>[
             const Icon(Icons.note_alt_outlined, size: 44, color: Color(0xFF48484A)),
             const SizedBox(height: 14),
-            const Text(
-              'No notes yet',
-              style: TextStyle(
+            Text(
+              context.tr('notes.empty_title'),
+              style: const TextStyle(
                   fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
             ),
             const SizedBox(height: 6),
             Text(
-              'Tap + and start writing. Names, times, who you do not believe — '
-              'it saves as you type, on this phone only.',
+              context.tr('notes.empty_body'),
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(color: const Color(0xFF8E8E93)),
             ),
@@ -668,7 +668,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     );
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('saved on this phone — no share sheet here')),
+        SnackBar(content: Text(context.tr('notes.saved_snackbar'))),
       );
     }
   }
@@ -777,7 +777,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     builder: (BuildContext context, double pulse,
                         Widget? child) {
                       return Text(
-                        'saved ${NotesScreen.stamp(_updatedAt)}',
+                        '${context.tr('notes.saved')} ${NotesScreen.stamp(_updatedAt, Localizations.localeOf(context))}',
                         style: TextStyle(
                           fontFamily: 'JetBrainsMono',
                           fontSize: 12,
@@ -906,7 +906,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                         decoration: InputDecoration(
                           filled: false,
                           hintText:
-                              _bodyFocused ? null : 'Start writing…',
+                              _bodyFocused ? null : context.tr('notes.placeholder'),
                           hintStyle:
                               const TextStyle(color: Color(0xFF6E6E73)),
                           border: InputBorder.none,
@@ -1093,7 +1093,7 @@ class _ExportCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            note.title.trim().isEmpty ? 'Untitled' : note.title.trim(),
+            note.title.trim().isEmpty ? context.tr('notes.untitled') : note.title.trim(),
             style: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 22,
@@ -1103,7 +1103,7 @@ class _ExportCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            NotesScreen.stamp(note.updatedAt),
+            NotesScreen.stamp(note.updatedAt, Localizations.localeOf(context)),
             style: const TextStyle(
                 fontFamily: 'JetBrainsMono', fontSize: 11, color: Color(0xFF636366)),
           ),

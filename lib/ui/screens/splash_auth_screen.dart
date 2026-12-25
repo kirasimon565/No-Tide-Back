@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_localizations.dart';
 import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
 import '../../core/constants/store_skus.dart';
@@ -299,7 +300,9 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                 children: <Widget>[
                   const Spacer(),
                   _PrimaryButton(
-                    label: storyBegun ? 'Continue' : 'Start Game',
+                    label: storyBegun
+                        ? context.tr('common.continue')
+                        : context.tr('common.start_game'),
                     busy: primaryBusy,
                     onPressed: primaryBusy
                         ? null
@@ -412,8 +415,8 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
           child: Container(
-            width: 280,
-            height: 64,
+            constraints: const BoxConstraints(minWidth: 280, minHeight: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: 0.10),
               border: Border.all(color: border, width: 2),
@@ -441,8 +444,7 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
                     fit: FlexFit.loose,
                     child: Text(
                       widget.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w500,

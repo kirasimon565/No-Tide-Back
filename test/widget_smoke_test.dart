@@ -67,6 +67,7 @@ import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/engine/ntb_markup.dart';
 import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
 import 'package:no_tide_back/ui/screens/splash_auth_screen.dart';
+import 'package:no_tide_back/core/i18n/app_localizations.dart';
 import 'package:no_tide_back/ui/widgets/message_bubble.dart';
 import 'package:no_tide_back/ui/widgets/phone_dock.dart';
 
@@ -86,6 +87,11 @@ Widget _host(Widget child, {_OfflineGameStore? store}) {
         scaffoldBackgroundColor: AppColors.bgVoid,
         useMaterial3: true,
       ),
+      locale: const Locale('en'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+      ],
       home: child,
     ),
   );

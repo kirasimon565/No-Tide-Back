@@ -62,6 +62,7 @@ flutter:
 
   assets:
     - assets/scripts/
+    - assets/translations/
     - assets/audio/bgm/
     - assets/audio/sfx/
     - assets/audio/voice/

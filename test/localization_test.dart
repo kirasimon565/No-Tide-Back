@@ -1,0 +1,321 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:no_tide_back/core/i18n/app_localizations.dart';
+import 'package:no_tide_back/providers/language_provider.dart';
+import 'package:no_tide_back/services/local_store.dart';
+import 'package:no_tide_back/ui/screens/episode_arrival_screen.dart';
+import 'package:no_tide_back/ui/screens/settings_screen.dart';
+import 'package:no_tide_back/ui/widgets/media_viewer_overlay.dart';
+import 'package:no_tide_back/ui/widgets/subtitle_overlay.dart';
+
+/// Phase 1–5 proof: the language system itself — JSON parity, the
+/// notifier's persistence, German rendering on the two surfaces the
+/// spec names (Settings, Episode Arrival), the subtitle wiring from
+/// voice-note playback to the caption pill, and the locale-native
+/// date/time/number formatting. The captures in
+/// `tool/store_assets/screen_capture_test.dart` are the visual half.
+
+class _ForcedLanguage extends LanguageNotifier {
+  _ForcedLanguage(this.initial);
+
+  final Locale initial;
+
+  @override
+  Locale build() => initial;
+}
+
+class _ForcedSubtitles extends SubtitlesNotifier {
+  _ForcedSubtitles(this.initial);
+
+  final bool initial;
+
+  @override
+  bool build() => initial;
+}
+
+/// Mirrors app.dart: the MaterialApp locale follows the notifier, so
+/// a choice made in the sheet rebuilds the tree in the new language.
+Widget _host(
+  Widget child, {
+  Locale forced = const Locale('de'),
+  bool subtitles = true,
+}) {
+  return ProviderScope(
+    overrides: [
+      languageProvider.overrideWith(() => _ForcedLanguage(forced)),
+      subtitlesEnabledProvider.overrideWith(() => _ForcedSubtitles(subtitles)),
+    ],
+    child: Consumer(
+      builder: (BuildContext context, WidgetRef ref, Widget? _) {
+        final Locale locale = ref.watch(languageProvider);
+        return MaterialApp(
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+          ],
+          home: child,
+        );
+      },
+    ),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await LocalStore.open();
+  });
+
+  group('translations JSON', () {
+    Future<Map<String, dynamic>> load(String code) async {
+      final String raw =
+          await rootBundle.loadString('assets/translations/$code.json');
+      return jsonDecode(raw) as Map<String, dynamic>;
+    }
+
+    test('en, de and fr carry exactly the same keys', () async {
+      final Map<String, dynamic> en = await load('en');
+      final Map<String, dynamic> de = await load('de');
+      final Map<String, dynamic> fr = await load('fr');
+      expect(de.keys.toSet(), en.keys.toSet());
+      expect(fr.keys.toSet(), en.keys.toSet());
+    });
+
+    test('spot values are the languages they claim to be', () async {
+      final Map<String, dynamic> de = await load('de');
+      final Map<String, dynamic> fr = await load('fr');
+      expect(de['settings.language'], 'Sprache');
+      expect(de['settings.sound.subtitles'], 'Untertitel');
+      expect(de['common.continue'], 'Geschichte fortsetzen');
+      expect(fr['settings.language'], 'Langue');
+      expect(
+        (fr['subtitle.ep2_jessica_full_voice'] as String).contains('taupe'),
+        isTrue,
+      );
+      expect(
+        (de['subtitle.ep2_jessica_voice_fragment'] as String)
+            .contains('Rohre'),
+        isTrue,
+      );
+    });
+  });
+
+  group('locale formatting (Phase 5)', () {
+    final AppLocalizations en =
+        AppLocalizations(const Locale('en'), const <String, String>{});
+    final AppLocalizations de =
+        AppLocalizations(const Locale('de'), const <String, String>{});
+    final AppLocalizations fr =
+        AppLocalizations(const Locale('fr'), const <String, String>{});
+    final DateTime at = DateTime(2026, 12, 25, 17, 57);
+
+    test('dates and times are native per locale', () {
+      expect(en.formatDateTime(at), 'Dec 25 · 5:57 PM');
+      expect(de.formatDateTime(at), '25. Dez · 17:57');
+      expect(fr.formatDateTime(at), '25 déc. · 17:57');
+      expect(de.formatTimeOfDay(at), '17:57');
+      expect(fr.formatShortDate(at), '25 déc.');
+    });
+
+    test('numbers take the locale thousands separator', () {
+      expect(en.formatNumber(1234567), '1,234,567');
+      expect(de.formatNumber(1234567), '1.234.567');
+      expect(fr.formatNumber(1234), '1 234');
+      expect(de.formatNumber(47), '47');
+      expect(de.formatNumber(-1234), '-1.234');
+    });
+
+    test('of-total goes through the translated template', () {
+      final AppLocalizations deJ = AppLocalizations(
+        const Locale('de'),
+        const <String, String>{'format.of_total': '{a} von {b}'},
+      );
+      expect(deJ.formatOfTotal(47, 47), '47 von 47');
+    });
+  });
+
+  group('LanguageNotifier', () {
+    testWidgets('the choice persists across launches', (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final ProviderContainer first = ProviderContainer();
+      addTearDown(first.dispose);
+      await first
+          .read(languageProvider.notifier)
+          .setLanguage(const Locale('fr'));
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('ntb.language'), 'fr');
+
+      final ProviderContainer second = ProviderContainer();
+      addTearDown(second.dispose);
+      await pumpEventQueue();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(second.read(languageProvider), const Locale('fr'));
+    });
+
+    testWidgets('subtitles preference persists too', (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final ProviderContainer first = ProviderContainer();
+      addTearDown(first.dispose);
+      await first.read(subtitlesEnabledProvider.notifier).setEnabled(true);
+
+      final ProviderContainer second = ProviderContainer();
+      addTearDown(second.dispose);
+      await pumpEventQueue();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(second.read(subtitlesEnabledProvider), isTrue);
+    });
+  });
+
+  group('German UI (Phase 2 surfaces)', () {
+    testWidgets('Settings renders in German; the sheet switches instantly',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(_host(const SettingsScreen()));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Einstellungen'), findsOneWidget);
+      expect(find.text('Untertitel'), findsOneWidget);
+      expect(find.text('KLANG'), findsOneWidget);
+      expect(tester.takeException(), isNull,
+          reason: 'German Settings must not overflow at 360dp');
+
+      // Bring PLAYBACK (and its Language row) into view.
+      await tester.drag(find.byType(ListView), const Offset(0, -420));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Sprache'), findsOneWidget);
+      expect(find.text('Deutsch'), findsOneWidget,
+          reason: 'the row value names the current language in its own tongue');
+
+      await tester.tap(find.text('Sprache'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('English'), findsOneWidget);
+      expect(find.text('Français'), findsOneWidget);
+
+      await tester.tap(find.text('Français'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Réglages'), findsOneWidget);
+      expect(find.text('Langue'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Episode Arrival button widens for German', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(_host(
+        EpisodeArrivalScreen(episodeNumber: 2, onBegin: () {}),
+      ));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Starten'), findsOneWidget);
+      expect(tester.takeException(), isNull,
+          reason: 'the Start plate must grow, not clip, in German');
+    });
+
+    testWidgets('English is unchanged', (tester) async {
+      await tester.pumpWidget(_host(
+        EpisodeArrivalScreen(episodeNumber: 2, onBegin: () {}),
+        forced: const Locale('en'),
+      ));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Start'), findsOneWidget);
+    });
+  });
+
+  group('subtitles (Phase 3)', () {
+    testWidgets('playing a voice note shows its German caption line',
+        (tester) async {
+      await tester.pumpWidget(_host(
+        Stack(
+          children: <Widget>[
+            const AudioWaveformBubble(
+              assetPath: 'assets/audio/voice/ep2_jessica_full_voice.mp3',
+              duration: '0:10',
+            ),
+            Consumer(
+              builder: (BuildContext context, WidgetRef ref, Widget? _) {
+                final String? caption = ref.watch(subtitleCaptionProvider);
+                final bool on = ref.watch(subtitlesEnabledProvider);
+                return Positioned.fill(
+                  child: IgnorePointer(
+                    child: caption != null && on
+                        ? SubtitleCaption(text: caption)
+                        : const SizedBox.shrink(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(SubtitleCaption), findsOneWidget);
+      expect(find.textContaining('Maulwurf'), findsOneWidget);
+
+      // Pause hides the caption again.
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(SubtitleCaption), findsNothing);
+    });
+
+    testWidgets('the host gate keeps the pill off while subtitles are off',
+        (tester) async {
+      await tester.pumpWidget(_host(
+        Stack(
+          children: <Widget>[
+            const AudioWaveformBubble(
+              assetPath: 'assets/audio/voice/ep2_jessica_full_voice.mp3',
+              duration: '0:10',
+            ),
+            Consumer(
+              builder: (BuildContext context, WidgetRef ref, Widget? _) {
+                final String? caption = ref.watch(subtitleCaptionProvider);
+                final bool on = ref.watch(subtitlesEnabledProvider);
+                return Positioned.fill(
+                  child: IgnorePointer(
+                    child: caption != null && on
+                        ? SubtitleCaption(text: caption)
+                        : const SizedBox.shrink(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        subtitles: false,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(AudioWaveformBubble)),
+        listen: false,
+      );
+      // The bubble did set the caption state (English here, the
+      // test's forced locale); the enabled gate is what keeps the
+      // pill off screen, exactly as NtbOverlayHost gates it.
+      expect(container.read(subtitlesEnabledProvider), isFalse);
+      expect(
+        container.read(subtitleCaptionProvider),
+        contains('never the mole'),
+      );
+      expect(find.byType(SubtitleCaption), findsNothing);
+    });
+  });
+}

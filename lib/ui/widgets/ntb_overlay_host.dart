@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../engine/ntb_interpreter.dart' show InterpreterStatus;
 import '../../core/theme/app_typography.dart';
 import '../../providers/game_state_provider.dart';
+import '../../providers/language_provider.dart';
 import '../screens/episode_arrival_screen.dart';
 import '../screens/episode_download_screen.dart';
 import '../screens/hacking_tool_screen.dart';
 import 'floating_thought_overlay.dart';
 import 'glitch_effects.dart';
+import 'subtitle_overlay.dart';
 
 /// App-level host for directives that reach past the current screen:
 /// `@fade_out` / `@fade_in`, `@show_text`, `@camera effect="glitch"`, and the
@@ -154,6 +157,8 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   Widget build(BuildContext context) {
     NtbOverlayHost.debugBuilds++;
     final GameScreenState state = ref.watch(gameStateProvider);
+    final String? caption = ref.watch(subtitleCaptionProvider);
+    final bool subtitlesOn = ref.watch(subtitlesEnabledProvider);
 
     final Widget child = widget.child;
     // The chapter gate. A hand-off parks the run until this screen hands it back
@@ -233,7 +238,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
                     ref.read(gameStateProvider.notifier).tapToContinue(),
                 child: Center(
                   child: Text(
-                    'tap to continue',
+                    context.tr('common.tap_to_continue'),
                     style: AppTypography.scriptHeading.copyWith(
                       fontSize: 26,
                       color: AppColors.accentTide,
@@ -242,6 +247,13 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
                 ),
               ),
             ),
+          ),
+        // Phase 3: the voice-note caption pill, bottom-centre,
+        // only while subtitles are on. Hosted here so it rides
+        // above every route, like the banners around it.
+        if (caption != null && subtitlesOn)
+          Positioned.fill(
+            child: IgnorePointer(child: SubtitleCaption(text: caption)),
           ),
         if (state.showTextBanner != null)
           Positioned.fill(

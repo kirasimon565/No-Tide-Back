@@ -4,11 +4,15 @@ import 'dart:io' show Platform;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/constants/asset_catalog.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_typography.dart';
+import '../../providers/language_provider.dart';
+import 'localized_image_overlay.dart';
 
 /// Full-screen pinch-to-zoom viewer for evidence art and file notes.
 Future<void> showMediaViewer(
@@ -198,11 +202,17 @@ class _ViewerArtifact extends StatelessWidget {
       minScale: 0.8,
       maxScale: 5,
       child: Center(
-        child: Image.asset(
-          path,
-          fit: BoxFit.contain,
-          errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
-              _MissingAsset(path: path),
+        // Phase 4: known baked-text documents get their line covered
+        // and re-set in the active language (non-English only).
+        child: LocalizedImageOverlay(
+          imagePath: path,
+          child: Image.asset(
+            path,
+            fit: BoxFit.contain,
+            errorBuilder:
+                (BuildContext context, Object error, StackTrace? stack) =>
+                    _MissingAsset(path: path),
+          ),
         ),
       ),
     );
@@ -438,7 +448,7 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
 }
 
 /// Simple waveform player for `@audio` voice notes.
-class AudioWaveformBubble extends StatefulWidget {
+class AudioWaveformBubble extends ConsumerStatefulWidget {
   const AudioWaveformBubble({
     required this.assetPath,
     required this.duration,
@@ -453,10 +463,11 @@ class AudioWaveformBubble extends StatefulWidget {
   final Color accent;
 
   @override
-  State<AudioWaveformBubble> createState() => _AudioWaveformBubbleState();
+  ConsumerState<AudioWaveformBubble> createState() =>
+      _AudioWaveformBubbleState();
 }
 
-class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
+class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
   bool _playing = false;
   bool _failed = false;
   bool _loading = false;
@@ -481,6 +492,7 @@ class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
     // prefix in place asks for `assets/assets/audio/...` and nothing plays.
     _player.audioCache.prefix = '';
     _subs.add(_player.onPlayerComplete.listen((_) {
+      ref.read(subtitleCaptionProvider.notifier).hide();
       if (mounted) setState(() => _playing = false);
     }));
   }
@@ -495,9 +507,9 @@ class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
   }
 
   Future<void> _toggle() async {
-    if (_silent) return;
     if (_playing) {
-      await _player.pause();
+      if (!_silent) await _player.pause();
+      ref.read(subtitleCaptionProvider.notifier).hide();
       if (mounted) setState(() => _playing = false);
       return;
     }
@@ -510,9 +522,15 @@ class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
       _failed = false;
     });
     try {
-      await _player.setReleaseMode(ReleaseMode.stop);
-      await _player.play(AssetSource(widget.assetPath));
+      // Widget tests never answer the audio channel, so the platform
+      // calls are skipped there — the caption wiring below runs in
+      // tests too, only the sound does not.
+      if (!_silent) {
+        await _player.setReleaseMode(ReleaseMode.stop);
+        await _player.play(AssetSource(widget.assetPath));
+      }
       if (mounted) setState(() => _playing = true);
+      _showCaption();
     } catch (error) {
       debugPrint('AudioWaveformBubble(${widget.assetPath}): $error');
       if (mounted) {
@@ -524,6 +542,25 @@ class _AudioWaveformBubbleState extends State<AudioWaveformBubble> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Phase 3: while this recording plays, the caption pill (hosted
+  /// by `NtbOverlayHost`, gated on the Subtitles setting) shows this
+  /// file's line in the active language from
+  /// `assets/translations/*.json`. The audio itself stays the
+  /// original English track. A file with no `subtitle.<base>` key
+  /// simply plays uncaptioned.
+  void _showCaption() {
+    final String base = widget.assetPath
+        .split('/')
+        .last
+        .replaceAll(RegExp(r'\.[^.]+$', caseSensitive: false), '');
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+    final String key = 'subtitle.$base';
+    final String text = l10n.t(key);
+    if (text == key) return;
+    ref.read(subtitleCaptionProvider.notifier).show(text);
   }
 
   static const List<double> _bars = <double>[

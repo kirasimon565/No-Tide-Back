@@ -5,6 +5,7 @@ import '../../services/haptics_service.dart';
 
 import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_typography.dart';
 
 /// "Episode 2 is here." — shown once, to the player who was already waiting.
@@ -110,9 +111,10 @@ class _StartButtonState extends State<_StartButton> {
       scale: _pressed ? 0.95 : 1.0,
       duration: const Duration(milliseconds: 120),
       curve: Curves.easeOut,
-      child: SizedBox(
-        width: 120,
-        height: 48,
+      // minWidth/minHeight (Phase 2): a longer translation widens
+      // the plate instead of clipping inside a fixed 120x48 box.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 120, minHeight: 48),
         child: OutlinedButton(
           onPressed: _handleTap,
           style: OutlinedButton.styleFrom(
@@ -124,9 +126,10 @@ class _StartButtonState extends State<_StartButton> {
               borderRadius: BorderRadius.circular(8),
             ),
           ),
-          child: const Text(
-            'Start',
-            style: TextStyle(
+          child: Text(
+            context.tr('common.start'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
               fontFamily: AppTypography.inter,
               fontSize: 16,
               color: Color(0xFFFFFFFF),

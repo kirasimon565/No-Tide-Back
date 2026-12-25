@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/store_skus.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/util/report.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
+import '../../providers/language_provider.dart';
 import '../../providers/vibration_provider.dart';
 import '../../services/account_deletion.dart';
 import '../widgets/edge_swipe_back.dart';
@@ -41,9 +43,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (BuildContext dialog) => AlertDialog(
         backgroundColor: const Color(0xFF1C1C1E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text(
-          'Sign out?',
-          style: TextStyle(
+        title: Text(
+          dialog.tr('settings.signout.title'),
+          style: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -52,10 +54,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         content: Text(
           StoreSkus.paidEconomyEnabled
-              ? 'Coins, the Multimedia Package and your saves stay on your Google '
-                  'account. Sign in again to pick them back up.'
-              : 'Your profile and cloud saves stay on your Google account. Sign in '
-                  'again to pick them back up; premium story content is included.',
+              ? dialog.tr('settings.signout.body_paid')
+              : dialog.tr('settings.signout.body_free'),
           style: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
@@ -65,16 +65,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(false),
-            child: const Text(
-              'Stay',
-              style: TextStyle(fontFamily: 'Inter', color: Color(0xFF8E8E93)),
+            child: Text(
+              dialog.tr('settings.signout.stay'),
+              style: const TextStyle(fontFamily: 'Inter', color: Color(0xFF8E8E93)),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(true),
-            child: const Text(
-              'Sign out',
-              style: TextStyle(fontFamily: 'Inter', color: Color(0xFFFF3B30)),
+            child: Text(
+              dialog.tr('settings.signout.confirm'),
+              style: const TextStyle(fontFamily: 'Inter', color: Color(0xFFFF3B30)),
             ),
           ),
         ],
@@ -86,11 +86,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     if (!signedOut) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Another account action is in progress. Try again shortly.',
-          ),
-        ),
+        SnackBar(content: Text(context.tr('settings.signout.busy'))),
       );
       return;
     }
@@ -125,7 +121,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       Report.log('deleteAccount: $error');
       if (mounted) {
         await _showDeleteFailed(
-          'The account was not deleted. Check your connection and try again.',
+          context.tr('settings.delete_failed.body'),
         );
       }
     } finally {
@@ -139,9 +135,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (BuildContext dialog) => AlertDialog(
         backgroundColor: const Color(0xFF1C1C1E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text(
-          'Deletion not completed',
-          style: TextStyle(
+        title: Text(
+          dialog.tr('settings.delete_failed.title'),
+          style: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -159,9 +155,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialog).pop(),
-            child: const Text(
-              'Close',
-              style: TextStyle(fontFamily: 'Inter', color: Color(0xFFFFFFFF)),
+            child: Text(
+              dialog.tr('common.close'),
+              style: const TextStyle(fontFamily: 'Inter', color: Color(0xFFFFFFFF)),
             ),
           ),
         ],
@@ -187,8 +183,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Message pace',
-                  style: TextStyle(
+                  sheet.tr('settings.playback.pace_sheet_title'),
+                  style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -227,6 +223,69 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  /// Phase 1: pick the interface language. Same sheet shape as the
+  /// pace picker; the options wear their own names in every locale
+  /// (English / Deutsch / Français), and the check follows the
+  /// notifier, so the choice reads back correctly after a change.
+  /// The change itself is instant — the app rebuilds in place.
+  void _showLanguageSheet(Locale current) {
+    final Color accent =
+        ref.read(phoneOsProvider.select((PhoneOsState os) => os.accentColor));
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1C1C1E),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (BuildContext sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  sheet.tr('settings.language'),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFFFFFFF),
+                  ),
+                ),
+              ),
+            ),
+            for (final Locale option in AppLocalizations.supportedLocales)
+              SizedBox(
+                height: 54,
+                child: ListTile(
+                  title: Text(
+                    AppLocalizations.nativeName(option),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16,
+                      color: Color(0xFFFFFFFF),
+                    ),
+                  ),
+                  trailing: option == current
+                      ? Icon(Icons.check, color: accent, size: 20)
+                      : null,
+                  onTap: () {
+                    unawaited(ref
+                        .read(languageProvider.notifier)
+                        .setLanguage(option));
+                    Navigator.of(sheet).pop();
+                  },
+                ),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final GameScreenState game = ref.watch(gameStateProvider);
@@ -235,6 +294,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor));
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
     final bool vibrationOn = ref.watch(vibrationEnabledProvider);
+    final Locale language = ref.watch(languageProvider);
+    final bool subtitlesOn = ref.watch(subtitlesEnabledProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F0F0F),
@@ -251,11 +312,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: ListView(
                       padding: const EdgeInsets.only(bottom: 32),
                       children: <Widget>[
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(24, 10, 24, 4),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 10, 24, 4),
                           child: Text(
-                            'Settings',
-                            style: TextStyle(
+                            context.tr('settings.title'),
+                            style: const TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -264,42 +325,51 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ),
                         _SettingsGroup(
-                          header: 'SOUND',
+                          header: context.tr('settings.group.sound'),
                           rows: <Widget>[
                             _ToggleRow(
-                              label: 'Key and text sounds',
-                              detail: 'the typing blips and scene effects',
+                              label: context.tr('settings.sound.key_sounds'),
+                              detail: context.tr('settings.sound.key_sounds_detail'),
                               value: !game.sfxMuted,
                               accent: accent,
                               onChanged: (bool on) =>
                                   notifier.setSoundEnabled(sfx: on),
                             ),
                             _ToggleRow(
-                              label: 'Music',
-                              detail: 'the score and the ambient bed',
+                              label: context.tr('settings.sound.music'),
+                              detail: context.tr('settings.sound.music_detail'),
                               value: !game.musicMuted,
                               accent: accent,
                               onChanged: (bool on) =>
                                   notifier.setSoundEnabled(music: on),
                             ),
                             _ToggleRow(
-                              label: 'Vibration',
-                              detail: 'haptic feedback and system vibration',
+                              label: context.tr('settings.sound.vibration'),
+                              detail: context.tr('settings.sound.vibration_detail'),
                               value: vibrationOn,
                               accent: accent,
                               onChanged: (bool on) => ref
                                   .read(vibrationEnabledProvider.notifier)
                                   .setEnabled(on),
                             ),
+                            _ToggleRow(
+                              label: context.tr('settings.sound.subtitles'),
+                              detail: context.tr('settings.sound.subtitles_detail'),
+                              value: subtitlesOn,
+                              accent: accent,
+                              onChanged: (bool on) => ref
+                                  .read(subtitlesEnabledProvider.notifier)
+                                  .setEnabled(on),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 28),
                         _SettingsGroup(
-                          header: 'PLAYBACK',
+                          header: context.tr('settings.group.playback'),
                           rows: <Widget>[
                             _ToggleRow(
-                              label: 'Master mute',
-                              detail: 'silences all story audio',
+                              label: context.tr('settings.playback.master_mute'),
+                              detail: context.tr('settings.playback.master_mute_detail'),
                               // ON = muted: the switch reads with its label.
                               value: game.isMuted,
                               accent: accent,
@@ -308,20 +378,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               },
                             ),
                             _NavRow(
-                              label: 'Message pace',
-                              detail: 'how fast messages arrive',
+                              label: context.tr('settings.playback.pace'),
+                              detail: context.tr('settings.playback.pace_detail'),
                               value: '${game.paceMultiplier.toStringAsFixed(0)}x',
                               onTap: () => _showPaceSheet(game.paceMultiplier),
+                            ),
+                            _NavRow(
+                              label: context.tr('settings.language'),
+                              detail: context.tr('settings.language_detail'),
+                              value: AppLocalizations.nativeName(language),
+                              onTap: () => _showLanguageSheet(language),
                             ),
                           ],
                         ),
                         const SizedBox(height: 28),
                         _SettingsGroup(
-                          header: 'WALLPAPER',
+                          header: context.tr('settings.group.wallpaper'),
                           rows: <Widget>[
                             _NavRow(
-                              label: 'Wallpaper',
-                              detail: 'default wallpapers and your photos',
+                              label: context.tr('settings.wallpaper'),
+                              detail: context.tr('settings.wallpaper_detail'),
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (BuildContext _) =>
@@ -334,14 +410,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         if (economy.isSignedIn) ...<Widget>[
                           const SizedBox(height: 28),
                           _SettingsGroup(
-                            header: 'ACCOUNT',
+                            header: context.tr('settings.group.account'),
                             rows: <Widget>[
                               _ActionRow(
-                                label: 'Sign out',
+                                label: context.tr('settings.account.sign_out'),
                                 onTap: _busy ? null : _confirmSignOut,
                               ),
                               _ActionRow(
-                                label: 'Delete my account',
+                                label: context.tr('settings.account.delete'),
                                 onTap: _busy ? null : _confirmDeleteAccount,
                               ),
                             ],
@@ -438,8 +514,10 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 54,
+    // minHeight, not height: a longer translation wraps the label
+    // onto a second line and the row grows with it (Phase 2).
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 54),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
@@ -451,8 +529,6 @@ class _ToggleRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 16,
@@ -462,8 +538,6 @@ class _ToggleRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     detail,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,
@@ -506,8 +580,8 @@ class _NavRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: SizedBox(
-        height: 54,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -519,8 +593,6 @@ class _NavRow extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 16,
@@ -530,8 +602,6 @@ class _NavRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       detail,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 12,
@@ -576,8 +646,8 @@ class _ActionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: SizedBox(
-        height: 54,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 54),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Align(
@@ -629,9 +699,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     return AlertDialog(
       backgroundColor: const Color(0xFF1C1C1E),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      title: const Text(
-        'Delete this account?',
-        style: TextStyle(
+      title: Text(
+        context.tr('settings.delete.title'),
+        style: const TextStyle(
           fontFamily: 'Inter',
           fontSize: 18,
           fontWeight: FontWeight.bold,
@@ -643,21 +713,20 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Text(
-              'Everything on this account is erased, on the phone and on the '
-              'server:',
-              style: TextStyle(
+            Text(
+              context.tr('settings.delete.body_intro'),
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 14,
                 color: Color(0xFF8E8E93),
               ),
             ),
             const SizedBox(height: 10),
-            for (final String line in const <String>[
-              'any legacy coin balance or package entitlement',
-              'your saves, so every episode starts again',
-              'the conversations you have opened',
-              'your dossier and the portrait on it',
+            for (final String line in <String>[
+              context.tr('settings.delete.line_coins'),
+              context.tr('settings.delete.line_saves'),
+              context.tr('settings.delete.line_chats'),
+              context.tr('settings.delete.line_dossier'),
             ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
@@ -671,10 +740,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 ),
               ),
             const SizedBox(height: 12),
-            const Text(
-              'This account deletion does not request a refund from Google Play. '
-              'For refund questions, contact Google Play support.',
-              style: TextStyle(
+            Text(
+              context.tr('settings.delete.refund_note'),
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13,
                 color: Color(0xFF6E6E73),
@@ -693,13 +761,12 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                const Expanded(
+                Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'I understand this deletes my progress and cannot be '
-                      'undone.',
-                      style: TextStyle(
+                      context.tr('settings.delete.understand'),
+                      style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 14,
                         color: Color(0xFFFFFFFF),
@@ -722,7 +789,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 color: Color(0xFFFFFFFF),
               ),
               decoration: InputDecoration(
-                hintText: 'Type "$_word" to confirm',
+                hintText: context.tr('settings.delete.hint'),
                 hintStyle: const TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 14,
@@ -742,15 +809,15 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text(
-            'Keep it',
-            style: TextStyle(fontFamily: 'Inter', color: Color(0xFF8E8E93)),
+          child: Text(
+            context.tr('settings.delete.keep'),
+            style: const TextStyle(fontFamily: 'Inter', color: Color(0xFF8E8E93)),
           ),
         ),
         TextButton(
           onPressed: _canDelete ? () => Navigator.of(context).pop(true) : null,
           child: Text(
-            'Delete everything',
+            context.tr('settings.delete.confirm'),
             style: TextStyle(
               fontFamily: 'Inter',
               color: _canDelete

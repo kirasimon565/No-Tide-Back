@@ -130,7 +130,8 @@ class _DockSlot extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               app.label,
-              maxLines: 1,
+              textAlign: TextAlign.center,
+              maxLines: 2,
               style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11,

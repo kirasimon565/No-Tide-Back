@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:no_tide_back/core/i18n/app_localizations.dart';
 import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
@@ -397,6 +398,11 @@ void main() {
     Widget host(Widget child) => ProviderScope(
           child: MaterialApp(
             theme: ThemeData.dark(useMaterial3: true),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+            ],
             home: child,
           ),
         );
@@ -761,6 +767,11 @@ void main() {
           container: container,
           child: MaterialApp(
             theme: ThemeData.dark(useMaterial3: true),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+            ],
             home: const NotesScreen(),
           ),
         ),

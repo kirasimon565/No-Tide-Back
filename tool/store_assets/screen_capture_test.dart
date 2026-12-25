@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:no_tide_back/app.dart' show buildNoTideBackTheme;
+import 'package:no_tide_back/core/i18n/app_localizations.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
@@ -34,6 +35,7 @@ import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/providers/interests_provider.dart';
 import 'package:no_tide_back/providers/episode_wait_provider.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
+import 'package:no_tide_back/providers/language_provider.dart';
 import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
@@ -47,6 +49,8 @@ import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_arrival_screen.dart';
+import 'package:no_tide_back/ui/widgets/localized_image_overlay.dart';
+import 'package:no_tide_back/ui/widgets/subtitle_overlay.dart';
 import 'package:no_tide_back/ui/screens/episode_download_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_end_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_waiting_screen.dart';
@@ -122,6 +126,11 @@ Widget _host(Widget child) {
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildNoTideBackTheme(),
+      locale: const Locale('en'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+      ],
       home: child,
     ),
   );
@@ -146,9 +155,90 @@ Widget _lockedHost(Widget child) {
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildNoTideBackTheme(),
+      locale: const Locale('en'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+      ],
       home: child,
     ),
   );
+}
+
+/// Phase 1–2 proof host: the store captures in German, whatever the
+/// device locale says. Language and subtitles are pinned by override
+/// and the MaterialApp locale follows, exactly as app.dart wires it.
+class _GermanLanguage extends LanguageNotifier {
+  @override
+  Locale build() => const Locale('de');
+}
+
+class _SubtitlesOn extends SubtitlesNotifier {
+  @override
+  bool build() => true;
+}
+
+Widget _hostGerman(Widget child) {
+  return ProviderScope(
+    overrides: [
+      languageProvider.overrideWith(() => _GermanLanguage()),
+      subtitlesEnabledProvider.overrideWith(() => _SubtitlesOn()),
+    ],
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildNoTideBackTheme(),
+      locale: const Locale('de'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+      ],
+      home: child,
+    ),
+  );
+}
+
+/// Phase 4 proof screen: one shipped document, full-bleed, so the
+/// overlay slots can be eyeballed against the baked lines.
+class _DocOverlayDemo extends StatelessWidget {
+  const _DocOverlayDemo({required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: LocalizedImageOverlay(
+          imagePath: path,
+          child: Image.asset(path, fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
+}
+
+/// Phase 3 proof screen: the caption pill over black, its text pulled
+/// from the German JSON exactly as the bubble + host resolve it.
+class _SubtitleDemo extends StatelessWidget {
+  const _SubtitleDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: <Widget>[
+          const Positioned.fill(
+            child: ColoredBox(color: Color(0xFF101418)),
+          ),
+          SubtitleCaption(
+            text: context.tr('subtitle.ep2_jessica_full_voice'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The last line of each captured conversation, used to open the viewport at
@@ -1176,6 +1266,26 @@ Future<void> main() async {
     );
 
     await _capture(tester, 'review-settings', const SettingsScreen());
+    // Phase 1–2 proof: the same screen forced into German. The top
+    // shot shows SOUND with the new Subtitles row; the second scrolls
+    // to PLAYBACK so the Language row ('Sprache' → 'Deutsch') is in
+    // frame. Captured at 360dp wide — German's longer words must
+    // wrap, not clip.
+    await _capture(
+      tester,
+      'review-settings-de',
+      const SettingsScreen(),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'review-settings-de-language',
+      const SettingsScreen(),
+      hostWrapper: _hostGerman,
+      prepare: () async {
+        await tester.drag(find.byType(ListView), const Offset(0, -340));
+      },
+    );
     await _capture(
       tester,
       'review-store',
@@ -1215,6 +1325,45 @@ Future<void> main() async {
         clearedEpisode: 1,
         onBegin: () {},
       ),
+    );
+    // Phase 1–2 proof, continued: the arrival card in German — the
+    // Start button must widen for 'Starten', never clip it.
+    await _capture(
+      tester,
+      'review-episode-arrival-de',
+      EpisodeArrivalScreen(
+        episodeNumber: 2,
+        clearedEpisode: 1,
+        onBegin: () {},
+      ),
+      hostWrapper: _hostGerman,
+    );
+    // Phase 4 proof: the translation overlay. German covers the
+    // baked English lines on two shipped documents and re-sets them
+    // from assets/translations/de.json.
+    await _capture(
+      tester,
+      'review-doc-overlay-de',
+      const _DocOverlayDemo(
+        path: 'assets/images/documents/doc_jessica_waveform.jpg',
+      ),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'review-doc-overlay-genome-de',
+      const _DocOverlayDemo(
+        path: 'assets/images/documents/doc_genome_match.jpg',
+      ),
+      hostWrapper: _hostGerman,
+    );
+    // Phase 3 proof: the caption pill as it rides the bottom of the
+    // screen during a voice recording — German line, English audio.
+    await _capture(
+      tester,
+      'review-subtitle-de',
+      const _SubtitleDemo(),
+      hostWrapper: _hostGerman,
     );
     await _capture(
       tester,

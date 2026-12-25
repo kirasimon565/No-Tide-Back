@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_localizations.dart';
 import '../../models/phone_os.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
@@ -174,18 +175,21 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
     // player: the tuner is Terminal, the vault is Files.)
     final List<_OsAppEntry> allApps = <_OsAppEntry>[
       _OsAppEntry(
-        label: 'Blue',
+        id: 'blue',
+        label: context.tr('app.blue'),
         painter: const FlaskPainter(),
         onTap: () => _openApp(const BlueLabScreen()),
       ),
       _OsAppEntry(
-        label: 'Files',
+        id: 'files',
+        label: context.tr('app.files'),
         badge: game.evidence.length,
         painter: const EvidenceFolderPainter(),
         onTap: () => _openApp(const EvidenceVaultScreen()),
       ),
       _OsAppEntry(
-        label: 'Messages',
+        id: 'messages',
+        label: context.tr('app.messages'),
         badge: unread,
         painter: const SecureCommsPainter(),
         onTap: () => _openApp(
@@ -193,27 +197,32 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         ),
       ),
       _OsAppEntry(
-        label: 'Notes',
+        id: 'notes',
+        label: context.tr('app.notes'),
         painter: const NotepadPainter(),
         onTap: () => _openApp(const NotesScreen()),
       ),
       _OsAppEntry(
-        label: 'Profile',
+        id: 'profile',
+        label: context.tr('app.profile'),
         painter: const ProfileGlyphPainter(),
         onTap: () => _openApp(const PlayerProfileScreen()),
       ),
       _OsAppEntry(
-        label: 'Settings',
+        id: 'settings',
+        label: context.tr('app.settings'),
         painter: const GearPainter(),
         onTap: () => _openApp(const SettingsScreen()),
       ),
       _OsAppEntry(
-        label: 'Store',
+        id: 'store',
+        label: context.tr('app.store'),
         painter: const StoreBagPainter(),
         onTap: () => _openApp(const StoreScreen()),
       ),
       _OsAppEntry(
-        label: 'Terminal',
+        id: 'terminal',
+        label: context.tr('app.terminal'),
         painter: const GlitchTerminalPainter(),
         onTap: () => _openApp(
           const HackingToolScreen(
@@ -227,18 +236,18 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
     ];
     final List<_OsAppEntry> gridApps = <_OsAppEntry>[
       for (final _OsAppEntry a in allApps)
-        if (a.label == 'Blue' || a.label == 'Profile' || a.label == 'Settings') a,
+        if (a.id == 'blue' || a.id == 'profile' || a.id == 'settings') a,
     ];
-    _OsAppEntry byLabel(String label) =>
-        allApps.firstWhere((_OsAppEntry a) => a.label == label);
+    _OsAppEntry byId(String appId) =>
+        allApps.firstWhere((_OsAppEntry a) => a.id == appId);
     final List<DockApp> dockApps = <DockApp>[
-      for (final String label
-          in <String>['Messages', 'Notes', 'Files', 'Terminal'])
+      for (final String appId
+          in <String>['messages', 'notes', 'files', 'terminal'])
         DockApp(
-          label: label,
-          painter: byLabel(label).painter,
-          badge: byLabel(label).badge,
-          onTap: byLabel(label).onTap,
+          label: byId(appId).label,
+          painter: byId(appId).painter,
+          badge: byId(appId).badge,
+          onTap: byId(appId).onTap,
         ),
     ];
 
@@ -495,6 +504,8 @@ class _OsAppIconState extends State<_OsAppIcon> {
           const SizedBox(height: 8),
           Text(
             widget.label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 13,
@@ -513,12 +524,20 @@ class _OsAppIconState extends State<_OsAppIcon> {
 /// badge and the screen it opens.
 class _OsAppEntry {
   const _OsAppEntry({
+    required this.id,
     required this.label,
     required this.painter,
     required this.onTap,
     this.badge = 0,
   });
 
+  /// Stable identity ('messages', 'notes', …), independent of the
+  /// display language — grid/dock lookups key on this, never on
+  /// the (translated) label.
+  final String id;
+
+  /// Display label, resolved in the active language at build time
+  /// (Phase 1): 'Messages' / 'Nachrichten' / 'Messages'.
   final String label;
   final CustomPainter painter;
   final VoidCallback onTap;
