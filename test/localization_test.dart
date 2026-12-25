@@ -58,7 +58,7 @@ Widget _host(
           locale: locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-            AppLocalizations.delegate,
+            ...AppLocalizations.delegates,
           ],
           home: child,
         );
@@ -82,17 +82,27 @@ void main() {
       return jsonDecode(raw) as Map<String, dynamic>;
     }
 
-    test('en, de and fr carry exactly the same keys', () async {
-      final Map<String, dynamic> en = await load('en');
-      final Map<String, dynamic> de = await load('de');
-      final Map<String, dynamic> fr = await load('fr');
+    testWidgets('en, de and fr carry exactly the same keys',
+        (WidgetTester tester) async {
+      // Asset reads are real async IO; run them in the real zone
+      // (the capture harness's pattern) instead of stalling the
+      // fake-async zone on rootBundle.
+      final Map<String, dynamic> en =
+          (await tester.runAsync(() => load('en')))!;
+      final Map<String, dynamic> de =
+          (await tester.runAsync(() => load('de')))!;
+      final Map<String, dynamic> fr =
+          (await tester.runAsync(() => load('fr')))!;
       expect(de.keys.toSet(), en.keys.toSet());
       expect(fr.keys.toSet(), en.keys.toSet());
     });
 
-    test('spot values are the languages they claim to be', () async {
-      final Map<String, dynamic> de = await load('de');
-      final Map<String, dynamic> fr = await load('fr');
+    testWidgets('spot values are the languages they claim to be',
+        (WidgetTester tester) async {
+      final Map<String, dynamic> de =
+          (await tester.runAsync(() => load('de')))!;
+      final Map<String, dynamic> fr =
+          (await tester.runAsync(() => load('fr')))!;
       expect(de['settings.language'], 'Sprache');
       expect(de['settings.sound.subtitles'], 'Untertitel');
       expect(de['common.continue'], 'Geschichte fortsetzen');
@@ -156,8 +166,11 @@ void main() {
 
       final ProviderContainer second = ProviderContainer();
       addTearDown(second.dispose);
-      await pumpEventQueue();
-      await tester.pump(const Duration(milliseconds: 50));
+      // The mock prefs answer in microtasks; flush a bounded number
+      // (never pumpEventQueue, whose loop can starve in fake async).
+      for (int i = 0; i < 20; i++) {
+        await Future<void>.microtask(() {});
+      }
       expect(second.read(languageProvider), const Locale('fr'));
     });
 
@@ -169,8 +182,9 @@ void main() {
 
       final ProviderContainer second = ProviderContainer();
       addTearDown(second.dispose);
-      await pumpEventQueue();
-      await tester.pump(const Duration(milliseconds: 50));
+      for (int i = 0; i < 20; i++) {
+        await Future<void>.microtask(() {});
+      }
       expect(second.read(subtitlesEnabledProvider), isTrue);
     });
   });

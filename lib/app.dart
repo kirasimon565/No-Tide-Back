@@ -37,7 +37,7 @@ class NoTideBackApp extends ConsumerWidget {
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        AppLocalizations.delegate,
+        ...AppLocalizations.delegates,
       ],
       navigatorKey: rootNavigatorKey,
       navigatorObservers: <NavigatorObserver>[ref.watch(phoneRouteObserverProvider)],

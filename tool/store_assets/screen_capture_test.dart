@@ -129,7 +129,7 @@ Widget _host(Widget child) {
       locale: const Locale('en'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        AppLocalizations.delegate,
+        ...AppLocalizations.delegates,
       ],
       home: child,
     ),
@@ -158,7 +158,7 @@ Widget _lockedHost(Widget child) {
       locale: const Locale('en'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        AppLocalizations.delegate,
+        ...AppLocalizations.delegates,
       ],
       home: child,
     ),
@@ -190,7 +190,7 @@ Widget _hostGerman(Widget child) {
       locale: const Locale('de'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        AppLocalizations.delegate,
+        ...AppLocalizations.delegates,
       ],
       home: child,
     ),

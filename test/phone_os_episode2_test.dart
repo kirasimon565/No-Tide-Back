@@ -401,7 +401,7 @@ void main() {
             locale: const Locale('en'),
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-              AppLocalizations.delegate,
+              ...AppLocalizations.delegates,
             ],
             home: child,
           ),
@@ -770,7 +770,7 @@ void main() {
             locale: const Locale('en'),
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-              AppLocalizations.delegate,
+              ...AppLocalizations.delegates,
             ],
             home: const NotesScreen(),
           ),

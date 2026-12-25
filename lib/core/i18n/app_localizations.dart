@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+import 'package:flutter/cupertino.dart'
+    show CupertinoLocalizations, DefaultCupertinoLocalizations;
+import 'package:flutter/material.dart'
+    show DefaultMaterialLocalizations, MaterialLocalizations;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 
@@ -52,6 +56,21 @@ class AppLocalizations {
 
   static const LocalizationsDelegate<AppLocalizations> delegate =
       _AppLocalizationsDelegate();
+
+  /// Every delegate a MaterialApp needs beside [delegate]: thin
+  /// Material/Cupertino shells that claim en/de/fr by subclassing the
+  /// defaults. Without them WidgetsApp asserts (debug/tests) that
+  /// 'de'/'fr' have no Material/Cupertino delegate — the built-in
+  /// defaults only support English. Built-in widget wording (picker
+  /// labels, tooltips) therefore stays English; the game's own
+  /// strings come from JSON, and no flutter_localizations/intl
+  /// dependency is taken on (see class doc).
+  static const List<LocalizationsDelegate<dynamic>> delegates =
+      <LocalizationsDelegate<dynamic>>[
+    delegate,
+    _AppMaterialLocalizationsDelegate(),
+    _AppCupertinoLocalizationsDelegate(),
+  ];
 
   /// The string for [key], or the key itself when it exists in no
   /// language — a loud, greppable failure instead of a silent hole.
@@ -188,4 +207,47 @@ extension AppLocalizationsX on BuildContext {
       AppLocalizations.of(this) ?? AppLocalizations.fallback;
 
   String tr(String key) => l10n.t(key);
+}
+
+/// Material-locale shell: claims en/de/fr, renders the default
+/// MaterialLocalizations wording. See [AppLocalizations.delegates].
+class _AppMaterialLocalizations extends DefaultMaterialLocalizations {
+  _AppMaterialLocalizations(Locale locale) : super(locale: locale);
+}
+
+class _AppMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _AppMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => AppLocalizations.isSupported(locale);
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async =>
+      _AppMaterialLocalizations(locale);
+
+  @override
+  bool shouldReload(covariant _AppMaterialLocalizationsDelegate old) =>
+      false;
+}
+
+/// Cupertino-locale shell, same reasoning as the Material one.
+class _AppCupertinoLocalizations extends DefaultCupertinoLocalizations {
+  _AppCupertinoLocalizations(Locale locale) : super(locale: locale);
+}
+
+class _AppCupertinoLocalizationsDelegate
+    extends LocalizationsDelegate<CupertinoLocalizations> {
+  const _AppCupertinoLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => AppLocalizations.isSupported(locale);
+
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) async =>
+      _AppCupertinoLocalizations(locale);
+
+  @override
+  bool shouldReload(covariant _AppCupertinoLocalizationsDelegate old) =>
+      false;
 }

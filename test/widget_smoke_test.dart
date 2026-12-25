@@ -90,7 +90,7 @@ Widget _host(Widget child, {_OfflineGameStore? store}) {
       locale: const Locale('en'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-        AppLocalizations.delegate,
+        ...AppLocalizations.delegates,
       ],
       home: child,
     ),
