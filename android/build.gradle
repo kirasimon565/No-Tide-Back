@@ -31,23 +31,6 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-// Every Android-library module compiles against API 36, whatever its
-// own build script pins. file_picker 8.x hardcodes compileSdk 34
-// while its flutter_plugin_android_lifecycle dependency's AAR
-// requires consumers to compile against 36 or later, so
-// :file_picker:checkReleaseAarMetadata failed build #1433 before
-// any app code compiled. The app module already compiles against
-// 36 (android/app/build.gradle); this keeps plugin modules in step
-// instead of chasing each plugin's pin on every upstream bump.
-subprojects { subproject ->
-    subproject.afterEvaluate {
-        if (subproject.plugins.hasPlugin('com.android.library')) {
-            def androidExt = subproject.extensions.getByName('android')
-            androidExt.compileSdk = 36
-        }
-    }
-}
-
 tasks.register("clean", Delete) {
     delete rootProject.layout.buildDirectory
 }

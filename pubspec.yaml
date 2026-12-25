@@ -39,7 +39,7 @@ dependencies:
   # Wallpaper source: file_picker hands over the raw picked file (bytes
   # and extension intact). image_picker recompresses gallery picks to a
   # single JPEG frame, which flattened animated GIF wallpapers to stills.
-  file_picker: ^8.0.0
+  file_picker: ^10.2.0
 
   # Animated GIF wallpaper rendering. Statics keep Image.file; only .gif
   # wallpapers go through ExtendedImage (decode capped at 1080px wide).
