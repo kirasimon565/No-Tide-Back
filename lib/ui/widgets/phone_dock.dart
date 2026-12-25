@@ -97,8 +97,8 @@ class _DockSlot extends StatelessWidget {
               clipBehavior: Clip.none,
               children: <Widget>[
                 SizedBox(
-                  width: 34,
-                  height: 34,
+                  width: 32,
+                  height: 32,
                   child: CustomPaint(painter: app.painter),
                 ),
                 if (app.badge > 0)
@@ -127,7 +127,7 @@ class _DockSlot extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 4),
             Text(
               app.label,
               textAlign: TextAlign.center,
@@ -136,6 +136,11 @@ class _DockSlot extends StatelessWidget {
                 fontFamily: 'Inter',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
+                // Deterministic line box: a two-line label (long locales,
+                // e.g. "Nachrichten") must fit the 86px dock either way the
+                // platform font metrics fall — 32 icon + 4 gap + 2 lines at
+                // 1.05 = 59px of the 66px content height.
+                height: 1.05,
                 color: Colors.white,
                 shadows: <Shadow>[Shadow(color: Colors.black87, blurRadius: 6)],
               ),
