@@ -151,9 +151,10 @@ jobs:
                   value = line.strip()
                   if ('was thrown' in value or 'EXCEPTION CAUGHT BY' in value
                                 or 'error-causing widget was' in value):
-                      following = next(
-                          (item.strip() for item in before_window[offset + 1:]
-                           if item.strip()), '')
+                      following_lines = [
+                          item.strip() for item in before_window[offset + 1:]
+                          if item.strip()][:2]
+                      following = ' '.join(following_lines)
                       inners.append(f'{value} {following}'.strip())
               seen = set()
               unique_inners = []
