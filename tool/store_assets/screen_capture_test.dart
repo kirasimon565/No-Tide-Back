@@ -1271,6 +1271,12 @@ Future<void> main() async {
         listen: false,
       );
       container.read(phoneOsProvider.notifier).setCustomWallpaper(copy.path);
+      // File images decode on the real event loop, which the harness's
+      // post-prepare fake-time pumps cannot advance — wait here (prepare
+      // runs inside runAsync) for the decode to land, then paint it.
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await tester.pump();
     }
 
     await _capture(
@@ -1293,8 +1299,12 @@ Future<void> main() async {
           File('assets/images/wallpaper_capture.gif'),
           'ntb_wallpaper_b.gif',
         );
-        for (int i = 0; i < 5; i++) {
-          await tester.pump(const Duration(milliseconds: 120));
+        // Advance the animation well past a full loop boundary relative to
+        // shot A (100ms frames; the harness adds its own 6x120ms after
+        // prepare, identically to both shots).
+        for (int i = 0; i < 10; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await tester.pump(const Duration(milliseconds: 150));
         }
       },
     );
