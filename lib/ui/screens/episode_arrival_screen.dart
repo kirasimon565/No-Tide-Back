@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
-import '../widgets/cinematic_episode_widgets.dart';
+import '../../core/theme/app_typography.dart';
 
 /// "Episode 2 is here." — shown once, to the player who was already waiting.
 ///
@@ -16,9 +19,9 @@ import '../widgets/cinematic_episode_widgets.dart';
 /// A player who installed directly into N+1 has no such history, and must not see
 /// this: for them there is no news. `EpisodeArrival` is what tells the two apart.
 ///
-/// Styled as a title card, like the other three transition screens: chapter
-/// number in cyan, the episode's name, its cover photograph, and the "previously
-/// on" paragraph that puts the player back where the last episode left them.
+/// The screen itself is a movie title card, outside the phone OS: the episode's
+/// cover art edge-to-edge (the title and key art are baked into the image), and
+/// one button. Nothing else.
 class EpisodeArrivalScreen extends StatelessWidget {
   const EpisodeArrivalScreen({
     required this.episodeNumber,
@@ -29,141 +32,108 @@ class EpisodeArrivalScreen extends StatelessWidget {
 
   final int episodeNumber;
 
-  /// Called when the player is done reading. The caller dismisses and continues.
+  /// Called when the player taps Start. The caller dismisses the announcement
+  /// and the chapter gate takes it from there (assembly, then the phone).
   final VoidCallback onBegin;
 
   /// The chapter they finished last, if the save knows. Kept for the callers
-  /// that pass it; the recap text now comes from the episode's own data
-  /// ([EpisodeInfo.recap]) so the card cannot drift from the story.
+  /// that pass it; the card itself is art and a button, with nothing to say.
   final int? clearedEpisode;
 
   @override
   Widget build(BuildContext context) {
     final EpisodeInfo info = AppConfig.episode(episodeNumber);
+    final String cover = info.coverAsset ?? AssetCatalog.titleBackground;
     return Scaffold(
-      backgroundColor: CinematicEpisode.bg,
+      backgroundColor: const Color(0xFF000000),
       body: Stack(
+        fit: StackFit.expand,
         children: <Widget>[
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              // The block scrolls and the button does not. At 320x640 a chapter
-              // line, a two-line title, a 16:9 cover and a recap paragraph is
-              // taller than the screen, and a Column with Spacers overflows
-              // instead of shrinking — which the 320dp smoke test catches,
-              // correctly. This is the card a player reads once at the start of
-              // a chapter; it must survive a small phone.
-              child: Column(
-                children: <Widget>[
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: <Widget>[
-                          const SizedBox(height: 30),
-                          Text(
-                            'CHAPTER $episodeNumber',
-                            textAlign: TextAlign.center,
-                            style: CinematicEpisode.display(
-                              13,
-                              CinematicEpisode.cyan,
-                              letterSpacing: 3,
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            info.label.toUpperCase(),
-                            textAlign: TextAlign.center,
-                            style: CinematicEpisode.display(
-                              25,
-                              CinematicEpisode.white,
-                              letterSpacing: 1,
-                              height: 1.2,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          _cover(info),
-                          const SizedBox(height: 26),
-                          Text(
-                            'PREVIOUSLY ON NO TIDE BACK',
-                            style: CinematicEpisode.display(
-                              11,
-                              CinematicEpisode.greyLight,
-                              letterSpacing: 2.6,
-                              height: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            _recap(info),
-                            style: CinematicEpisode.body(
-                              14,
-                              CinematicEpisode.greyLight,
-                              height: 1.5,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  CinematicOutlineButton(
-                    label: 'CONTINUE THE STORY',
-                    onPressed: onBegin,
-                  ),
-                ],
+          // The whole visual: the episode's cover, edge to edge. No labels,
+          // no grain, no chrome over the art.
+          Image.asset(
+            cover,
+            fit: BoxFit.cover,
+            errorBuilder:
+                (BuildContext _, Object __, StackTrace? ___) =>
+                    const ColoredBox(color: Color(0xFF000000)),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 60),
+                child: Center(child: _StartButton(onPressed: onBegin)),
               ),
             ),
           ),
-          const Positioned.fill(child: FilmGrainOverlay()),
         ],
       ),
     );
   }
+}
 
-  /// The episode's cover photograph: 16:9, ninety percent of the card's width,
-  /// sitting in a soft drop shadow like a keycard slid onto the table.
-  Widget _cover(EpisodeInfo info) {
-    final String asset = info.coverAsset ?? AssetCatalog.titleBackground;
-    return FractionallySizedBox(
-      widthFactor: 0.9,
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0xB3000000),
-                blurRadius: 28,
-                offset: Offset(0, 14),
-              ),
-            ],
+/// The one control on the card: a 120x48 white outline that dips to 0.95x
+/// under the finger, answers with a medium haptic, and only then proceeds.
+class _StartButton extends StatefulWidget {
+  const _StartButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  State<_StartButton> createState() => _StartButtonState();
+}
+
+class _StartButtonState extends State<_StartButton> {
+  bool _pressed = false;
+  bool _busy = false;
+
+  Future<void> _handleTap() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _pressed = true;
+    });
+    unawaited(HapticFeedback.mediumImpact());
+    await Future<void>.delayed(const Duration(milliseconds: 160));
+    if (!mounted) return;
+    setState(() => _pressed = false);
+    widget.onPressed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _pressed ? 0.95 : 1.0,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      child: SizedBox(
+        width: 120,
+        height: 48,
+        child: OutlinedButton(
+          onPressed: _handleTap,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            foregroundColor: const Color(0xFFFFFFFF),
+            side: const BorderSide(color: Color(0xFFFFFFFF), width: 1),
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: Image.asset(
-              asset,
-              fit: BoxFit.cover,
-              errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
-                  const ColoredBox(color: CinematicEpisode.panel),
+          child: const Text(
+            'Start',
+            style: TextStyle(
+              fontFamily: AppTypography.inter,
+              fontSize: 16,
+              color: Color(0xFFFFFFFF),
             ),
           ),
         ),
       ),
     );
-  }
-
-  String _recap(EpisodeInfo info) {
-    if (info.recap != null) return info.recap!;
-    final int previous = episodeNumber - 1;
-    if (previous >= 1) {
-      return 'When we last left them, at the end of '
-          '${AppConfig.episodeLabel(previous)}, the relay was already dark '
-          'and everyone on Sector Four was waiting to see what surfaced next.';
-    }
-    return 'The story begins where the last broadcast left off.';
   }
 }

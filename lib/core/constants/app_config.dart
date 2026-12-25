@@ -32,9 +32,9 @@ abstract final class AppConfig {
       number: 2,
       title: 'Side Effects',
       achievementId: 'ach_ep2_clear',
-      // The Sub-Level B observation cell: where Side Effects spends its locked
-      // hours. Shown as the arrival card's cover.
-      coverAsset: 'assets/images/sub_level_b_room.jpg',
+      // The episode's title card: full-screen cover art for the arrival
+      // screen, title and key art baked in. One asset per episode.
+      coverAsset: 'assets/images/cover_ep2.jpg',
       // Where Episode 1 left the player, in the arrival card's own voice.
       recap: 'You reached Sector Four just as its relay began to fail. '
           'Beatrice is keeping something about the contract close to her '
