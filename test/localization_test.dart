@@ -246,13 +246,19 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       // The list is still scrolled to PLAYBACK, where the Language row
       // is in view: it must already read French — the switch-proof.
-      expect(find.text('Langue'), findsOneWidget,
-          reason: 'reason: ein='
-              '${find.text('Einstellungen').evaluate().isNotEmpty} '
-              'sprache=${find.text('Sprache').evaluate().isNotEmpty} '
-              'rawkey='
-              '${find.text('settings.language').evaluate().isNotEmpty} '
-              'valueFr=${find.text('Français').evaluate().length}');
+      if (find.text('Langue').evaluate().isEmpty) {
+        final Locale loc = Localizations.localeOf(
+          tester.element(find.byType(SettingsScreen)),
+        );
+        throw StateError('TEMP_FLAGS loc=${loc.languageCode} '
+            'ein=${find.text('Einstellungen').evaluate().isNotEmpty} '
+            'sprache=${find.text('Sprache').evaluate().isNotEmpty} '
+            'rawkey='
+            '${find.text('settings.language').evaluate().isNotEmpty} '
+            'valueFr=${find.text('Français').evaluate().length} '
+            'reglages=${find.text('Réglages').evaluate().isNotEmpty}');
+      }
+      expect(find.text('Langue'), findsOneWidget);
       // Bring the (now French) title back into the built viewport.
       for (int i = 0;
           i < 10 && find.text('Réglages').evaluate().isEmpty;

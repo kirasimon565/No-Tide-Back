@@ -169,7 +169,7 @@ jobs:
                       seen.add(item)
                       unique_inners.append(item)
               if unique_inners:
-                  details = unique_inners[-4:] + details[:2]
+                  details = unique_inners[-4:] + details[:3]
               summary = f'{index}. {header} | ' + ' | '.join(details)
               print(summary.replace('%', '%25')[:1800])
           if not markers:
