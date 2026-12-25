@@ -500,7 +500,16 @@ void main() {
       expect(bodyField.controller?.text, 'low tide at dawn');
       {
         final Object? e = tester.takeException();
-        if (e != null) throw StateError('PENDING_N1_AUTOSAVE >>> $e <<<');
+        if (e != null) {
+          final String full = e.toString();
+          final int headEnd =
+            full.length < 550 ? full.length : 550;
+          final int tailStart =
+            full.length > 850 ? full.length - 300 : headEnd;
+          throw StateError('PENDING_N1_AUTOSAVE HEAD>>>'
+            '${full.substring(0, headEnd)}<<HEAD TAIL>>>'
+            '${full.substring(tailStart)}<<<');
+        }
       }
       expect(find.textContaining('saved '), findsOneWidget);
 

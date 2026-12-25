@@ -2357,7 +2357,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         {
           final Object? e = tester.takeException();
-          if (e != null) throw StateError('PENDING_G5_POPLOOP >>> $e <<<');
+          if (e != null) {
+            final String full = e.toString();
+            final int headEnd =
+              full.length < 550 ? full.length : 550;
+            final int tailStart =
+              full.length > 850 ? full.length - 300 : headEnd;
+            throw StateError('PENDING_G5_POPLOOP HEAD>>>'
+              '${full.substring(0, headEnd)}<<HEAD TAIL>>>'
+              '${full.substring(tailStart)}<<<');
+          }
         }
       }
       // Drawer gone (the dock's own Terminal label, of course, stays).
@@ -2544,7 +2553,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         {
           final Object? e = tester.takeException();
-          if (e != null) throw StateError('PENDING_W6_CLOSELOOP >>> $e <<<');
+          if (e != null) {
+            final String full = e.toString();
+            final int headEnd =
+              full.length < 550 ? full.length : 550;
+            final int tailStart =
+              full.length > 850 ? full.length - 300 : headEnd;
+            throw StateError('PENDING_W6_CLOSELOOP HEAD>>>'
+              '${full.substring(0, headEnd)}<<HEAD TAIL>>>'
+              '${full.substring(tailStart)}<<<');
+          }
         }
         if (find.byType(WallpaperPickerScreen).evaluate().isEmpty) break;
       }
