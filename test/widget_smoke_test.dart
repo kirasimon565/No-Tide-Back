@@ -593,6 +593,11 @@ void main() {
           container: container,
           child: MaterialApp(
             navigatorKey: rootNavigatorKey,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
             home: NtbOverlayHost(
               child: Builder(
                 builder: (BuildContext context) => Scaffold(
@@ -1182,6 +1187,11 @@ void main() {
           ],
           child: MaterialApp(
             theme: buildNoTideBackTheme(),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
             home: const PlayerSetupScreen(),
           ),
         ),
