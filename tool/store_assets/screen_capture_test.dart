@@ -37,6 +37,7 @@ import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
+import 'package:no_tide_back/ui/screens/blue_lab_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
@@ -210,6 +211,7 @@ Future<void> _capture(
   bool alignBlinkCursor = false,
   double? logicalHeight,
   Widget Function(Widget)? hostWrapper,
+  bool postPreparePumps = true,
 }) async {
   try {
     await _captureBody(
@@ -220,6 +222,7 @@ Future<void> _capture(
       alignBlinkCursor: alignBlinkCursor,
       logicalHeight: logicalHeight,
       hostWrapper: hostWrapper,
+      postPreparePumps: postPreparePumps,
     );
   } catch (error) {
     // Drain anything the binding also collected, then fail with a short,
@@ -252,6 +255,7 @@ Future<void> _captureBody(
   bool alignBlinkCursor = false,
   double? logicalHeight,
   Widget Function(Widget)? hostWrapper,
+  bool postPreparePumps = true,
 }) async {
   final GlobalKey key = GlobalKey();
   await tester.pumpWidget(
@@ -300,8 +304,12 @@ Future<void> _captureBody(
 
   if (prepare != null) {
     await tester.runAsync(prepare);
-    for (int i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 120));
+    // Shots of a running animation (a mid-pour arc, a burst) opt out:
+    // 720ms of settling pumps would fast-forward past the moment.
+    if (postPreparePumps) {
+      for (int i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 120));
+      }
     }
   }
 
@@ -1321,6 +1329,33 @@ Future<void> main() async {
         File('assets/images/sub_level_b_room.jpg'),
         'ntb_wallpaper.jpg',
       ),
+    );
+
+    // Blue lab: the resting blue beaker + Field Notes codex, a mid-pour
+    // arc, and the Flashpoint explosion mid-burst.
+    await _capture(tester, 'review-blue-lab', const BlueLabScreen());
+    await _capture(
+      tester,
+      'review-blue-pour',
+      const BlueLabScreen(),
+      postPreparePumps: false,
+      prepare: () async {
+        await tester.tap(find.text('AZ'));
+        await tester.pump(const Duration(milliseconds: 210));
+      },
+    );
+    await _capture(
+      tester,
+      'review-blue-reaction',
+      const BlueLabScreen(),
+      postPreparePumps: false,
+      prepare: () async {
+        await tester.tap(find.text('AM'));
+        await tester.pump(const Duration(milliseconds: 700));
+        await tester.tap(find.text('CR'));
+        await tester.pump(const Duration(milliseconds: 880));
+        await tester.pump(const Duration(milliseconds: 170));
+      },
     );
 
   });

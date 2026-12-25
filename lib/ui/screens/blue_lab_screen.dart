@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../providers/app_providers.dart';
@@ -94,6 +95,109 @@ Color blendMix(Map<String, double> volumes) {
   );
 }
 
+/// A discovered compound (the reaction genome): an exact reagent set, the
+/// hue the liquid morphs to — a NEW substance, not a blend of its sources —
+/// and the spectacle its synthesis earns. Pure data plus one pure matcher,
+/// so the table is unit-testable without pumping the lab.
+enum ReactionSpectacle { smokeFog, explosion, humGlow, bloom, gentleRise, flickerMud }
+
+@immutable
+class ReactionDef {
+  const ReactionDef({
+    required this.id,
+    required this.name,
+    required this.reagents,
+    required this.hue,
+    required this.spectacle,
+  });
+
+  final String id;
+  final String name;
+  final Set<String> reagents;
+  final Color hue;
+  final ReactionSpectacle spectacle;
+}
+
+const List<ReactionDef> reactionTable = <ReactionDef>[
+  ReactionDef(
+    id: 'SEQ-01',
+    name: 'Teal Hum',
+    reagents: <String>{'azure', 'verdant'},
+    hue: Color(0xFF17C3B2),
+    spectacle: ReactionSpectacle.humGlow,
+  ),
+  ReactionDef(
+    id: 'SEQ-02',
+    name: 'Violet Fume',
+    reagents: <String>{'azure', 'crimson'},
+    hue: Color(0xFF8B5CF6),
+    spectacle: ReactionSpectacle.smokeFog,
+  ),
+  ReactionDef(
+    id: 'SEQ-03',
+    name: 'Flashpoint',
+    reagents: <String>{'amber', 'crimson'},
+    hue: Color(0xFFEF4B2A),
+    spectacle: ReactionSpectacle.explosion,
+  ),
+  ReactionDef(
+    id: 'SEQ-04',
+    name: 'Prism Bloom',
+    reagents: <String>{'azure', 'amber', 'verdant'},
+    hue: Color(0xFFB4F224),
+    spectacle: ReactionSpectacle.bloom,
+  ),
+  ReactionDef(
+    id: 'SEQ-05',
+    name: 'Solar Nectar',
+    reagents: <String>{'amber', 'verdant'},
+    hue: Color(0xFFD8E24B),
+    spectacle: ReactionSpectacle.gentleRise,
+  ),
+  ReactionDef(
+    id: 'SEQ-06',
+    name: 'Umbral Mud',
+    reagents: <String>{'crimson', 'verdant'},
+    hue: Color(0xFF463A5E),
+    spectacle: ReactionSpectacle.flickerMud,
+  ),
+  ReactionDef(
+    id: 'SEQ-07',
+    name: 'Copper Sky',
+    reagents: <String>{'azure', 'amber'},
+    hue: Color(0xFF2FBF9B),
+    spectacle: ReactionSpectacle.gentleRise,
+  ),
+  ReactionDef(
+    id: 'SEQ-08',
+    name: 'Grand Synthesis',
+    reagents: <String>{'azure', 'amber', 'verdant', 'crimson'},
+    hue: Color(0xFFF26DAD),
+    spectacle: ReactionSpectacle.bloom,
+  ),
+];
+
+/// The reaction a settled mix earns, if the reagents present (above a
+/// whisper of volume) exactly match a genome entry.
+ReactionDef? reactionForMix(Map<String, double> volumes) {
+  final Set<String> present = <String>{
+    for (final MapEntry<String, double> e in volumes.entries)
+      if (e.value > 0.02) e.key,
+  };
+  if (present.isEmpty) return null;
+  for (final ReactionDef def in reactionTable) {
+    if (def.reagents.length == present.length &&
+        def.reagents.containsAll(present)) {
+      return def;
+    }
+  }
+  return null;
+}
+
+/// The resting liquid: translucent cool blue (Blue's identity), held in an
+/// untouched beaker and tinting every settled blend a whisper toward home.
+const Color kRestingBlue = Color(0xFF2F81F7);
+
 /// Blue — Maya's chemistry sim (spec §8 + the Blue design document).
 ///
 /// Matte charcoal, 1px silver glassware, monospaced state text, no labels,
@@ -108,11 +212,23 @@ class BlueLabScreen extends ConsumerStatefulWidget {
 }
 
 class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _anim = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 12),
   )..repeat();
+
+  /// The pour itself (~400ms class, gel-stretched) and the reaction
+  /// spectacle clock. Controller-driven, so pours settle deterministically
+  /// under fake async — the old Stopwatch loop never advanced there.
+  late final AnimationController _pourAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  );
+  late final AnimationController _fx = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
 
   String? _pouringId;
   double _pourProgress = 0;
@@ -123,6 +239,20 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
   Timer? _anomalyTimer;
   bool _reactionPlate = false;
   Timer? _reactionTimer;
+
+  ReactionDef? _spectacle;
+  Color? _reactionHue;
+  Color? _hueFrom;
+  Color _fromColor = kRestingBlue;
+  Offset? _arcStart;
+  Offset? _arcEnd;
+  final GlobalKey _beakerKey = GlobalKey();
+  final Map<String, GlobalKey> _bottleKeys = <String, GlobalKey>{
+    for (final BlueBottle b in blueBottles) b.id: GlobalKey(),
+  };
+  Set<String> _discovered = <String>{};
+  String? _logLine;
+  Timer? _logTimer;
 
   Map<String, double> get _mix {
     if (_pouringId == null) return ref.read(phoneOsProvider).blueMix;
@@ -147,6 +277,23 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
   void initState() {
     super.initState();
     _audio = ref.read(audioServiceProvider);
+    _pourAnim.addListener(() {
+      if (mounted) setState(() => _pourProgress = _pourAnim.value);
+    });
+    _pourAnim.addStatusListener((AnimationStatus status) {
+      if (status == AnimationStatus.completed) _settlePour();
+    });
+    _fx.addStatusListener((AnimationStatus status) {
+      if (status == AnimationStatus.completed &&
+          mounted &&
+          _spectacle != null) {
+        setState(() {
+          _spectacle = null;
+          _stateText = 'STABLE';
+        });
+      }
+    });
+    unawaited(_loadDiscoveries());
     if (AudioService.canUsePlatform) {
       unawaited(_audio.playLoop('lab_hum.wav', volume: 0.35));
     }
@@ -155,6 +302,9 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
   @override
   void dispose() {
     _anim.dispose();
+    _pourAnim.dispose();
+    _fx.dispose();
+    _logTimer?.cancel();
     _anomalyTimer?.cancel();
     _reactionTimer?.cancel();
     if (AudioService.canUsePlatform) {
@@ -164,90 +314,100 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
     super.dispose();
   }
 
-  Future<void> _pour(String bottleId) async {
+  double get _pourEase {
+    final BlueBottle bottle = bottleById(_pouringId!);
+    return (bottle.isGel ? Curves.easeOut : Curves.easeIn)
+        .transform(_pourProgress);
+  }
+
+  void _pour(String bottleId) {
     if (_pouringId != null) return;
     final BlueBottle bottle = bottleById(bottleId);
     final Map<String, double> current =
         Map<String, double>.from(ref.read(phoneOsProvider).blueMix);
-    final double total = current.values.fold<double>(0, (double a, double b) => a + b);
+    final double total =
+        current.values.fold<double>(0, (double a, double b) => a + b);
     const double dose = 0.34;
     final Map<String, double> target = Map<String, double>.from(current);
-    target[bottleId] = ((target[bottleId] ?? 0) + dose).clamp(0.0, 1.0).toDouble();
-    double targetTotal = target.values.fold<double>(0, (double a, double b) => a + b);
+    target[bottleId] =
+        ((target[bottleId] ?? 0) + dose).clamp(0.0, 1.0).toDouble();
+    double targetTotal =
+        target.values.fold<double>(0, (double a, double b) => a + b);
     if (targetTotal > 1) {
       // A full beaker takes no more: scale every share down proportionally.
       final double scale = 1 / targetTotal;
       target.updateAll((String _, double v) => v * scale);
       targetTotal = 1;
     }
-    if (targetTotal <= total && (target[bottleId] ?? 0) <= (current[bottleId] ?? 0)) {
+    if (targetTotal <= total &&
+        (target[bottleId] ?? 0) <= (current[bottleId] ?? 0)) {
       return; // beaker already full of this — nothing pours
     }
 
+    _measureArc(bottleId);
     setState(() {
       _pouringId = bottleId;
       _fromMix = current;
       _toMix = target;
       _pourProgress = 0;
+      // The tint starts where the liquid IS (a reaction hue, the resting
+      // pool, or the current blend) so the pour never flashes a new colour.
+      _fromColor = _reactionHue ??
+          (total <= 0.001 ? kRestingBlue : blendMix(current));
+      _reactionHue = null;
+      _hueFrom = null;
+      _spectacle = null;
       _stateText = 'MIXING';
       _anomaly = false;
     });
+    _fx.stop();
+    _fx.value = 0;
     unawaited(ref.read(hapticsServiceProvider).pickup());
     if (AudioService.canUsePlatform) {
       unawaited(_audio.playLoop2('pour.wav', volume: 0.4));
     }
+    // ~400ms-class pours, gel-stretched: thin fluids land fast, the gel
+    // stretches (0.50s azure → 0.80s verdant).
+    _pourAnim.duration =
+        Duration(milliseconds: (420 + bottle.viscosity * 380).round());
+    _pourAnim.forward(from: 0);
+  }
 
-    final Duration duration =
-        Duration(milliseconds: (700 + bottle.viscosity * 1500).round());
-    final Stopwatch watch = Stopwatch()..start();
-    while (watch.elapsed < duration) {
-      await Future<void>.delayed(const Duration(milliseconds: 33));
-      if (!mounted) return;
-      setState(() => _pourProgress =
-          (watch.elapsed.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0));
-      if (watch.elapsed.inMilliseconds % 132 < 33) {
-        unawaited(ref.read(hapticsServiceProvider).checkClick());
-      }
-    }
-    if (!mounted) return;
-
+  /// The pour landed: persist the mix, then either trigger the genome
+  /// reaction it completed or fall back to the older stability verdicts.
+  void _settlePour() {
+    if (_pouringId == null || !mounted) return;
+    final Map<String, double> target = _toMix;
     if (AudioService.canUsePlatform) {
       unawaited(_audio.stopLoop2());
     }
     final PhoneOsState os = ref.read(phoneOsProvider);
     ref.read(phoneOsProvider.notifier).setBlueMix(target);
     final verdict = judgeMix(target);
+    final ReactionDef? recipe = reactionForMix(target);
     setState(() {
       _pouringId = null;
       _pourProgress = 0;
-      _stateText = verdict.unstable ? 'UNSTABLE' : 'STABLE';
     });
 
-    if (AudioService.canUsePlatform) {
-      final AudioService audio = ref.read(audioServiceProvider);
-      if (verdict.unstable) {
-        unawaited(audio.playSfx('hack_fail.mp3'));
-      } else if (verdict.harmonious) {
-        unawaited(audio.playSfx('hack_success.mp3', volume: 0.55));
-      }
-    }
-    if (verdict.unstable) {
-      unawaited(ref.read(hapticsServiceProvider).vibrate('error'));
+    if (recipe != null) {
+      _triggerReaction(recipe, blendMix(target));
     } else {
-      unawaited(ref.read(hapticsServiceProvider).settleThud());
-    }
-
-    if (verdict.hiddenAnomaly) {
-      // The echo: half a second of flicker and scrambled state text. Nothing
-      // in the UI names it, which is the point (spec §8 hidden texture).
-      setState(() => _anomaly = true);
+      setState(() => _stateText = verdict.unstable ? 'UNSTABLE' : 'STABLE');
       if (AudioService.canUsePlatform) {
-        unawaited(ref.read(audioServiceProvider).playSfx('static_glitch.mp3', volume: 0.5));
+        final AudioService audio = ref.read(audioServiceProvider);
+        if (verdict.unstable) {
+          unawaited(audio.playSfx('hack_fail.mp3'));
+        } else if (verdict.harmonious) {
+          unawaited(audio.playSfx('hack_success.mp3', volume: 0.55));
+        }
       }
-      _anomalyTimer?.cancel();
-      _anomalyTimer = Timer(const Duration(milliseconds: 500), () {
-        if (mounted) setState(() => _anomaly = false);
-      });
+      if (verdict.unstable) {
+        unawaited(ref.read(hapticsServiceProvider).vibrate('error'));
+      } else {
+        unawaited(ref.read(hapticsServiceProvider).settleThud());
+      }
+      if (verdict.hiddenAnomaly) _flickerAnomaly();
     }
 
     // The single silent notification after extended play (Blue design doc).
@@ -261,10 +421,140 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
     }
   }
 
+  void _flickerAnomaly() {
+    // The echo: half a second of flicker and scrambled state text. Nothing
+    // in the UI names it, which is the point (spec §8 hidden texture).
+    setState(() => _anomaly = true);
+    if (AudioService.canUsePlatform) {
+      unawaited(
+          ref.read(audioServiceProvider).playSfx('static_glitch.mp3', volume: 0.5));
+    }
+    _anomalyTimer?.cancel();
+    _anomalyTimer = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) setState(() => _anomaly = false);
+    });
+  }
+
+  /// A genome entry matched: morph the liquid to its hue, run its
+  /// spectacle, and — the first time — log the discovery in the Field
+  /// Notes and persist it. Repeat syntheses still perform; only the
+  /// codex entry is earned once. Device-local only: no save flags, no
+  /// story, no trust.
+  void _triggerReaction(ReactionDef def, Color fromColor) {
+    setState(() {
+      _spectacle = def;
+      _reactionHue = def.hue;
+      _hueFrom = fromColor;
+      _stateText = 'REACTING';
+    });
+    _fx.duration = switch (def.spectacle) {
+      ReactionSpectacle.explosion => const Duration(milliseconds: 1100),
+      ReactionSpectacle.smokeFog => const Duration(milliseconds: 2600),
+      ReactionSpectacle.humGlow => const Duration(milliseconds: 2200),
+      ReactionSpectacle.bloom => const Duration(milliseconds: 2400),
+      ReactionSpectacle.gentleRise => const Duration(milliseconds: 1800),
+      ReactionSpectacle.flickerMud => const Duration(milliseconds: 1200),
+    };
+    _fx.forward(from: 0);
+
+    if (!_discovered.contains(def.id)) {
+      unawaited(_recordDiscovery(def.id));
+      setState(() => _logLine = 'Synthesized: ${def.id} · ${def.name}');
+      _logTimer?.cancel();
+      _logTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted) setState(() => _logLine = null);
+      });
+    }
+
+    final HapticsService haptics = ref.read(hapticsServiceProvider);
+    final bool sound = AudioService.canUsePlatform;
+    switch (def.spectacle) {
+      case ReactionSpectacle.explosion:
+        if (sound) {
+          unawaited(ref.read(audioServiceProvider).playSfx('hack_fail.mp3'));
+        }
+        unawaited(haptics.vibrate('error'));
+      case ReactionSpectacle.smokeFog:
+        if (sound) {
+          unawaited(ref.read(audioServiceProvider)
+              .playSfx('static_glitch.mp3', volume: 0.5));
+        }
+        unawaited(haptics.vibrate('short'));
+      case ReactionSpectacle.humGlow:
+        if (sound) {
+          unawaited(ref.read(audioServiceProvider)
+              .playSfx('hack_success.mp3', volume: 0.4));
+        }
+        unawaited(haptics.vibrate('light'));
+      case ReactionSpectacle.bloom:
+        if (sound) {
+          unawaited(ref.read(audioServiceProvider)
+              .playSfx('hack_success.mp3', volume: 0.55));
+        }
+        unawaited(haptics.vibrate('double'));
+      case ReactionSpectacle.gentleRise:
+        if (sound) {
+          unawaited(ref.read(audioServiceProvider)
+              .playSfx('hack_success.mp3', volume: 0.35));
+        }
+        unawaited(haptics.settleThud());
+      case ReactionSpectacle.flickerMud:
+        _flickerAnomaly();
+        unawaited(haptics.vibrate('short'));
+    }
+  }
+
+  /// Where the arc runs from (the tapped bottle's mouth) and to (the
+  /// beaker's mouth), in screen coordinates — the overlay that draws the
+  /// stream sits at the body origin, so global == local there.
+  void _measureArc(String bottleId) {
+    final BuildContext? bottleCtx = _bottleKeys[bottleId]?.currentContext;
+    final BuildContext? beakerCtx = _beakerKey.currentContext;
+    if (bottleCtx == null || beakerCtx == null) return;
+    final RenderObject? bottleRo = bottleCtx.findRenderObject();
+    final RenderObject? beakerRo = beakerCtx.findRenderObject();
+    if (bottleRo is! RenderBox || beakerRo is! RenderBox) return;
+    _arcStart = bottleRo.localToGlobal(Offset(bottleRo.size.width / 2, 2));
+    _arcEnd = beakerRo.localToGlobal(
+        Offset(beakerRo.size.width / 2, beakerRo.size.height * 0.12));
+  }
+
+  static const String _kSynthesizedKey = 'blue.synthesized';
+
+  Future<void> _loadDiscoveries() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? raw = prefs.getString(_kSynthesizedKey);
+      if (!mounted || raw == null) return;
+      setState(() => _discovered =
+          raw.split(',').where((String s) => s.isNotEmpty).toSet());
+    } catch (_) {
+      // A bench that forgets is still a bench.
+    }
+  }
+
+  Future<void> _recordDiscovery(String id) async {
+    setState(() => _discovered = <String>{..._discovered, id});
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kSynthesizedKey, _discovered.join(','));
+    } catch (_) {
+      // The discovery lives for this session at least.
+    }
+  }
+
   void _rinse() {
     if (_pouringId != null) return;
     ref.read(phoneOsProvider.notifier).setBlueMix(const <String, double>{}, countPour: false);
-    setState(() => _stateText = 'IDLE');
+    _fx.stop();
+    _fx.value = 0;
+    setState(() {
+      _stateText = 'IDLE';
+      _reactionHue = null;
+      _hueFrom = null;
+      _spectacle = null;
+      _anomaly = false;
+    });
   }
 
   String get _displayState {
@@ -285,9 +575,13 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
     final Map<String, double> mix = _pouringId == null
         ? os.blueMix
         : _mix;
-    final Color liquid = blendMix(mix);
+    final Color blended = blendMix(mix);
     final double fill = mix.values.fold<double>(0, (double a, double b) => a + b).clamp(0.0, 1.0);
     final bool mixing = _pouringId != null;
+    // An untouched beaker holds the resting blue pool; a settled blend
+    // keeps a whisper of it so it never reads dead.
+    final bool resting = fill <= 0.001 && _reactionHue == null && !mixing;
+    final double shelfFill = resting ? 0.22 : fill;
 
     return Scaffold(
       backgroundColor: AppColors.blueBackground,
@@ -295,7 +589,21 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
         children: <Widget>[
           SafeArea(
             bottom: false,
-            child: Column(
+            child: AnimatedBuilder(
+              animation: _fx,
+              builder: (BuildContext context, Widget? child) {
+                // Explosion shake: hard kick decaying over the burst.
+                final double p = _fx.value;
+                final bool boom =
+                    _spectacle?.spectacle == ReactionSpectacle.explosion;
+                final double amp = boom ? (1 - p) * (1 - p) * 10 : 0;
+                return Transform.translate(
+                  offset: Offset(
+                      math.sin(p * 46) * amp, math.cos(p * 39) * amp * 0.7),
+                  child: child,
+                );
+              },
+              child: Column(
               children: <Widget>[
                 _BlueStatusBar(onRinse: _rinse),
                 Expanded(
@@ -330,44 +638,107 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
                       Expanded(
                         child: Center(
                           child: DragTarget<String>(
+                            key: _beakerKey,
                             onWillAcceptWithDetails: (DragTargetDetails<String> d) =>
                                 _pouringId == null,
                             onAcceptWithDetails: (DragTargetDetails<String> d) =>
                                 _pour(d.data),
                             builder: (BuildContext context,
                                 List<String?> candidates, List<dynamic> rejected) {
-                              return AnimatedBuilder(
-                                animation: _anim,
-                                builder: (BuildContext context, Widget? child) {
-                                  return CustomPaint(
-                                    size: const Size(210, 270),
-                                    painter: _BeakerPainter(
-                                      fill: candidates.isNotEmpty
-                                          ? (fill + 0.06).clamp(0.0, 1.0).toDouble()
-                                          : fill,
-                                      color: liquid,
-                                      t: _anim.value,
-                                      agitation: mixing ? 1.0 : 0.25,
-                                      anomaly: _anomaly,
+                              return Stack(
+                                alignment: Alignment.center,
+                                children: <Widget>[
+                                  AnimatedBuilder(
+                                    animation: Listenable.merge(
+                                        <Listenable>[_anim, _fx]),
+                                    builder:
+                                        (BuildContext context, Widget? child) {
+                                      // Liquid colour, resolved per frame
+                                      // so the reaction morph and the pour
+                                      // tint animate with their clocks: a
+                                      // reacting hue wins, mid-pour tints
+                                      // from where it was, rest is the
+                                      // blue pool, settled blends keep a
+                                      // whisper of blue.
+                                      final Color liquid;
+                                      final double liquidAlpha;
+                                      if (_spectacle != null &&
+                                          _reactionHue != null) {
+                                        final double mp = math.min(
+                                            1.0, _fx.value * 2.4);
+                                        liquid = Color.lerp(
+                                            _hueFrom ?? blended,
+                                            _reactionHue!,
+                                            Curves.easeInOut.transform(mp))!;
+                                        liquidAlpha = 0.9;
+                                      } else if (_reactionHue != null) {
+                                        liquid = _reactionHue!;
+                                        liquidAlpha = 0.9;
+                                      } else if (mixing) {
+                                        liquid = Color.lerp(_fromColor,
+                                            blended, _pourEase)!;
+                                        liquidAlpha = 0.88;
+                                      } else if (resting) {
+                                        liquid = kRestingBlue;
+                                        liquidAlpha = 0.55;
+                                      } else {
+                                        liquid = Color.lerp(
+                                            blended, kRestingBlue, 0.10)!;
+                                        liquidAlpha = 0.88;
+                                      }
+                                      return CustomPaint(
+                                        size: const Size(190, 244),
+                                        painter: _BeakerPainter(
+                                          fill: candidates.isNotEmpty
+                                              ? (shelfFill + 0.06)
+                                                  .clamp(0.0, 1.0)
+                                                  .toDouble()
+                                              : shelfFill,
+                                          color: liquid,
+                                          alpha: liquidAlpha,
+                                          t: _anim.value,
+                                          agitation: mixing ||
+                                                  _spectacle != null
+                                              ? (_spectacle?.spectacle ==
+                                                      ReactionSpectacle
+                                                          .explosion
+                                                  ? 1.5
+                                                  : 1.0)
+                                              : 0.25,
+                                          anomaly: _anomaly,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  if (_spectacle != null)
+                                    IgnorePointer(
+                                      child: AnimatedBuilder(
+                                        animation: _fx,
+                                        builder:
+                                            (BuildContext context, Widget? child) {
+                                          return CustomPaint(
+                                            size: const Size(280, 340),
+                                            painter: _ReactionPainter(
+                                              kind: _spectacle!.spectacle,
+                                              progress: _fx.value,
+                                              hue: _spectacle!.hue,
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     ),
-                                  );
-                                },
+                                ],
                               );
                             },
                           ),
                         ),
                       ),
-                      // The pouring stream, when a gel is stretching.
-                      SizedBox(
-                        height: 26,
-                        child: mixing
-                            ? _PourStream(
-                                bottle: bottleById(_pouringId!),
-                                progress: _pourProgress,
-                              )
-                            : null,
+                      const SizedBox(height: 4),
+                      _CodexPanel(
+                        discovered: _discovered,
+                        logLine: _logLine,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 10),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
                         child: Row(
@@ -375,6 +746,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
                           children: <Widget>[
                             for (final BlueBottle bottle in blueBottles)
                               _BottleChip(
+                                key: _bottleKeys[bottle.id],
                                 bottle: bottle,
                                 onPour: () => _pour(bottle.id),
                               ),
@@ -384,6 +756,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
                     ],
                   ),
                 ),
+                ),
               ],
             ),
           ),
@@ -391,6 +764,37 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
             Positioned.fill(
               child: IgnorePointer(
                 child: Container(color: const Color(0x14FF2B2B)),
+              ),
+            ),
+          if (_spectacle?.spectacle == ReactionSpectacle.explosion)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _fx,
+                  builder: (BuildContext context, Widget? child) {
+                    final double p = _fx.value;
+                    if (p >= 0.35) return const SizedBox.shrink();
+                    return Container(
+                      color: const Color(0xFFFF2B2B).withValues(
+                        alpha: (0.35 - p) / 0.35 * 0.32,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          if (_pouringId != null && _arcStart != null && _arcEnd != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _PourArcPainter(
+                    start: _arcStart!,
+                    end: _arcEnd!,
+                    progress: _pourProgress,
+                    color: bottleById(_pouringId!).color,
+                    isGel: bottleById(_pouringId!).isGel,
+                  ),
+                ),
               ),
             ),
           // The native gesture bar replaces the old frosted dock
@@ -453,7 +857,7 @@ class _BlueStatusBar extends ConsumerWidget {
 }
 
 class _BottleChip extends ConsumerWidget {
-  const _BottleChip({required this.bottle, required this.onPour});
+  const _BottleChip({super.key, required this.bottle, required this.onPour});
 
   final BlueBottle bottle;
   final VoidCallback onPour;
@@ -562,6 +966,7 @@ class _BeakerPainter extends CustomPainter {
   const _BeakerPainter({
     required this.fill,
     required this.color,
+    required this.alpha,
     required this.t,
     required this.agitation,
     required this.anomaly,
@@ -569,6 +974,7 @@ class _BeakerPainter extends CustomPainter {
 
   final double fill;
   final Color color;
+  final double alpha;
   final double t;
   final double agitation;
   final bool anomaly;
@@ -614,7 +1020,7 @@ class _BeakerPainter extends CustomPainter {
       );
       canvas.drawPath(
         liquid,
-        Paint()..color = color.withValues(alpha: anomaly ? 0.65 : 0.88),
+        Paint()..color = color.withValues(alpha: anomaly ? 0.65 : alpha),
       );
       // Bubbles: deterministic drift upward, denser while agitated.
       final math.Random rng = math.Random(41);
@@ -654,32 +1060,340 @@ class _BeakerPainter extends CustomPainter {
   bool shouldRepaint(_BeakerPainter old) =>
       old.fill != fill ||
       old.color != color ||
+      old.alpha != alpha ||
       old.t != t ||
       old.agitation != agitation ||
       old.anomaly != anomaly;
 }
 
-class _PourStream extends StatelessWidget {
-  const _PourStream({required this.bottle, required this.progress});
+/// The pour itself: a coloured stream arcing from the tapped bottle's
+/// mouth into the beaker. The head races out along the curve, droplets
+/// trail it, gels pour wider and stretch thinner, and a splash ring
+/// lands where the stream meets the liquid.
+class _PourArcPainter extends CustomPainter {
+  const _PourArcPainter({
+    required this.start,
+    required this.end,
+    required this.progress,
+    required this.color,
+    required this.isGel,
+  });
 
-  final BlueBottle bottle;
+  final Offset start;
+  final Offset end;
   final double progress;
+  final Color color;
+  final bool isGel;
+
+  Offset _quad(Offset a, Offset c, Offset b, double t) {
+    final double u = 1 - t;
+    return Offset(
+      u * u * a.dx + 2 * u * t * c.dx + t * t * b.dx,
+      u * u * a.dy + 2 * u * t * c.dy + t * t * b.dy,
+    );
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double p = progress.clamp(0.0, 1.0);
+    if (p <= 0.001) return;
+    final Offset control = Offset(
+      start.dx + (end.dx - start.dx) * 0.72,
+      math.min(start.dy, end.dy) - 46,
+    );
+    final double head =
+        Curves.easeOutCubic.transform((p * 1.45).clamp(0.0, 1.0));
+    final Path path = Path()..moveTo(start.dx, start.dy);
+    const int steps = 24;
+    final int upto = (steps * head).round().clamp(0, steps);
+    for (int i = 1; i <= upto; i++) {
+      final Offset pt = _quad(start, control, end, i / steps);
+      path.lineTo(pt.dx, pt.dy);
+    }
+    final double swell =
+        math.sin(math.pi * (p * 1.15).clamp(0.0, 1.0));
+    final double width = isGel ? 3.5 + 5.5 * swell : 3 + 3 * swell;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color.withValues(alpha: 0.92)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width,
+    );
+    final Paint drop = Paint()..color = color.withValues(alpha: 0.9);
+    for (int i = 0; i < 3; i++) {
+      final double t = head - i * 0.13;
+      if (t <= 0.02) continue;
+      canvas.drawCircle(_quad(start, control, end, t), 3.4 - i * 0.8, drop);
+    }
+    if (p > 0.8) {
+      final double a = ((p - 0.8) / 0.2).clamp(0.0, 1.0);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: end,
+          width: 26 * a + 8,
+          height: 6 + 4 * a,
+        ),
+        Paint()..color = color.withValues(alpha: 0.5 * (1 - a)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PourArcPainter old) =>
+      old.start != start ||
+      old.end != end ||
+      old.progress != progress ||
+      old.color != color ||
+      old.isGel != isGel;
+}
+
+/// A reaction's spectacle, drawn over the beaker mouth: smoke and fogged
+/// glass, an explosion burst, expanding hum rings, a particle bloom, a
+/// gentle rise of sparks, or the mud's dark wisps. Particles are seeded
+/// per kind, so the show is deterministic frame to frame.
+class _ReactionPainter extends CustomPainter {
+  const _ReactionPainter({
+    required this.kind,
+    required this.progress,
+    required this.hue,
+  });
+
+  final ReactionSpectacle kind;
+  final double progress;
+  final Color hue;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double p = progress.clamp(0.0, 1.0);
+    if (p <= 0.001 || p >= 1.0) return;
+    final Offset origin = Offset(size.width / 2, size.height * 0.27);
+    final math.Random rng = math.Random(9100 + kind.index * 131);
+    switch (kind) {
+      case ReactionSpectacle.smokeFog:
+        final double fog =
+            math.sin(math.pi * math.min(1.0, p * 1.25));
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(size.width * 0.18, size.height * 0.16,
+                size.width * 0.64, size.height * 0.72),
+            const Radius.circular(18),
+          ),
+          Paint()
+            ..color = Colors.white.withValues(alpha: fog * 0.30)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
+        );
+        for (int i = 0; i < 9; i++) {
+          final double life = (p * 1.5 - i * 0.11) % 1.0;
+          final Offset c =
+              origin + Offset(math.sin(i * 2.4) * 20, -life * 130);
+          canvas.drawCircle(
+            c,
+            7 + life * 24,
+            Paint()
+              ..color =
+                  const Color(0xFFB9C0C7).withValues(alpha: (1 - life) * 0.30)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+          );
+        }
+      case ReactionSpectacle.explosion:
+        final double ease = 1 - math.pow(1 - p, 3).toDouble();
+        canvas.drawCircle(
+          origin,
+          16 + ease * 54,
+          Paint()
+            ..color =
+                const Color(0xFFFFD9B0).withValues(alpha: (1 - p) * 0.85)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        );
+        for (int i = 0; i < 38; i++) {
+          final double ang = rng.nextDouble() * math.pi * 2;
+          final double dist = ease * (46 + rng.nextDouble() * 96);
+          final Offset c = origin +
+              Offset(math.cos(ang) * dist, math.sin(ang) * dist * 0.82);
+          canvas.drawCircle(
+            c,
+            1.2 + rng.nextDouble() * 2.6,
+            Paint()
+              ..color = (i % 3 == 0
+                      ? const Color(0xFFFFE08A)
+                      : hue)
+                  .withValues(alpha: (1 - p) * 0.95),
+          );
+        }
+      case ReactionSpectacle.humGlow:
+        for (int i = 0; i < 3; i++) {
+          final double r = ((p * 1.6 + i * 0.33) % 1.0) * 150;
+          canvas.drawCircle(
+            origin,
+            r,
+            Paint()
+              ..color = hue.withValues(alpha: (1 - r / 150) * 0.45)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2,
+          );
+        }
+        canvas.drawCircle(
+          origin,
+          34,
+          Paint()
+            ..color = hue.withValues(alpha: 0.30 + 0.12 * math.sin(p * 22))
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
+        );
+      case ReactionSpectacle.bloom:
+        canvas.drawCircle(
+          origin,
+          46,
+          Paint()
+            ..color = hue.withValues(alpha: (1 - p) * 0.35)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+        );
+        final HSVColor base = HSVColor.fromColor(hue);
+        for (int i = 0; i < 44; i++) {
+          final double ang =
+              -math.pi / 2 + (rng.nextDouble() - 0.5) * 2.2;
+          final double dist =
+              (1 - math.pow(1 - p, 2).toDouble()) *
+                  (36 + rng.nextDouble() * 130);
+          final Offset c = origin +
+              Offset(math.cos(ang) * dist, math.sin(ang) * dist);
+          final HSVColor hsv =
+              base.withHue((base.hue + i * 24) % 360);
+          canvas.drawCircle(
+            c,
+            1.4 + rng.nextDouble() * 2.8,
+            Paint()
+              ..color = hsv.toColor().withValues(alpha: (1 - p * 0.75) * 0.95),
+          );
+        }
+      case ReactionSpectacle.gentleRise:
+        for (int i = 0; i < 14; i++) {
+          final double life = (p * 1.3 - i * 0.09) % 1.0;
+          final Offset c = origin +
+              Offset(math.sin(i * 1.7 + life * 5) * 26, -life * 110);
+          canvas.drawCircle(
+            c,
+            1.6 + life * 2,
+            Paint()..color = hue.withValues(alpha: (1 - life) * 0.8),
+          );
+        }
+      case ReactionSpectacle.flickerMud:
+        for (int i = 0; i < 5; i++) {
+          final double life = (p * 1.6 - i * 0.19) % 1.0;
+          final Offset c =
+              origin + Offset(math.cos(i * 2.1) * 16, -life * 80);
+          canvas.drawCircle(
+            c,
+            5 + life * 14,
+            Paint()
+              ..color =
+                  const Color(0xFF4A4458).withValues(alpha: (1 - life) * 0.35)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+          );
+        }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ReactionPainter old) =>
+      old.kind != kind || old.progress != progress || old.hue != hue;
+}
+
+/// The Field Notes codex: every compound in the genome, discovered or
+/// still ???. Monospaced lab-readout chrome; the counter never leaves
+/// the header, and a fresh synthesis logs itself on the line beneath it.
+class _CodexPanel extends StatelessWidget {
+  const _CodexPanel({required this.discovered, required this.logLine});
+
+  final Set<String> discovered;
+  final String? logLine;
 
   @override
   Widget build(BuildContext context) {
-    // Thin fluids: a straight stream. Gels: a stretching neck that thins
-    // before it drops (viscosity made visible, spec §8).
-    final double thickness = bottle.isGel
-        ? 3 + 9 * math.sin(progress * math.pi)
-        : 5;
-    return Center(
-      child: Container(
-        width: thickness,
-        height: 26,
-        decoration: BoxDecoration(
-          color: bottle.color.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(thickness / 2),
-        ),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 22),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1218),
+        border: Border.all(color: const Color(0xFF22303C)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Text(
+                'FIELD NOTES',
+                style: TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 11,
+                  letterSpacing: 2.4,
+                  color: Color(0xFF8E9BA6),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${discovered.length} of ${reactionTable.length} synthesized',
+                style: const TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 11,
+                  color: Color(0xFFC9D2D9),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 16,
+            child: logLine == null
+                ? null
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      logLine!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'JetBrainsMono',
+                        fontSize: 11,
+                        color: Color(0xFF7CF29C),
+                      ),
+                    ),
+                  ),
+          ),
+          for (final ReactionDef def in reactionTable)
+            SizedBox(
+              height: 17,
+              child: Row(
+                children: <Widget>[
+                  if (discovered.contains(def.id)) ...<Widget>[
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: def.hue,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    discovered.contains(def.id)
+                        ? '${def.id} · ${def.name}'
+                        : '??? · unknown compound',
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 11,
+                      color: discovered.contains(def.id)
+                          ? const Color(0xFFC9D2D9)
+                          : const Color(0xFF5A6068),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -217,6 +217,29 @@ void main() {
       expect(verdict.unstable, isFalse,
           reason: 'the anomaly must never announce itself as a buzz');
     });
+
+    test('the reaction genome matches exact reagent sets', () {
+      String? id(Map<String, double> mix) => reactionForMix(mix)?.id;
+      expect(id(const <String, double>{'azure': 0.34, 'verdant': 0.34}), 'SEQ-01');
+      expect(id(const <String, double>{'azure': 0.34, 'crimson': 0.34}), 'SEQ-02');
+      expect(id(const <String, double>{'amber': 0.34, 'crimson': 0.34}), 'SEQ-03');
+      expect(id(const <String, double>{'azure': 0.3, 'amber': 0.3, 'verdant': 0.3}), 'SEQ-04');
+      expect(id(const <String, double>{'amber': 0.34, 'verdant': 0.34}), 'SEQ-05');
+      expect(id(const <String, double>{'crimson': 0.34, 'verdant': 0.34}), 'SEQ-06');
+      expect(id(const <String, double>{'azure': 0.34, 'amber': 0.34}), 'SEQ-07');
+      expect(
+        id(const <String, double>{
+          'azure': 0.25, 'amber': 0.25, 'verdant': 0.25, 'crimson': 0.25,
+        }),
+        'SEQ-08',
+      );
+      expect(id(const <String, double>{'azure': 0.5}), isNull,
+          reason: 'a single reagent is not a compound');
+      expect(id(const <String, double>{}), isNull);
+      expect(id(const <String, double>{'azure': 0.34, 'verdant': 0.01}), isNull,
+          reason: 'below the presence whisper does not count');
+      expect(reactionTable.length, 8);
+    });
   });
 
   group('note conventions (§6)', () {
@@ -439,6 +462,82 @@ void main() {
       expect(errors, isEmpty, reason: errors.join('\n---\n'));
       expect(find.text('IDLE'), findsOneWidget);
       expect(find.text('AZ'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('blue pours a synthesis into the codex and remembers it',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.remove('blue.synthesized');
+
+      await tester.pumpWidget(host(const BlueLabScreen()));
+      await tester.pump(const Duration(milliseconds: 350));
+      // Whatever mix the shared store restored, start from an empty bench.
+      await tester.tap(find.text('rinse'));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Pristine codex: counter at zero, every row unknown, and the
+      // untouched beaker holds the resting blue pool.
+      expect(find.text('FIELD NOTES'), findsOneWidget);
+      expect(find.text('0 of 8 synthesized'), findsOneWidget);
+      expect(find.text('??? · unknown compound'), findsNWidgets(8));
+      Color? beakerColor;
+      for (final CustomPaint paint
+          in tester.widgetList<CustomPaint>(find.byType(CustomPaint))) {
+        if (paint.painter.runtimeType.toString().contains('Beaker')) {
+          beakerColor = (paint.painter! as dynamic).color as Color;
+        }
+      }
+      expect(beakerColor, const Color(0xFF2F81F7),
+          reason: 'resting liquid is translucent cool blue');
+
+      // Azure, then crimson: SEQ-02 Violet Fume synthesizes.
+      await tester.tap(find.text('AZ'));
+      await tester.pump(const Duration(milliseconds: 650));
+      await tester.tap(find.text('CR'));
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Synthesized: SEQ-02 · Violet Fume'), findsOneWidget);
+      expect(find.text('1 of 8 synthesized'), findsOneWidget);
+      expect(find.text('SEQ-02 · Violet Fume'), findsOneWidget);
+      expect(find.text('??? · unknown compound'), findsNWidgets(7));
+      expect(tester.takeException(), isNull);
+
+      // The discovery persists across mounts (device-local, not story).
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpWidget(host(const BlueLabScreen()));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('1 of 8 synthesized'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('blue: amber + crimson is the Flashpoint explosion',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.remove('blue.synthesized');
+
+      // Smallest phone, codex included: no layout errors allowed.
+      final List<String> errors =
+          await pumpCapturingErrors(tester, host(const BlueLabScreen()));
+      expect(errors, isEmpty, reason: errors.join('\n---\n'));
+
+      await tester.tap(find.text('rinse'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('AM'));
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.tap(find.text('CR'));
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(find.text('Synthesized: SEQ-03 · Flashpoint'), findsOneWidget);
+      expect(find.text('1 of 8 synthesized'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
