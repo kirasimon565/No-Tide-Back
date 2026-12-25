@@ -1358,7 +1358,7 @@ Future<void> main() async {
         await tester.pump(const Duration(milliseconds: 200));
         await tester.tap(find.text('AZ'));
         await tester.pump(const Duration(milliseconds: 150));
-        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump(const Duration(milliseconds: 210));
       },
     );
     await _capture(
@@ -1368,16 +1368,26 @@ Future<void> main() async {
       postPreparePumps: false,
       runPrepareAsync: false,
       prepare: () async {
-        // Fake-time pumps: amber settles, crimson lands (724ms pour),
-        // then step 170ms into the Flashpoint burst.
+        // Fake-time pumps, staged exactly like the unit test that
+        // proves this flow: small first pump after each tap (lets the
+        // ticker register), then the long settle pump. The expects
+        // name the stage if a tap ever misses again.
+        await tester.pump(const Duration(milliseconds: 120));
         await tester.tap(find.text('rinse'));
         await tester.pump(const Duration(milliseconds: 200));
         await tester.tap(find.text('AM'));
-        await tester.pump(const Duration(milliseconds: 700));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.text('MIXING'), findsOneWidget,
+            reason: 'CAP AM tap did not pour');
+        await tester.pump(const Duration(milliseconds: 750));
         await tester.tap(find.text('CR'));
         await tester.pump(const Duration(milliseconds: 150));
-        await tester.pump(const Duration(milliseconds: 640));
+        expect(find.text('MIXING'), findsOneWidget,
+            reason: 'CAP CR tap did not pour');
+        await tester.pump(const Duration(milliseconds: 800));
         await tester.pump(const Duration(milliseconds: 170));
+        expect(find.text('REACTING'), findsOneWidget,
+            reason: 'CAP CR settle did not react');
       },
     );
 
