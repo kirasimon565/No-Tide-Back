@@ -54,9 +54,13 @@ class LocalizedImageOverlay extends StatelessWidget {
   static const Map<String, _DocSlot> _slots = <String, _DocSlot>{
     'doc_genome_match.jpg': _DocSlot(
       left: 0.028,
-      top: 0.090,
+      // Covers the baked English header fully: the strip's glyphs sit
+      // low in their row, so the band starts a touch lower and runs
+      // taller than the text's nominal box (verified on the German
+      // proof capture — no English ghosting beneath the band).
+      top: 0.096,
       width: 0.944,
-      height: 0.046,
+      height: 0.054,
       key: 'doc.doc_genome_match.header',
     ),
     'doc_jessica_waveform.jpg': _DocSlot(

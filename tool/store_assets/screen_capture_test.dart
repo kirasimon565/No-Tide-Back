@@ -1284,6 +1284,12 @@ Future<void> main() async {
       hostWrapper: _hostGerman,
       prepare: () async {
         await tester.drag(find.byType(ListView), const Offset(0, -340));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Sprache'));
+        // Sheet route installs during the first pump's build (slide
+        // animation at 0); the second pump lets it settle into view.
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
       },
     );
     await _capture(
