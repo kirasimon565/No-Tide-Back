@@ -1009,8 +1009,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     ),
                     const Spacer(),
                     _ToolButton(
-                      label: '☑',
-                      style: const TextStyle(fontSize: 19),
+                      icon: Icons.check_box_outline_blank_rounded,
                       active: onChecklist,
                       activeColor: tagTint,
                       onTap: _insertChecklist,
@@ -1037,21 +1036,25 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
 class _ToolButton extends StatelessWidget {
   const _ToolButton({
-    required this.label,
-    required this.style,
+    this.label,
+    this.style,
+    this.icon,
     required this.onTap,
     this.active = false,
     this.activeColor = const Color(0xFF8E8E93),
-  });
+  }) : assert(label != null || icon != null);
 
-  final String label;
-  final TextStyle style;
+  final String? label;
+  final TextStyle? style;
+  final IconData? icon;
   final VoidCallback onTap;
   final bool active;
   final Color activeColor;
 
   @override
   Widget build(BuildContext context) {
+    final Color color =
+        active ? activeColor : const Color(0xFF8E8E93);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -1059,11 +1062,9 @@ class _ToolButton extends StatelessWidget {
         width: 44,
         height: 44,
         alignment: Alignment.center,
-        child: Text(
-          label,
-          style: style.copyWith(
-              color: active ? activeColor : const Color(0xFF8E8E93)),
-        ),
+        child: icon != null
+            ? Icon(icon, size: 21, color: color)
+            : Text(label!, style: style!.copyWith(color: color)),
       ),
     );
   }
