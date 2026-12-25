@@ -2259,6 +2259,16 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
+
+      // TEMP-DIAGNOSTIC: record framework errors verbatim for CI summary.
+      final List<String> caughtErrors = <String>[];
+      final void Function(FlutterErrorDetails)? prevOnError =
+          FlutterError.onError;
+      FlutterError.onError = (FlutterErrorDetails details) {
+        caughtErrors.add(details.toString());
+      };
+      addTearDown(() => FlutterError.onError = prevOnError);
+
       await tester.pumpWidget(
         _host(const PhoneHomeScreen(), store: offlineStore),
       );
@@ -2355,9 +2365,9 @@ void main() {
       }
       // Drawer gone (the dock's own Terminal label, of course, stays).
       expect(find.byKey(const Key('os-app-drawer')), findsNothing);
-      final Object? pendingDrawer = tester.takeException();
-      if (pendingDrawer != null) {
-        throw StateError('PENDING_EXC_DRAWER >>> $pendingDrawer <<<');
+      if (caughtErrors.isNotEmpty) {
+        throw StateError(
+            'CAUGHT_ERRORS_DRAWER >>> ${caughtErrors.join(' ~~~ ')} <<<');
       }
     });
 
@@ -2492,6 +2502,16 @@ void main() {
       // leaves.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // TEMP-DIAGNOSTIC: record framework errors verbatim for CI summary.
+      final List<String> caughtErrors = <String>[];
+      final void Function(FlutterErrorDetails)? prevOnError =
+          FlutterError.onError;
+      FlutterError.onError = (FlutterErrorDetails details) {
+        caughtErrors.add(details.toString());
+      };
+      addTearDown(() => FlutterError.onError = prevOnError);
+
       await tester.pumpWidget(
         _host(const PhoneHomeScreen(), store: offlineStore),
       );
@@ -2540,9 +2560,9 @@ void main() {
         if (find.byType(WallpaperPickerScreen).evaluate().isEmpty) break;
       }
       expect(find.byType(WallpaperPickerScreen), findsNothing);
-      final Object? pendingPicker = tester.takeException();
-      if (pendingPicker != null) {
-        throw StateError('PENDING_EXC_PICKER >>> $pendingPicker <<<');
+      if (caughtErrors.isNotEmpty) {
+        throw StateError(
+            'CAUGHT_ERRORS_PICKER >>> ${caughtErrors.join(' ~~~ ')} <<<');
       }
     });
 
