@@ -109,14 +109,14 @@ jobs:
               context = [value for line in lines[start + 1:start + 12]
                          if (value := line.strip())]
               diagnostic_window = (
-                  lines[max(previous_failure + 1, start - 300):start]
+                  lines[max(previous_failure + 1, start - 6000):start]
                   + lines[start + 1:start + 45]
               )
               for line in diagnostic_window:
                   value = line.strip()
                   if not value:
                       continue
-                  if re.search(r'Expected:|Actual:|Which:|reason:|Exception|Error:|StateError|Bad state:|TestFailure|scrollUntilVisible|test/[^ ]+\.dart \d+:\d+|file:///.* line \d+', value):
+                  if re.search(r'Expected:|Actual:|Which:|reason:|EXCEPTION CAUGHT|FlutterError|was thrown|thrown during|overflow|Bad state:|Null check|subtype|TestFailure|test/[^ ]+\.dart \d+:\d+|file:///.* line \d+', value):
                       details.append(value)
               # Diagnostics printed near the marker are more relevant than
               # earlier test logs; keep the last matches from this window.

@@ -179,8 +179,10 @@ void main() {
 
       final ProviderContainer second = ProviderContainer();
       addTearDown(second.dispose);
-      // The mock prefs answer in microtasks; flush a bounded number
-      // (never pumpEventQueue, whose loop can starve in fake async).
+      // Read first: build() kicks the async load. Then flush a bounded
+      // number of microtasks (never pumpEventQueue, whose loop can
+      // starve in fake async) until the stored choice lands.
+      second.read(languageProvider);
       for (int i = 0; i < 20; i++) {
         await Future<void>.microtask(() {});
       }
@@ -195,6 +197,7 @@ void main() {
 
       final ProviderContainer second = ProviderContainer();
       addTearDown(second.dispose);
+      second.read(subtitlesEnabledProvider);
       for (int i = 0; i < 20; i++) {
         await Future<void>.microtask(() {});
       }
