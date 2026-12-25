@@ -354,10 +354,17 @@ void main() {
       expect(container.read(vibrationEnabledProvider), isTrue);
 
       // Enabled: lock a miss (the carrier starts off-target by
-      // construction) and the miss haptic must reach the platform.
+      // construction) and the miss haptic must reach the platform. The
+      // buzz rides an async gate (ensureLoaded -> impact), so tap with
+      // pumps until it lands — the same tap/pump rhythm item 3 proves —
+      // rather than assuming one tap flushed every microtask.
+      await HapticsService.ensureLoaded();
       HapticsService.impactCountForTesting = 0;
-      await tester.tap(find.text('lock'));
-      await tester.pump(const Duration(milliseconds: 200));
+      for (int i = 0; i < 3 && HapticsService.impactCountForTesting == 0; i++) {
+        await tester.tap(find.text('lock'));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump();
+      }
       expect(
         HapticsService.impactCountForTesting,
         greaterThan(0),
@@ -373,8 +380,15 @@ void main() {
       expect(prefs.getBool('vibration_enabled'), isFalse);
 
       HapticsService.impactCountForTesting = 0;
+      final int attemptsBefore = _readout(tester)!.attempts;
       await tester.tap(find.text('lock'));
       await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(
+        _readout(tester)!.attempts,
+        attemptsBefore - 1,
+        reason: 'the disabled-section tap must really register a miss',
+      );
       final HapticsService haptics = HapticsService();
       for (final String pattern in <String>[
         'double',
