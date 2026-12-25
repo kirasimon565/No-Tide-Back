@@ -247,9 +247,12 @@ void main() {
       // The list is still scrolled to PLAYBACK, where the Language row
       // is in view: it must already read French — the switch-proof.
       expect(find.text('Langue'), findsOneWidget,
-          reason: 'einstellungen='
+          reason: 'reason: ein='
               '${find.text('Einstellungen').evaluate().isNotEmpty} '
-              'sprache=${find.text('Sprache').evaluate().isNotEmpty}');
+              'sprache=${find.text('Sprache').evaluate().isNotEmpty} '
+              'rawkey='
+              '${find.text('settings.language').evaluate().isNotEmpty} '
+              'valueFr=${find.widgetList<Text>(find.text('Français')).length}');
       // Bring the (now French) title back into the built viewport.
       for (int i = 0;
           i < 10 && find.text('Réglages').evaluate().isEmpty;
@@ -365,6 +368,7 @@ void main() {
           ],
         ),
         subtitles: false,
+        forced: const Locale('en'),
       ));
       await tester.pump(const Duration(milliseconds: 300));
       for (int i = 0;
