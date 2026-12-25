@@ -345,6 +345,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
       return; // beaker already full of this — nothing pours
     }
 
+    debugPrint('PUZZLE blue pour start $bottleId');
     _measureArc(bottleId);
     // Re-measure after the frame settles: the first attempt can race the
     // layout that follows a state change.
@@ -385,6 +386,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
   /// The pour landed: persist the mix, then either trigger the genome
   /// reaction it completed or fall back to the older stability verdicts.
   void _settlePour() {
+    debugPrint('PUZZLE blue settle pouring=$_pouringId mounted=$mounted progress=$_pourProgress');
     if (_pouringId == null || !mounted) return;
     final Map<String, double> target = _toMix;
     if (AudioService.canUsePlatform) {
@@ -399,6 +401,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
       _pourProgress = 0;
     });
 
+    debugPrint('PUZZLE blue settled recipe=${recipe?.id} target=$target');
     if (recipe != null) {
       _triggerReaction(recipe, blendMix(target));
     } else {
