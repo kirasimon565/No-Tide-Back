@@ -2355,6 +2355,10 @@ void main() {
               find.byKey(const Key('os-app-drawer')).evaluate().isNotEmpty;
           i++) {
         await tester.pump(const Duration(milliseconds: 100));
+        {
+          final Object? e = tester.takeException();
+          if (e != null) throw StateError('PENDING_G5_POPLOOP >>> $e <<<');
+        }
       }
       // Drawer gone (the dock's own Terminal label, of course, stays).
       expect(find.byKey(const Key('os-app-drawer')), findsNothing);
@@ -2538,6 +2542,10 @@ void main() {
       // route stays in the tree until its animation completes).
       for (int i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 100));
+        {
+          final Object? e = tester.takeException();
+          if (e != null) throw StateError('PENDING_W6_CLOSELOOP >>> $e <<<');
+        }
         if (find.byType(WallpaperPickerScreen).evaluate().isEmpty) break;
       }
       expect(find.byType(WallpaperPickerScreen), findsNothing);

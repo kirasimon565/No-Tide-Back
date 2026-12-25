@@ -498,6 +498,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(titleField.controller?.text, 'Ledger');
       expect(bodyField.controller?.text, 'low tide at dawn');
+      {
+        final Object? e = tester.takeException();
+        if (e != null) throw StateError('PENDING_N1_AUTOSAVE >>> $e <<<');
+      }
       expect(find.textContaining('saved '), findsOneWidget);
 
       // Selecting the red tag tints the hairline under the title.
