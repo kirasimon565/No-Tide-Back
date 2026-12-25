@@ -104,7 +104,10 @@ class LocalizedImageOverlay extends StatelessWidget {
                     width: slot.width * w,
                     height: slot.height * h,
                     child: Container(
-                      color: Colors.black.withValues(alpha: 0.85),
+                      // Fully opaque: at 85% the baked English line
+                      // ghosts through the band and fights the
+                      // localized header instead of being replaced.
+                      color: Colors.black,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 3,
