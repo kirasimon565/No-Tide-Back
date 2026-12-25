@@ -322,7 +322,6 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
   }
 
   void _pour(String bottleId) {
-    debugPrint('PUZZLE blue _pour entry $bottleId pouring=$_pouringId');
     if (_pouringId != null) return;
     final BlueBottle bottle = bottleById(bottleId);
     final Map<String, double> current =
@@ -341,14 +340,11 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
       target.updateAll((String _, double v) => v * scale);
       targetTotal = 1;
     }
-    debugPrint('PUZZLE blue _pour guards total=$total targetTotal=$targetTotal');
     if (targetTotal <= total &&
         (target[bottleId] ?? 0) <= (current[bottleId] ?? 0)) {
-      debugPrint('PUZZLE blue _pour full-guard return');
       return; // beaker already full of this — nothing pours
     }
 
-    debugPrint('PUZZLE blue pour start $bottleId current=$current target=$target');
     _measureArc(bottleId);
     // Re-measure after the frame settles: the first attempt can race the
     // layout that follows a state change.
@@ -389,7 +385,6 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
   /// The pour landed: persist the mix, then either trigger the genome
   /// reaction it completed or fall back to the older stability verdicts.
   void _settlePour() {
-    debugPrint('PUZZLE blue settle pouring=$_pouringId mounted=$mounted progress=$_pourProgress');
     if (_pouringId == null || !mounted) return;
     final Map<String, double> target = _toMix;
     if (AudioService.canUsePlatform) {
@@ -404,7 +399,6 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
       _pourProgress = 0;
     });
 
-    debugPrint('PUZZLE blue settled recipe=${recipe?.id} target=$target');
     if (recipe != null) {
       _triggerReaction(recipe, blendMix(target));
     } else {
@@ -456,7 +450,6 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
   /// codex entry is earned once. Device-local only: no save flags, no
   /// story, no trust.
   void _triggerReaction(ReactionDef def, Color fromColor) {
-    debugPrint('PUZZLE blue trigger ${def.id}');
     setState(() {
       _spectacle = def;
       _reactionHue = def.hue;

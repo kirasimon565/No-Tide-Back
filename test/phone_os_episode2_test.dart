@@ -495,18 +495,52 @@ void main() {
       expect(beakerColor, const Color(0xFF2F81F7),
           reason: 'resting liquid is translucent cool blue');
 
-      // Azure, then crimson: SEQ-02 Violet Fume synthesizes.
+      String diag(String tag) {
+        final List<String> texts = tester
+            .widgetList<Text>(find.byType(Text))
+            .map((Text t) => t.data ?? '<span>')
+            .toList();
+        final List<String> painters = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((CustomPaint c) => c.painter.runtimeType.toString())
+            .toList();
+        Object? mix;
+        try {
+          mix = ProviderScope.containerOf(
+                  tester.element(find.byType(BlueLabScreen)),
+                  listen: false)
+              .read(phoneOsProvider)
+              .blueMix;
+        } catch (e) {
+          mix = 'ERR $e';
+        }
+        final Finder cr = find.text('CR');
+        final String crInfo = cr.evaluate().length == 1
+            ? 'center=${tester.getCenter(cr)}'
+            : 'count=${cr.evaluate().length}';
+        return 'DIAG[$tag] mix=$mix cr=$crInfo painters=$painters '
+            'texts=$texts';
+      }
+
+      // Azure, then crimson: SEQ-02 Violet Fume synthesizes. (TEMP DIAG)
       await tester.tap(find.text('AZ'));
+      await tester.pump(const Duration(milliseconds: 150));
+      final String dTapAz = diag('after AZ tap+150');
       await tester.pump(const Duration(milliseconds: 650));
-      debugPrint('PUZZLE test cr center=${tester.getCenter(find.text('CR'))}');
+      final String dAzSettled = diag('after AZ settle');
       await tester.tap(find.text('CR'));
+      await tester.pump(const Duration(milliseconds: 150));
+      final String dTapCr = diag('after CR tap+150');
       await tester.pump(const Duration(milliseconds: 900));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Synthesized: SEQ-02 · Violet Fume'), findsOneWidget);
-      expect(find.text('1 of 8 synthesized'), findsOneWidget);
-      expect(find.text('SEQ-02 · Violet Fume'), findsOneWidget);
-      expect(find.text('??? · unknown compound'), findsNWidgets(7));
-      expect(tester.takeException(), isNull);
+      final String dCrSettled = diag('after CR settle');
+      final Finder crF = find.text('CR');
+      if (crF.evaluate().length == 1) {
+        await tester.tapAt(tester.getCenter(crF) - const Offset(0, 45));
+        await tester.pump(const Duration(milliseconds: 1200));
+      }
+      final String dFallback = diag('after CR body tap');
+      fail('DIAGDUMP\n$dTapAz\n$dAzSettled\n$dTapCr\n$dCrSettled\n$dFallback');
 
       // The discovery persists across mounts (device-local, not story).
       await tester.pumpWidget(const SizedBox());
@@ -533,14 +567,45 @@ void main() {
 
       await tester.tap(find.text('rinse'));
       await tester.pump(const Duration(milliseconds: 200));
+      String diag(String tag) {
+        final List<String> texts = tester
+            .widgetList<Text>(find.byType(Text))
+            .map((Text t) => t.data ?? '<span>')
+            .toList();
+        final List<String> painters = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((CustomPaint c) => c.painter.runtimeType.toString())
+            .toList();
+        Object? mix;
+        try {
+          mix = ProviderScope.containerOf(
+                  tester.element(find.byType(BlueLabScreen)),
+                  listen: false)
+              .read(phoneOsProvider)
+              .blueMix;
+        } catch (e) {
+          mix = 'ERR $e';
+        }
+        final Finder cr = find.text('CR');
+        final String crInfo = cr.evaluate().length == 1
+            ? 'center=${tester.getCenter(cr)}'
+            : 'count=${cr.evaluate().length}';
+        return 'DIAG[$tag] mix=$mix cr=$crInfo painters=$painters '
+            'texts=$texts';
+      }
+
       await tester.tap(find.text('AM'));
+      await tester.pump(const Duration(milliseconds: 150));
+      final String dTapAm = diag('after AM tap+150');
       await tester.pump(const Duration(milliseconds: 750));
-      debugPrint('PUZZLE test cr center=${tester.getCenter(find.text('CR'))}');
+      final String dAmSettled = diag('after AM settle');
       await tester.tap(find.text('CR'));
+      await tester.pump(const Duration(milliseconds: 150));
+      final String dTapCr = diag('after CR tap+150');
       await tester.pump(const Duration(milliseconds: 1000));
-      expect(find.text('Synthesized: SEQ-03 · Flashpoint'), findsOneWidget);
-      expect(find.text('1 of 8 synthesized'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      final String dCrSettled = diag('after CR settle');
+      fail('DIAGDUMP\n$dTapAm\n$dAmSettled\n$dTapCr\n$dCrSettled');
+
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
     });
