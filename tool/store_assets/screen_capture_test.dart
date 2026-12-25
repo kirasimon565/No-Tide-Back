@@ -1340,8 +1340,11 @@ Future<void> main() async {
       const BlueLabScreen(),
       postPreparePumps: false,
       prepare: () async {
+        // Real delays, not pump durations: inside runAsync the pour
+        // controller advances on the real vsync clock.
         await tester.tap(find.text('AZ'));
-        await tester.pump(const Duration(milliseconds: 210));
+        await Future<void>.delayed(const Duration(milliseconds: 210));
+        await tester.pump();
       },
     );
     await _capture(
@@ -1351,10 +1354,15 @@ Future<void> main() async {
       postPreparePumps: false,
       prepare: () async {
         await tester.tap(find.text('AM'));
-        await tester.pump(const Duration(milliseconds: 700));
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
         await tester.tap(find.text('CR'));
-        await tester.pump(const Duration(milliseconds: 880));
-        await tester.pump(const Duration(milliseconds: 170));
+        // Let the CR pour land (724ms), then step 170ms into the burst.
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 170));
+        await tester.pump();
       },
     );
 

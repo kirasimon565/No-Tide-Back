@@ -346,6 +346,14 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
     }
 
     _measureArc(bottleId);
+    // Re-measure after the frame settles: the first attempt can race the
+    // layout that follows a state change.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pouringId == bottleId) {
+        _measureArc(bottleId);
+        setState(() {});
+      }
+    });
     setState(() {
       _pouringId = bottleId;
       _fromMix = current;
@@ -1334,13 +1342,18 @@ class _CodexPanel extends StatelessWidget {
                   color: Color(0xFF8E9BA6),
                 ),
               ),
-              const Spacer(),
-              Text(
-                '${discovered.length} of ${reactionTable.length} synthesized',
-                style: const TextStyle(
-                  fontFamily: 'JetBrainsMono',
-                  fontSize: 11,
-                  color: Color(0xFFC9D2D9),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '${discovered.length} of ${reactionTable.length} synthesized',
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 11,
+                    color: Color(0xFFC9D2D9),
+                  ),
                 ),
               ),
             ],
