@@ -42,7 +42,7 @@ class InterestsNotifier extends Notifier<InterestsState> {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     // Customize may have seeded (or the player may already have saved)
     // while this read was in flight; a stale snapshot must not clobber it.
-    if (_loaded || !mounted) return;
+    if (_loaded || !ref.mounted) return;
     _loaded = true;
     state = InterestsState(
       movies: prefs.getString(kInterestsMoviesKey) ?? '',
