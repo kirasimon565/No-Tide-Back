@@ -60,7 +60,10 @@ Widget _host(
           localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
             ...AppLocalizations.delegates,
           ],
-          home: child,
+          // Material ancestor: hosts assert InkWell (voice-note bubble)
+          // needs one; a bare Stack home throws "No Material widget
+          // found" building it.
+          home: Material(child: child),
         );
       },
     ),
@@ -241,9 +244,13 @@ void main() {
 
       await tester.tap(find.text('Français'));
       await tester.pump(const Duration(milliseconds: 400));
-      // The list is still scrolled to PLAYBACK: bring the (now French)
-      // title back into the built viewport before asserting on it, then
-      // back down to the Language row.
+      // The list is still scrolled to PLAYBACK, where the Language row
+      // is in view: it must already read French — the switch-proof.
+      expect(find.text('Langue'), findsOneWidget,
+          reason: 'einstellungen='
+              '${find.text('Einstellungen').evaluate().isNotEmpty} '
+              'sprache=${find.text('Sprache').evaluate().isNotEmpty}');
+      // Bring the (now French) title back into the built viewport.
       for (int i = 0;
           i < 10 && find.text('Réglages').evaluate().isEmpty;
           i++) {
@@ -251,19 +258,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
       }
       await tester.pump(const Duration(milliseconds: 300));
-      if (find.text('Réglages').evaluate().isEmpty) {
-        throw StateError('TEMP_NO_REGLAGES '
-            'ein=${find.text('Einstellungen').evaluate().isNotEmpty} '
-            'sprache=${find.text('Sprache').evaluate().isNotEmpty} '
-            'langue=${find.text('Langue').evaluate().isNotEmpty} '
-            'listviews=${find.byType(ListView).evaluate().length}');
-      }
-      expect(find.text('Réglages'), findsOneWidget);
-      for (int i = 0; i < 10 && find.text('Langue').evaluate().isEmpty; i++) {
-        await tester.drag(find.byType(ListView), const Offset(0, -400));
-        await tester.pump(const Duration(milliseconds: 200));
-      }
-      expect(find.text('Langue'), findsOneWidget);
+      expect(find.text('Réglages'), findsOneWidget,
+          reason: 'einstellungen='
+              '${find.text('Einstellungen').evaluate().isNotEmpty} '
+              'listviews=${find.byType(ListView).evaluate().length}');
       expect(tester.takeException(), isNull);
     });
 
@@ -325,15 +323,6 @@ void main() {
           i < 25 && find.byIcon(Icons.play_arrow_rounded).evaluate().isEmpty;
           i++) {
         await tester.pump(const Duration(milliseconds: 100));
-      }
-      if (find.byIcon(Icons.play_arrow_rounded).evaluate().isEmpty) {
-        final List<String> cps = tester
-            .widgetList<Icon>(find.byType(Icon))
-            .map((Icon w) => w.icon?.codePoint.toRadixString(16) ?? '?')
-            .toList();
-        throw StateError('TEMP_NO_PLAYICON '
-            'bubbles=${find.byType(AudioWaveformBubble).evaluate().length} '
-            'icons=$cps');
       }
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       for (int i = 0;
