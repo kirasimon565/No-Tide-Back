@@ -502,7 +502,9 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     for (final StreamSubscription<Object?> sub in _subs) {
       sub.cancel();
     }
-    _player.dispose();
+    // Fire-and-forget with the platform failure swallowed: a dispose
+    // error must never surface as an unhandled async exception.
+    unawaited(_player.dispose().onError((Object _, StackTrace _) {}));
     super.dispose();
   }
 

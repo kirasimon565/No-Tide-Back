@@ -222,7 +222,13 @@ void main() {
           reason: 'exception during German Settings pump: $pendingGerman');
 
       // Bring PLAYBACK (and its Language row) into view.
-      await tester.scrollUntilVisible(find.text('Sprache'), 200);
+      await tester.drag(find.byType(ListView), const Offset(0, -500));
+      for (int i = 0;
+          i < 8 && find.text('Sprache').evaluate().isEmpty;
+          i++) {
+        await tester.drag(find.byType(ListView), const Offset(0, -300));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Sprache'), findsOneWidget);
       expect(find.text('Deutsch'), findsOneWidget,
@@ -238,10 +244,18 @@ void main() {
       // The list is still scrolled to PLAYBACK: bring the (now French)
       // title back into the built viewport before asserting on it, then
       // back down to the Language row.
-      await tester.scrollUntilVisible(find.text('Réglages'), 200);
+      for (int i = 0;
+          i < 10 && find.text('Réglages').evaluate().isEmpty;
+          i++) {
+        await tester.drag(find.byType(ListView), const Offset(0, 400));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Réglages'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Langue'), 200);
+      for (int i = 0; i < 10 && find.text('Langue').evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(ListView), const Offset(0, -400));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
       expect(find.text('Langue'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -298,8 +312,19 @@ void main() {
       ));
       await tester.pump(const Duration(milliseconds: 300));
 
+      // The bubble's icon settles after its first frames; wait for the
+      // play affordance to exist before tapping it.
+      for (int i = 0;
+          i < 25 && find.byIcon(Icons.play_arrow_rounded).evaluate().isEmpty;
+          i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
-      await tester.pump(const Duration(milliseconds: 300));
+      for (int i = 0;
+          i < 25 && find.byIcon(Icons.pause_rounded).evaluate().isEmpty;
+          i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
 
       expect(find.byType(SubtitleCaption), findsOneWidget);
       expect(find.textContaining('Maulwurf'), findsOneWidget);
@@ -337,6 +362,11 @@ void main() {
         subtitles: false,
       ));
       await tester.pump(const Duration(milliseconds: 300));
+      for (int i = 0;
+          i < 25 && find.byIcon(Icons.play_arrow_rounded).evaluate().isEmpty;
+          i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump(const Duration(milliseconds: 300));
 
