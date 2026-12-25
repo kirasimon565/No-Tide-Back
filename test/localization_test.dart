@@ -95,6 +95,19 @@ void main() {
           (await tester.runAsync(() => load('fr')))!;
       expect(de.keys.toSet(), en.keys.toSet());
       expect(fr.keys.toSet(), en.keys.toSet());
+      // The runtime consts must mirror the shipped JSON exactly —
+      // they are generated from these files, and this is the guard
+      // that fails CI if a translator edits JSON without regenerating.
+      void parity(Map<String, dynamic> json, Map<String, String> consts) {
+        expect(consts.keys.toSet(), json.keys.toSet());
+        json.forEach((String k, dynamic v) {
+          expect(consts[k], v, reason: 'const mirror drifted from JSON at $k');
+        });
+      }
+
+      parity(en, AppLocalizations.stringsEn);
+      parity(de, AppLocalizations.stringsDe);
+      parity(fr, AppLocalizations.stringsFr);
     });
 
     testWidgets('spot values are the languages they claim to be',

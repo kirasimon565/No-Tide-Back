@@ -1,19 +1,22 @@
-import 'dart:convert';
-
 import 'package:flutter/cupertino.dart'
     show CupertinoLocalizations, DefaultCupertinoLocalizations;
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart'
     show DefaultMaterialLocalizations, MaterialLocalizations;
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 
 /// The game's UI strings, per language (Phase 1 — UI chrome only; the
 /// story script in `assets/scripts/` is deliberately untouched).
 ///
 /// Strings live in `assets/translations/{en,de,fr}.json` as flat
-/// `section.key` maps. A locale's map is merged over English, so a key
-/// missing from de/fr falls back to the English sentence rather than to
-/// the raw key — the key only surfaces if the string exists nowhere.
+/// `section.key` maps (the shipped source). The runtime reads the
+/// generated const mirrors below instead of the assets: an async
+/// asset load inside a LocalizationsDelegate stalls forever in
+/// fake-async widget tests (MaterialApp never builds its home), so
+/// [load] resolves synchronously from consts that
+/// test/localization_test.dart parity-checks against the JSON.
+/// A locale's map is merged over English, so a missing de/fr key
+/// falls back to the English sentence, never the raw key.
 ///
 /// No `intl`/`flutter_localizations` dependency on purpose: the pubspec
 /// floor is Dart >=3.7, and the current `intl` needs ^3.9 while
@@ -38,6 +41,227 @@ class AppLocalizations {
     Locale('de'),
     Locale('fr'),
   ];
+
+  // GENERATED from assets/translations/*.json — do not edit by hand.
+  // The JSON files are the shipped source; these consts mirror them
+  // so the delegate can resolve synchronously (asset IO stalls in
+  // fake-async widget tests, which would leave MaterialApp dark).
+  // test/localization_test.dart parity-checks consts against JSON.
+  static const Map<String, String> stringsEn = <String, String>{
+    'app.blue': 'Blue',
+    'app.files': 'Files',
+    'app.messages': 'Messages',
+    'app.notes': 'Notes',
+    'app.profile': 'Profile',
+    'app.settings': 'Settings',
+    'app.store': 'Store',
+    'app.terminal': 'Terminal',
+    'common.close': 'Close',
+    'common.continue': 'Continue',
+    'common.start': 'Start',
+    'common.start_game': 'Start Game',
+    'common.tap_to_continue': 'tap to continue',
+    'doc.doc_genome_match.header': 'GENOME SEQUENCE COMPARISON — RUN 0417 — MATCH: 100%',
+    'doc.doc_jessica_waveform.footer': 'RECORDED 22:15 — SUB-LEVEL B — INTERRUPTED',
+    'format.of_total': '{a} of {b}',
+    'notes.count_many': '{count} notes',
+    'notes.count_one': '{count} note',
+    'notes.empty_body': 'Tap + and start writing. Names, times, who you do not believe — it saves as you type, on this phone only.',
+    'notes.empty_title': 'No notes yet',
+    'notes.placeholder': 'Start writing…',
+    'notes.saved': 'saved',
+    'notes.saved_snackbar': 'saved on this phone — no share sheet here',
+    'notes.untitled': 'Untitled',
+    'settings.account.delete': 'Delete my account',
+    'settings.account.sign_out': 'Sign out',
+    'settings.delete.body_intro': 'Everything on this account is erased, on the phone and on the server:',
+    'settings.delete.confirm': 'Delete everything',
+    'settings.delete.hint': 'Type "delete" to confirm',
+    'settings.delete.keep': 'Keep it',
+    'settings.delete.line_chats': 'the conversations you have opened',
+    'settings.delete.line_coins': 'any legacy coin balance or package entitlement',
+    'settings.delete.line_dossier': 'your dossier and the portrait on it',
+    'settings.delete.line_saves': 'your saves, so every episode starts again',
+    'settings.delete.refund_note': 'This account deletion does not request a refund from Google Play. For refund questions, contact Google Play support.',
+    'settings.delete.title': 'Delete this account?',
+    'settings.delete.understand': 'I understand this deletes my progress and cannot be undone.',
+    'settings.delete_failed.body': 'The account was not deleted. Check your connection and try again.',
+    'settings.delete_failed.title': 'Deletion not completed',
+    'settings.group.account': 'ACCOUNT',
+    'settings.group.playback': 'PLAYBACK',
+    'settings.group.sound': 'SOUND',
+    'settings.group.wallpaper': 'WALLPAPER',
+    'settings.language': 'Language',
+    'settings.language_detail': 'interface language — changes instantly',
+    'settings.playback.master_mute': 'Master mute',
+    'settings.playback.master_mute_detail': 'silences all story audio',
+    'settings.playback.pace': 'Message pace',
+    'settings.playback.pace_detail': 'how fast messages arrive',
+    'settings.playback.pace_sheet_title': 'Message pace',
+    'settings.signout.body_free': 'Your profile and cloud saves stay on your Google account. Sign in again to pick them back up; premium story content is included.',
+    'settings.signout.body_paid': 'Coins, the Multimedia Package and your saves stay on your Google account. Sign in again to pick them back up.',
+    'settings.signout.busy': 'Another account action is in progress. Try again shortly.',
+    'settings.signout.confirm': 'Sign out',
+    'settings.signout.stay': 'Stay',
+    'settings.signout.title': 'Sign out?',
+    'settings.sound.key_sounds': 'Key and text sounds',
+    'settings.sound.key_sounds_detail': 'the typing blips and scene effects',
+    'settings.sound.music': 'Music',
+    'settings.sound.music_detail': 'the score and the ambient bed',
+    'settings.sound.subtitles': 'Subtitles',
+    'settings.sound.subtitles_detail': 'captions for voice recordings, in your language',
+    'settings.sound.vibration': 'Vibration',
+    'settings.sound.vibration_detail': 'haptic feedback and system vibration',
+    'settings.title': 'Settings',
+    'settings.wallpaper': 'Wallpaper',
+    'settings.wallpaper_detail': 'default wallpapers and your photos',
+    'subtitle.ep2_jessica_full_voice': 'Whoever you are — if this reaches you, I\'m locked in Sub-Level B. They dragged me through the pipes. I did not open that door. I was never the mole. Stay away from the west column. Please — find Abigail\'s brother. He\'s close. He\'s close to all of you.',
+    'subtitle.ep2_jessica_voice_fragment': '…the door… is not… the door. Look at… the pipes. I\'m still… in the building…',
+  };
+
+  static const Map<String, String> stringsDe = <String, String>{
+    'app.blue': 'Blue',
+    'app.files': 'Dateien',
+    'app.messages': 'Nachrichten',
+    'app.notes': 'Notizen',
+    'app.profile': 'Profil',
+    'app.settings': 'Einstellungen',
+    'app.store': 'Store',
+    'app.terminal': 'Terminal',
+    'common.close': 'Schließen',
+    'common.continue': 'Geschichte fortsetzen',
+    'common.start': 'Starten',
+    'common.start_game': 'Spiel starten',
+    'common.tap_to_continue': 'tippen, um fortzufahren',
+    'doc.doc_genome_match.header': 'GENOMSEQUENZVERGLEICH — LAUF 0417 — ÜBEREINSTIMMUNG: 100%',
+    'doc.doc_jessica_waveform.footer': 'AUFGEZEICHNET 22:15 — UNTEREBENE B — UNTERBROCHEN',
+    'format.of_total': '{a} von {b}',
+    'notes.count_many': '{count} Notizen',
+    'notes.count_one': '{count} Notiz',
+    'notes.empty_body': 'Tippe auf + und beginne zu schreiben. Namen, Zeiten, wem du nicht glaubst — es speichert beim Tippen, nur auf diesem Telefon.',
+    'notes.empty_title': 'Noch keine Notizen',
+    'notes.placeholder': 'Beginne zu schreiben…',
+    'notes.saved': 'gespeichert',
+    'notes.saved_snackbar': 'auf diesem Telefon gespeichert — kein Teilen-Menü hier',
+    'notes.untitled': 'Ohne Titel',
+    'settings.account.delete': 'Mein Konto löschen',
+    'settings.account.sign_out': 'Abmelden',
+    'settings.delete.body_intro': 'Alles auf diesem Konto wird gelöscht — auf dem Telefon und auf dem Server:',
+    'settings.delete.confirm': 'Alles löschen',
+    'settings.delete.hint': 'Tippe "delete" zur Bestätigung',
+    'settings.delete.keep': 'Behalten',
+    'settings.delete.line_chats': 'die Gespräche, die du geöffnet hast',
+    'settings.delete.line_coins': 'jegliches altes Coin-Guthaben oder Paket-Recht',
+    'settings.delete.line_dossier': 'deine Akte und das Porträt darin',
+    'settings.delete.line_saves': 'deine Speicherstände, sodass jede Episode von vorne beginnt',
+    'settings.delete.refund_note': 'Mit dieser Kontolöschung wird keine Rückerstattung von Google Play angefordert. Für Rückerstattungsfragen wende dich an den Google Play Support.',
+    'settings.delete.title': 'Dieses Konto löschen?',
+    'settings.delete.understand': 'Ich verstehe, dass dies meinen Fortschritt löscht und nicht rückgängig gemacht werden kann.',
+    'settings.delete_failed.body': 'Das Konto wurde nicht gelöscht. Prüfe deine Verbindung und versuche es erneut.',
+    'settings.delete_failed.title': 'Löschung nicht abgeschlossen',
+    'settings.group.account': 'KONTO',
+    'settings.group.playback': 'WIEDERGABE',
+    'settings.group.sound': 'KLANG',
+    'settings.group.wallpaper': 'HINTERGRUNDBILD',
+    'settings.language': 'Sprache',
+    'settings.language_detail': 'Oberflächensprache — ändert sich sofort',
+    'settings.playback.master_mute': 'Stumm schalten',
+    'settings.playback.master_mute_detail': 'schaltet allen Story-Ton stumm',
+    'settings.playback.pace': 'Nachrichtentempo',
+    'settings.playback.pace_detail': 'wie schnell Nachrichten ankommen',
+    'settings.playback.pace_sheet_title': 'Nachrichtentempo',
+    'settings.signout.body_free': 'Dein Profil und deine Cloud-Speicherstände bleiben auf deinem Google-Konto. Melde dich wieder an, um sie zurückzuholen; Premium-Inhalte sind enthalten.',
+    'settings.signout.body_paid': 'Coins, das Multimedia-Paket und deine Speicherstände bleiben auf deinem Google-Konto. Melde dich wieder an, um sie zurückzuholen.',
+    'settings.signout.busy': 'Eine andere Kontoaktion läuft gerade. Versuche es in Kürze erneut.',
+    'settings.signout.confirm': 'Abmelden',
+    'settings.signout.stay': 'Bleiben',
+    'settings.signout.title': 'Abmelden?',
+    'settings.sound.key_sounds': 'Tasten- und Textklänge',
+    'settings.sound.key_sounds_detail': 'das Tippgeräusch und die Szenengeräusche',
+    'settings.sound.music': 'Musik',
+    'settings.sound.music_detail': 'die Musik und die Klangkulisse',
+    'settings.sound.subtitles': 'Untertitel',
+    'settings.sound.subtitles_detail': 'Untertitel für Sprachaufnahmen, in deiner Sprache',
+    'settings.sound.vibration': 'Vibration',
+    'settings.sound.vibration_detail': 'haptische Rückmeldung und Systemvibration',
+    'settings.title': 'Einstellungen',
+    'settings.wallpaper': 'Hintergrundbild',
+    'settings.wallpaper_detail': 'Standard-Hintergrundbilder und deine Fotos',
+    'subtitle.ep2_jessica_full_voice': 'Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B eingesperrt. Sie haben mich durch die Rohre gezerrt. Ich habe diese Tür nicht geöffnet. Ich war nie der Maulwurf. Bleib weg von der Westsäule. Bitte — finde Abigails Bruder. Er ist euch nah. Er ist direkt bei euch.',
+    'subtitle.ep2_jessica_voice_fragment': '…die Tür… ist nicht… die Tür. Schau auf… die Rohre. Ich bin immer noch… im Gebäude…',
+  };
+
+  static const Map<String, String> stringsFr = <String, String>{
+    'app.blue': 'Blue',
+    'app.files': 'Fichiers',
+    'app.messages': 'Messages',
+    'app.notes': 'Notes',
+    'app.profile': 'Profil',
+    'app.settings': 'Réglages',
+    'app.store': 'Boutique',
+    'app.terminal': 'Terminal',
+    'common.close': 'Fermer',
+    'common.continue': 'Continuer l\'histoire',
+    'common.start': 'Démarrer',
+    'common.start_game': 'Commencer',
+    'common.tap_to_continue': 'toucher pour continuer',
+    'doc.doc_genome_match.header': 'COMPARAISON DES SÉQUENCES GÉNOMIQUES — RUN 0417 — CORRESPONDANCE : 100 %',
+    'doc.doc_jessica_waveform.footer': 'ENREGISTRÉ À 22:15 — SOUS-NIVEAU B — INTERROMPU',
+    'format.of_total': '{a} sur {b}',
+    'notes.count_many': '{count} notes',
+    'notes.count_one': '{count} note',
+    'notes.empty_body': 'Touche + et commence à écrire. Noms, heures, qui tu ne crois pas — ça s\'enregistre au fur et à mesure, sur ce téléphone uniquement.',
+    'notes.empty_title': 'Aucune note pour l\'instant',
+    'notes.placeholder': 'Commence à écrire…',
+    'notes.saved': 'enregistré',
+    'notes.saved_snackbar': 'enregistré sur ce téléphone — pas de partage ici',
+    'notes.untitled': 'Sans titre',
+    'settings.account.delete': 'Supprimer mon compte',
+    'settings.account.sign_out': 'Se déconnecter',
+    'settings.delete.body_intro': 'Tout ce qui est sur ce compte est effacé — sur le téléphone et sur le serveur :',
+    'settings.delete.confirm': 'Tout supprimer',
+    'settings.delete.hint': 'Tape « delete » pour confirmer',
+    'settings.delete.keep': 'Garder',
+    'settings.delete.line_chats': 'les conversations que tu as ouvertes',
+    'settings.delete.line_coins': 'tout solde de pièces hérité ou droit de pack',
+    'settings.delete.line_dossier': 'ton dossier et le portrait qu\'il contient',
+    'settings.delete.line_saves': 'tes sauvegardes, chaque épisode recommence à zéro',
+    'settings.delete.refund_note': 'Cette suppression de compte ne demande aucun remboursement à Google Play. Pour les remboursements, contacte l\'assistance Google Play.',
+    'settings.delete.title': 'Supprimer ce compte ?',
+    'settings.delete.understand': 'Je comprends que ceci supprime ma progression et ne peut pas être annulé.',
+    'settings.delete_failed.body': 'Le compte n\'a pas été supprimé. Vérifie ta connexion et réessaie.',
+    'settings.delete_failed.title': 'Suppression non terminée',
+    'settings.group.account': 'COMPTE',
+    'settings.group.playback': 'LECTURE',
+    'settings.group.sound': 'SON',
+    'settings.group.wallpaper': 'FOND D\'ÉCRAN',
+    'settings.language': 'Langue',
+    'settings.language_detail': 'langue de l\'interface — appliquée immédiatement',
+    'settings.playback.master_mute': 'Tout couper',
+    'settings.playback.master_mute_detail': 'coupe tout le son de l\'histoire',
+    'settings.playback.pace': 'Rythme des messages',
+    'settings.playback.pace_detail': 'la vitesse d\'arrivée des messages',
+    'settings.playback.pace_sheet_title': 'Rythme des messages',
+    'settings.signout.body_free': 'Ton profil et tes sauvegardes cloud restent sur ton compte Google. Reconnecte-toi pour les retrouver ; le contenu premium est inclus.',
+    'settings.signout.body_paid': 'Tes pièces, le pack multimédia et tes sauvegardes restent sur ton compte Google. Reconnecte-toi pour les retrouver.',
+    'settings.signout.busy': 'Une autre action de compte est en cours. Réessaie dans un instant.',
+    'settings.signout.confirm': 'Se déconnecter',
+    'settings.signout.stay': 'Rester',
+    'settings.signout.title': 'Se déconnecter ?',
+    'settings.sound.key_sounds': 'Sons du clavier et du texte',
+    'settings.sound.key_sounds_detail': 'les tapotements et les effets de scène',
+    'settings.sound.music': 'Musique',
+    'settings.sound.music_detail': 'la bande-son et l\'ambiance',
+    'settings.sound.subtitles': 'Sous-titres',
+    'settings.sound.subtitles_detail': 'les sous-titres des enregistrements vocaux, dans ta langue',
+    'settings.sound.vibration': 'Vibration',
+    'settings.sound.vibration_detail': 'retour haptique et vibration du système',
+    'settings.title': 'Réglages',
+    'settings.wallpaper': 'Fond d\'écran',
+    'settings.wallpaper_detail': 'les fonds d\'écran par défaut et tes photos',
+    'subtitle.ep2_jessica_full_voice': 'Qui que tu sois — si ce message te parvient, je suis enfermé dans le sous-niveau B. Ils m\'ont traînée par les tuyaux. Je n\'ai pas ouvert cette porte. Je n\'ai jamais été la taupe. Reste loin de la colonne ouest. S\'il te plaît — retrouve le frère d\'Abigail. Il est proche. Il est tout près de vous.',
+    'subtitle.ep2_jessica_voice_fragment': '…la porte… n\'est pas… la porte. Regarde… les tuyaux. Je suis toujours… dans le bâtiment…',
+  };
 
   static bool isSupported(Locale locale) => supportedLocales
       .any((Locale l) => l.languageCode == locale.languageCode);
@@ -169,36 +393,27 @@ class _AppLocalizationsDelegate
   bool isSupported(Locale locale) => AppLocalizations.isSupported(locale);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async {
-    final Map<String, String> english = await _loadMap('en');
-    if (locale.languageCode == 'en') {
-      return AppLocalizations(locale, english);
-    }
-    final Map<String, String> local = await _loadMap(locale.languageCode);
-    // English underneath: a missing de/fr key reads in English, never
-    // as a raw `settings.sound.…` in front of the player.
-    return AppLocalizations(locale, <String, String>{...english, ...local});
+  Future<AppLocalizations> load(Locale locale) {
+    // SynchronousFuture: resolves in the same frame pump, in tests
+    // and in the app alike. English underneath (see class doc).
+    final Map<String, String> strings = switch (locale.languageCode) {
+      'de' => <String, String>{
+          ...AppLocalizations.stringsEn,
+          ...AppLocalizations.stringsDe,
+        },
+      'fr' => <String, String>{
+          ...AppLocalizations.stringsEn,
+          ...AppLocalizations.stringsFr,
+        },
+      _ => AppLocalizations.stringsEn,
+    };
+    return SynchronousFuture<AppLocalizations>(
+      AppLocalizations(locale, strings),
+    );
   }
 
   @override
   bool shouldReload(covariant _AppLocalizationsDelegate old) => false;
-
-  Future<Map<String, String>> _loadMap(String code) async {
-    try {
-      final String raw =
-          await rootBundle.loadString('assets/translations/$code.json');
-      final Object? decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        return decoded.map(
-          (String k, dynamic v) => MapEntry<String, String>(k, '$v'),
-        );
-      }
-    } catch (_) {
-      // A missing asset must never take the app down with it; the
-      // merged-English fallback (or bare keys) carries the UI.
-    }
-    return const <String, String>{};
-  }
 }
 
 /// `context.tr('settings.language')` — the read-everywhere accessor.
