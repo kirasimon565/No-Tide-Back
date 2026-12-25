@@ -58,9 +58,9 @@ class LocalizedImageOverlay extends StatelessWidget {
       // low in their row, so the band starts a touch lower and runs
       // taller than the text's nominal box (verified on the German
       // proof capture — no English ghosting beneath the band).
-      top: 0.096,
+      top: 0.090,
       width: 0.944,
-      height: 0.054,
+      height: 0.062,
       key: 'doc.doc_genome_match.header',
     ),
     'doc_jessica_waveform.jpg': _DocSlot(
