@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/i18n/app_localizations.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_typography.dart';
 import 'providers/app_providers.dart';
 import 'services/audio_service.dart';
 import 'providers/game_state_provider.dart';
+import 'providers/language_provider.dart';
 import 'ui/screens/episode_end_screen.dart';
 import 'ui/screens/splash_auth_screen.dart';
 import 'ui/screens/studio_intro_screen.dart';
