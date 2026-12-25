@@ -70,7 +70,7 @@ jobs:
       - name: Tests
         run: |
           set +e
-          flutter test --reporter expanded test/widget_smoke_test.dart -n "gesture bar flies|wallpaper picker opens" 2>&1 | tee /tmp/test.log
+          flutter test --reporter expanded test/widget_smoke_test.dart --name "gesture bar flies|wallpaper picker opens" 2>&1 | tee /tmp/test.log
           status=${PIPESTATUS[0]}
           # Always publish the tail of the test log (pass or fail) as a notice so
           # the suite's own summary line is visible without downloading logs.
