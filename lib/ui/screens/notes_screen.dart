@@ -452,6 +452,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   NoteTag _tag = NoteTag.grey;
   DateTime _updatedAt = DateTime.now();
   int _lastClickMicros = 0;
+  final FocusNode _bodyFocus = FocusNode();
+  bool _bodyFocused = false;
+  int _saveCount = 0;
 
   PlayerNote? get _note {
     for (final PlayerNote n in ref.read(phoneOsProvider).notes) {
@@ -468,10 +471,23 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _body = TextEditingController(text: note?.body ?? '');
     _tag = note?.tag ?? NoteTag.grey;
     _updatedAt = note?.updatedAt ?? DateTime.now();
+    // Selection-only changes (cursor moves) never reach onChanged, but
+    // the toolbar's active-format highlight follows the caret.
+    _body.addListener(_refreshToolbar);
+    _bodyFocus.addListener(() {
+      if (!mounted) return;
+      setState(() => _bodyFocused = _bodyFocus.hasFocus);
+    });
+  }
+
+  void _refreshToolbar() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _body.removeListener(_refreshToolbar);
+    _bodyFocus.dispose();
     _title.dispose();
     _body.dispose();
     super.dispose();
@@ -480,6 +496,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   void _save() {
     final DateTime now = DateTime.now();
     _updatedAt = now;
+    _saveCount++;
     ref.read(phoneOsProvider.notifier).saveNote(
           PlayerNote(
             id: widget.noteId,
@@ -539,6 +556,48 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     final List<String> lines = _body.text.split('\n');
     _body.text = NoteCheckItem.toggleIn(lines, lineIndex).join('\n');
     _onTyped();
+  }
+
+  /// Whether the current selection (or caret) sits inside [marker]
+  /// spans, so the toolbar can light the active format in the tag
+  /// colour. Italic is the single-marker case: **bold** must not
+  /// light it.
+  bool _formatActive(String marker) {
+    final TextEditingValue value = _body.value;
+    final TextSelection sel = value.selection;
+    if (!sel.isValid) return false;
+    if (sel.isCollapsed) {
+      final String before = value.text.substring(0, sel.start);
+      final String after = value.text.substring(sel.start);
+      if (marker == '*') return after.startsWith('*') && !after.startsWith('**');
+      return before.endsWith(marker) && after.contains(marker);
+    }
+    final String selected = sel.text(value.text);
+    if (marker == '*') {
+      return selected.length > 2 &&
+          selected.startsWith('*') &&
+          !selected.startsWith('**') &&
+          selected.endsWith('*') &&
+          !selected.endsWith('**');
+    }
+    return selected.length > marker.length * 2 &&
+        selected.startsWith(marker) &&
+        selected.endsWith(marker);
+  }
+
+  bool _caretOnChecklistLine(List<String> lines) {
+    final TextSelection sel = _body.selection;
+    if (!sel.isValid || lines.isEmpty) return false;
+    int offset = sel.start;
+    int lineIndex = lines.length - 1;
+    for (int i = 0; i < lines.length; i++) {
+      if (offset <= lines[i].length) {
+        lineIndex = i;
+        break;
+      }
+      offset -= lines[i].length + 1;
+    }
+    return NoteCheckItem.parseLine(lines[lineIndex]) != null;
   }
 
   Future<void> _exportText() async {
@@ -672,7 +731,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor));
+    final Color accent = ref.watch(
+        phoneOsProvider.select((PhoneOsState os) => os.accentColor));
     final List<String> lines = _body.text.split('\n');
     final List<({int lineIndex, NoteCheckItem item})> checks =
         <({int lineIndex, NoteCheckItem item})>[
@@ -680,9 +740,15 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
         if (NoteCheckItem.parseLine(lines[i]) != null)
           (lineIndex: i, item: NoteCheckItem.parseLine(lines[i])!),
     ];
+    final Color tagTint = NotesScreen.tagColor(_tag);
+    // The hairline under the title carries the tag colour; the
+    // default grey tag leaves it at the plain separator tone.
+    final Color separatorColor =
+        _tag == NoteTag.grey ? const Color(0xFF2C2C2E) : tagTint;
+    final bool onChecklist = _caretOnChecklistLine(lines);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F12),
+      backgroundColor: const Color(0xFF0F0F0F),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -697,10 +763,25 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const Spacer(),
-                  Text(
-                    'saved ${NotesScreen.stamp(_updatedAt)}',
-                    style: const TextStyle(
-                        fontFamily: 'JetBrainsMono', fontSize: 11, color: Color(0xFF636366)),
+                  // Autosave stamp: recomposed on every keystroke's
+                  // save, with a brief brighten so the save reads as
+                  // happening instead of merely having happened.
+                  TweenAnimationBuilder<double>(
+                    key: ValueKey<int>(_saveCount),
+                    tween: Tween<double>(begin: 1, end: 0),
+                    duration: const Duration(milliseconds: 350),
+                    builder: (BuildContext context, double pulse,
+                        Widget? child) {
+                      return Text(
+                        'saved ${NotesScreen.stamp(_updatedAt)}',
+                        style: TextStyle(
+                          fontFamily: 'JetBrainsMono',
+                          fontSize: 12,
+                          color: Color.lerp(
+                              const Color(0xFF8E8E93), Colors.white, pulse),
+                        ),
+                      );
+                    },
                   ),
                   IconButton(
                     icon: const Icon(Icons.more_horiz_rounded,
@@ -710,131 +791,182 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 ],
               ),
             ),
+            // One continuous text surface: title, hairline, tags and
+            // body all sit directly on the page colour. No fills, no
+            // boxes — the hairline does the separating.
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
-                children: <Widget>[
-                  TextField(
-                    controller: _title,
-                    onChanged: (_) => _onTyped(),
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    TextField(
+                      controller: _title,
+                      onChanged: (_) => _onTyped(),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                      cursorColor: accent,
+                      decoration: const InputDecoration(
+                        filled: false,
+                        hintText: 'Title',
+                        hintStyle: TextStyle(color: Color(0xFF6E6E73)),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
                     ),
-                    cursorColor: accent,
-                    decoration: const InputDecoration(
-                      hintText: 'Title',
-                      hintStyle: TextStyle(color: Color(0xFF48484A)),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: <Widget>[
-                      for (final NoteTag tag in NoteTag.values)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 10),
-                          child: GestureDetector(
+                    const SizedBox(height: 12),
+                    Container(height: 1, color: separatorColor),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: <Widget>[
+                        const Text(
+                          'TAG',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.4,
+                            color: Color(0xFF8E8E93),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        for (int i = 0; i < NoteTag.values.length; i++) ...<Widget>[
+                          if (i > 0) const SizedBox(width: 2),
+                          GestureDetector(
+                            key: ValueKey<String>(
+                                'note-tag-${NoteTag.values[i].name}'),
                             onTap: () {
-                              setState(() => _tag = tag);
+                              setState(() => _tag = NoteTag.values[i]);
                               _save();
                             },
-                            child: Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: NotesScreen.tagColor(tag)
-                                    .withValues(alpha: _tag == tag ? 0.9 : 0.3),
-                                border: Border.all(
-                                  color: NotesScreen.tagColor(tag),
-                                  width: _tag == tag ? 2 : 1,
+                            child: Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: Container(
+                                width: 18,
+                                height: 18,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: NotesScreen.tagColor(
+                                          NoteTag.values[i])
+                                      .withValues(
+                                          alpha:
+                                              _tag == NoteTag.values[i]
+                                                  ? 1
+                                                  : 0.6),
+                                  border: Border.all(
+                                    color: _tag == NoteTag.values[i]
+                                        ? Colors.white
+                                        : Colors.transparent,
+                                    width: 2,
+                                  ),
                                 ),
+                                child: _tag == NoteTag.values[i]
+                                    ? Icon(
+                                        Icons.check,
+                                        size: 11,
+                                        color: NoteTag.values[i] ==
+                                                NoteTag.yellow
+                                            ? const Color(0xFF1C1C1E)
+                                            : Colors.white,
+                                      )
+                                    : null,
                               ),
                             ),
                           ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Expanded(
+                      child: TextField(
+                        controller: _body,
+                        focusNode: _bodyFocus,
+                        onChanged: (_) => _onTyped(),
+                        keyboardType: TextInputType.multiline,
+                        maxLines: null,
+                        expands: true,
+                        textAlignVertical: TextAlignVertical.top,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 16,
+                          height: 1.45,
+                          color: Colors.white,
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _body,
-                    onChanged: (_) => _onTyped(),
-                    keyboardType: TextInputType.multiline,
-                    maxLines: null,
-                    minLines: 10,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 17,
-                      height: 1.5,
-                      color: Color(0xFFE5E5E5),
-                    ),
-                    cursorColor: accent,
-                    decoration: const InputDecoration(
-                      hintText: 'Start writing…',
-                      hintStyle: TextStyle(color: Color(0xFF48484A)),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  if (checks.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 10),
-                    const Divider(color: Color(0xFF2C2C2E), height: 1),
-                    const SizedBox(height: 12),
-                    for (final ({int lineIndex, NoteCheckItem item}) entry in checks)
-                      GestureDetector(
-                        onTap: () => _toggleCheck(entry.lineIndex),
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            children: <Widget>[
-                              Icon(
-                                entry.item.done
-                                    ? Icons.check_box_rounded
-                                    : Icons.check_box_outline_blank_rounded,
-                                size: 22,
-                                color: entry.item.done
-                                    ? accent
-                                    : const Color(0xFF8E8E93),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  entry.item.text,
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 16,
-                                    color: entry.item.done
-                                        ? const Color(0xFF636366)
-                                        : const Color(0xFFE5E5E5),
-                                    decoration: entry.item.done
-                                        ? TextDecoration.lineThrough
-                                        : null,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        cursorColor: accent,
+                        decoration: InputDecoration(
+                          filled: false,
+                          hintText:
+                              _bodyFocused ? null : 'Start writing…',
+                          hintStyle:
+                              const TextStyle(color: Color(0xFF6E6E73)),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
                         ),
                       ),
+                    ),
+                    if (checks.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Container(
+                          height: 1, color: const Color(0xFF2C2C2E)),
+                      for (final ({int lineIndex, NoteCheckItem item}) entry
+                          in checks)
+                        GestureDetector(
+                          onTap: () => _toggleCheck(entry.lineIndex),
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: <Widget>[
+                                Icon(
+                                  entry.item.done
+                                      ? Icons.check_box_rounded
+                                      : Icons.check_box_outline_blank_rounded,
+                                  size: 22,
+                                  color: entry.item.done
+                                      ? accent
+                                      : const Color(0xFF8E8E93),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    entry.item.text,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 16,
+                                      color: entry.item.done
+                                          ? const Color(0xFF636366)
+                                          : const Color(0xFFE5E5E5),
+                                      decoration: entry.item.done
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             Container(
               decoration: const BoxDecoration(
-                color: Color(0xFF1C1C1E),
-                border: Border(top: BorderSide(color: Color(0xFF2C2C2E), width: 0.8)),
+                color: Color(0xFF0F0F0F),
+                border: Border(
+                    top: BorderSide(color: Color(0xFF2C2C2E), width: 1)),
               ),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.fromLTRB(20, 6, 24, 6),
               child: SafeArea(
                 top: false,
                 child: Row(
@@ -842,36 +974,50 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     _ToolButton(
                       label: 'B',
                       style: const TextStyle(
-                          fontFamily: 'Inter', fontWeight: FontWeight.w800, fontSize: 18),
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18),
+                      active: _formatActive('**'),
+                      activeColor: tagTint,
                       onTap: () => _wrap('**'),
                     ),
+                    const Spacer(),
                     _ToolButton(
                       label: 'I',
                       style: const TextStyle(
-                          fontFamily: 'Inter', fontStyle: FontStyle.italic, fontSize: 18),
+                          fontFamily: 'Inter',
+                          fontStyle: FontStyle.italic,
+                          fontSize: 18),
+                      active: _formatActive('*'),
+                      activeColor: tagTint,
                       onTap: () => _wrap('*'),
                     ),
+                    const Spacer(),
                     _ToolButton(
                       label: 'S',
                       style: const TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 18,
                           decoration: TextDecoration.lineThrough),
+                      active: _formatActive('~~'),
+                      activeColor: tagTint,
                       onTap: () => _wrap('~~'),
                     ),
+                    const Spacer(),
                     _ToolButton(
                       label: '☑',
                       style: const TextStyle(fontSize: 19),
+                      active: onChecklist,
+                      activeColor: tagTint,
                       onTap: _insertChecklist,
                     ),
                     const Spacer(),
-                    Text(
-                      _tag.name.toUpperCase(),
-                      style: TextStyle(
-                        fontFamily: 'JetBrainsMono',
-                        fontSize: 10,
-                        letterSpacing: 1.6,
-                        color: NotesScreen.tagColor(_tag),
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: tagTint,
                       ),
                     ),
                   ],
@@ -886,11 +1032,19 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 }
 
 class _ToolButton extends StatelessWidget {
-  const _ToolButton({required this.label, required this.style, required this.onTap});
+  const _ToolButton({
+    required this.label,
+    required this.style,
+    required this.onTap,
+    this.active = false,
+    this.activeColor = const Color(0xFF8E8E93),
+  });
 
   final String label;
   final TextStyle style;
   final VoidCallback onTap;
+  final bool active;
+  final Color activeColor;
 
   @override
   Widget build(BuildContext context) {
@@ -899,9 +1053,13 @@ class _ToolButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Container(
         width: 44,
-        height: 40,
+        height: 44,
         alignment: Alignment.center,
-        child: Text(label, style: style.copyWith(color: Colors.white)),
+        child: Text(
+          label,
+          style: style.copyWith(
+              color: active ? activeColor : const Color(0xFF8E8E93)),
+        ),
       ),
     );
   }

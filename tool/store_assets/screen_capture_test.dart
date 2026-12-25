@@ -38,6 +38,7 @@ import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
 import 'package:no_tide_back/ui/screens/blue_lab_screen.dart';
+import 'package:no_tide_back/ui/screens/notes_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
@@ -1388,6 +1389,45 @@ Future<void> main() async {
         await tester.pump(const Duration(milliseconds: 170));
         expect(find.text('REACTING'), findsOneWidget,
             reason: 'CAP CR settle did not react');
+      },
+    );
+
+    // Notes editor, empty: borderless title + body on one surface,
+    // TAG swatches under the hairline, monochrome toolbar.
+    await _capture(
+      tester,
+      'review-notes-editor-empty',
+      const NotesScreen(),
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.tap(find.byIcon(Icons.add_rounded));
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 250));
+      },
+    );
+    // Notes editor, typed + red tag: the hairline under the title
+    // takes the tag colour, the checklist row renders below the body.
+    await _capture(
+      tester,
+      'review-notes-editor-typed',
+      const NotesScreen(),
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.tap(find.byIcon(Icons.add_rounded));
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.enterText(find.byType(TextField).first, 'Harbor ledger');
+        await tester.pump(const Duration(milliseconds: 120));
+        await tester.enterText(
+          find.byType(TextField).at(1),
+          'Low tide at dawn. The ferry bell\n'
+          'was still ringing when we reached\n'
+          'the pier.\n'
+          '- [ ] close the boathouse ledger',
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.tap(find.byKey(const ValueKey<String>('note-tag-red')));
+        await tester.pump(const Duration(milliseconds: 300));
       },
     );
 

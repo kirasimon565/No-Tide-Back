@@ -454,6 +454,60 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets('notes editor: borderless surface, TAG row, tinted rule',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(host(const NotesScreen()));
+      await tester.pump(const Duration(milliseconds: 350));
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(NoteEditorScreen), findsOneWidget);
+
+      // One continuous surface: neither field carries the filled
+      // grey-box decoration, and no raw tag name is left on screen.
+      final TextField titleField =
+          tester.widget<TextField>(find.byType(TextField).first);
+      final TextField bodyField =
+          tester.widget<TextField>(find.byType(TextField).at(1));
+      expect(titleField.decoration?.filled, isFalse);
+      expect(bodyField.decoration?.filled, isFalse);
+      expect(find.text('TAG'), findsOneWidget);
+      expect(find.text('GREY'), findsNothing);
+      expect(bodyField.decoration?.hintText, 'Start writing…');
+
+      // The body placeholder disappears on focus.
+      await tester.tap(find.byType(TextField).at(1));
+      await tester.pump(const Duration(milliseconds: 200));
+      final TextField focusedBody =
+          tester.widget<TextField>(find.byType(TextField).at(1));
+      expect(focusedBody.decoration?.hintText, isNull);
+
+      // Typing autosaves: the header stamp stays live.
+      await tester.enterText(find.byType(TextField).first, 'Ledger');
+      await tester.enterText(
+          find.byType(TextField).at(1), 'low tide at dawn');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(titleField.controller?.text, 'Ledger');
+      expect(bodyField.controller?.text, 'low tide at dawn');
+      expect(find.textContaining('saved '), findsOneWidget);
+
+      // Selecting the red tag tints the hairline under the title.
+      await tester.tap(find.byKey(const ValueKey<String>('note-tag-red')));
+      await tester.pump(const Duration(milliseconds: 200));
+      final Iterable<ColoredBox> redRules = tester.widgetList<ColoredBox>(
+        find.byWidgetPredicate((Widget w) =>
+            w is ColoredBox && w.color == const Color(0xFFE5484D)),
+      );
+      expect(redRules, isNotEmpty,
+          reason: 'title hairline should take the red tag colour');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('blue opens idle over an empty beaker', (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
