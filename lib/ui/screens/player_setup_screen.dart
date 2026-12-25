@@ -9,6 +9,7 @@ import '../../models/player_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
 import '../../core/util/report.dart';
+import '../../services/haptics_service.dart';
 import 'phone_home_screen.dart';
 
 /// Screen 3 — Device registration, presented as the release form itself.
@@ -74,7 +75,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    HapticFeedback.selectionClick();
+    unawaited(const HapticsService().checkClick());
 
     setState(() {
       _booting = true;
@@ -295,7 +296,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                         label: gender.shortPronouns,
                         selected: _gender == gender,
                         onTap: () {
-                          HapticFeedback.selectionClick();
+                          unawaited(const HapticsService().checkClick());
                           setState(() => _gender = gender);
                         },
                       ),

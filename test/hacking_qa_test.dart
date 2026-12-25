@@ -10,6 +10,7 @@ import 'package:no_tide_back/core/theme/app_colors.dart';
 import 'package:no_tide_back/core/theme/app_typography.dart';
 import 'package:no_tide_back/providers/app_providers.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/providers/vibration_provider.dart';
 import 'package:no_tide_back/services/audio_service.dart';
 import 'package:no_tide_back/services/game_store.dart';
 import 'package:no_tide_back/services/haptics_service.dart';
@@ -317,7 +318,7 @@ void main() {
       await _unmount(tester);
     });
 
-    testWidgets('5. audio respects the Settings mute; haptics patterns resolve',
+    testWidgets('5. audio/haptics respect Settings toggles (SFX + Vibration)',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(_kPhone);
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -338,12 +339,42 @@ void main() {
       container.read(audioServiceProvider).setSfxMuted(false);
       expect(container.read(audioServiceProvider).sfxMuted, isFalse);
 
-      // Haptics: every pattern the tool names resolves and completes.
-      // Fire-and-forget plus pumps: 'double' awaits a real Future.delayed
-      // internally, and awaiting that directly in the fake zone hangs to
-      // the 10-minute timeout (this is what the first run did). Pumping
-      // flushes each pattern; any platform error surfaces via
-      // takeException.
+      // Vibration toggle (Settings -> Sound -> Vibration), the gate every
+      // haptic in the app passes through. Proven end to end on the real
+      // tool: a miss fires 'short' haptics when enabled (impact counter
+      // moves), and fires NOTHING when disabled — the phone stays still.
+      // Patterns are fire-and-forget plus pumps: 'double' awaits a real
+      // Future.delayed internally, and awaiting that directly in the fake
+      // zone hangs to the 10-minute timeout (this is what the first run
+      // did). Pumping flushes each pattern.
+      final VibrationNotifier vibration =
+          container.read(vibrationEnabledProvider.notifier);
+      await vibration.setEnabled(true);
+      expect(HapticsService.isEnabled, isTrue);
+      expect(container.read(vibrationEnabledProvider), isTrue);
+
+      // Enabled: lock a miss (the carrier starts off-target by
+      // construction) and the miss haptic must reach the platform.
+      HapticsService.impactCountForTesting = 0;
+      await tester.tap(find.text('lock'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        HapticsService.impactCountForTesting,
+        greaterThan(0),
+        reason: 'a miss must buzz while Vibration is on',
+      );
+
+      // Disabled: the pref is written, the provider flips, and neither a
+      // tool miss nor any named pattern sends a single impact.
+      await vibration.setEnabled(false);
+      expect(HapticsService.isEnabled, isFalse);
+      expect(container.read(vibrationEnabledProvider), isFalse);
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('vibration_enabled'), isFalse);
+
+      HapticsService.impactCountForTesting = 0;
+      await tester.tap(find.text('lock'));
+      await tester.pump(const Duration(milliseconds: 200));
       final HapticsService haptics = HapticsService();
       for (final String pattern in <String>[
         'double',
@@ -354,7 +385,19 @@ void main() {
         unawaited(haptics.vibrate(pattern));
         await tester.pump(const Duration(milliseconds: 200));
       }
+      unawaited(haptics.openTap());
+      unawaited(haptics.closeThud());
+      unawaited(haptics.wristbandAlert());
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        HapticsService.impactCountForTesting,
+        0,
+        reason: 'Vibration off = the phone stays completely still',
+      );
       expect(tester.takeException(), isNull);
+
+      // Leave the world as the player defaults: on.
+      await vibration.setEnabled(true);
       await _unmount(tester);
     });
 

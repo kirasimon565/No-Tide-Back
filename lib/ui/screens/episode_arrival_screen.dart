@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../../services/haptics_service.dart';
 
 import '../../core/constants/app_config.dart';
 import '../../core/constants/asset_catalog.dart';
@@ -97,7 +97,7 @@ class _StartButtonState extends State<_StartButton> {
       _busy = true;
       _pressed = true;
     });
-    unawaited(HapticFeedback.mediumImpact());
+    unawaited(const HapticsService().closeThud());
     await Future<void>.delayed(const Duration(milliseconds: 160));
     if (!mounted) return;
     setState(() => _pressed = false);

@@ -30,6 +30,8 @@ import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/providers/chat_threads_provider.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/providers/interests_provider.dart';
+import 'package:no_tide_back/providers/vibration_provider.dart';
+import 'package:no_tide_back/services/haptics_service.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:no_tide_back/models/phone_os.dart';
 import 'package:no_tide_back/ui/widgets/phone_wallpaper.dart';
@@ -2409,6 +2411,53 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
       tester.takeException();
+    });
+
+    testWidgets('the Settings Vibration toggle gates all haptics',
+        (WidgetTester tester) async {
+      // Settings -> Sound -> Vibration: a real third row in the Sound
+      // group, default on, persisted to vibration_enabled. Flipping it off
+      // must flip the gate every haptic call site in the app checks.
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await tester.binding.setSurfaceSize(const Size(400, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(() async {
+        await HapticsService.setEnabled(true);
+      });
+
+      await tester.pumpWidget(_host(const SettingsScreen(), store: offlineStore));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Vibration'), findsOneWidget);
+      expect(find.text('haptic feedback and system vibration'), findsOneWidget);
+      final Finder row = find
+          .ancestor(of: find.text('Vibration'), matching: find.byType(Row))
+          .first;
+      final Finder toggle =
+          find.descendant(of: row, matching: find.byType(Switch));
+      expect(tester.widget<Switch>(toggle).value, isTrue,
+          reason: 'Vibration defaults on');
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(SettingsScreen)),
+        listen: false,
+      );
+      await container.read(vibrationEnabledProvider.notifier).setEnabled(true);
+      await tester.pump();
+
+      await tester.tap(toggle);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.widget<Switch>(toggle).value, isFalse);
+      expect(container.read(vibrationEnabledProvider), isFalse);
+      expect(HapticsService.isEnabled, isFalse);
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('vibration_enabled'), isFalse);
+
+      await tester.tap(toggle);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.widget<Switch>(toggle).value, isTrue);
+      expect(HapticsService.isEnabled, isTrue);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the wallpaper picker opens from the Settings gear',

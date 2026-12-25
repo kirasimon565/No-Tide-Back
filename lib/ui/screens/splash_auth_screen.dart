@@ -1,5 +1,6 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_config.dart';
@@ -9,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
+import '../../services/haptics_service.dart';
 import 'episode_waiting_screen.dart';
 import 'phone_home_screen.dart';
 import 'player_setup_screen.dart';
@@ -386,7 +388,7 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
 
   void _handleTap() {
     if (widget.onPressed == null || widget.busy) return;
-    HapticFeedback.mediumImpact();
+    unawaited(const HapticsService().closeThud());
     widget.onPressed!();
   }
 

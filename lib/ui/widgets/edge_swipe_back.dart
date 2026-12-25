@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../../services/haptics_service.dart';
 
 /// Swipe right from the left edge to go back (spec §1 navigation).
 ///
@@ -53,12 +53,12 @@ class _EdgeSwipeBackState extends State<EdgeSwipeBack> {
     final VoidCallback? custom = widget.onEdgeBack;
     if (custom != null) {
       if (widget.hapticOnEdge) {
-        unawaited(HapticFeedback.mediumImpact());
+        unawaited(const HapticsService().closeThud());
       }
       custom();
       return;
     }
-    unawaited(HapticFeedback.mediumImpact());
+    unawaited(const HapticsService().closeThud());
     Navigator.of(context).maybePop();
   }
 

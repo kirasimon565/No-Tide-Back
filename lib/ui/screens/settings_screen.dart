@@ -8,6 +8,7 @@ import '../../core/util/report.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
+import '../../providers/vibration_provider.dart';
 import '../../services/account_deletion.dart';
 import '../widgets/edge_swipe_back.dart';
 import '../widgets/gesture_bar.dart';
@@ -233,6 +234,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final Color accent =
         ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor));
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
+    final bool vibrationOn = ref.watch(vibrationEnabledProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F0F0F),
@@ -279,6 +281,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               accent: accent,
                               onChanged: (bool on) =>
                                   notifier.setSoundEnabled(music: on),
+                            ),
+                            _ToggleRow(
+                              label: 'Vibration',
+                              detail: 'haptic feedback and system vibration',
+                              value: vibrationOn,
+                              accent: accent,
+                              onChanged: (bool on) => ref
+                                  .read(vibrationEnabledProvider.notifier)
+                                  .setEnabled(on),
                             ),
                           ],
                         ),

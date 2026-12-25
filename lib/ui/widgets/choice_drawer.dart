@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
@@ -10,6 +9,7 @@ import '../../engine/ntb_markup.dart';
 import '../../models/ntb_ast_node.dart';
 import '../../models/player_profile.dart';
 import '../../providers/auth_store_provider.dart';
+import '../../services/haptics_service.dart';
 
 /// The choice panel (round 6): a `#121212` terminal whose top edge is
 /// scooped into a concave notch at dead centre, the player's avatar
@@ -240,7 +240,7 @@ class _ChoiceButtonState extends State<_ChoiceButton> {
       onTap: widget.busy
           ? null
           : () {
-              unawaited(HapticFeedback.lightImpact());
+              unawaited(const HapticsService().openTap());
               widget.onTap();
             },
       child: AnimatedScale(
