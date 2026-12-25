@@ -2536,6 +2536,70 @@ void main() {
       tester.takeException();
     });
 
+    testWidgets('hacking tool and tuner lay out at 360x640 and tablet',
+        (WidgetTester tester) async {
+      // QA pass item 8: the smallest supported phone (360x640) and a tablet
+      // width, for both the legacy alignment grid and the Ep2 tuner. The win
+      // test below only ever ran at 400x900.
+      for (final Size size in <Size>[
+        const Size(360, 640),
+        const Size(800, 1280),
+      ]) {
+        await tester.binding.setSurfaceSize(size);
+
+        await tester.pumpWidget(
+          _host(
+            const HackingToolScreen(
+              puzzleId: 'ep1_vid_frame_01',
+              difficulty: 'easy',
+              targetFile: 'vid_abigail_corrupted_01.mp4',
+              manual: true,
+            ),
+            store: offlineStore,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.byType(HackingToolScreen),
+          findsOneWidget,
+          reason: 'legacy tool at $size',
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'legacy tool overflow at $size',
+        );
+
+        await tester.pumpWidget(
+          _host(
+            const HackingToolScreen(
+              puzzleId: 'p_maya_vent',
+              difficulty: 'medium',
+              targetFile: 'img_maya_vent_hallway.jpg',
+              manual: true,
+            ),
+            store: offlineStore,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.byType(HackingToolScreen),
+          findsOneWidget,
+          reason: 'tuner at $size',
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'tuner overflow at $size',
+        );
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+        tester.takeException();
+      }
+      await tester.binding.setSurfaceSize(null);
+    });
+
     testWidgets('the decryption puzzle can actually be played to a win',
         (WidgetTester tester) async {
       // The reported bug was that every run ended in "partial fix · packet

@@ -44,7 +44,8 @@ class HackingToolScreen extends ConsumerStatefulWidget {
   ConsumerState<HackingToolScreen> createState() => _HackingToolScreenState();
 }
 
-class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
+class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
+    with WidgetsBindingObserver {
   final List<String> _log = <String>[];
   final math.Random _random = math.Random();
 
@@ -91,6 +92,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
   void initState() {
     super.initState();
     if (_useSignalTuner) return; // the tuner owns its clock and outcome
+    WidgetsBinding.instance.addObserver(this);
     _configureForDifficulty();
     _seedLog();
     _startTimer();
@@ -141,19 +143,41 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!mounted || _finished) return;
       _drift();
-      setState(() {
-        _secondsLeft--;
-        if (_secondsLeft <= 0) {
-          _finish(success: false);
-        }
-      });
+      setState(() => _secondsLeft--);
+      // Finish outside the setState: _finish sets state and reports the
+      // outcome to the script, and nesting it inside another setState
+      // callback is a frame-timing accident waiting to happen.
+      if (_secondsLeft <= 0) {
+        _finish(success: false);
+      }
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
+  }
+
+  /// The countdown is a real wall clock: backgrounding the app must not burn
+  /// the run down unseen, and a run must never resolve itself (SFX, haptics,
+  /// story branch) while nobody is looking at it. Pause on the way out,
+  /// resume on the way back. The tuner path never registers — its ticker
+  /// freezes with vsync on its own.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState appState) {
+    switch (appState) {
+      case AppLifecycleState.paused:
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+        _timer?.cancel();
+        _timer = null;
+      case AppLifecycleState.resumed:
+        if (!_finished && _timer == null) _startTimer();
+      case AppLifecycleState.detached:
+        break;
+    }
   }
 
   void _finish({
@@ -244,6 +268,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
     if (_finished) return;
     final double delta = (_offset - _target).abs();
     if (delta <= _tolerance) {
+      bool won = false;
       setState(() {
         _matched++;
         _progress = _matched / _nodes;
@@ -251,7 +276,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
         _log.add('> frame ${_frameFor(_matched)} locked · '
             '${(_progress * 100).round()}% reconstructed');
         if (_matched >= _nodes) {
-          _finish(success: true);
+          won = true;
         } else {
           // New frame, new frequency: the run is seven locks, not one. The
           // readout says which way it went, so the next sweep is aimed — the
@@ -264,9 +289,17 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
           );
         }
       });
+      // Outside the setState, for the same reason as the timer: _finish
+      // reports the outcome, and a non-terminal lock just ticks the wrist.
+      if (won) {
+        _finish(success: true);
+      } else {
+        unawaited(ref.read(hapticsServiceProvider).vibrate('light'));
+      }
       return;
     }
 
+    bool exhausted = false;
     setState(() {
       _attemptsLeft = math.max(0, _attemptsLeft - 1);
       _secondsLeft = math.max(1, _secondsLeft - 2);
@@ -274,11 +307,13 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen> {
       _log.add(off > 30
           ? '> no carrier here. the wave is flat on this side.'
           : '> close — off by $off. drift -2s.');
-      if (_attemptsLeft == 0) {
-        _finish(success: false);
-      }
+      exhausted = _attemptsLeft == 0;
     });
-    if (_finished) _timer?.cancel();
+    if (exhausted) {
+      _finish(success: false);
+    } else {
+      unawaited(ref.read(hapticsServiceProvider).vibrate('short'));
+    }
   }
 
   /// Frame 03 is the one being rebuilt, against however many the level asks
