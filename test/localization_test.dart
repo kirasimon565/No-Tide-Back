@@ -252,7 +252,7 @@ void main() {
               'sprache=${find.text('Sprache').evaluate().isNotEmpty} '
               'rawkey='
               '${find.text('settings.language').evaluate().isNotEmpty} '
-              'valueFr=${find.widgetList<Text>(find.text('Français')).length}');
+              'valueFr=${find.text('Français').evaluate().length}');
       // Bring the (now French) title back into the built viewport.
       for (int i = 0;
           i < 10 && find.text('Réglages').evaluate().isEmpty;
