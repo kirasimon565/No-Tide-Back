@@ -295,11 +295,22 @@ void main() {
       expect(_readout(tester)!.seconds, lessThan(midRun),
           reason: 'the clock resumes on return');
 
-      // Rotation: rebuild at a new size mid-run; state untouched.
+      // Rotation: rebuild at a new size mid-run. At 900x400 landscape the
+      // status line scrolls out of the built region, so assert the run
+      // state by rotating back: no time pumps while rotated, so the clock
+      // reading must come back exactly where it was.
       final int left = _readout(tester)!.seconds;
       await tester.binding.setSurfaceSize(const Size(900, 400));
       await tester.pump();
-      expect(_readout(tester)!.seconds, left);
+      expect(find.byType(HackingToolScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.binding.setSurfaceSize(_kPhone);
+      await tester.pump();
+      expect(
+        _readout(tester)!.seconds,
+        left,
+        reason: 'rotation must not touch run state',
+      );
       expect(tester.takeException(), isNull);
       await _unmount(tester);
     });

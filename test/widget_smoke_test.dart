@@ -2348,17 +2348,24 @@ void main() {
       // painted Image.file. Now file_picker preserves the bytes/extension and
       // the renderer branches on it: GIF through ExtendedImage (animated,
       // decode capped), statics untouched on Image.file.
-      final Directory dir =
-          await Directory.systemTemp.createTemp('wallpaper_widgets');
+      // Real file IO cannot complete inside testWidgets' fake-async zone
+      // (it hangs to the 10-minute timeout) — stage the copies in runAsync,
+      // the same pattern the capture harness uses.
+      late final Directory dir;
+      late final File gif;
+      late final File jpg;
+      await tester.runAsync(() async {
+        dir = await Directory.systemTemp.createTemp('wallpaper_widgets');
+        gif = File('${dir.path}/anim.gif')
+          ..writeAsBytesSync(
+            await File('assets/images/wallpaper_capture.gif').readAsBytes(),
+          );
+        jpg = File('${dir.path}/still.jpg')
+          ..writeAsBytesSync(
+            await File('assets/images/sub_level_b_room.jpg').readAsBytes(),
+          );
+      });
       addTearDown(() => dir.deleteSync(recursive: true));
-      final File gif = File('${dir.path}/anim.gif')
-        ..writeAsBytesSync(
-          await File('assets/images/wallpaper_capture.gif').readAsBytes(),
-        );
-      final File jpg = File('${dir.path}/still.jpg')
-        ..writeAsBytesSync(
-          await File('assets/images/sub_level_b_room.jpg').readAsBytes(),
-        );
 
       await tester.pumpWidget(
         _host(
