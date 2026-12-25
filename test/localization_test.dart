@@ -238,6 +238,10 @@ void main() {
           reason: 'the row value names the current language in its own tongue');
 
       await tester.tap(find.text('Sprache'));
+      // The sheet route installs during the first pump's build (slide
+      // animation still at 0, options below the surface); the second
+      // pump lets the slide-up finish so option tiles are tappable.
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('English'), findsOneWidget);
       expect(find.text('Français'), findsOneWidget);
@@ -248,18 +252,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       // The list is still scrolled to PLAYBACK, where the Language row
       // is in view: it must already read French — the switch-proof.
-      if (find.text('Langue').evaluate().isEmpty) {
-        final Locale loc = Localizations.localeOf(
-          tester.element(find.byType(SettingsScreen)),
-        );
-        throw StateError('TEMP_FLAGS loc=${loc.languageCode} '
-            'ein=${find.text('Einstellungen').evaluate().isNotEmpty} '
-            'sprache=${find.text('Sprache').evaluate().isNotEmpty} '
-            'rawkey='
-            '${find.text('settings.language').evaluate().isNotEmpty} '
-            'valueFr=${find.text('Français').evaluate().length} '
-            'reglages=${find.text('Réglages').evaluate().isNotEmpty}');
-      }
       expect(find.text('Langue'), findsOneWidget);
       // Bring the (now French) title back into the built viewport.
       for (int i = 0;
