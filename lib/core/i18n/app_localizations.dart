@@ -209,12 +209,11 @@ extension AppLocalizationsX on BuildContext {
   String tr(String key) => l10n.t(key);
 }
 
-/// Material-locale shell: claims en/de/fr, renders the default
-/// MaterialLocalizations wording. See [AppLocalizations.delegates].
-class _AppMaterialLocalizations extends DefaultMaterialLocalizations {
-  _AppMaterialLocalizations(Locale locale) : super(locale: locale);
-}
-
+/// Material-locale shell: claims en/de/fr, renders the built-in
+/// (English) MaterialLocalizations. Loads the default delegate's
+/// instance rather than constructing one — DefaultMaterialLocalizations'
+/// own constructor signature is not ours to lean on. See
+/// [AppLocalizations.delegates].
 class _AppMaterialLocalizationsDelegate
     extends LocalizationsDelegate<MaterialLocalizations> {
   const _AppMaterialLocalizationsDelegate();
@@ -223,8 +222,8 @@ class _AppMaterialLocalizationsDelegate
   bool isSupported(Locale locale) => AppLocalizations.isSupported(locale);
 
   @override
-  Future<MaterialLocalizations> load(Locale locale) async =>
-      _AppMaterialLocalizations(locale);
+  Future<MaterialLocalizations> load(Locale locale) =>
+      DefaultMaterialLocalizations.delegate.load(const Locale('en'));
 
   @override
   bool shouldReload(covariant _AppMaterialLocalizationsDelegate old) =>
@@ -232,10 +231,6 @@ class _AppMaterialLocalizationsDelegate
 }
 
 /// Cupertino-locale shell, same reasoning as the Material one.
-class _AppCupertinoLocalizations extends DefaultCupertinoLocalizations {
-  _AppCupertinoLocalizations(Locale locale) : super(locale: locale);
-}
-
 class _AppCupertinoLocalizationsDelegate
     extends LocalizationsDelegate<CupertinoLocalizations> {
   const _AppCupertinoLocalizationsDelegate();
@@ -244,8 +239,8 @@ class _AppCupertinoLocalizationsDelegate
   bool isSupported(Locale locale) => AppLocalizations.isSupported(locale);
 
   @override
-  Future<CupertinoLocalizations> load(Locale locale) async =>
-      _AppCupertinoLocalizations(locale);
+  Future<CupertinoLocalizations> load(Locale locale) =>
+      DefaultCupertinoLocalizations.delegate.load(const Locale('en'));
 
   @override
   bool shouldReload(covariant _AppCupertinoLocalizationsDelegate old) =>
