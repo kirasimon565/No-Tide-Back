@@ -83,35 +83,61 @@ Widget _host(Widget child) {
 /// ones are the tallies strip).
 Finder _waveform() => find.byType(CustomPaint).last;
 
-/// Drag the waveform thumb to [value] (0-100). The waveform's pan maps the
-/// drag start into its coordinate space, so starting at the centre and
-/// moving (value-50)% of its width lands the carrier on [value].
-Future<void> _dragTo(WidgetTester tester, double value) async {
-  final Size size = tester.getSize(_waveform());
-  await tester.drag(_waveform(), Offset((value - 50) / 100 * size.width, 0));
+/// The carrier target, read off the waveform painter exactly like the
+/// smoke suite's win test does — the fields are private to the screen, so
+/// this goes through the painter rather than widening the widget's API.
+double? _carrierTarget(WidgetTester tester) {
+  for (final CustomPaint paint in tester.widgetList<CustomPaint>(
+    find.byType(CustomPaint),
+  )) {
+    final Object? painter = paint.painter;
+    if (painter == null) continue;
+    if (!painter.runtimeType.toString().contains('Waveform')) continue;
+    final dynamic wave = painter;
+    return wave.target as double;
+  }
+  return null;
+}
+
+/// The run's own readout (''10 attempts left · 54 s''), parsed. Null once
+/// the run resolves — the status line is replaced by the result panel.
+({int attempts, int seconds})? _readout(WidgetTester tester) {
+  final Finder finder = find.textContaining('attempts left');
+  if (finder.evaluate().isEmpty) return null;
+  final String text = (finder.first.evaluate().single.widget as Text).data!;
+  final RegExpMatch? match =
+      RegExp(r'(\d+) attempts left . (\d+) s').firstMatch(text);
+  if (match == null) return null;
+  return (
+    attempts: int.parse(match.group(1)!),
+    seconds: int.parse(match.group(2)!),
+  );
+}
+
+bool _finished(WidgetTester tester) => _readout(tester) == null;
+
+/// Put the carrier on the lit window and lock — the proven geometry from
+/// the smoke suite's win test: taps inside the waveform's own gesture rect
+/// at 16 + (width-32) * target/100, then the lock button.
+Future<void> _lockAtTarget(WidgetTester tester) async {
+  final double? target = _carrierTarget(tester);
+  if (target == null) return;
+  final Rect box = tester.getRect(
+    find
+        .ancestor(
+          of: find.byType(CustomPaint).last,
+          matching: find.byType(GestureDetector),
+        )
+        .first,
+  );
+  await tester.tapAt(
+    Offset(box.left + 16 + (box.width - 32) * (target / 100), box.center.dy),
+  );
   await tester.pump();
-}
-
-/// The carrier target the screen seeded (a State field: deterministic under
-/// the seeded Random). Read the same way the existing win test does.
-double _carrierTarget(WidgetTester tester) {
-  final dynamic state = tester.state(find.byType(HackingToolScreen));
-  return state.target as double;
-}
-
-int _attemptsLeft(WidgetTester tester) {
-  final dynamic state = tester.state(find.byType(HackingToolScreen));
-  return state.attemptsLeft as int;
-}
-
-int _secondsLeft(WidgetTester tester) {
-  final dynamic state = tester.state(find.byType(HackingToolScreen));
-  return state.secondsLeft as int;
-}
-
-bool _finished(WidgetTester tester) {
-  final dynamic state = tester.state(find.byType(HackingToolScreen));
-  return state.finished as bool;
+  if (find.text('lock').evaluate().isNotEmpty) {
+    await tester.tap(find.text('lock'));
+  }
+  await tester.pump(const Duration(milliseconds: 60));
 }
 
 HackingToolScreen _easyTool() => const HackingToolScreen(
@@ -162,15 +188,13 @@ void main() {
 
       // Five frames; the carrier re-seeds after every lock, so re-read it.
       for (int lock = 0; lock < 5; lock++) {
-        await _dragTo(tester, _carrierTarget(tester));
-        await tester.tap(find.text('lock'));
-        await tester.pump(const Duration(milliseconds: 100));
+        await _lockAtTarget(tester);
       }
       expect(find.textContaining('locking carrier'), findsNothing);
       expect(find.textContaining('recovered'), findsOneWidget);
       expect(find.text('Look at the frame'), findsOneWidget);
       expect(find.text('Back to the conversation'), findsOneWidget);
-      expect(_finished(tester), isTrue);
+      expect(_readout(tester), isNull, reason: 'the run has resolved');
 
       // The way out works and the result panel does not double-report.
       await tester.tap(find.text('Back to the conversation'));
@@ -191,6 +215,7 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       }
       expect(_finished(tester), isTrue, reason: 'timeout must end the run');
+      expect(_readout(tester), isNull);
       expect(find.textContaining('packet loss'), findsOneWidget);
       expect(find.textContaining('recovered'), findsNothing);
       // No soft-lock: the exit is right there.
@@ -211,29 +236,25 @@ void main() {
       // at most one resolution is ever shown.
       final List<int> seen = <int>[];
       for (int i = 0; i < 20; i++) {
-        await tester.tap(find.text('lock'), warnIfMissed: false);
+        if (find.text('lock').evaluate().isNotEmpty) {
+          await tester.tap(find.text('lock'));
+        }
         await tester.pump(const Duration(milliseconds: 16));
-        if (tester.binding.hasScheduledFrame) {
-          await tester.pump();
-        }
-        if (find.byType(HackingToolScreen).evaluate().isNotEmpty) {
-          seen.add(_attemptsLeft(tester));
-        }
+        final ({int attempts, int seconds})? now = _readout(tester);
+        if (now != null) seen.add(now.attempts);
       }
       expect(tester.takeException(), isNull);
       for (int i = 1; i < seen.length; i++) {
         expect(seen[i], lessThanOrEqualTo(seen[i - 1]),
             reason: 'attempts must never go back up: $seen');
+        expect(seen[i], greaterThanOrEqualTo(0),
+            reason: 'attempts must never go negative: $seen');
       }
       final int resolvedHeadlines =
           find.textContaining('recovered').evaluate().length +
               find.textContaining('packet loss').evaluate().length;
       expect(resolvedHeadlines, lessThanOrEqualTo(1),
           reason: 'one run, at most one resolution');
-      if (_finished(tester)) {
-        expect(_attemptsLeft(tester), 0,
-            reason: 'a mash-finished run must have drained to zero or a win');
-      }
 
       await _unmount(tester);
 
@@ -260,24 +281,25 @@ void main() {
       await _pumpTool(tester, _easyTool());
 
       await tester.pump(const Duration(seconds: 2));
-      final int midRun = _secondsLeft(tester);
+      final int midRun = _readout(tester)!.seconds;
+      expect(midRun, lessThan(55), reason: 'the clock runs in foreground');
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump(const Duration(seconds: 5));
-      expect(_secondsLeft(tester), midRun,
+      expect(_readout(tester)!.seconds, midRun,
           reason: 'backgrounding must freeze the countdown');
       expect(_finished(tester), isFalse);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump(const Duration(seconds: 2));
-      expect(_secondsLeft(tester), lessThan(midRun),
+      expect(_readout(tester)!.seconds, lessThan(midRun),
           reason: 'the clock resumes on return');
 
       // Rotation: rebuild at a new size mid-run; state untouched.
-      final int left = _secondsLeft(tester);
+      final int left = _readout(tester)!.seconds;
       await tester.binding.setSurfaceSize(const Size(900, 400));
       await tester.pump();
-      expect(_secondsLeft(tester), left);
+      expect(_readout(tester)!.seconds, left);
       expect(tester.takeException(), isNull);
       await _unmount(tester);
     });
@@ -291,7 +313,9 @@ void main() {
       // setSoundEnabled -> AudioService.setSfxMuted, and every hack SFX
       // (playSfx, including the tuner's loops) early-returns on that flag.
       // Assert the flag both ways through the same service the screen uses.
-      final ProviderContainer probe = ProviderContainer();
+      final ProviderContainer probe = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(_OfflineGameStore())],
+      );
       addTearDown(probe.dispose);
       probe.read(audioServiceProvider).setSfxMuted(true);
       expect(probe.read(audioServiceProvider).sfxMuted, isTrue);
@@ -319,7 +343,9 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       Future<int> secondsBurnedAtPace(double pace) async {
-        final ProviderContainer container = ProviderContainer();
+        final ProviderContainer container = ProviderContainer(
+          overrides: [gameStoreProvider.overrideWithValue(_OfflineGameStore())],
+        );
         addTearDown(container.dispose);
         // The exact call the Settings pace sheet makes.
         container.read(gameStateProvider.notifier).setPace(pace);
@@ -330,9 +356,9 @@ void main() {
         );
 
         await _pumpTool(tester, _easyTool());
-        final int start = _secondsLeft(tester);
+        final int start = _readout(tester)!.seconds;
         await tester.pump(const Duration(seconds: 2));
-        final int after = _secondsLeft(tester);
+        final int after = _readout(tester)!.seconds;
         await _unmount(tester);
         return start - after;
       }
@@ -388,9 +414,7 @@ void main() {
 
       await _pumpTool(tester, _easyTool());
       for (int lock = 0; lock < 5; lock++) {
-        await _dragTo(tester, _carrierTarget(tester));
-        await tester.tap(find.text('lock'));
-        await tester.pump(const Duration(milliseconds: 100));
+        await _lockAtTarget(tester);
       }
       expect(find.textContaining('recovered'), findsOneWidget);
       await _unmount(tester);

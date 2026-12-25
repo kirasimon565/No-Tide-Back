@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/asset_catalog.dart';
 import '../../core/constants/store_skus.dart';
@@ -96,6 +97,27 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
     _configureForDifficulty();
     _seedLog();
     _startTimer();
+    unawaited(_restoreResolved());
+  }
+
+  /// QA item 9: a finished puzzle must not come back as a fresh one. Manual
+  /// entries (the archive) record their outcome the first time they resolve;
+  /// re-entering replays the resolved panel instead of re-dealing the grid.
+  /// Story-driven runs are excluded — the script may legitimately re-push a
+  /// puzzle after a fail branch, and it knows its own retry policy.
+  Future<void> _restoreResolved() async {
+    if (!widget.manual) return;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _finished) return;
+    final String? outcome =
+        prefs.getString('hack.resolved.${widget.puzzleId}');
+    if (outcome == null) return;
+    _timer?.cancel();
+    setState(() {
+      _finished = true;
+      _succeeded = outcome != 'fail';
+      _bypassed = outcome == 'bypass';
+    });
   }
 
   void _configureForDifficulty() {
@@ -199,6 +221,17 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
     _timer?.cancel();
 
     if (!abandoned) {
+      // Remember manual outcomes so re-entry replays the result (QA item 9).
+      if (widget.manual) {
+        unawaited(
+          SharedPreferences.getInstance().then(
+            (SharedPreferences prefs) => prefs.setString(
+              'hack.resolved.${widget.puzzleId}',
+              bypass ? 'bypass' : (success ? 'success' : 'fail'),
+            ),
+          ),
+        );
+      }
       if (success) {
         ref.read(audioServiceProvider).playSfx('hack_success.mp3');
         ref.read(hapticsServiceProvider).vibrate('double');
