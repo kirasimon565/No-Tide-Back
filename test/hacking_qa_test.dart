@@ -1,0 +1,397 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:no_tide_back/core/util/system_chrome.dart';
+import 'package:no_tide_back/providers/app_providers.dart';
+import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/services/audio_service.dart';
+import 'package:no_tide_back/services/game_store.dart';
+import 'package:no_tide_back/services/haptics_service.dart';
+import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
+import 'package:no_tide_back/ui/widgets/ntb_overlay_host.dart';
+
+import 'stub_firebase.dart';
+
+/// Block 3 — the hacking tool QA pass.
+///
+/// One widget test per checklist item, against the REAL screen
+/// ([HackingToolScreen]; easy = legacy alignment grid, medium = Ep2 signal
+/// tuner), using the same offline store double the smoke suite uses — puzzle
+/// resolution and persistence run for real. Audio calls are null-safe under
+/// `flutter test` (the audio service no-ops its platform players there), so
+/// what is asserted is state and UI, never a faked "heard it".
+///
+///   1 win state            -> '1. win state ...'
+///   2 lose state           -> '2. lose state ...'
+///   3 input validation     -> '3. input validation ...'
+///   4 interruption         -> '4. interruption ...'
+///   5 audio/haptics        -> '5. audio/haptics ...'
+///   6 pace independence    -> '6. pace setting ...'
+///   7 memory open/close    -> '7. open/close 20x ...'
+///   8 layout               -> '8. layout ...' (also in widget_smoke_test)
+///   9 re-entry resolved    -> '9. re-entry after completion ...'
+
+class _OfflineGameStore extends GameStore {
+  _OfflineGameStore() : super(auth: StubFirebaseAuth(), firestore: StubFirestore());
+
+  @override
+  Stream<Map<String, dynamic>?> watchPlayer() =>
+      Stream<Map<String, dynamic>?>.value(<String, dynamic>{
+        'coins': 120,
+        'multimediaUnlocked': false,
+      });
+
+  @override
+  Future<Map<String, dynamic>?> fetchPlayer() async => <String, dynamic>{
+        'coins': 120,
+        'multimediaUnlocked': false,
+      };
+
+  @override
+  Future<CoinSpendResult> spendCoins(int cost) async =>
+      const CoinSpendResult(CoinSpendStatus.unavailable);
+
+  @override
+  Future<User?> signInWithGoogle() async => null;
+}
+
+const Size _kPhone = Size(400, 900);
+
+Widget _host(Widget child) {
+  return ProviderScope(
+    overrides: [gameStoreProvider.overrideWithValue(_OfflineGameStore())],
+    child: MaterialApp(
+      theme: ThemeData.dark(),
+      home: NtbOverlayHost(child: child),
+      builder: (BuildContext context, Widget? c) =>
+          systemChromeBuilder(context, c),
+    ),
+  );
+}
+
+/// The waveform gesture surface: the LAST CustomPaint in the tree (earlier
+/// ones are the tallies strip).
+Finder _waveform() => find.byType(CustomPaint).last;
+
+/// Drag the waveform thumb to [value] (0-100). The waveform's pan maps the
+/// drag start into its coordinate space, so starting at the centre and
+/// moving (value-50)% of its width lands the carrier on [value].
+Future<void> _dragTo(WidgetTester tester, double value) async {
+  final Size size = tester.getSize(_waveform());
+  await tester.drag(_waveform(), Offset((value - 50) / 100 * size.width, 0));
+  await tester.pump();
+}
+
+/// The carrier target the screen seeded (a State field: deterministic under
+/// the seeded Random). Read the same way the existing win test does.
+double _carrierTarget(WidgetTester tester) {
+  final dynamic state = tester.state(find.byType(HackingToolScreen));
+  return state.target as double;
+}
+
+int _attemptsLeft(WidgetTester tester) {
+  final dynamic state = tester.state(find.byType(HackingToolScreen));
+  return state.attemptsLeft as int;
+}
+
+int _secondsLeft(WidgetTester tester) {
+  final dynamic state = tester.state(find.byType(HackingToolScreen));
+  return state.secondsLeft as int;
+}
+
+bool _finished(WidgetTester tester) {
+  final dynamic state = tester.state(find.byType(HackingToolScreen));
+  return state.finished as bool;
+}
+
+HackingToolScreen _easyTool() => const HackingToolScreen(
+      puzzleId: 'ep1_vid_frame_01',
+      difficulty: 'easy',
+      targetFile: 'vid_abigail_corrupted_01.mp4',
+      manual: true,
+    );
+
+HackingToolScreen _mediumTool() => const HackingToolScreen(
+      puzzleId: 'p_maya_vent',
+      difficulty: 'medium',
+      targetFile: 'img_maya_vent_hallway.jpg',
+      manual: true,
+    );
+
+Future<void> _pumpTool(WidgetTester tester, Widget screen) async {
+  await tester.pumpWidget(_host(screen));
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> _unmount(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+  tester.takeException();
+}
+
+void main() {
+  group('hacking tool QA', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+    });
+
+    testWidgets('1. win state: full solve shows the result panel once',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(_kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await _pumpTool(tester, _easyTool());
+
+      // Five frames; the carrier re-seeds after every lock, so re-read it.
+      for (int lock = 0; lock < 5; lock++) {
+        await _dragTo(tester, _carrierTarget(tester));
+        await tester.tap(find.text('lock'));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.textContaining('locking carrier'), findsNothing);
+      expect(find.textContaining('recovered'), findsOneWidget);
+      expect(find.text('Look at the frame'), findsOneWidget);
+      expect(find.text('Back to the conversation'), findsOneWidget);
+      expect(_finished(tester), isTrue);
+
+      // The way out works and the result panel does not double-report.
+      await tester.tap(find.text('Back to the conversation'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
+    testWidgets('2. lose state: timeout ends the run, exit stays available',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(_kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await _pumpTool(tester, _easyTool());
+
+      // Burn the clock through the real periodic timer (55s easy budget).
+      for (int i = 0; i < 60 && !_finished(tester); i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(_finished(tester), isTrue, reason: 'timeout must end the run');
+      expect(find.textContaining('packet loss'), findsOneWidget);
+      expect(find.textContaining('recovered'), findsNothing);
+      // No soft-lock: the exit is right there.
+      expect(find.text('Back to the conversation'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
+    testWidgets('3. input validation: mashing, double-taps, outside taps',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(_kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await _pumpTool(tester, _easyTool());
+
+      // Mash 'lock' twenty times fast: every tap must be accounted for
+      // exactly once — attempts drain monotonically, never negative, and
+      // at most one resolution is ever shown.
+      final List<int> seen = <int>[];
+      for (int i = 0; i < 20; i++) {
+        await tester.tap(find.text('lock'), warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 16));
+        if (tester.binding.hasScheduledFrame) {
+          await tester.pump();
+        }
+        if (find.byType(HackingToolScreen).evaluate().isNotEmpty) {
+          seen.add(_attemptsLeft(tester));
+        }
+      }
+      expect(tester.takeException(), isNull);
+      for (int i = 1; i < seen.length; i++) {
+        expect(seen[i], lessThanOrEqualTo(seen[i - 1]),
+            reason: 'attempts must never go back up: $seen');
+      }
+      final int resolvedHeadlines =
+          find.textContaining('recovered').evaluate().length +
+              find.textContaining('packet loss').evaluate().length;
+      expect(resolvedHeadlines, lessThanOrEqualTo(1),
+          reason: 'one run, at most one resolution');
+      if (_finished(tester)) {
+        expect(_attemptsLeft(tester), 0,
+            reason: 'a mash-finished run must have drained to zero or a win');
+      }
+
+      await _unmount(tester);
+
+      // Tapping far outside the waveform and holding a long-press on it:
+      // no crash, and the tool is still itself afterwards.
+      await _pumpTool(tester, _easyTool());
+      await tester.tapAt(const Offset(6, 6));
+      await tester.pump();
+      final Offset centre = tester.getCenter(_waveform());
+      final TestGesture hold = await tester.startGesture(centre);
+      await tester.pump(const Duration(milliseconds: 600));
+      await hold.up();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(HackingToolScreen), findsOneWidget);
+      await _unmount(tester);
+    });
+
+    testWidgets('4. interruption: background freezes the clock, resume restarts',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(_kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await _pumpTool(tester, _easyTool());
+
+      await tester.pump(const Duration(seconds: 2));
+      final int midRun = _secondsLeft(tester);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 5));
+      expect(_secondsLeft(tester), midRun,
+          reason: 'backgrounding must freeze the countdown');
+      expect(_finished(tester), isFalse);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 2));
+      expect(_secondsLeft(tester), lessThan(midRun),
+          reason: 'the clock resumes on return');
+
+      // Rotation: rebuild at a new size mid-run; state untouched.
+      final int left = _secondsLeft(tester);
+      await tester.binding.setSurfaceSize(const Size(900, 400));
+      await tester.pump();
+      expect(_secondsLeft(tester), left);
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+
+    testWidgets('5. audio respects the Settings mute; haptics patterns resolve',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(_kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // The 'Key and text sounds' Settings switch drives
+      // setSoundEnabled -> AudioService.setSfxMuted, and every hack SFX
+      // (playSfx, including the tuner's loops) early-returns on that flag.
+      // Assert the flag both ways through the same service the screen uses.
+      final ProviderContainer probe = ProviderContainer();
+      addTearDown(probe.dispose);
+      probe.read(audioServiceProvider).setSfxMuted(true);
+      expect(probe.read(audioServiceProvider).sfxMuted, isTrue);
+      probe.read(audioServiceProvider).setSfxMuted(false);
+      expect(probe.read(audioServiceProvider).sfxMuted, isFalse);
+
+      // Haptics: every pattern the tool names resolves and completes.
+      // (HapticFeedback itself is a test-environment no-op; what is
+      // asserted is that no named pattern is dead or throws.)
+      final HapticsService haptics = HapticsService();
+      for (final String pattern in <String>[
+        'double',
+        'error',
+        'light',
+        'short',
+      ]) {
+        await haptics.vibrate(pattern); // must not throw
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('6. pace setting does not touch the hack clock',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(_kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      Future<int> secondsBurnedAtPace(double pace) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          'paceMultiplier': pace,
+        });
+        final ProviderContainer container = ProviderContainer();
+        addTearDown(container.dispose);
+        await container.read(gameStateProvider.notifier).load();
+        expect(
+          container.read(gameStateProvider).paceMultiplier,
+          pace,
+          reason: 'the setting must actually be at ${pace}x for this run',
+        );
+
+        await _pumpTool(tester, _easyTool());
+        final int start = _secondsLeft(tester);
+        await tester.pump(const Duration(seconds: 2));
+        final int after = _secondsLeft(tester);
+        await _unmount(tester);
+        return start - after;
+      }
+
+      final int at1x = await secondsBurnedAtPace(1.0);
+      final int at6x = await secondsBurnedAtPace(6.0);
+      expect(at1x, 2, reason: 'two real seconds tick two seconds at 1x');
+      expect(at6x, at1x,
+          reason: '6x pace must not speed (or break) the hack countdown');
+    });
+
+    testWidgets('7. open/close 20x: no leak, no exception',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(_kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      for (int i = 0; i < 20; i++) {
+        await _pumpTool(tester, _easyTool());
+        expect(find.byType(HackingToolScreen), findsOneWidget);
+        await _unmount(tester);
+      }
+      // Any timer a closed cycle leaked would fire in this window and
+      // surface as an exception above/below.
+      await tester.pump(const Duration(seconds: 3));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('8. layout at 360x640 and tablet (grid and tuner)',
+        (WidgetTester tester) async {
+      for (final Size size in <Size>[
+        const Size(360, 640),
+        const Size(800, 1280),
+      ]) {
+        await tester.binding.setSurfaceSize(size);
+
+        await _pumpTool(tester, _easyTool());
+        expect(tester.takeException(), isNull,
+            reason: 'legacy grid overflow at $size');
+
+        await _pumpTool(tester, _mediumTool());
+        expect(tester.takeException(), isNull,
+            reason: 'signal tuner overflow at $size');
+
+        await _unmount(tester);
+      }
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    testWidgets('9. re-entry after completion is NOT a fresh puzzle',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(_kPhone);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await _pumpTool(tester, _easyTool());
+      for (int lock = 0; lock < 5; lock++) {
+        await _dragTo(tester, _carrierTarget(tester));
+        await tester.tap(find.text('lock'));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.textContaining('recovered'), findsOneWidget);
+      await _unmount(tester);
+
+      // Re-enter the same puzzle: the screen must come back resolved, not
+      // as a fresh grid with attempts/timer reset. (The story-driven path
+      // reports through resolvePuzzle; the manual path is answered-in-
+      // manual — either way the player must not re-solve a finished frame.)
+      await _pumpTool(tester, _easyTool());
+      expect(find.text('lock'), findsNothing,
+          reason: 'a finished puzzle must not present a fresh grid');
+      expect(find.textContaining('recovered'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _unmount(tester);
+    });
+  });
+}
