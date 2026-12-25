@@ -2355,26 +2355,6 @@ void main() {
               find.byKey(const Key('os-app-drawer')).evaluate().isNotEmpty;
           i++) {
         await tester.pump(const Duration(milliseconds: 100));
-        {
-          final Object? e = tester.takeException();
-          if (e != null) {
-            final String full = e.toString();
-            final List<String> hits = <String>[];
-            int from = 0;
-            while (hits.length < 3) {
-              final int at = full.indexOf('was thrown', from);
-              if (at < 0) break;
-              final int start = at - 45 < 0 ? 0 : at - 45;
-              final int end =
-                  at + 150 > full.length ? full.length : at + 150;
-              hits.add(full.substring(start, end));
-              from = at + 10;
-            }
-            final String oneLine = hits.join(' || ');
-            throw StateError('PENDING_G5_POPLOOP>>>'
-              '${oneLine.replaceAll('\n', ' ')}<<<');
-          }
-        }
       }
       // Drawer gone (the dock's own Terminal label, of course, stays).
       expect(find.byKey(const Key('os-app-drawer')), findsNothing);
@@ -2558,26 +2538,6 @@ void main() {
       // route stays in the tree until its animation completes).
       for (int i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 100));
-        {
-          final Object? e = tester.takeException();
-          if (e != null) {
-            final String full = e.toString();
-            final List<String> hits = <String>[];
-            int from = 0;
-            while (hits.length < 3) {
-              final int at = full.indexOf('was thrown', from);
-              if (at < 0) break;
-              final int start = at - 45 < 0 ? 0 : at - 45;
-              final int end =
-                  at + 150 > full.length ? full.length : at + 150;
-              hits.add(full.substring(start, end));
-              from = at + 10;
-            }
-            final String oneLine = hits.join(' || ');
-            throw StateError('PENDING_W6_CLOSELOOP>>>'
-              '${oneLine.replaceAll('\n', ' ')}<<<');
-          }
-        }
         if (find.byType(WallpaperPickerScreen).evaluate().isEmpty) break;
       }
       expect(find.byType(WallpaperPickerScreen), findsNothing);
