@@ -770,22 +770,29 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                   // Autosave stamp: recomposed on every keystroke's
                   // save, with a brief brighten so the save reads as
                   // happening instead of merely having happened.
-                  TweenAnimationBuilder<double>(
-                    key: ValueKey<int>(_saveCount),
-                    tween: Tween<double>(begin: 1, end: 0),
-                    duration: const Duration(milliseconds: 350),
-                    builder: (BuildContext context, double pulse,
-                        Widget? child) {
-                      return Text(
-                        '${context.tr('notes.saved')} ${NotesScreen.stamp(_updatedAt, Localizations.localeOf(context))}',
-                        style: TextStyle(
-                          fontFamily: 'JetBrainsMono',
-                          fontSize: 12,
-                          color: Color.lerp(
-                              const Color(0xFF8E8E93), Colors.white, pulse),
-                        ),
-                      );
-                    },
+                  Flexible(
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey<int>(_saveCount),
+                      tween: Tween<double>(begin: 1, end: 0),
+                      duration: const Duration(milliseconds: 350),
+                      builder: (BuildContext context, double pulse,
+                          Widget? child) {
+                        return Text(
+                          '${context.tr('notes.saved')} ${NotesScreen.stamp(_updatedAt, Localizations.localeOf(context))}',
+                          // Ellipsise rather than overflow if wide font
+                          // metrics (or a long locale stamp) squeeze the
+                          // header Row at narrow widths.
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'JetBrainsMono',
+                            fontSize: 12,
+                            color: Color.lerp(
+                                const Color(0xFF8E8E93), Colors.white, pulse),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.more_horiz_rounded,

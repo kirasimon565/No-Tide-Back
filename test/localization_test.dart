@@ -222,7 +222,7 @@ void main() {
           reason: 'exception during German Settings pump: $pendingGerman');
 
       // Bring PLAYBACK (and its Language row) into view.
-      await tester.drag(find.byType(ListView), const Offset(0, -420));
+      await tester.scrollUntilVisible(find.text('Sprache'), 200);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Sprache'), findsOneWidget);
       expect(find.text('Deutsch'), findsOneWidget,
@@ -235,7 +235,13 @@ void main() {
 
       await tester.tap(find.text('Français'));
       await tester.pump(const Duration(milliseconds: 400));
+      // The list is still scrolled to PLAYBACK: bring the (now French)
+      // title back into the built viewport before asserting on it, then
+      // back down to the Language row.
+      await tester.scrollUntilVisible(find.text('Réglages'), 200);
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Réglages'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Langue'), 200);
       expect(find.text('Langue'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
