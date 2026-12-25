@@ -59,13 +59,19 @@ jobs:
         run: |
           set +e
           flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee /tmp/analyze.log
-          status=${PIPESTATUS[0]}
-          if [ "$status" -ne 0 ]; then
-            while IFS= read -r line; do
+          # Gate on error-severity lines, not analyze's exit code alone:
+          # SDK versions differ on whether warnings fail the exit code
+          # despite --no-fatal-warnings, and GitHub caps annotations, so
+          # error lines are emitted first and a missing summary line
+          # (crash/usage error) also fails.
+          if grep -aqE '(^| )error •' /tmp/analyze.log || ! grep -aqE 'issues found|No issues found' /tmp/analyze.log; then
+            { grep -aE 'error •' /tmp/analyze.log; grep -aE 'warning •' /tmp/analyze.log; } | head -40 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=analyze::${line}"
-            done < <(grep -aE 'error •|warning •' /tmp/analyze.log | head -40)
-            exit "$status"
+            done
+            exit 1
           fi
+          tailmsg=$(tail -n 2 /tmp/analyze.log | tr -d '\r' | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
+          echo "::notice title=analyze::${tailmsg}"
 
       - name: Tests
         run: |
