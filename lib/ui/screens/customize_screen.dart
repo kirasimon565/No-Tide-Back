@@ -10,6 +10,7 @@ import '../../models/phone_os.dart' show HsvAccent;
 import '../../models/player_profile.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
+import '../../providers/interests_provider.dart';
 import '../widgets/edge_swipe_back.dart';
 import '../widgets/gesture_bar.dart';
 import '../widgets/ntb_status_bar.dart';
@@ -36,9 +37,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
 
   /// Interests are device-local personalization text, written to plain
   /// prefs (the `accent_hex` precedent) — no profile-schema change.
-  static const String _kMovies = 'interests.movies';
-  static const String _kMusic = 'interests.music';
-  static const String _kLove = 'interests.love';
+  static const String _kMovies = kInterestsMoviesKey;
+  static const String _kMusic = kInterestsMusicKey;
+  static const String _kLove = kInterestsLoveKey;
 
   Timer? _interestDebounce;
   Future<SharedPreferences>? _prefs;
@@ -54,6 +55,16 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
         _musicController.text = prefs.getString(_kMusic) ?? '';
         _loveController.text = prefs.getString(_kLove) ?? '';
       });
+      // Seed the shared interests notifier: the Profile's About block reads
+      // the same values from it. Whichever load lands first wins — both
+      // read the same prefs keys, so they agree.
+      ref.read(interestsProvider.notifier).seedInitial(
+            InterestsState(
+              movies: _moviesController.text,
+              music: _musicController.text,
+              love: _loveController.text,
+            ),
+          );
     }));
   }
 
@@ -86,11 +97,14 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
       final String movies = _moviesController.text;
       final String music = _musicController.text;
       final String love = _loveController.text;
-      unawaited(_prefs!.then((SharedPreferences prefs) async {
-        await prefs.setString(_kMovies, movies);
-        await prefs.setString(_kMusic, music);
-        await prefs.setString(_kLove, love);
-      }));
+      // Through the shared notifier, which persists to the same prefs
+      // keys and republishes state in the same frame — the Profile's
+      // About block is watching it.
+      unawaited(ref.read(interestsProvider.notifier).save(
+            movies: movies,
+            music: music,
+            love: love,
+          ));
     });
   }
 

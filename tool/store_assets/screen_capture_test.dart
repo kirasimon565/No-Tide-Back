@@ -31,6 +31,7 @@ import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/app_providers.dart' show AuthUserInfo, authUserProvider;
 import 'package:no_tide_back/providers/auth_store_provider.dart' show EconomyNotifier, PlayerEconomyState, economyProvider;
 import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/providers/interests_provider.dart';
 import 'package:no_tide_back/providers/episode_wait_provider.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/providers/phone_os_provider.dart';
@@ -1064,6 +1065,46 @@ Future<void> main() async {
       const PlayerProfileScreen(),
       hostWrapper: profileHost,
       prepare: () => seedNatalie(tester),
+    );
+
+    // The Profile's About block, empty then filled through the same
+    // notifier Customize writes to (set explicitly so the shots do not
+    // depend on whatever earlier captures left in prefs).
+    Future<void> setInterests(
+      WidgetTester tester, {
+      required String movies,
+      required String music,
+      required String love,
+    }) async {
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(PlayerProfileScreen)),
+        listen: false,
+      );
+      await container.read(interestsProvider.notifier).save(
+            movies: movies,
+            music: music,
+            love: love,
+          );
+    }
+
+    await _capture(
+      tester,
+      'review-profile-interests-empty',
+      const PlayerProfileScreen(),
+      hostWrapper: profileHost,
+      prepare: () => setInterests(tester, movies: '', music: '', love: ''),
+    );
+    await _capture(
+      tester,
+      'review-profile-interests',
+      const PlayerProfileScreen(),
+      hostWrapper: profileHost,
+      prepare: () => setInterests(
+        tester,
+        movies: 'Heat \u00b7 Whiplash',
+        music: 'Kate Bush',
+        love: 'Night drives',
+      ),
     );
 
     // Round 14: the Customize sub-screen (colour wheel + mock-bubble

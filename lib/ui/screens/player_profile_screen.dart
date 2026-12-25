@@ -15,6 +15,7 @@ import '../../models/player_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
+import '../../providers/interests_provider.dart';
 import '../../services/device_share.dart';
 import '../../services/local_store.dart';
 import '../../services/profile_photo.dart';
@@ -371,6 +372,10 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       ),
                       const SizedBox(height: 28),
 
+                      // -------------------------------------------------- about
+                      const _InterestsAbout(),
+                      const SizedBox(height: 28),
+
                       // ------------------------------------------------ identity
                       const _FieldLabel('Name the crew calls you'),
                       const SizedBox(height: 14),
@@ -692,6 +697,91 @@ class _FieldLabel extends StatelessWidget {
           color: Color(0xFF8E8E93),
         ),
       );
+}
+
+/// Read-only "About" card under the profile header: the three interests
+/// the crew sees, pulled from the same [interestsProvider] Customize writes
+/// to — so an edit there is here the moment the player returns. Empty fields
+/// are omitted entirely rather than shown blank; with nothing saved, the
+/// card says so once, muted.
+class _InterestsAbout extends ConsumerWidget {
+  const _InterestsAbout();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final InterestsState interests = ref.watch(interestsProvider);
+    final List<(String, String)> rows = <(String, String)>[
+      if (interests.movies.trim().isNotEmpty)
+        ('MOVIES', interests.movies.trim()),
+      if (interests.music.trim().isNotEmpty)
+        ('MUSIC', interests.music.trim()),
+      if (interests.love.trim().isNotEmpty)
+        ('LIKES', interests.love.trim()),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: rows.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: Text(
+                  'No interests added yet.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    color: Color(0xFF8E8E93),
+                  ),
+                ),
+              ),
+            )
+          : Column(
+              children: <Widget>[
+                for (int i = 0; i < rows.length; i++) ...<Widget>[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFF2C2C2E),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: <Widget>[
+                        Text(
+                          rows[i].$1,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.6,
+                            color: Color(0xFF8E8E93),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            rows[i].$2,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              color: Color(0xFFFFFFFF),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
 }
 
 class _PronounPill extends StatelessWidget {

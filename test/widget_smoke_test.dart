@@ -29,6 +29,7 @@ import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/providers/chat_threads_provider.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/providers/interests_provider.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/character_gallery.dart';
@@ -2861,6 +2862,49 @@ void main() {
       for (final String font in fonts) {
         expect(File(font).existsSync(), isTrue, reason: '$font is missing');
       }
+    });
+
+    testWidgets('the profile About block mirrors the shared interests',
+        (WidgetTester tester) async {
+      // Interests are written by Customize through interestsProvider; the
+      // Profile's About card watches the same notifier, so a save is visible
+      // here in the same frame — no reload, no second read of prefs.
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await tester.binding.setSurfaceSize(const Size(400, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _host(const PlayerProfileScreen(), store: offlineStore),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('No interests added yet.'), findsOneWidget);
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(PlayerProfileScreen)),
+        listen: false,
+      );
+      await container.read(interestsProvider.notifier).save(
+            movies: 'Heat',
+            music: 'Kate Bush',
+            love: 'Night drives',
+          );
+      await tester.pump();
+      expect(find.text('MOVIES'), findsOneWidget);
+      expect(find.text('Heat'), findsOneWidget);
+      expect(find.text('MUSIC'), findsOneWidget);
+      expect(find.text('Kate Bush'), findsOneWidget);
+      expect(find.text('LIKES'), findsOneWidget);
+      expect(find.text('Night drives'), findsOneWidget);
+      expect(find.text('No interests added yet.'), findsNothing);
+
+      // Clearing every field hides the rows and brings the muted line back.
+      await container
+          .read(interestsProvider.notifier)
+          .save(movies: '', music: '', love: '');
+      await tester.pump();
+      expect(find.text('No interests added yet.'), findsOneWidget);
+      expect(find.text('MOVIES'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the player profile renders and every dossier opens',
