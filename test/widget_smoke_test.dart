@@ -2359,13 +2359,20 @@ void main() {
           final Object? e = tester.takeException();
           if (e != null) {
             final String full = e.toString();
-            final int headEnd =
-              full.length < 550 ? full.length : 550;
-            final int tailStart =
-              full.length > 850 ? full.length - 300 : headEnd;
-            throw StateError('PENDING_G5_POPLOOP HEAD>>>'
-              '${full.substring(0, headEnd)}<<HEAD TAIL>>>'
-              '${full.substring(tailStart)}<<<');
+            final List<String> hits = <String>[];
+            int from = 0;
+            while (hits.length < 3) {
+              final int at = full.indexOf('was thrown', from);
+              if (at < 0) break;
+              final int start = at - 45 < 0 ? 0 : at - 45;
+              final int end =
+                  at + 150 > full.length ? full.length : at + 150;
+              hits.add(full.substring(start, end));
+              from = at + 10;
+            }
+            final String oneLine = hits.join(' || ');
+            throw StateError('PENDING_G5_POPLOOP>>>'
+              '${oneLine.replaceAll('\n', ' ')}<<<');
           }
         }
       }
@@ -2555,13 +2562,20 @@ void main() {
           final Object? e = tester.takeException();
           if (e != null) {
             final String full = e.toString();
-            final int headEnd =
-              full.length < 550 ? full.length : 550;
-            final int tailStart =
-              full.length > 850 ? full.length - 300 : headEnd;
-            throw StateError('PENDING_W6_CLOSELOOP HEAD>>>'
-              '${full.substring(0, headEnd)}<<HEAD TAIL>>>'
-              '${full.substring(tailStart)}<<<');
+            final List<String> hits = <String>[];
+            int from = 0;
+            while (hits.length < 3) {
+              final int at = full.indexOf('was thrown', from);
+              if (at < 0) break;
+              final int start = at - 45 < 0 ? 0 : at - 45;
+              final int end =
+                  at + 150 > full.length ? full.length : at + 150;
+              hits.add(full.substring(start, end));
+              from = at + 10;
+            }
+            final String oneLine = hits.join(' || ');
+            throw StateError('PENDING_W6_CLOSELOOP>>>'
+              '${oneLine.replaceAll('\n', ' ')}<<<');
           }
         }
         if (find.byType(WallpaperPickerScreen).evaluate().isEmpty) break;
