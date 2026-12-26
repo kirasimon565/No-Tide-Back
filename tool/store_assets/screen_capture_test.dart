@@ -1290,10 +1290,21 @@ Future<void> main() async {
     // Beatrice at trust 1: wary, red ring. Her secret flag is
     // trust_beatrice itself, raised only by the story, so Locked Intel
     // stays locked here. The header/trust/summary/data fields show in
-    // the top shot; a second shot jumped to the foot of the list shows
+    // the top shot; a second shot scrolled to the foot of the list shows
     // the fields below the fold (a taller logicalHeight overhangs the
     // fixed capture surface and the raster encode comes back null).
     Future<void> jumpToFoot() async {
+      // Real drags first: proof the dossier body scrolls under touch at
+      // 360x640 (the always-scrollable physics the shot exists to
+      // verify), then park exactly at the foot so the framing is
+      // deterministic.
+      for (int i = 0; i < 4; i++) {
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, -300),
+        );
+        await tester.pump(const Duration(milliseconds: 120));
+      }
       final ScrollableState scrollable =
           tester.state(find.byType(Scrollable).first);
       scrollable.position.jumpTo(scrollable.position.maxScrollExtent);

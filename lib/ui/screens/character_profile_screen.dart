@@ -196,6 +196,10 @@ class _CharacterProfileScreenState
                 Expanded(
                   child: ListView(
                     controller: _scrollController,
+                    // Explicit always-scrollable physics: at the smallest
+                    // viewport (360x640) every section below Summary must
+                    // stay reachable by drag, whatever the platform default.
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(24, 2, 24, 32),
                     children: <Widget>[
                       // ------------------------------ identity band
@@ -323,7 +327,7 @@ class _CharacterProfileScreenState
                       ],
 
                       // ------------------------------ summary
-                      const _FieldLabel('Summary'),
+                      _FieldLabel(context.tr('profile.dossier.summary')),
                       const SizedBox(height: 14),
                       _FieldBox(
                         child: Text(
