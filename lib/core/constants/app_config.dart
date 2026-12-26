@@ -186,6 +186,42 @@ abstract final class AppConfig {
           ...episodeScripts[episode]!,
       ];
 
+  /// Localized script files, keyed by language code then episode number.
+  ///
+  /// A locale file set is a transcreation of the EN canonical in
+  /// [episodeScripts]: identical node ids, order, speakers, delays, choice
+  /// graph, costs, trust deltas, flags and media refs — only display text
+  /// differs. That structural parity is enforced in CI by
+  /// `tool/script_parity.py`. An episode with no entry for a language falls
+  /// back to its EN files, so a partial localization is safe to ship.
+  static const Map<String, Map<int, List<String>>> localizedEpisodeScripts =
+      <String, Map<int, List<String>>>{
+    'de': <int, List<String>>{
+      1: <String>[
+        'assets/scripts/episode_01_part_1.de.ntb',
+        'assets/scripts/episode_01_part_2.de.ntb',
+        'assets/scripts/episode_01_part_3.de.ntb',
+        'assets/scripts/episode_01_part_4.de.ntb',
+      ],
+    },
+    'fr': <int, List<String>>{
+      1: <String>[
+        'assets/scripts/episode_01_part_1.fr.ntb',
+        'assets/scripts/episode_01_part_2.fr.ntb',
+        'assets/scripts/episode_01_part_3.fr.ntb',
+        'assets/scripts/episode_01_part_4.fr.ntb',
+      ],
+    },
+  };
+
+  /// Every installed script, in play order, for [languageCode]. Episodes
+  /// without a localization in that language use the EN canonicals.
+  static List<String> allScriptsForLocale(String languageCode) => <String>[
+        for (final int episode in episodeScripts.keys)
+          ...(localizedEpisodeScripts[languageCode]?[episode] ??
+              episodeScripts[episode]!),
+      ];
+
   /// The episode that owns global [partNumber].
   static int episodeForPart(int partNumber) =>
       episodeForPartIn(episodeScripts, partNumber);

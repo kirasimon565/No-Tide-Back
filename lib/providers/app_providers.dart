@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/constants/app_config.dart';
 import '../engine/ntb_parser.dart';
 import '../models/ntb_ast_node.dart';
 import '../services/audio_service.dart';
@@ -8,6 +9,7 @@ import '../services/cloud_save_service.dart';
 import '../services/game_store.dart';
 import '../services/haptics_service.dart';
 import '../services/isar_service.dart';
+import 'language_provider.dart';
 
 /// Root bootstrap state: Screen 0 holds until this is ready.
 enum BootPhase { starting, firebase, database, scripts, ready, failed }
@@ -145,8 +147,14 @@ class NtbParserResult {
 
 final ntbProgramProvider =
     FutureProvider<NtbParserResult>((Ref ref) async {
+  // Locale files are structural twins of the EN canonicals (same node ids,
+  // same graph), so re-parsing in the player's language keeps every save
+  // position valid. Episodes without a localization fall back to EN.
+  final String languageCode = ref.watch(languageProvider).languageCode;
   final NtbParser parser = NtbParser();
-  final NtbProgram program = await parser.parseEpisode();
+  final NtbProgram program = await parser.parseEpisode(
+    files: AppConfig.allScriptsForLocale(languageCode),
+  );
   return NtbParserResult(
     program: program,
     warnings: parser.warnings,

@@ -291,3 +291,19 @@ jobs:
               print(f'  {path}:{number} -> {target}')
           sys.exit(1 if unresolved else 0)
           PY
+
+  script-parity:
+    name: Locale scripts match EN structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Localized .ntb files are transcreations, not new scripts: identical
+      # node ids, order, speakers, delays, choice graph, costs, trust deltas,
+      # flags and media refs — only display text may differ. The gate fails
+      # on any structural drift, or on an orphan locale file with no EN
+      # canonical beside it.
+      - name: Script parity
+        run: python3 tool/script_parity.py
