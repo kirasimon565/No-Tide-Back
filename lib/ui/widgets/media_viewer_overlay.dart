@@ -538,10 +538,18 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
   @override
   void dispose() {
     _clock?.cancel();
-    // Leaving the screen stops this clip's captions with it.
-    if (_clipKey != null) {
-      _captions.hideIf(_clipKey!);
-      _clipKey = null;
+    // Leaving the screen stops this clip's captions with it. Posted,
+    // not called inline: dispose runs while the tree is finalizing,
+    // where modifying a provider throws "modify a provider while
+    // building". Freeze the key now; the callback fires after the
+    // frame settles. hideIf still no-ops a different clip's captions.
+    final String? clipKey = _clipKey;
+    _clipKey = null;
+    if (clipKey != null) {
+      final SubtitleCaptionNotifier captions = _captions;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        captions.hideIf(clipKey);
+      });
     }
     for (final StreamSubscription<Object?> sub in _subs) {
       sub.cancel();
