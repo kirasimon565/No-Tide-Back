@@ -478,6 +478,14 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
   final AudioPlayer _player = AudioPlayer(playerId: 'ntb.voice.bubble');
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
 
+  /// Caption clock. On device the cues advance off the player's
+  /// position stream; in widget tests there is no audio channel, so
+  /// a periodic timer advances a simulated position instead — the
+  /// cue wiring under test is identical either way.
+  Timer? _clock;
+  double _position = 0;
+  String? _clipKey;
+
   /// The widget test binding never answers the audio channel, so every call
   /// would throw. Tests assert on the wiring instead.
   static bool get _silent =>
@@ -492,13 +500,27 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     // prefix in place asks for `assets/assets/audio/...` and nothing plays.
     _player.audioCache.prefix = '';
     _subs.add(_player.onPlayerComplete.listen((_) {
-      ref.read(subtitleCaptionProvider.notifier).hide();
+      _endCaptions();
       if (mounted) setState(() => _playing = false);
+    }));
+    // Captions ride the audio clock: every position event (play,
+    // pause-resume, seek in the media viewer) re-picks the cue.
+    _subs.add(_player.onPositionChanged.listen((Duration pos) {
+      if (!mounted || !_playing) return;
+      ref
+          .read(subtitleCaptionProvider.notifier)
+          .advanceTo(pos.inMicroseconds / 1000000);
     }));
   }
 
   @override
   void dispose() {
+    _clock?.cancel();
+    // Leaving the screen stops this clip's captions with it.
+    if (_clipKey != null) {
+      ref.read(subtitleCaptionProvider.notifier).hideIf(_clipKey!);
+      _clipKey = null;
+    }
     for (final StreamSubscription<Object?> sub in _subs) {
       sub.cancel();
     }
@@ -511,7 +533,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
   Future<void> _toggle() async {
     if (_playing) {
       if (!_silent) await _player.pause();
-      ref.read(subtitleCaptionProvider.notifier).hide();
+      _endCaptions();
       if (mounted) setState(() => _playing = false);
       return;
     }
@@ -532,7 +554,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
         await _player.play(AssetSource(widget.assetPath));
       }
       if (mounted) setState(() => _playing = true);
-      _showCaption();
+      _beginCaptions();
     } catch (error) {
       debugPrint('AudioWaveformBubble(${widget.assetPath}): $error');
       if (mounted) {
@@ -548,11 +570,11 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
 
   /// Phase 3: while this recording plays, the caption pill (hosted
   /// by `NtbOverlayHost`, gated on the Subtitles setting) shows this
-  /// file's line in the active language from
-  /// `assets/translations/*.json`. The audio itself stays the
-  /// original English track. A file with no `subtitle.<base>` key
-  /// simply plays uncaptioned.
-  void _showCaption() {
+  /// file's timed cues in the active language from
+  /// `assets/translations/*.json`, advancing with the audio clock.
+  /// The audio itself stays the original English track. A file with
+  /// no `subtitle.<base>` cues simply plays uncaptioned.
+  void _beginCaptions() {
     final String base = widget.assetPath
         .split('/')
         .last
@@ -560,9 +582,54 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     final AppLocalizations? l10n = AppLocalizations.of(context);
     if (l10n == null) return;
     final String key = 'subtitle.$base';
-    final String text = l10n.t(key);
-    if (text == key) return;
-    ref.read(subtitleCaptionProvider.notifier).show(text);
+    final double total = _durationSeconds(widget.duration);
+    final List<SubtitleCue> cues = l10n.timedCues(
+      key,
+      Duration(microseconds: (total * 1000000).round()),
+    );
+    if (cues.isEmpty) return;
+    _clipKey = key;
+    _position = 0;
+    ref
+        .read(subtitleCaptionProvider.notifier)
+        .start(key, cues, widget.accent);
+    if (_silent) {
+      _clock?.cancel();
+      _clock = Timer.periodic(const Duration(milliseconds: 100), (_) {
+        _position += 0.1;
+        if (!mounted) return;
+        if (total > 0 && _position >= total) {
+          _endCaptions();
+          setState(() => _playing = false);
+          return;
+        }
+        ref.read(subtitleCaptionProvider.notifier).advanceTo(_position);
+      });
+    }
+  }
+
+  /// Stop this clip's captions (pause / complete / skip-away). Only
+  /// clears the pill if it is still showing this clip's cues.
+  void _endCaptions() {
+    _clock?.cancel();
+    _clock = null;
+    final String? key = _clipKey;
+    if (key != null) {
+      ref.read(subtitleCaptionProvider.notifier).hideIf(key);
+      _clipKey = null;
+    }
+  }
+
+  /// The bubble's display duration ('0:10', '00:06') in seconds —
+  /// the fallback-chunking span for clips without authored cues.
+  static double _durationSeconds(String label) {
+    final List<String> parts = label.split(':');
+    if (parts.length == 2) {
+      final double? m = double.tryParse(parts[0]);
+      final double? sec = double.tryParse(parts[1]);
+      if (m != null && sec != null) return m * 60 + sec;
+    }
+    return double.tryParse(label) ?? 0;
   }
 
   static const List<double> _bars = <double>[

@@ -51,6 +51,8 @@ import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_arrival_screen.dart';
 import 'package:no_tide_back/ui/widgets/localized_image_overlay.dart';
 import 'package:no_tide_back/ui/widgets/subtitle_overlay.dart';
+import 'package:no_tide_back/ui/widgets/media_viewer_overlay.dart'
+    show AudioWaveformBubble;
 import 'package:no_tide_back/ui/screens/episode_download_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_end_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_waiting_screen.dart';
@@ -218,23 +220,49 @@ class _DocOverlayDemo extends StatelessWidget {
   }
 }
 
-/// Phase 3 proof screen: the caption pill over black, its text pulled
-/// from the German JSON exactly as the bubble + host resolve it.
-class _SubtitleDemo extends StatelessWidget {
-  const _SubtitleDemo();
+/// Phase 3 proof screen: a German voicemail playing low-left in a
+/// chat-like frame, its timed captions advancing cue-by-cue beneath
+/// it exactly as the bubble + overlay host resolve them. The prepare
+/// closures tap play and pump the fake clock to each cue boundary.
+class _VoicemailDemo extends ConsumerWidget {
+  const _VoicemailDemo();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final SubtitleFrame? frame = ref.watch(subtitleCaptionProvider);
+    final SubtitleCue? cue = frame?.active;
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: const Color(0xFF0D0F12),
       body: Stack(
         children: <Widget>[
           const Positioned.fill(
-            child: ColoredBox(color: Color(0xFF101418)),
+            child: ColoredBox(color: Color(0xFF0D0F12)),
           ),
-          SubtitleCaption(
-            text: context.tr('subtitle.ep2_jessica_full_voice'),
+          const Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 60, 220),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  AudioWaveformBubble(
+                    assetPath: 'assets/audio/voice/ep2_jessica_full_voice.mp3',
+                    duration: '0:10',
+                  ),
+                ],
+              ),
+            ),
           ),
+          if (cue != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: SubtitleCaption(
+                  text: cue.text,
+                  speaker: frame!.showSpeaker ? cue.speaker : null,
+                  accent: frame.accent,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1365,11 +1393,43 @@ Future<void> main() async {
     );
     // Phase 3 proof: the caption pill as it rides the bottom of the
     // screen during a voice recording — German line, English audio.
+    // Timed-cue progression shots: same voicemail at ~1s / ~3.5s /
+    // ~6s into the 10s clip (German cues at 0 / 2.5 / 5 / 7.5).
+    // runPrepareAsync is off so the bubble's simulated caption clock
+    // advances only on the pumps below; post-prepare pumps off so
+    // settling frames don't push past the intended cue.
+    Future<void> playTo(Duration advance) async {
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(advance);
+    }
+
     await _capture(
       tester,
-      'review-subtitle-de',
-      const _SubtitleDemo(),
+      'review-subtitle-de-cue1',
+      const _VoicemailDemo(),
       hostWrapper: _hostGerman,
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () => playTo(const Duration(milliseconds: 700)),
+    );
+    await _capture(
+      tester,
+      'review-subtitle-de-cue2',
+      const _VoicemailDemo(),
+      hostWrapper: _hostGerman,
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () => playTo(const Duration(milliseconds: 3200)),
+    );
+    await _capture(
+      tester,
+      'review-subtitle-de-cue3',
+      const _VoicemailDemo(),
+      hostWrapper: _hostGerman,
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () => playTo(const Duration(milliseconds: 5700)),
     );
     await _capture(
       tester,

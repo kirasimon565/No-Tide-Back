@@ -24,6 +24,23 @@ import 'package:flutter/widgets.dart';
 /// date/time/number formatting is a small table, so it lives here as
 /// [_monthAbbrev] and friends — every date, time and number the UI
 /// shows must go through these helpers, never a hardcoded string.
+/// One timed subtitle cue: [text] appears at [t] seconds into the
+/// clip and stays until the next cue. [speaker] is optional — set
+/// only when the scene carries more than one voice, so the pill can
+/// prefix the cue with the speaker's name.
+class SubtitleCue {
+  const SubtitleCue({required this.t, required this.text, this.speaker});
+
+  /// Seconds into the clip at which this cue appears.
+  final double t;
+
+  /// The spoken line(s) for this cue (max ~2 typeset lines).
+  final String text;
+
+  /// Speaker name for multi-voice scenes; null for single-voice clips.
+  final String? speaker;
+}
+
 class AppLocalizations {
   AppLocalizations(this.locale, this._strings);
 
@@ -88,6 +105,7 @@ class AppLocalizations {
     'settings.delete_failed.body': 'The account was not deleted. Check your connection and try again.',
     'settings.delete_failed.title': 'Deletion not completed',
     'settings.group.account': 'ACCOUNT',
+    'settings.group.general': 'GENERAL',
     'settings.group.playback': 'PLAYBACK',
     'settings.group.sound': 'SOUND',
     'settings.group.wallpaper': 'WALLPAPER',
@@ -115,8 +133,6 @@ class AppLocalizations {
     'settings.title': 'Settings',
     'settings.wallpaper': 'Wallpaper',
     'settings.wallpaper_detail': 'default wallpapers and your photos',
-    'subtitle.ep2_jessica_full_voice': 'Whoever you are — if this reaches you, I\'m locked in Sub-Level B. They dragged me through the pipes. I did not open that door. I was never the mole. Stay away from the west column. Please — find Abigail\'s brother. He\'s close. He\'s close to all of you.',
-    'subtitle.ep2_jessica_voice_fragment': '…the door… is not… the door. Look at… the pipes. I\'m still… in the building…',
   };
 
   static const Map<String, String> stringsDe = <String, String>{
@@ -132,7 +148,7 @@ class AppLocalizations {
     'common.continue': 'Geschichte fortsetzen',
     'common.start': 'Starten',
     'common.start_game': 'Spiel starten',
-    'common.tap_to_continue': 'tippen, um fortzufahren',
+    'common.tap_to_continue': 'Tippen, um fortzufahren',
     'doc.doc_genome_match.header': 'GENOMSEQUENZVERGLEICH — LAUF 0417 — ÜBEREINSTIMMUNG: 100%',
     'doc.doc_jessica_waveform.footer': 'AUFGEZEICHNET 22:15 — UNTEREBENE B — UNTERBROCHEN',
     'format.of_total': '{a} von {b}',
@@ -142,7 +158,7 @@ class AppLocalizations {
     'notes.empty_title': 'Noch keine Notizen',
     'notes.placeholder': 'Beginne zu schreiben…',
     'notes.saved': 'gespeichert',
-    'notes.saved_snackbar': 'auf diesem Telefon gespeichert — kein Teilen-Menü hier',
+    'notes.saved_snackbar': 'Auf diesem Telefon gespeichert — kein Teilen-Menü hier',
     'notes.untitled': 'Ohne Titel',
     'settings.account.delete': 'Mein Konto löschen',
     'settings.account.sign_out': 'Abmelden',
@@ -160,15 +176,16 @@ class AppLocalizations {
     'settings.delete_failed.body': 'Das Konto wurde nicht gelöscht. Prüfe deine Verbindung und versuche es erneut.',
     'settings.delete_failed.title': 'Löschung nicht abgeschlossen',
     'settings.group.account': 'KONTO',
+    'settings.group.general': 'ALLGEMEIN',
     'settings.group.playback': 'WIEDERGABE',
     'settings.group.sound': 'KLANG',
     'settings.group.wallpaper': 'HINTERGRUNDBILD',
     'settings.language': 'Sprache',
     'settings.language_detail': 'Oberflächensprache — ändert sich sofort',
     'settings.playback.master_mute': 'Stumm schalten',
-    'settings.playback.master_mute_detail': 'schaltet allen Story-Ton stumm',
+    'settings.playback.master_mute_detail': 'Schaltet allen Story-Ton stumm',
     'settings.playback.pace': 'Nachrichtentempo',
-    'settings.playback.pace_detail': 'wie schnell Nachrichten ankommen',
+    'settings.playback.pace_detail': 'Wie schnell Nachrichten ankommen',
     'settings.playback.pace_sheet_title': 'Nachrichtentempo',
     'settings.signout.body_free': 'Dein Profil und deine Cloud-Speicherstände bleiben auf deinem Google-Konto. Melde dich wieder an, um sie zurückzuholen; Premium-Inhalte sind enthalten.',
     'settings.signout.body_paid': 'Coins, das Multimedia-Paket und deine Speicherstände bleiben auf deinem Google-Konto. Melde dich wieder an, um sie zurückzuholen.',
@@ -177,18 +194,16 @@ class AppLocalizations {
     'settings.signout.stay': 'Bleiben',
     'settings.signout.title': 'Abmelden?',
     'settings.sound.key_sounds': 'Tasten- und Textklänge',
-    'settings.sound.key_sounds_detail': 'das Tippgeräusch und die Szenengeräusche',
+    'settings.sound.key_sounds_detail': 'Das Tippgeräusch und die Szenengeräusche',
     'settings.sound.music': 'Musik',
-    'settings.sound.music_detail': 'die Musik und die Klangkulisse',
+    'settings.sound.music_detail': 'Die Musik und die Klangkulisse',
     'settings.sound.subtitles': 'Untertitel',
     'settings.sound.subtitles_detail': 'Untertitel für Sprachaufnahmen, in deiner Sprache',
     'settings.sound.vibration': 'Vibration',
-    'settings.sound.vibration_detail': 'haptische Rückmeldung und Systemvibration',
+    'settings.sound.vibration_detail': 'Haptische Rückmeldung und Systemvibration',
     'settings.title': 'Einstellungen',
     'settings.wallpaper': 'Hintergrundbild',
     'settings.wallpaper_detail': 'Standard-Hintergrundbilder und deine Fotos',
-    'subtitle.ep2_jessica_full_voice': 'Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B eingesperrt. Sie haben mich durch die Rohre gezerrt. Ich habe diese Tür nicht geöffnet. Ich war nie der Maulwurf. Bleib weg von der Westsäule. Bitte — finde Abigails Bruder. Er ist euch nah. Er ist direkt bei euch.',
-    'subtitle.ep2_jessica_voice_fragment': '…die Tür… ist nicht… die Tür. Schau auf… die Rohre. Ich bin immer noch… im Gebäude…',
   };
 
   static const Map<String, String> stringsFr = <String, String>{
@@ -232,6 +247,7 @@ class AppLocalizations {
     'settings.delete_failed.body': 'Le compte n\'a pas été supprimé. Vérifie ta connexion et réessaie.',
     'settings.delete_failed.title': 'Suppression non terminée',
     'settings.group.account': 'COMPTE',
+    'settings.group.general': 'GÉNÉRAL',
     'settings.group.playback': 'LECTURE',
     'settings.group.sound': 'SON',
     'settings.group.wallpaper': 'FOND D\'ÉCRAN',
@@ -259,8 +275,48 @@ class AppLocalizations {
     'settings.title': 'Réglages',
     'settings.wallpaper': 'Fond d\'écran',
     'settings.wallpaper_detail': 'les fonds d\'écran par défaut et tes photos',
-    'subtitle.ep2_jessica_full_voice': 'Qui que tu sois — si ce message te parvient, je suis enfermé dans le sous-niveau B. Ils m\'ont traînée par les tuyaux. Je n\'ai pas ouvert cette porte. Je n\'ai jamais été la taupe. Reste loin de la colonne ouest. S\'il te plaît — retrouve le frère d\'Abigail. Il est proche. Il est tout près de vous.',
-    'subtitle.ep2_jessica_voice_fragment': '…la porte… n\'est pas… la porte. Regarde… les tuyaux. Je suis toujours… dans le bâtiment…',
+  };
+
+  static const Map<String, List<SubtitleCue>> subtitleCuesEn =
+      <String, List<SubtitleCue>>{
+    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: 'Whoever you are — if this reaches you, I\'m locked in Sub-Level B.'),
+      SubtitleCue(t: 2.0, text: 'They dragged me through the pipes.'),
+      SubtitleCue(t: 4.0, text: 'I did not open that door. I was never the mole.'),
+      SubtitleCue(t: 6.0, text: 'Stay away from the west column.'),
+      SubtitleCue(t: 8.0, text: 'Please — find Abigail\'s brother. He\'s close. He\'s close to all of you.'),
+    ],
+    'subtitle.ep2_jessica_voice_fragment': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: '…the door… is not… the door. Look at… the pipes.'),
+      SubtitleCue(t: 4.0, text: 'I\'m still… in the building…'),
+    ],
+  };
+  static const Map<String, List<SubtitleCue>> subtitleCuesDe =
+      <String, List<SubtitleCue>>{
+    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: 'Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B eingesperrt.'),
+      SubtitleCue(t: 2.5, text: 'Sie haben mich durch die Rohre gezerrt. Ich habe diese Tür nicht geöffnet.'),
+      SubtitleCue(t: 5.0, text: 'Ich war nie der Maulwurf. Bleib weg von der Westsäule.'),
+      SubtitleCue(t: 7.5, text: 'Bitte — finde Abigails Bruder. Er ist euch nah. Er ist direkt bei euch.'),
+    ],
+    'subtitle.ep2_jessica_voice_fragment': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: '…die Tür… ist nicht… die Tür. Schau auf… die Rohre.'),
+      SubtitleCue(t: 4.0, text: 'Ich bin immer noch… im Gebäude…'),
+    ],
+  };
+  static const Map<String, List<SubtitleCue>> subtitleCuesFr =
+      <String, List<SubtitleCue>>{
+    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: 'Qui que tu sois — si ce message te parvient,'),
+      SubtitleCue(t: 2.0, text: 'je suis enfermé dans le sous-niveau B.'),
+      SubtitleCue(t: 4.0, text: 'Ils m\'ont traînée par les tuyaux. Je n\'ai pas ouvert cette porte.'),
+      SubtitleCue(t: 6.0, text: 'Je n\'ai jamais été la taupe. Reste loin de la colonne ouest.'),
+      SubtitleCue(t: 8.0, text: 'S\'il te plaît — retrouve le frère d\'Abigail. Il est proche. Il est tout près de vous.'),
+    ],
+    'subtitle.ep2_jessica_voice_fragment': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: '…la porte… n\'est pas… la porte. Regarde… les tuyaux.'),
+      SubtitleCue(t: 4.0, text: 'Je suis toujours… dans le bâtiment…'),
+    ],
   };
 
   static bool isSupported(Locale locale) => supportedLocales
@@ -299,6 +355,59 @@ class AppLocalizations {
   /// The string for [key], or the key itself when it exists in no
   /// language — a loud, greppable failure instead of a silent hole.
   String t(String key) => _strings[key] ?? key;
+
+  /// Timed cues for a voice-note file (`subtitle.<basename>`), in this
+  /// locale with the English cue list underneath for missing locales.
+  /// Empty when the clip has no subtitles in any language.
+  List<SubtitleCue> cues(String key) {
+    final Map<String, List<SubtitleCue>> own = switch (locale.languageCode) {
+      'de' => subtitleCuesDe,
+      'fr' => subtitleCuesFr,
+      _ => subtitleCuesEn,
+    };
+    return own[key] ?? subtitleCuesEn[key] ?? const <SubtitleCue>[];
+  }
+
+  /// Cues ready to play against a clip of [clipDuration]: authored
+  /// timed cues as-is; a legacy plain-string line (no cue array in
+  /// the JSON) is split into even chunks across the clip instead.
+  List<SubtitleCue> timedCues(String key, Duration clipDuration) {
+    final List<SubtitleCue> authored = cues(key);
+    if (authored.isNotEmpty) return authored;
+    final String line = t(key);
+    if (line == key || line.isEmpty) return const <SubtitleCue>[];
+    return chunkCues(line, clipDuration);
+  }
+
+  /// Even fallback chunking: split [line] into word-boundary chunks
+  /// of at most ~80 characters, timed evenly across [clipDuration]
+  /// so the captions roughly track the spoken pace.
+  static List<SubtitleCue> chunkCues(String line, Duration clipDuration) {
+    const int maxChars = 80;
+    final List<String> chunks = <String>[];
+    String current = '';
+    for (final String word in line.split(' ')) {
+      if (word.isEmpty) continue;
+      if (current.isEmpty) {
+        current = word;
+      } else if (current.length + 1 + word.length <= maxChars) {
+        current = '$current $word';
+      } else {
+        chunks.add(current);
+        current = word;
+      }
+    }
+    if (current.isNotEmpty) chunks.add(current);
+    if (chunks.isEmpty) return const <SubtitleCue>[];
+    final double total = clipDuration.inMicroseconds / 1000000;
+    return <SubtitleCue>[
+      for (int i = 0; i < chunks.length; i++)
+        SubtitleCue(
+          t: total > 0 ? total * i / chunks.length : 0,
+          text: chunks[i],
+        ),
+    ];
+  }
 
   /// [t] with `{placeholder}` substitution (counts, names).
   String tf(String key, Map<String, Object?> args) {

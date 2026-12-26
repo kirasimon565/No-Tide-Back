@@ -383,12 +383,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               value: '${game.paceMultiplier.toStringAsFixed(0)}x',
                               onTap: () => _showPaceSheet(game.paceMultiplier),
                             ),
-                            _NavRow(
-                              label: context.tr('settings.language'),
-                              detail: context.tr('settings.language_detail'),
-                              value: AppLocalizations.nativeName(language),
-                              onTap: () => _showLanguageSheet(language),
-                            ),
                           ],
                         ),
                         const SizedBox(height: 28),
@@ -404,6 +398,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       const WallpaperPickerScreen(),
                                 ),
                               ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 28),
+                        _SettingsGroup(
+                          header: context.tr('settings.group.general'),
+                          rows: <Widget>[
+                            _NavRow(
+                              label: context.tr('settings.language'),
+                              detail: context.tr('settings.language_detail'),
+                              value: AppLocalizations.nativeName(language),
+                              onTap: () => _showLanguageSheet(language),
                             ),
                           ],
                         ),

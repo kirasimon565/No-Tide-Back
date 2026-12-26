@@ -101,16 +101,46 @@ void main() {
       // The runtime consts must mirror the shipped JSON exactly —
       // they are generated from these files, and this is the guard
       // that fails CI if a translator edits JSON without regenerating.
-      void parity(Map<String, dynamic> json, Map<String, String> consts) {
-        expect(consts.keys.toSet(), json.keys.toSet());
+      void parity(
+        Map<String, dynamic> json,
+        Map<String, String> consts,
+        Map<String, List<SubtitleCue>> cueConsts,
+      ) {
+        final Map<String, String> strJson = <String, String>{};
+        final Map<String, List<dynamic>> cueJson =
+            <String, List<dynamic>>{};
         json.forEach((String k, dynamic v) {
+          if (v is String) {
+            strJson[k] = v;
+          } else if (v is List) {
+            cueJson[k] = v;
+          }
+        });
+        expect(consts.keys.toSet(), strJson.keys.toSet());
+        strJson.forEach((String k, String v) {
           expect(consts[k], v, reason: 'const mirror drifted from JSON at $k');
+        });
+        expect(cueConsts.keys.toSet(), cueJson.keys.toSet());
+        cueJson.forEach((String k, List<dynamic> cues) {
+          final List<SubtitleCue> mine = cueConsts[k]!;
+          expect(mine.length, cues.length,
+              reason: 'cue count drifted at $k');
+          for (int i = 0; i < cues.length; i++) {
+            final Map<String, dynamic> c =
+                cues[i] as Map<String, dynamic>;
+            expect(mine[i].t, (c['t'] as num).toDouble(),
+                reason: 'cue time drifted at $k#$i');
+            expect(mine[i].text, c['text'],
+                reason: 'cue text drifted at $k#$i');
+            expect(mine[i].speaker, c['speaker'],
+                reason: 'cue speaker drifted at $k#$i');
+          }
         });
       }
 
-      parity(en, AppLocalizations.stringsEn);
-      parity(de, AppLocalizations.stringsDe);
-      parity(fr, AppLocalizations.stringsFr);
+      parity(en, AppLocalizations.stringsEn, AppLocalizations.subtitleCuesEn);
+      parity(de, AppLocalizations.stringsDe, AppLocalizations.subtitleCuesDe);
+      parity(fr, AppLocalizations.stringsFr, AppLocalizations.subtitleCuesFr);
     });
 
     testWidgets('spot values are the languages they claim to be',
@@ -123,13 +153,17 @@ void main() {
       expect(de['settings.sound.subtitles'], 'Untertitel');
       expect(de['common.continue'], 'Geschichte fortsetzen');
       expect(fr['settings.language'], 'Langue');
+      String cueText(Map<String, dynamic> json, String key) =>
+          (json[key] as List<dynamic>)
+              .map((dynamic c) =>
+                  (c as Map<String, dynamic>)['text'] as String)
+              .join(' ');
       expect(
-        (fr['subtitle.ep2_jessica_full_voice'] as String).contains('taupe'),
+        cueText(fr, 'subtitle.ep2_jessica_full_voice').contains('taupe'),
         isTrue,
       );
       expect(
-        (de['subtitle.ep2_jessica_voice_fragment'] as String)
-            .contains('Rohre'),
+        cueText(de, 'subtitle.ep2_jessica_voice_fragment').contains('Rohre'),
         isTrue,
       );
     });
@@ -308,12 +342,19 @@ void main() {
             ),
             Consumer(
               builder: (BuildContext context, WidgetRef ref, Widget? _) {
-                final String? caption = ref.watch(subtitleCaptionProvider);
+                final SubtitleFrame? frame =
+                    ref.watch(subtitleCaptionProvider);
                 final bool on = ref.watch(subtitlesEnabledProvider);
+                final SubtitleCue? cue = frame?.active;
                 return Positioned.fill(
                   child: IgnorePointer(
-                    child: caption != null && on
-                        ? SubtitleCaption(text: caption)
+                    child: cue != null && on
+                        ? SubtitleCaption(
+                            text: cue.text,
+                            speaker:
+                                frame!.showSpeaker ? cue.speaker : null,
+                            accent: frame.accent,
+                          )
                         : const SizedBox.shrink(),
                   ),
                 );
@@ -338,8 +379,19 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
+      // First German cue (t=0) is up as soon as playback starts...
       expect(find.byType(SubtitleCaption), findsOneWidget);
-      expect(find.textContaining('Maulwurf'), findsOneWidget);
+      expect(
+        tester.widget<SubtitleCaption>(find.byType(SubtitleCaption)).text,
+        startsWith('Wer immer du bist'),
+      );
+      // ...and the pill advances with the audio clock: ~5s into the
+      // clip the Maulwurf cue (t=5.0) is the one showing.
+      await tester.pump(const Duration(seconds: 5));
+      expect(
+        tester.widget<SubtitleCaption>(find.byType(SubtitleCaption)).text,
+        contains('Maulwurf'),
+      );
 
       // Pause hides the caption again.
       await tester.tap(find.byIcon(Icons.pause_rounded));
@@ -358,12 +410,19 @@ void main() {
             ),
             Consumer(
               builder: (BuildContext context, WidgetRef ref, Widget? _) {
-                final String? caption = ref.watch(subtitleCaptionProvider);
+                final SubtitleFrame? frame =
+                    ref.watch(subtitleCaptionProvider);
                 final bool on = ref.watch(subtitlesEnabledProvider);
+                final SubtitleCue? cue = frame?.active;
                 return Positioned.fill(
                   child: IgnorePointer(
-                    child: caption != null && on
-                        ? SubtitleCaption(text: caption)
+                    child: cue != null && on
+                        ? SubtitleCaption(
+                            text: cue.text,
+                            speaker:
+                                frame!.showSpeaker ? cue.speaker : null,
+                            accent: frame.accent,
+                          )
                         : const SizedBox.shrink(),
                   ),
                 );
@@ -391,11 +450,42 @@ void main() {
       // test's forced locale); the enabled gate is what keeps the
       // pill off screen, exactly as NtbOverlayHost gates it.
       expect(container.read(subtitlesEnabledProvider), isFalse);
+      final SubtitleFrame? frame = container.read(subtitleCaptionProvider);
+      expect(frame, isNotNull);
+      expect(frame!.clipKey, 'subtitle.ep2_jessica_full_voice');
       expect(
-        container.read(subtitleCaptionProvider),
+        frame.cues.map((SubtitleCue c) => c.text).join(' '),
         contains('never the mole'),
       );
       expect(find.byType(SubtitleCaption), findsNothing);
+    });
+
+    test('chunkCues splits a legacy line evenly across the clip', () {
+      final List<SubtitleCue> cues = AppLocalizations.chunkCues(
+        'one two three four five six seven eight nine ten eleven twelve '
+        'thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty '
+        'twentyone twentytwo twentythree twentyfour twentyfive twentysix',
+        const Duration(seconds: 10),
+      );
+      expect(cues.length, greaterThanOrEqualTo(2));
+      expect(cues.first.t, 0);
+      for (final SubtitleCue c in cues) {
+        expect(c.text.length, lessThanOrEqualTo(80));
+      }
+      final double step = cues[1].t - cues[0].t;
+      for (int i = 2; i < cues.length; i++) {
+        expect(cues[i].t - cues[i - 1].t, closeTo(step, 0.001));
+      }
+    });
+
+    testWidgets('speaker tag prefixes the cue uppercase', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SubtitleCaption(text: 'Hello there.', speaker: 'Jessica'),
+        ),
+      );
+      final Text rich = tester.widget<Text>(find.byType(Text));
+      expect(rich.toPlainText(), 'JESSICA: Hello there.');
     });
   });
 }

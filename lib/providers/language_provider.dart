@@ -93,22 +93,94 @@ class SubtitlesNotifier extends Notifier<bool> {
 final subtitlesEnabledProvider =
     NotifierProvider<SubtitlesNotifier, bool>(SubtitlesNotifier.new);
 
-/// What the caption pill is showing right now, if anything. Set by the
-/// voice-note bubble when playback starts, cleared on pause/complete.
-/// The pill itself is rendered by `NtbOverlayHost`, gated on
+/// Playback state for the caption pill: the cue list of the clip
+/// that is playing and which cue the audio clock is currently
+/// inside. Set by the voice-note bubble on play, advanced by the
+/// player position, cleared on pause/complete/dispose. The pill
+/// itself is rendered by `NtbOverlayHost`, gated on
 /// [subtitlesEnabledProvider], so toggling the setting off mid-play
 /// hides it immediately.
-class SubtitleCaptionNotifier extends Notifier<String?> {
-  @override
-  String? build() => null;
+class SubtitleFrame {
+  const SubtitleFrame({
+    required this.clipKey,
+    required this.cues,
+    required this.activeIndex,
+    required this.showSpeaker,
+    required this.accent,
+  });
 
-  void show(String text) => state = text;
+  /// `subtitle.<basename>` the cues belong to — lets a bubble clear
+  /// only its own captions, never another clip's.
+  final String clipKey;
+
+  final List<SubtitleCue> cues;
+
+  final int activeIndex;
+
+  /// True when the scene carries more than one voice: cues are
+  /// prefixed with their speaker name.
+  final bool showSpeaker;
+
+  /// Speaker-tag colour (the bubble's character accent).
+  final Color accent;
+
+  SubtitleCue? get active => activeIndex >= 0 && activeIndex < cues.length
+      ? cues[activeIndex]
+      : null;
+
+  SubtitleFrame copyWithActive(int index) => SubtitleFrame(
+        clipKey: clipKey,
+        cues: cues,
+        activeIndex: index,
+        showSpeaker: showSpeaker,
+        accent: accent,
+      );
+}
+
+class SubtitleCaptionNotifier extends Notifier<SubtitleFrame?> {
+  @override
+  SubtitleFrame? build() => null;
+
+  /// Begin a clip's cues at the first cue.
+  void start(String clipKey, List<SubtitleCue> cues, Color accent) {
+    if (cues.isEmpty) {
+      hide();
+      return;
+    }
+    final Set<String?> speakers =
+        cues.map((SubtitleCue c) => c.speaker).toSet();
+    state = SubtitleFrame(
+      clipKey: clipKey,
+      cues: cues,
+      activeIndex: 0,
+      showSpeaker: speakers.length > 1,
+      accent: accent,
+    );
+  }
+
+  /// Advance to the cue covering [seconds] into the clip — the last
+  /// cue whose start is at or before it. No-op when already there,
+  /// so per-tick position events don't rebuild the pill.
+  void advanceTo(double seconds) {
+    final SubtitleFrame? frame = state;
+    if (frame == null) return;
+    int index = 0;
+    for (int i = 0; i < frame.cues.length; i++) {
+      if (frame.cues[i].t <= seconds) index = i;
+    }
+    if (index != frame.activeIndex) state = frame.copyWithActive(index);
+  }
 
   void hide() {
     if (state != null) state = null;
   }
+
+  /// Clear only if the showing captions belong to [clipKey].
+  void hideIf(String clipKey) {
+    if (state?.clipKey == clipKey) state = null;
+  }
 }
 
 final subtitleCaptionProvider =
-    NotifierProvider<SubtitleCaptionNotifier, String?>(
+    NotifierProvider<SubtitleCaptionNotifier, SubtitleFrame?>(
         SubtitleCaptionNotifier.new);

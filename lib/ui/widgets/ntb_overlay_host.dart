@@ -157,7 +157,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   Widget build(BuildContext context) {
     NtbOverlayHost.debugBuilds++;
     final GameScreenState state = ref.watch(gameStateProvider);
-    final String? caption = ref.watch(subtitleCaptionProvider);
+    final SubtitleFrame? frame = ref.watch(subtitleCaptionProvider);
     final bool subtitlesOn = ref.watch(subtitlesEnabledProvider);
 
     final Widget child = widget.child;
@@ -250,11 +250,33 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
           ),
         // Phase 3: the voice-note caption pill, bottom-centre,
         // only while subtitles are on. Hosted here so it rides
-        // above every route, like the banners around it.
-        if (caption != null && subtitlesOn)
-          Positioned.fill(
-            child: IgnorePointer(child: SubtitleCaption(text: caption)),
+        // above every route, like the banners around it. The
+        // switcher crossfades 150ms per cue change (and in/out
+        // with play/pause), keyed by clip + cue so a new cue never
+        // pops in over the old one's box.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 150),
+              reverseDuration: const Duration(milliseconds: 150),
+              transitionBuilder: (Widget child, Animation<double> anim) =>
+                  FadeTransition(opacity: anim, child: child),
+              child: (frame == null || !subtitlesOn || frame.active == null)
+                  ? const SizedBox.shrink(
+                      key: ValueKey<String>('subtitle-none'),
+                    )
+                  : SubtitleCaption(
+                      key: ValueKey<String>(
+                        'subtitle-${frame.clipKey}-${frame.activeIndex}',
+                      ),
+                      text: frame.active!.text,
+                      speaker:
+                          frame.showSpeaker ? frame.active!.speaker : null,
+                      accent: frame.accent,
+                    ),
+            ),
           ),
+        ),
         if (state.showTextBanner != null)
           Positioned.fill(
             child: IgnorePointer(
