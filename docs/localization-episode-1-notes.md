@@ -51,11 +51,16 @@ please ratify or replace before Episode 2):
 
 ## Register map (per character, per language)
 
-- **Beatrice** — DE: Sie-form even with crew, no contractions, numbered
-  precision kept verbatim (`Zwölf. Nicht klein.`). FR: vous, formal syntax,
-  same clipped declaratives. EN's faux-casual "jess"/"u" is deliberately
-  *not* mirrored; her chill reads colder in DE/FR (see back-translation
-  doc, items 2–3).
+- **Beatrice** — informal, matched to EN (corrected after first review):
+  du/tu, entirely lowercase, clipped declaratives, minimal punctuation,
+  "jess" stays "jess" (`ein röhrchen jess. vor sechs monaten.
+  lieferantenetikett, nicht meins.` / `un flacon jess. y a six mois.
+  étiquette fournisseur, pas la mienne.`). Vocabulary stays clinical —
+  exact counts, labels, citations — because the contempt is in the
+  brevity, not in slang. She must not converge on Chloe: no teen SMS
+  abbrevs (no `stp`/`gn8`), no exclamation energy, no warmth. Beatrice is
+  a scalpel with the caps lock off; Chloe is the enthusiastic teenager.
+  Numbered precision kept verbatim (`Zwölf. Nicht klein.`).
 - **Jessica** — exact numbers and mid-sentence correction preserved in both
   languages; fragment rhythm intact (`Zuletzt zwölf Röhrchen zu wenig.
   Zwölf.` / `…douze flacons en moins. Douze.`).
@@ -106,14 +111,12 @@ Calibration example (from the brief): EN "Keep Maya out of it for now."
 
 ## Length deviations
 
-Cap was ~+20% over EN per line, flagged deviations accepted where grammar
-forces growth (mostly DE compounds and Sie/vous forms on very short
-lines, where ratios inflate). Audit counts (>1.20×): Part 1 DE 154/341,
-FR 187/341 measured lines (Part 1 carried the most ultra-short SMS lines;
-worst accepted: DE `Stellen Sie einen Wecker, Jessica.` at 2.00× from
-"set an alarm jess" — the Sie-form costs four words). Parts 2–4 were
-written against the cap: DE 26–27 flagged per part, FR 26–27. No line was
-allowed to grow into a sentence where EN is a jab.
+Cap was ~+20% over EN per line. After the Beatrice register correction
+(du/tu, lowercase), the Part 1 Sie/vous growth cleared almost entirely:
+audit counts (>1.20×) are now near-uniform across parts — P1 DE 26/341,
+FR 29/341; P2 DE 26, FR 27; P3 DE 26, FR 28; P4 DE 26, FR 26 (the residual
+flags are mostly DE compounds on very short lines, where ratios inflate).
+No line was allowed to grow into a sentence where EN is a jab.
 
 ## Open decisions (not yet localized — need your call)
 
@@ -123,8 +126,8 @@ allowed to grow into a sentence where EN is a jab.
    (e.g. DE `Mama`, FR `Maman`) means relaxing the gate for `sender` only.
    Left untouched pending decision.
 2. **FR caption times** (`21 h 47` vs byte-identical `21:47`) — see above.
-3. **Kathy's cut-off** `la sécu—`: FR `sécu` primarily means social
-   security; context carries it toward "security", but flagging as a risk.
+3. ~~Kathy's cut-off `la sécu—`~~ — resolved: FR now reads
+   `je textote à la séc—`, matching EN's truncation point unambiguously.
 
 ## Coverage
 

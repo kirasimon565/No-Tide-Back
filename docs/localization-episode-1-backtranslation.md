@@ -15,15 +15,15 @@ Note: BT reads fine but not identical — “Röhrchen/flacons” are the natura
 
 **2. `m046a_14` — Beatrice replies**
 EN: “one vial jess six months ago supplier label not mine”
-DE: “Ein Röhrchen, Jessica. Vor sechs Monaten. Lieferantenetikett, nicht meins.” → BT: “One little tube, Jessica. Six months ago. Supplier label, not mine.”
-FR: “Un flacon, Jessica. Il y a six mois. Étiquette du fournisseur, pas la mienne.” → BT: “A flask, Jessica. Six months ago. Supplier's label, not mine.”
-Note: **drift, deliberate.** EN Beatrice writes SMS-casual here (“jess”, no caps). DE/FR render her in full formal register per the voice bible (Sie/vous even with crew). Sacrificed: EN's faux-casual contempt. Gained: a colder, more procedural chill — arguably more Beatrice. Flagged for approval.
+DE: “ein röhrchen jess. vor sechs monaten. lieferantenetikett, nicht meins.” → BT: “one little-tube jess. six months ago. supplier-label, not mine.”
+FR: “un flacon jess. y a six mois. étiquette fournisseur, pas la mienne.” → BT: “a flask jess. six months ago. supplier label, not mine.”
+Note: **register matched to EN** (corrected after first review — an earlier formal Sie/vous draft was scrapped). Lowercase, “jess”, fragments: the contempt is in the brevity. Clinical nouns (“lieferantenetikett”, “étiquette fournisseur”) keep her precision; she does not converge on Chloe (no abbrevs, no heat).
 
 **3. `m016_4` — Beatrice**
 EN: “i know i saw u sign the paperwork”
-DE: “Ich weiß. Ich sah Ihre Unterschrift.” → BT: “I know. I saw your (formal) signature.”
-FR: “Je sais. J’ai vu votre signature sur les papiers.” → BT: “I know. I saw your signature on the papers.”
-Note: both targets are *shorter* than EN. BT loses the casual “u”; in target the clipped declaratives land as menace. Nothing sacrificed; the jab stays a jab.
+DE: “ich weiß. deine unterschrift hab ich gesehen.” → BT: “I know. your signature I've seen.”
+FR: “je sais. j’ai vu ta signature sur les papiers.” → BT: “I know. I saw your signature on the papers.”
+Note: du/tu now matches EN's “u”; both targets stay *shorter* than EN. The clipped declaratives land as menace. Nothing sacrificed; the jab stays a jab.
 
 **4. Part 2 system copy (`SYS[2]`)**
 EN: “HACKING TOOL: frame 02 is gone. frame 03 might live”
@@ -69,8 +69,8 @@ Note: flat in all three languages — that flatness is Maya's quiet register doi
 
 **11. `m117_3` — Beatrice**
 EN: “shed hate us going through her things”
-DE: “Sie würde es hassen, wenn wir in ihren Sachen wühlen.” → BT: “She would hate it if we rummaged through her things.”
-FR: “Elle détesterait qu’on fouille dans ses affaires.” → BT: “She would detest that we search through her affairs.”
+DE: “sie würde es hassen, wenn wir in ihren sachen wühlen.” → BT: “she would hate it if we rummaged through her things.”
+FR: “elle détesterait qu’on fouille dans ses affaires.” → BT: “she would detest that we search through her affairs.”
 Note: DE “wühlen” / FR “fouiller” are stronger than EN “going through” — deliberate intensity match (Beatrice is scolding). Sacrificed: a degree of literal neutrality. Gained: the rebuke lands at EN's temperature.
 
 **12. `m120_7` — Kai**
@@ -81,15 +81,15 @@ Note: DE drops the subject entirely (authentic laconic SMS); FR must keep “j�
 
 **13. `m151_4` — Beatrice on Jessica**
 EN: “jess snaps over tiny details shes not a thief”
-DE: “Jessica rastet über Kleinigkeiten aus. Sie ist keine Diebin.” → BT: “Jessica loses it over trifles. She is no thief.”
-FR: “Jessica pète un câble pour des détails minuscules. Ce n’est pas une voleuse.” → BT: “Jessica blows a cable over tiny details. She is not a thief (fem.).”
-Note: **BT reads flat/odd (“blows a cable”); target is the standard idiom.** DE “rastet aus” / FR “pète un câble” are the native ways to say “freaks out”. Sacrificed: word-level transparency. Gained: native intensity, zero translationese.
+DE: “jess rastet wegen kleinigkeiten aus. keine diebin.” → BT: “jess freaks out over trifles. no thief.”
+FR: “jess pète un câble pour des détails minuscules. pas une voleuse.” → BT: “jess blows a cable over tiny details. not a thief.”
+Note: “jess” now matches EN (an earlier formal draft used “Jessica”). **BT reads flat/odd (“blows a cable”); target is the standard idiom.** DE “rastet aus” / FR “pète un câble” are the native ways to say “freaks out”. Sacrificed: word-level transparency. Gained: native intensity, zero translationese.
 
 **14. `m153_6` — Kathy's cut-off final text**
 EN: “at the desk locked side i'm texting secur—”
 DE: “am empfang abgeschlossene seite ich schreibe der sicherh—” → BT: “at reception locked side I'm texting the secur—”
-FR: “à l’accueil côté verrouillé je textote à la sécu—” → BT: “at reception locked side I'm texting the sec—”
-Note: both truncate at the same narrative beat. Risk flagged: FR “sécu” primarily reads as “social security”; the locked-side context pulls it toward “security”. DE “der sicherh—” (Sicherheit) is unambiguous. If you want zero risk, FR could become “je textote à la séc—” — your call at approval.
+FR: “à l’accueil côté verrouillé je textote à la séc—” → BT: “at reception locked side I'm texting the sec—”
+Note: both truncate at the same narrative beat. (An earlier draft read “la sécu—”, which primarily means social security in FR; fixed to “la séc—” on review.) DE “der sicherh—” (Sicherheit) is unambiguous.
 
 **15. `m151_2` — Kathy**
 EN: “i didn't take this it was sent to me i'm at the desk honestly scared”

@@ -5,7 +5,7 @@ sounds like translation rather than speech, that line failed.
 
 ## Deutsch
 
-**Beatrice:** Ich weiß. Ich sah Ihre Unterschrift.
+**Beatrice:** ich weiß. deine unterschrift hab ich gesehen.
 
 **Jessica:** Zuletzt zwölf Röhrchen zu wenig. Zwölf. Nicht klein.
 
@@ -19,15 +19,15 @@ sounds like translation rather than speech, that line failed.
 
 **Chloe:** siehst du sie macht sich sorgen und tut so als nicht
 
-**Beatrice:** Dann irren sich die Leute.
+**Beatrice:** dann irren sich die leute.
 
-**Beatrice:** Ruhe bewahren. Hand hat die Tür losgelassen.
+**Beatrice:** ruhe. die hand hat die tür losgelassen.
 
 **System:** ⚠️ Datei beschädigt. Das Entschlüsselungstool kann den Frame reparieren.
 
 ## Français
 
-**Beatrice :** Je sais. J’ai vu votre signature sur les papiers.
+**Beatrice :** je sais. j’ai vu ta signature sur les papiers.
 
 **Jessica :** La dernière fois, douze flacons en moins. Douze. C’est pas rien.
 
@@ -41,8 +41,8 @@ sounds like translation rather than speech, that line failed.
 
 **Chloe :** tu vois elle s’inquiète en faisant semblant que non
 
-**Beatrice :** Alors les gens se trompent.
+**Beatrice :** alors les gens se trompent.
 
-**Beatrice :** Silence. La main a lâché la porte.
+**Beatrice :** silence. la main a lâché la porte.
 
 **Pensée :** Quatre secondes. Flou à mort et corrompu à la fin.

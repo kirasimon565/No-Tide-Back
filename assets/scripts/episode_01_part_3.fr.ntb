@@ -11,7 +11,7 @@
 @typing character="maya" duration="2"
 @message id="m111_1" chat="group_island" sender="maya" text="matin ?? ma batterie est à 18"
 @typing character="beatrice" duration="2"
-@message id="m111_2" chat="group_island" sender="beatrice" text="Je suis debout. Je l’étais presque toute la nuit."
+@message id="m111_2" chat="group_island" sender="beatrice" text="je suis debout. je l’étais presque toute la nuit."
 @typing character="maya" duration="2"
 @message id="m111_3" chat="group_island" sender="maya" text="[toc au mur] je t’ai entendue"
 @typing character="abigail" duration="2"
@@ -21,7 +21,7 @@
 @typing character="kathy" duration="2"
 @message id="m111_5" chat="group_island" sender="kathy" text="essaie vos portes maintenant le système vient de se réinitialiser"
 @typing character="beatrice" duration="2"
-@message id="m111_6" chat="group_island" sender="beatrice" text="La mienne s’est ouverte."
+@message id="m111_6" chat="group_island" sender="beatrice" text="la mienne s’est ouverte."
 @typing character="maya" duration="2"
 @message id="m111_7" chat="group_island" sender="maya" text="la mienne aussi j’ai mes pantoufles le sol est glacé"
 @typing character="abigail" duration="2"
@@ -29,11 +29,11 @@
 @typing character="maya" duration="2"
 @message id="m111_9" chat="group_island" sender="maya" text="j’arrive d’abord à ta porte bea"
 @typing character="beatrice" duration="2"
-@message id="m111_10" chat="group_island" sender="beatrice" text="Je suis là, Maya. Vérifions la porte de Jessica maintenant."
+@message id="m111_10" chat="group_island" sender="beatrice" text="je suis là, maya. on vérifie la porte de jess maintenant."
 @typing character="maya" duration="2"
 @message id="m111_11" chat="group_island" sender="maya" text="jess c’est moi"
 @typing character="beatrice" duration="2"
-@message id="m111_12" chat="group_island" sender="beatrice" text="Jessica, ouvrez s’il vous plaît."
+@message id="m111_12" chat="group_island" sender="beatrice" text="jess, ouvre."
 @typing character="abigail" duration="2"
 @message id="m111_13" chat="group_island" sender="abigail" text="pas de réponse de jess"
 @typing character="kathy" duration="2"
@@ -43,11 +43,11 @@
 @typing character="kathy" duration="2"
 @message id="m111_16" chat="group_island" sender="kathy" text="pardon j’ai pas pu ouvrir les portes la nuit dernière"
 @typing character="beatrice" duration="2"
-@message id="m111_17" chat="group_island" sender="beatrice" text="Ouvrez-la, Kathy. S’il vous plaît."
+@message id="m111_17" chat="group_island" sender="beatrice" text="ouvre-la, kathy."
 @typing character="maya" duration="2"
 @message id="m111_18" chat="group_island" sender="maya" text="le lit est fait elle a pas dormi ici"
 @typing character="beatrice" duration="2"
-@message id="m111_19" chat="group_island" sender="beatrice" text="Son sac est là, pourtant."
+@message id="m111_19" chat="group_island" sender="beatrice" text="son sac est là, pourtant."
 @image id="m111_img" chat="group_island" sender="abigail" file="photo_jessica_empty_room.jpg" caption="Chambre de Jessica, lit fait, sac près du lit"
 @typing character="maya" duration="2"
 @message id="m111_20" chat="group_island" sender="maya" text="le chargeur est là le téléphone non"
@@ -72,32 +72,32 @@
 @goto ep1_morning_2
 :: c019_r3
 @typing character="beatrice" duration="2"
-@message id="m116_1" chat="group_island" sender="beatrice" text="Fermé. Elle n’a pas fait son sac."
+@message id="m116_1" chat="group_island" sender="beatrice" text="fermé. elle a pas fait son sac."
 :: ep1_morning_2
 @typing character="beatrice" duration="2"
-@message id="m116_2" chat="group_island" sender="beatrice" text="Kathy, où est-elle allée ?"
+@message id="m116_2" chat="group_island" sender="beatrice" text="kathy, elle est allée où ?"
 @typing character="kathy" duration="2"
 @message id="m116_3" chat="group_island" sender="kathy" text="je sais pas je vérifie le couloir ensuite"
 @typing character="abigail" duration="2"
 @message id="m116_4" chat="group_island" sender="abigail" text="jess..."
 @typing character="beatrice" duration="2"
-@message id="ack_p3_f_1" chat="group_island" sender="beatrice" text="Venez dans ma chambre. Asseyez-vous ici, Maya."
+@message id="ack_p3_f_1" chat="group_island" sender="beatrice" text="viens dans ma chambre. assieds-toi ici, maya."
 @typing character="maya" duration="2"
 @message id="ack_p3_f_2" chat="group_island" sender="maya" text="je m’assieds près de toi j’ai une couverture"
 @typing character="beatrice" duration="2"
-@message id="ack_p3_g_1" chat="group_island" sender="beatrice" text="Je suis là. Mon téléphone charge aussi."
+@message id="ack_p3_g_1" chat="group_island" sender="beatrice" text="je suis là. mon téléphone charge aussi."
 @typing character="abigail" duration="2"
 @message id="ack_p3_g_2" chat="group_island" sender="abigail" text="appareil posé je garde les mains dans les poches"
 @typing character="beatrice" duration="2"
-@message id="ack_p3_a_1" chat="group_island" sender="beatrice" text="Je rappelle Jessica."
+@message id="ack_p3_a_1" chat="group_island" sender="beatrice" text="je rappelle jess."
 @typing character="maya" duration="2"
 @message id="ack_p3_a_2" chat="group_island" sender="maya" text="ça sonne"
 @typing character="beatrice" duration="2"
-@message id="m117_1" chat="group_island" sender="beatrice" text="La messagerie, encore."
+@message id="m117_1" chat="group_island" sender="beatrice" text="messagerie, encore."
 @typing character="abigail" duration="2"
 @message id="m117_2" chat="group_island" sender="abigail" text="le sac est fermé je veux regarder dedans"
 @typing character="beatrice" duration="2"
-@message id="m117_3" chat="group_island" sender="beatrice" text="Elle détesterait qu’on fouille dans ses affaires."
+@message id="m117_3" chat="group_island" sender="beatrice" text="elle détesterait qu’on fouille dans ses affaires."
 @typing character="maya" duration="2"
 @message id="st_p3_002" chat="group_island" sender="maya" text="ne l’ouvre pas stp"
 @choice id="ack_p3_f"
@@ -109,7 +109,7 @@
     @goto ack_p3_f_r3
 :: ack_p3_f_r1
 @typing character="beatrice" duration="2"
-@message id="st_p3_003" chat="group_island" sender="beatrice" text="Nouveau rappel. Direct sur la messagerie."
+@message id="st_p3_003" chat="group_island" sender="beatrice" text="nouveau rappel. direct sur messagerie."
 @goto ep1_search_2
 :: ack_p3_f_r2
 @typing character="maya" duration="2"
@@ -124,7 +124,7 @@
 @typing character="kathy" duration="2"
 @message id="m117_7" chat="group_island" sender="kathy" text="je vérifie le journal de l’accueil puis les caméras"
 @typing character="beatrice" duration="2"
-@message id="ack_p3_h_1" chat="group_island" sender="beatrice" text="Et la salle de bain dans la chambre de Jessica ?"
+@message id="ack_p3_h_1" chat="group_island" sender="beatrice" text="et la salle de bain dans la chambre de jess ?"
 @typing character="kathy" duration="2"
 @message id="ack_p3_h_2" chat="group_island" sender="kathy" text="vide je l’ai vérifiée"
 @typing character="maya" duration="2"
@@ -146,13 +146,13 @@
 @typing character="abigail" duration="2"
 @message id="m117_10" chat="group_island" sender="abigail" text="des élastiques du baume à lèvres c’est tout"
 @typing character="beatrice" duration="2"
-@message id="m117_11" chat="group_island" sender="beatrice" text="Je vous avais dit qu’elle détesterait ça."
+@message id="m117_11" chat="group_island" sender="beatrice" text="je te l’avais dit qu’elle détesterait ça."
 @typing character="maya" duration="2"
 @message id="m117_12" chat="group_island" sender="maya" text="referme-le stp referme-le"
 @goto ep1_search_3
 :: ack_p3_g_r2
 @typing character="beatrice" duration="2"
-@message id="m117_13" chat="group_island" sender="beatrice" text="Fermé. Merci."
+@message id="m117_13" chat="group_island" sender="beatrice" text="fermé. merci."
 @typing character="abigail" duration="2"
 @message id="m117_14" chat="group_island" sender="abigail" text="ok c’est fermé je suis frustrée mais ok"
 @typing character="maya" duration="2"
@@ -161,7 +161,7 @@
 @typing character="kathy" duration="2"
 @message id="m117_16" chat="group_island" sender="kathy" text="le fichier caméra veut pas se lire"
 @typing character="beatrice" duration="2"
-@message id="ack_p3_i_1" chat="group_island" sender="beatrice" text="Il se lit pas comment ?"
+@message id="ack_p3_i_1" chat="group_island" sender="beatrice" text="ça se lit pas comment ?"
 @typing character="kathy" duration="2"
 @message id="ack_p3_i_2" chat="group_island" sender="kathy" text="écran noir je réessaierai plus tard"
 @typing character="maya" duration="2"
@@ -172,7 +172,7 @@
 @typing character="maya" duration="2"
 @message id="m120_1" chat="group_island" sender="maya" text="toujours dans ta chambre bea c’est calme ici"
 @typing character="beatrice" duration="2"
-@message id="m120_2" chat="group_island" sender="beatrice" text="Les téléphones chargent. Le mien est à 80 maintenant."
+@message id="m120_2" chat="group_island" sender="beatrice" text="les téléphones chargent. le mien est à 80 maintenant."
 @typing character="abigail" duration="2"
 @message id="m120_3" chat="group_island" sender="abigail" text="la fenêtre est grise aujourd’hui"
 @online character="kai"
@@ -206,7 +206,7 @@
 @set evidence_count +1
 @ui open="group_island"
 @typing character="beatrice" duration="2"
-@message id="m120_10" chat="group_island" sender="beatrice" text="Kathy a-t-elle écrit quelque chose ?"
+@message id="m120_10" chat="group_island" sender="beatrice" text="kathy a écrit quelque chose ?"
 @typing character="abigail" duration="2"
 @message id="m120_11" chat="group_island" sender="abigail" text="rien depuis le fichier caméra"
 @typing character="maya" duration="2"
@@ -218,7 +218,7 @@
     @goto ack_p3_h_r2
 :: ack_p3_h_r1
 @typing character="beatrice" duration="2"
-@message id="m120_13" chat="group_island" sender="beatrice" text="J’écris à Kathy maintenant."
+@message id="m120_13" chat="group_island" sender="beatrice" text="j’écris à kathy maintenant."
 @goto ep1_afternoon_3
 :: ack_p3_h_r2
 @typing character="kai" duration="2"
@@ -267,13 +267,13 @@
 @typing character="abigail" duration="2"
 @message id="m122_2" chat="group_island" sender="abigail" text="c’est calme ici j’ai rangé mon appareil"
 @typing character="beatrice" duration="2"
-@message id="m122_3" chat="group_island" sender="beatrice" text="Toujours debout. Téléphones en charge, à 90 maintenant."
+@message id="m122_3" chat="group_island" sender="beatrice" text="toujours debout. téléphones en charge, à 90 maintenant."
 @typing character="kathy" duration="2"
 @message id="m122_4" chat="group_island" sender="kathy" text="zone de la porte verrouillée vérifiée"
 @typing character="kathy" duration="2"
 @message id="m122_5" chat="group_island" sender="kathy" text="porte verrouillée marqueur rouge pas de jess là"
 @typing character="beatrice" duration="2"
-@message id="m122_6" chat="group_island" sender="beatrice" text="Pouvez-vous ouvrir cette porte ?"
+@message id="m122_6" chat="group_island" sender="beatrice" text="tu peux ouvrir cette porte ?"
 @typing character="kathy" duration="2"
 @message id="m122_7" chat="group_island" sender="kathy" text="la clé marche pas porte à code j’ai pas le code"
 @typing character="maya" duration="2"
@@ -287,7 +287,7 @@
     @goto c020_r2
 :: c020_r1
 @typing character="beatrice" duration="2"
-@message id="m122_10" chat="group_island" sender="beatrice" text="On reste dans ma chambre ce soir : Maya sur le lit, Abi au sol, moi près de la porte."
+@message id="m122_10" chat="group_island" sender="beatrice" text="on reste dans ma chambre ce soir : maya sur le lit, abi au sol, moi près de la porte."
 @goto ep1_evening3_3
 :: c020_r2
 @typing character="kathy" duration="2"
@@ -336,10 +336,10 @@
   @ui open="dm_beatrice"
   @online character="beatrice"
   @typing character="beatrice" duration="2"
-  @message id="mm_p3_f2_msg_1" chat="dm_beatrice" sender="beatrice" text="Le livre que j’ai apporté. Un roman d’amour, évidemment."
+  @message id="mm_p3_f2_msg_1" chat="dm_beatrice" sender="beatrice" text="le livre que j’ai apporté. un roman d’amour, évidemment."
   @image id="mm_p3_f2_img" chat="dm_beatrice" sender="beatrice" file="photo_beatrice_book.jpg" caption="Livre de poche usé près de l’oreiller"
   @typing character="beatrice" duration="2"
-  @message id="mm_p3_f2_msg2_1" chat="dm_beatrice" sender="beatrice" text="J’ai lu trois fois la même page aujourd’hui."
+  @message id="mm_p3_f2_msg2_1" chat="dm_beatrice" sender="beatrice" text="lu trois fois la même page, aujourd’hui."
   @choice id="ack_p3_pack_b"
     @reply text="Bea, trois fois la même page ?"
       @goto ack_p3_pack_b_r1
@@ -347,11 +347,11 @@
       @goto ack_p3_pack_b_r2
   :: ack_p3_pack_b_r1
   @typing character="beatrice" duration="2"
-  @message id="mm_p3_bea_01_1" chat="dm_beatrice" sender="beatrice" text="Mon esprit est ailleurs."
+  @message id="mm_p3_bea_01_1" chat="dm_beatrice" sender="beatrice" text="mon esprit est ailleurs."
   @goto ack_p3_pack_b_done
   :: ack_p3_pack_b_r2
   @typing character="beatrice" duration="2"
-  @message id="mm_p3_bea_01_2" chat="dm_beatrice" sender="beatrice" text="Oui. Ne commencez pas."
+  @message id="mm_p3_bea_01_2" chat="dm_beatrice" sender="beatrice" text="oui. commence pas."
   :: ack_p3_pack_b_done
   @set trust_beatrice +1
 
