@@ -190,7 +190,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
               padding: const EdgeInsets.fromLTRB(28, 20, 28, 44),
               children: <Widget>[
                 // Letterhead: issuer top-left, classification stamp top-right.
-                const Row(
+                Row(
                   children: <Widget>[
                     Text(
                       context.tr('setup.eyebrow'),
@@ -248,7 +248,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                 // The preamble, set like contract prose: justified serif,
                 // with Beatrice's sentence picked out in heavy italic.
                 Text.rich(
-                  const TextSpan(
+                  TextSpan(
                     style: TextStyle(
                       fontFamily: _serif,
                       fontSize: 16,

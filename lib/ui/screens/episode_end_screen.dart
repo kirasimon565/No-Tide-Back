@@ -572,7 +572,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                         Navigator.of(context).maybePop();
                       },
                       behavior: HitTestBehavior.opaque,
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
                         child: Center(
                           child: Text(
