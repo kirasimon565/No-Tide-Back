@@ -397,7 +397,7 @@ class _MessagesHeader extends StatelessWidget {
                 child: Container(
                   color: const Color(0xFF1C1C1E),
                   alignment: Alignment.center,
-                  child: const Text(
+                  child: Text(
                     context.tr('inbox.title'),
                     style: TextStyle(
                       fontFamily: 'Inter',
@@ -801,7 +801,7 @@ class _EmptyBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.fromLTRB(8, 70, 8, 8),
       child: Column(
         children: <Widget>[

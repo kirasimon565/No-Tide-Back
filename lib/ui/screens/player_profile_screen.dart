@@ -500,7 +500,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                                 color: accent,
                               ),
                               const SizedBox(width: 12),
-                              const Expanded(
+                              Expanded(
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.start,
