@@ -295,5 +295,6 @@
   "episode_end.condition_unreachable": "NICHT ERREICHBAR",
   "episode_end.condition_standing_by": "BEREIT",
   "episode_end.condition_unaware": "AHNUNGSLOS",
-  "episode_end.condition_alive_unreachable": "AM LEBEN — NICHT ERREICHBAR"
+  "episode_end.condition_alive_unreachable": "AM LEBEN — NICHT ERREICHBAR",
+  "episode_end.end_of_title": "Ende von {label}"
 }

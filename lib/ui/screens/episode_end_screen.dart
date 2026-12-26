@@ -479,9 +479,16 @@ class EpisodeEndSummary extends ConsumerWidget {
                     const SizedBox(height: 16),
                     Text(
                       game.ending?.title ??
-                          'End of ${AppConfig.episodeLabel(
-                            ref.read(gameStateProvider.notifier).playerEpisode,
-                          )}',
+                          context.l10n.tf(
+                            'episode_end.end_of_title',
+                            <String, Object?>{
+                              'label': AppConfig.episodeLabel(
+                                ref
+                                    .read(gameStateProvider.notifier)
+                                    .playerEpisode,
+                              ),
+                            },
+                          ),
                       style: AppTypography.scriptHeading.copyWith(fontSize: 30),
                     ),
                     const SizedBox(height: 8),

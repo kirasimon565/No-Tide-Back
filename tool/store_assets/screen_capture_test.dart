@@ -527,6 +527,27 @@ Future<void> _captureBody(
     }
   }
 
+  // Layout exceptions (a RenderFlex overflow from a too-long localized
+  // string) are collected by the binding rather than thrown, so without
+  // this drain they surface only as an anonymous rendering failure at
+  // the end of the whole test. Name the capture instead.
+  final Object? layoutError = tester.takeException();
+  if (layoutError != null) {
+    final String detail = layoutError
+        .toString()
+        .split('\n')
+        .map((String line) => line.trim())
+        .where((String line) => line.isNotEmpty)
+        .take(4)
+        .join(' | ')
+        .replaceAll('%', '%25');
+    // ignore: avoid_print
+    print(
+      '::error title=overflow-$file::OVERFLOW during capture $file: $detail',
+    );
+    fail('OVERFLOW during capture $file: $detail');
+  }
+
   final RenderRepaintBoundary boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   final Uint8List? png = await tester.runAsync<Uint8List?>(() async {

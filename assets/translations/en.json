@@ -287,5 +287,6 @@
   "episode_end.condition_unreachable": "UNREACHABLE",
   "episode_end.condition_standing_by": "STANDING BY",
   "episode_end.condition_unaware": "UNAWARE",
-  "episode_end.condition_alive_unreachable": "ALIVE — UNREACHABLE"
+  "episode_end.condition_alive_unreachable": "ALIVE — UNREACHABLE",
+  "episode_end.end_of_title": "End of {label}"
 }

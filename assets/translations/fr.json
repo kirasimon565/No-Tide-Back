@@ -295,5 +295,6 @@
   "episode_end.condition_unreachable": "INJOIGNABLE",
   "episode_end.condition_standing_by": "EN ATTENTE",
   "episode_end.condition_unaware": "SANS LE SAVOIR",
-  "episode_end.condition_alive_unreachable": "EN VIE — INJOIGNABLE"
+  "episode_end.condition_alive_unreachable": "EN VIE — INJOIGNABLE",
+  "episode_end.end_of_title": "Fin de {label}"
 }
