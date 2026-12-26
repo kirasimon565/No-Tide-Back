@@ -555,14 +555,21 @@ class _SignButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                 ],
-                Text(
-                  context.tr('setup.sign_begin'),
-                  style: TextStyle(
-                    fontFamily: _serif,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                    color: Colors.white,
+                // Long locales (DE: UNTERSCHREIBEN & BEGINNEN) scale down
+                // a touch rather than overflowing the signature block.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      context.tr('setup.sign_begin'),
+                      style: TextStyle(
+                        fontFamily: _serif,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ],
