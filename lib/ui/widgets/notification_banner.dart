@@ -209,9 +209,17 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                                             const SizedBox(width: 6),
                                             Expanded(
                                               child: Text(
+                                                // Through the conversation's own
+                                                // name field, so the pop-up can
+                                                // never drift from the chat list
+                                                // (and follows the display-names-
+                                                // stay-EN decision automatically):
+                                                // 'Island Group', as named in
+                                                // ChatThreads.seed.
                                                 notification.threadId
                                                         .startsWith('group')
-                                                    ? 'the island group'
+                                                    ? ChatThreads.displayNameFor(
+                                                        notification.threadId)
                                                     : notification.senderName,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,

@@ -545,7 +545,7 @@
 @offline character="kathy"
 @offline character="kai"
 @comment typing indicators freeze
-@environment time="Connection Lost"
+@environment time="Connection Lost" network="OFFLINE"
 
 @delay seconds="3"
 @autosave slot="ep1_complete"

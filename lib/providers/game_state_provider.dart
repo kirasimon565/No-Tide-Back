@@ -1576,15 +1576,6 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// completed. Only a successful authenticated restore releases this lock.
   bool _accountDeleted = false;
 
-  /// Auto-dismiss the in-app banner after its display window.
-  void scheduleNotificationDismissal(Duration after) {
-    final int accountGeneration = _accountGeneration;
-    Timer(after, () {
-      if (!_accountOperationIsCurrent(accountGeneration)) return;
-      if (state.pendingNotification != null) dismissNotification();
-    });
-  }
-
   // ------------------------------------------------------------ save handling
   /// Stops writes before opening the Google sign-in flow. Firebase can change
   /// Auth before its sign-in future returns, so the outgoing run must already be
