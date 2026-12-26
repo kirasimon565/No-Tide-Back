@@ -212,7 +212,6 @@
   "profile.dossier.no_file": "Aucun dossier",
   "casefile.eyebrow": "B.H. HOLDINGS · DOSSIER · SECTEUR QUATRE",
   "casefile.title": "Dossier",
-  "casefile.active_leads": "{n} pistes actives",
   "casefile.board_tab": "Le tableau",
   "casefile.media_tab": "Fichiers multimédia",
   "casefile.unlock_pack": "débloquer le pack",
@@ -247,7 +246,6 @@
   "waiting.in_development": "en développement",
   "waiting.where_everyone": "Où est tout le monde",
   "waiting.while_you_wait": "Pendant ce temps",
-  "waiting.threads_readonly": "{n} fils · lecture seule",
   "waiting.open_vault": "Ouvrir le coffre de preuves",
   "waiting.vault_detail": "{label} · le tableau de l’affaire",
   "waiting.replay_label": "Rejouer {title}",
@@ -296,5 +294,9 @@
   "episode_end.condition_standing_by": "EN ATTENTE",
   "episode_end.condition_unaware": "SANS LE SAVOIR",
   "episode_end.condition_alive_unreachable": "EN VIE — INJOIGNABLE",
-  "episode_end.end_of_title": "Fin de {label}"
+  "episode_end.end_of_title": "Fin de {label}",
+  "casefile.active_leads_one": "{n} piste active",
+  "casefile.active_leads_many": "{n} pistes actives",
+  "waiting.threads_readonly_one": "{n} fil · lecture seule",
+  "waiting.threads_readonly_many": "{n} fils · lecture seule"
 }

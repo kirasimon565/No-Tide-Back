@@ -1899,6 +1899,44 @@ Future<void> main() async {
       postPreparePumps: false,
       prepare: () => playTo(const Duration(milliseconds: 5700)),
     );
+    // QA pass 3 (French): the same timed cues in FR (cue 3 and 4 are
+    // the long ones at 60/59 chars — the 2-line caption stress test).
+    await _capture(
+      tester,
+      'review-subtitle-fr-cue1',
+      const _VoicemailDemo(),
+      hostWrapper: _hostFrench,
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () => playTo(const Duration(milliseconds: 700)),
+    );
+    await _capture(
+      tester,
+      'review-subtitle-fr-cue2',
+      const _VoicemailDemo(),
+      hostWrapper: _hostFrench,
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () => playTo(const Duration(milliseconds: 3200)),
+    );
+    await _capture(
+      tester,
+      'review-subtitle-fr-cue3',
+      const _VoicemailDemo(),
+      hostWrapper: _hostFrench,
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () => playTo(const Duration(milliseconds: 5700)),
+    );
+    await _capture(
+      tester,
+      'review-subtitle-fr-cue4',
+      const _VoicemailDemo(),
+      hostWrapper: _hostFrench,
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () => playTo(const Duration(milliseconds: 7000)),
+    );
     await _capture(
       tester,
       'review-episode-download',

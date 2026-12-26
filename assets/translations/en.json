@@ -204,7 +204,6 @@
   "profile.dossier.no_file": "No file",
   "casefile.eyebrow": "B.H. HOLDINGS · CASE FILE · SECTOR FOUR",
   "casefile.title": "Case File",
-  "casefile.active_leads": "{n} active leads",
   "casefile.board_tab": "The Board",
   "casefile.media_tab": "Multimedia Files",
   "casefile.unlock_pack": "unlock the pack",
@@ -239,7 +238,6 @@
   "waiting.in_development": "in development",
   "waiting.where_everyone": "Where everyone is",
   "waiting.while_you_wait": "While you wait",
-  "waiting.threads_readonly": "{n} threads · read-only",
   "waiting.open_vault": "Open evidence vault",
   "waiting.vault_detail": "{label} · the case board",
   "waiting.replay_label": "Replay {title}",
@@ -288,5 +286,9 @@
   "episode_end.condition_standing_by": "STANDING BY",
   "episode_end.condition_unaware": "UNAWARE",
   "episode_end.condition_alive_unreachable": "ALIVE — UNREACHABLE",
-  "episode_end.end_of_title": "End of {label}"
+  "episode_end.end_of_title": "End of {label}",
+  "casefile.active_leads_one": "{n} active lead",
+  "casefile.active_leads_many": "{n} active leads",
+  "waiting.threads_readonly_one": "{n} thread · read-only",
+  "waiting.threads_readonly_many": "{n} threads · read-only"
 }

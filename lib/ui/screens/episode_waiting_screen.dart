@@ -348,7 +348,12 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                         Expanded(
                           child: Text(
                             context.l10n.tf(
-                              'waiting.threads_readonly',
+                              (threadCount == 1 ||
+                                      (threadCount == 0 &&
+                                          context.l10n.locale.languageCode ==
+                                              'fr'))
+                                  ? 'waiting.threads_readonly_one'
+                                  : 'waiting.threads_readonly_many',
                               <String, Object?>{
                                 'n': context.l10n.formatNumber(threadCount),
                               },

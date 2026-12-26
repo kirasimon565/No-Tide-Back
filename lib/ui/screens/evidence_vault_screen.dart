@@ -93,7 +93,12 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                           const SizedBox(height: 4),
                           Text(
                             context.l10n.tf(
-                              'casefile.active_leads',
+                              (all.length == 1 ||
+                                      (all.length == 0 &&
+                                          context.l10n.locale.languageCode ==
+                                              'fr'))
+                                  ? 'casefile.active_leads_one'
+                                  : 'casefile.active_leads_many',
                               <String, Object?>{
                                 'n': context.l10n.formatNumber(all.length),
                               },
