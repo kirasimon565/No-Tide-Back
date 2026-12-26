@@ -290,5 +290,10 @@
   "casefile.active_leads_one": "{n} active lead",
   "casefile.active_leads_many": "{n} active leads",
   "waiting.threads_readonly_one": "{n} thread · read-only",
-  "waiting.threads_readonly_many": "{n} threads · read-only"
+  "waiting.threads_readonly_many": "{n} threads · read-only",
+  "profile.trust_word.wary": "Wary",
+  "profile.trust_word.careful": "Careful",
+  "profile.trust_word.steady": "Steady",
+  "profile.trust_word.warm": "Warm",
+  "profile.trust_word.trusted": "Trusted"
 }

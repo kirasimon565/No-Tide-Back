@@ -298,5 +298,10 @@
   "casefile.active_leads_one": "{n} aktive Spur",
   "casefile.active_leads_many": "{n} aktive Spuren",
   "waiting.threads_readonly_one": "{n} Gespräch · schreibgeschützt",
-  "waiting.threads_readonly_many": "{n} Gespräche · schreibgeschützt"
+  "waiting.threads_readonly_many": "{n} Gespräche · schreibgeschützt",
+  "profile.trust_word.wary": "Misstrauisch",
+  "profile.trust_word.careful": "Vorsichtig",
+  "profile.trust_word.steady": "Stabil",
+  "profile.trust_word.warm": "Warmherzig",
+  "profile.trust_word.trusted": "Vertraut"
 }

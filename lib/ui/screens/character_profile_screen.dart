@@ -286,7 +286,19 @@ class _CharacterProfileScreenState
                             ),
                             const Spacer(),
                             Text(
-                              _capitalised(dossier.trustWord),
+                              switch (dossier.trustWord) {
+                                'wary' =>
+                                  context.tr('profile.trust_word.wary'),
+                                'careful' =>
+                                  context.tr('profile.trust_word.careful'),
+                                'steady' =>
+                                  context.tr('profile.trust_word.steady'),
+                                'warm' =>
+                                  context.tr('profile.trust_word.warm'),
+                                'trusted' =>
+                                  context.tr('profile.trust_word.trusted'),
+                                _ => _capitalised(dossier.trustWord),
+                              },
                               style: const TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 14,

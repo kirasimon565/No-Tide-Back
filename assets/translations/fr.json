@@ -298,5 +298,10 @@
   "casefile.active_leads_one": "{n} piste active",
   "casefile.active_leads_many": "{n} pistes actives",
   "waiting.threads_readonly_one": "{n} fil · lecture seule",
-  "waiting.threads_readonly_many": "{n} fils · lecture seule"
+  "waiting.threads_readonly_many": "{n} fils · lecture seule",
+  "profile.trust_word.wary": "En garde",
+  "profile.trust_word.careful": "Sur le qui-vive",
+  "profile.trust_word.steady": "Stable",
+  "profile.trust_word.warm": "Chaleureux",
+  "profile.trust_word.trusted": "De confiance"
 }

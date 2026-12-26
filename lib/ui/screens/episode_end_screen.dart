@@ -295,8 +295,11 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
       body: Stack(
         children: <Widget>[
           SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
+            child: Column(
+              children: <Widget>[
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 26, 24, 12),
               children: <Widget>[
                 Text(
                   context.tr('relay.banner'),
@@ -413,17 +416,25 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
                     style: FontStyle.italic,
                   ),
                 ),
-                const SizedBox(height: 26),
-                CinematicOutlineButton(
+                  ],
+                ),
+              ),
+              // The way forward is pinned to the bottom safe area: at
+              // 360x640 the DE/FR headers wrap to two lines and would
+              // otherwise push the only exit below the fold.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 18),
+                child: CinematicOutlineButton(
                   label: AppConfig.hasNextEpisode
                       ? context.tr('episode_end.next_chapter')
                       : context.tr('episode_end.open_relay'),
                   onPressed: onContinue,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const Positioned.fill(child: FilmGrainOverlay()),
+        ),
+        const Positioned.fill(child: FilmGrainOverlay()),
         ],
       ),
     );

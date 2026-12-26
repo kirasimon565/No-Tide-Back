@@ -1713,6 +1713,27 @@ Future<void> main() async {
       );
     }
 
+    // Closer 3: the Home profile disc wearing the frame designer's
+    // values live (fully squared corners, thickest ring, full glow).
+    await _capture(
+      tester,
+      'review-home-frame',
+      const PhoneHomeScreen(),
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(PhoneHomeScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        final notifier = container.read(phoneOsProvider.notifier);
+        notifier.setAccent(
+          const HsvAccent(hue: 200, saturation: 0.75, value: 0.85),
+        );
+        notifier.setFrameShape(1);
+        notifier.setFrameThickness(4);
+        notifier.setFrameGlowBlur(15);
+      },
+    );
+
     await _capture(tester, 'review-settings', const SettingsScreen());
     // Phase 1–2 proof: the same screen forced into German. The top
     // shot shows SOUND with the new Subtitles row; the second scrolls
@@ -2136,7 +2157,96 @@ Future<void> main() async {
 
     // Blue lab: the resting blue beaker + Field Notes codex, a mid-pour
     // arc, and the Flashpoint explosion mid-burst.
+    // Closer 3: inbox rows under seeded trust bands — the group averages
+    // the cast (44/6 -> green), Jessica's DM is red, Kai's is yellow
+    // (spec: trust-coloured rule per row).
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '07:42 AM',
+      variables: <String, dynamic>{
+        'trust_abigail': 10,
+        'trust_beatrice': 10,
+        'trust_maya': 9,
+        'trust_kathy': 9,
+        'trust_jessica': 1,
+        'trust_kai': 5,
+      },
+    ));
+    await _capture(tester, 'review-inbox-trust', const PhoneInboxScreen());
+    await isar.saveActive(const GameSaveState());
+
     await _capture(tester, 'review-blue-lab', const BlueLabScreen());
+    // Closer 3: an amber pour into the resting blue — the stream and
+    // the liquid tint shift (the AZ pour above is blue-on-blue).
+    await _capture(
+      tester,
+      'review-blue-pour-amber',
+      const BlueLabScreen(),
+      postPreparePumps: false,
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.pump(const Duration(milliseconds: 120));
+        await tester.tap(find.text('rinse'));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('AM'));
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump(const Duration(milliseconds: 210));
+      },
+    );
+    // Closer 3: smoke reaction (azure + crimson -> smokeFog spectacle).
+    await _capture(
+      tester,
+      'review-blue-reaction-smoke',
+      const BlueLabScreen(),
+      postPreparePumps: false,
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.pump(const Duration(milliseconds: 120));
+        await tester.tap(find.text('rinse'));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('AZ'));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.text('MIXING'), findsOneWidget,
+            reason: 'CAP AZ tap did not pour (smoke)');
+        await tester.pump(const Duration(milliseconds: 750));
+        await tester.tap(find.text('CR'));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.text('MIXING'), findsOneWidget,
+            reason: 'CAP CR tap did not pour (smoke)');
+        await tester.pump(const Duration(milliseconds: 800));
+        await tester.pump(const Duration(milliseconds: 170));
+        expect(find.text('REACTING'), findsOneWidget,
+            reason: 'CAP CR settle did not react (smoke)');
+        await tester.pump(const Duration(milliseconds: 600));
+      },
+    );
+    // Closer 3: new-blend hue reaction (azure + verdant -> humGlow,
+    // the liquid settles to the blend's own teal).
+    await _capture(
+      tester,
+      'review-blue-reaction-hue',
+      const BlueLabScreen(),
+      postPreparePumps: false,
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.pump(const Duration(milliseconds: 120));
+        await tester.tap(find.text('rinse'));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.tap(find.text('AZ'));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.text('MIXING'), findsOneWidget,
+            reason: 'CAP AZ tap did not pour (hue)');
+        await tester.pump(const Duration(milliseconds: 750));
+        await tester.tap(find.text('VE'));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.text('MIXING'), findsOneWidget,
+            reason: 'CAP VE tap did not pour (hue)');
+        await tester.pump(const Duration(milliseconds: 800));
+        await tester.pump(const Duration(milliseconds: 170));
+        expect(find.text('REACTING'), findsOneWidget,
+            reason: 'CAP VE settle did not react (hue)');
+        await tester.pump(const Duration(milliseconds: 400));
+      },
+    );
     await _capture(
       tester,
       'review-blue-pour',
