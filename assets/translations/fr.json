@@ -183,5 +183,9 @@
   "choice.unlocked.coins": "{cost} pièces",
   "customize.interests.movies_hint": "ex. : Blade Runner, Alien…",
   "customize.interests.music_hint": "ex. : synthwave, pop des années 80…",
-  "customize.interests.love_hint": "ex. : café serré, jours de pluie…"
+  "customize.interests.love_hint": "ex. : café serré, jours de pluie…",
+  "profile.pronouns.heading": "Pronoms",
+  "profile.pronouns.he": "il/lui",
+  "profile.pronouns.she": "elle/la",
+  "profile.pronouns.they": "iel/iel"
 }

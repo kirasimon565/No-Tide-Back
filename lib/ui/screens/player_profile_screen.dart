@@ -335,7 +335,14 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  _gender.shortPronouns.replaceAll(' / ', '/'),
+                                  switch (_gender) {
+                                    PlayerGender.male =>
+                                      context.tr('profile.pronouns.he'),
+                                    PlayerGender.female =>
+                                      context.tr('profile.pronouns.she'),
+                                    PlayerGender.neutral =>
+                                      context.tr('profile.pronouns.they'),
+                                  },
                                   style: const TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 14,
@@ -417,13 +424,13 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                         ),
                       const SizedBox(height: 24),
 
-                      const _FieldLabel('Pronouns'),
+                      _FieldLabel(context.tr('profile.pronouns.heading')),
                       const SizedBox(height: 14),
                       Row(
                         children: <Widget>[
                           Expanded(
                             child: _PronounPill(
-                              label: 'he/him',
+                              label: context.tr('profile.pronouns.he'),
                               selected: _gender == PlayerGender.male,
                               accent: accent,
                               onTap: () => _pickGender(PlayerGender.male),
@@ -432,7 +439,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _PronounPill(
-                              label: 'she/her',
+                              label: context.tr('profile.pronouns.she'),
                               selected: _gender == PlayerGender.female,
                               accent: accent,
                               onTap: () => _pickGender(PlayerGender.female),
@@ -441,7 +448,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _PronounPill(
-                              label: 'they/them',
+                              label: context.tr('profile.pronouns.they'),
                               selected: _gender == PlayerGender.neutral,
                               accent: accent,
                               onTap: () => _pickGender(PlayerGender.neutral),

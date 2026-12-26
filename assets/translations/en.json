@@ -175,5 +175,9 @@
   "choice.unlocked.coins": "{cost} coins",
   "customize.interests.movies_hint": "e.g., Blade Runner, Alien...",
   "customize.interests.music_hint": "e.g., Synthwave, 80s pop...",
-  "customize.interests.love_hint": "e.g., Black coffee, rainy days..."
+  "customize.interests.love_hint": "e.g., Black coffee, rainy days...",
+  "profile.pronouns.heading": "Pronouns",
+  "profile.pronouns.he": "he/him",
+  "profile.pronouns.she": "she/her",
+  "profile.pronouns.they": "they/them"
 }
