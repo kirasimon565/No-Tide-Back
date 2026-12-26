@@ -75,23 +75,27 @@
   "subtitle.ep2_jessica_full_voice": [
     {
       "t": 0.0,
-      "text": "Qui que tu sois — si ce message te parvient,"
+      "text": "Qui que tu sois — si ce message te parvient, je suis enfermé dans le"
     },
     {
-      "t": 2.0,
-      "text": "je suis enfermé dans le sous-niveau B."
+      "t": 1.7,
+      "text": "sous-niveau B. Ils m'ont traînée par les tuyaux."
     },
     {
-      "t": 4.0,
-      "text": "Ils m'ont traînée par les tuyaux. Je n'ai pas ouvert cette porte."
+      "t": 3.3,
+      "text": "Je n'ai pas ouvert cette porte. Je n'ai jamais été la taupe."
     },
     {
-      "t": 6.0,
-      "text": "Je n'ai jamais été la taupe. Reste loin de la colonne ouest."
+      "t": 5.0,
+      "text": "Reste loin de la colonne ouest."
     },
     {
-      "t": 8.0,
-      "text": "S'il te plaît — retrouve le frère d'Abigail. Il est proche. Il est tout près de vous."
+      "t": 6.7,
+      "text": "S'il te plaît — retrouve le frère d'Abigail. Il est proche."
+    },
+    {
+      "t": 8.3,
+      "text": "Il est tout près de vous."
     }
   ],
   "doc.doc_genome_match.header": "COMPARAISON DES SÉQUENCES GÉNOMIQUES — RUN 0417 — CORRESPONDANCE : 100 %",

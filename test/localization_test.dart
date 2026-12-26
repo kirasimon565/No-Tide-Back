@@ -134,6 +134,11 @@ void main() {
                 reason: 'cue text drifted at $k#$i');
             expect(mine[i].speaker, c['speaker'],
                 reason: 'cue speaker drifted at $k#$i');
+            // Two rendered lines at 14px in a 90%-wide pill: authored
+            // cues must stay short or the pill ellipsizes mid-sentence
+            // (seen live on the 80-char German opener).
+            expect((c['text'] as String).length, lessThanOrEqualTo(70),
+                reason: 'cue too long for two lines at $k#$i');
           }
         });
       }
@@ -386,7 +391,7 @@ void main() {
         startsWith('Wer immer du bist'),
       );
       // ...and the pill advances with the audio clock: ~5s into the
-      // clip the Maulwurf cue (t=5.0) is the one showing.
+      // clip the Maulwurf cue (t=4.0) is the one showing.
       await tester.pump(const Duration(seconds: 5));
       expect(
         tester.widget<SubtitleCaption>(find.byType(SubtitleCaption)).text,

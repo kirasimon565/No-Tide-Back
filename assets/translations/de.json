@@ -75,19 +75,23 @@
   "subtitle.ep2_jessica_full_voice": [
     {
       "t": 0.0,
-      "text": "Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B eingesperrt."
+      "text": "Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B"
     },
     {
-      "t": 2.5,
-      "text": "Sie haben mich durch die Rohre gezerrt. Ich habe diese Tür nicht geöffnet."
+      "t": 2.0,
+      "text": "eingesperrt. Sie haben mich durch die Rohre gezerrt."
     },
     {
-      "t": 5.0,
-      "text": "Ich war nie der Maulwurf. Bleib weg von der Westsäule."
+      "t": 4.0,
+      "text": "Ich habe diese Tür nicht geöffnet. Ich war nie der Maulwurf."
     },
     {
-      "t": 7.5,
-      "text": "Bitte — finde Abigails Bruder. Er ist euch nah. Er ist direkt bei euch."
+      "t": 6.0,
+      "text": "Bleib weg von der Westsäule. Bitte — finde Abigails Bruder."
+    },
+    {
+      "t": 8.0,
+      "text": "Er ist euch nah. Er ist direkt bei euch."
     }
   ],
   "doc.doc_genome_match.header": "GENOMSEQUENZVERGLEICH — LAUF 0417 — ÜBEREINSTIMMUNG: 100%",

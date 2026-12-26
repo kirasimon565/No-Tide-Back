@@ -279,43 +279,45 @@ class AppLocalizations {
 
   static const Map<String, List<SubtitleCue>> subtitleCuesEn =
       <String, List<SubtitleCue>>{
-    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
-      SubtitleCue(t: 0.0, text: 'Whoever you are — if this reaches you, I\'m locked in Sub-Level B.'),
-      SubtitleCue(t: 2.0, text: 'They dragged me through the pipes.'),
-      SubtitleCue(t: 4.0, text: 'I did not open that door. I was never the mole.'),
-      SubtitleCue(t: 6.0, text: 'Stay away from the west column.'),
-      SubtitleCue(t: 8.0, text: 'Please — find Abigail\'s brother. He\'s close. He\'s close to all of you.'),
-    ],
     'subtitle.ep2_jessica_voice_fragment': <SubtitleCue>[
       SubtitleCue(t: 0.0, text: '…the door… is not… the door. Look at… the pipes.'),
       SubtitleCue(t: 4.0, text: 'I\'m still… in the building…'),
     ],
+    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: 'Whoever you are — if this reaches you, I\'m locked in Sub-Level B.'),
+      SubtitleCue(t: 2.0, text: 'They dragged me through the pipes. I did not open that door.'),
+      SubtitleCue(t: 4.0, text: 'I was never the mole. Stay away from the west column.'),
+      SubtitleCue(t: 6.0, text: 'Please — find Abigail\'s brother. He\'s close.'),
+      SubtitleCue(t: 8.0, text: 'He\'s close to all of you.'),
+    ],
   };
   static const Map<String, List<SubtitleCue>> subtitleCuesDe =
       <String, List<SubtitleCue>>{
-    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
-      SubtitleCue(t: 0.0, text: 'Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B eingesperrt.'),
-      SubtitleCue(t: 2.5, text: 'Sie haben mich durch die Rohre gezerrt. Ich habe diese Tür nicht geöffnet.'),
-      SubtitleCue(t: 5.0, text: 'Ich war nie der Maulwurf. Bleib weg von der Westsäule.'),
-      SubtitleCue(t: 7.5, text: 'Bitte — finde Abigails Bruder. Er ist euch nah. Er ist direkt bei euch.'),
-    ],
     'subtitle.ep2_jessica_voice_fragment': <SubtitleCue>[
       SubtitleCue(t: 0.0, text: '…die Tür… ist nicht… die Tür. Schau auf… die Rohre.'),
       SubtitleCue(t: 4.0, text: 'Ich bin immer noch… im Gebäude…'),
     ],
+    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: 'Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B'),
+      SubtitleCue(t: 2.0, text: 'eingesperrt. Sie haben mich durch die Rohre gezerrt.'),
+      SubtitleCue(t: 4.0, text: 'Ich habe diese Tür nicht geöffnet. Ich war nie der Maulwurf.'),
+      SubtitleCue(t: 6.0, text: 'Bleib weg von der Westsäule. Bitte — finde Abigails Bruder.'),
+      SubtitleCue(t: 8.0, text: 'Er ist euch nah. Er ist direkt bei euch.'),
+    ],
   };
   static const Map<String, List<SubtitleCue>> subtitleCuesFr =
       <String, List<SubtitleCue>>{
-    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
-      SubtitleCue(t: 0.0, text: 'Qui que tu sois — si ce message te parvient,'),
-      SubtitleCue(t: 2.0, text: 'je suis enfermé dans le sous-niveau B.'),
-      SubtitleCue(t: 4.0, text: 'Ils m\'ont traînée par les tuyaux. Je n\'ai pas ouvert cette porte.'),
-      SubtitleCue(t: 6.0, text: 'Je n\'ai jamais été la taupe. Reste loin de la colonne ouest.'),
-      SubtitleCue(t: 8.0, text: 'S\'il te plaît — retrouve le frère d\'Abigail. Il est proche. Il est tout près de vous.'),
-    ],
     'subtitle.ep2_jessica_voice_fragment': <SubtitleCue>[
       SubtitleCue(t: 0.0, text: '…la porte… n\'est pas… la porte. Regarde… les tuyaux.'),
       SubtitleCue(t: 4.0, text: 'Je suis toujours… dans le bâtiment…'),
+    ],
+    'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
+      SubtitleCue(t: 0.0, text: 'Qui que tu sois — si ce message te parvient, je suis enfermé dans le'),
+      SubtitleCue(t: 1.7, text: 'sous-niveau B. Ils m\'ont traînée par les tuyaux.'),
+      SubtitleCue(t: 3.3, text: 'Je n\'ai pas ouvert cette porte. Je n\'ai jamais été la taupe.'),
+      SubtitleCue(t: 5.0, text: 'Reste loin de la colonne ouest.'),
+      SubtitleCue(t: 6.7, text: 'S\'il te plaît — retrouve le frère d\'Abigail. Il est proche.'),
+      SubtitleCue(t: 8.3, text: 'Il est tout près de vous.'),
     ],
   };
 
