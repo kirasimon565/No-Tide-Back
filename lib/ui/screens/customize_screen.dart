@@ -3,6 +3,7 @@ import 'dart:io' show File;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -158,8 +159,8 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                             color: Color(0xFFFFFFFF),
                           ),
                         ),
-                        const Text(
-                          'Customize',
+                        Text(
+                          context.tr('customize.title'),
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 20,
@@ -175,11 +176,9 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                       padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
                       children: <Widget>[
                         // ------------------------------------ A: colour
-                        const _SectionHeader('Chat Bubble Color'),
+                        _SectionHeader(context.tr('customize.color.title')),
                         const SizedBox(height: 4),
-                        const _SectionSubtitle(
-                          'drives your message bubbles and system accents.',
-                        ),
+                        _SectionSubtitle(context.tr('customize.color.body')),
                         const SizedBox(height: 16),
                         _ColourWheel(onAccent: _applyAccent),
                         const SizedBox(height: 16),
@@ -187,17 +186,14 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                         const SizedBox(height: 28),
 
                         // ------------------------------------- B: frame
-                        const _SectionHeader('Avatar Frame'),
+                        _SectionHeader(context.tr('customize.frame.title')),
                         const SizedBox(height: 4),
-                        const _SectionSubtitle(
-                          'design the border and shape of your profile '
-                          'picture.',
-                        ),
+                        _SectionSubtitle(context.tr('customize.frame.body')),
                         const SizedBox(height: 18),
                         _FramePreview(os: os, profile: game.profile),
                         const SizedBox(height: 22),
                         _SliderRow(
-                          label: 'Shape',
+                          label: context.tr('customize.frame.shape'),
                           valueText: '${(os.frameShape * 100).round()}%',
                           slider: _DesignerSlider(
                             key: const ValueKey('frame-shape-slider'),
@@ -208,7 +204,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                         ),
                         const SizedBox(height: 14),
                         _SliderRow(
-                          label: 'Thickness',
+                          label: context.tr('customize.frame.thickness'),
                           valueText: '${os.frameThickness.toStringAsFixed(1)}px',
                           slider: _DesignerSlider(
                             key: const ValueKey('frame-thickness-slider'),
@@ -220,7 +216,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                         ),
                         const SizedBox(height: 14),
                         _SliderRow(
-                          label: 'Glow',
+                          label: context.tr('customize.frame.glow'),
                           valueText: '${os.frameGlowBlur.round()}px',
                           slider: _DesignerSlider(
                             key: const ValueKey('frame-glow-slider'),
@@ -233,33 +229,31 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                         const SizedBox(height: 28),
 
                         // ---------------------------------- C: interests
-                        const _SectionHeader('Your Interests'),
+                        _SectionHeader(context.tr('customize.interests.title')),
                         const SizedBox(height: 4),
-                        const _SectionSubtitle(
-                          'share a bit about yourself with the crew.',
-                        ),
+                        _SectionSubtitle(context.tr('customize.interests.body')),
                         const SizedBox(height: 16),
-                        const _FieldLabel('Favorite movies'),
+                        _FieldLabel(context.tr('customize.interests.movies')),
                         const SizedBox(height: 10),
                         _interestField(
                           _moviesController,
-                          'e.g., Blade Runner, Alien...',
+                          context.tr('customize.interests.movies_hint'),
                           accent,
                         ),
                         const SizedBox(height: 18),
-                        const _FieldLabel('Favorite music'),
+                        _FieldLabel(context.tr('customize.interests.music')),
                         const SizedBox(height: 10),
                         _interestField(
                           _musicController,
-                          'e.g., Synthwave, 80s pop...',
+                          context.tr('customize.interests.music_hint'),
                           accent,
                         ),
                         const SizedBox(height: 18),
-                        const _FieldLabel('One thing you love'),
+                        _FieldLabel(context.tr('customize.interests.love')),
                         const SizedBox(height: 10),
                         _interestField(
                           _loveController,
-                          'e.g., Black coffee, rainy days...',
+                          context.tr('customize.interests.love_hint'),
                           accent,
                         ),
                       ],
@@ -400,7 +394,7 @@ class _BubblePreview extends StatelessWidget {
             child: _bubble(
               const Color(0xFF2A2A2E),
               null,
-              'pick a colour —',
+              context.tr('customize.preview.pick'),
               const Color(0xFFD7D7DC),
             ),
           ),
@@ -410,7 +404,7 @@ class _BubblePreview extends StatelessWidget {
             child: _bubble(
               const Color(0xFF1E1E1E),
               accent,
-              'your colour, live',
+              context.tr('customize.preview.live'),
               const Color(0xFFFFFFFF),
             ),
           ),

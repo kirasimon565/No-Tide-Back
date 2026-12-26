@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_localizations.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -134,8 +135,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
             Report.fault(
               'PlayerProfileScreen.photo',
               error,
-              playerMessage: 'That image could not be read. Try a different '
-                  'photo.',
+              playerMessage: context.tr('profile.photo.error'),
             ),
             style: const TextStyle(
               fontFamily: 'Inter',
@@ -171,7 +171,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
             const SizedBox(height: 16),
             _SheetRow(
               icon: Icons.photo_camera_outlined,
-              label: 'Take a photo',
+              label: sheet.tr('profile.photo.take'),
               onTap: () {
                 Navigator.of(sheet).pop();
                 _pickPhoto(ImageSource.camera);
@@ -179,7 +179,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
             ),
             _SheetRow(
               icon: Icons.photo_library_outlined,
-              label: 'Choose from gallery',
+              label: sheet.tr('profile.photo.gallery'),
               onTap: () {
                 Navigator.of(sheet).pop();
                 _pickPhoto(ImageSource.gallery);
@@ -188,7 +188,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
             if (ProfilePhoto.exists(_profile.photoPath))
               _SheetRow(
                 icon: Icons.delete_outline_rounded,
-                label: 'Remove photo',
+                label: sheet.tr('profile.photo.remove'),
                 color: const Color(0xFFFF3B30),
                 onTap: () {
                   Navigator.of(sheet).pop();
@@ -208,11 +208,11 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     await Clipboard.setData(ClipboardData(text: uid));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         backgroundColor: Color(0xFF1C1C1E),
         duration: Duration(seconds: 2),
         content: Text(
-          'Copied',
+          context.tr('profile.copied'),
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 13,
@@ -250,7 +250,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
     final Color accent = os.accentColor;
     final String displayName = profile.hasChosenName
         ? profile.playerName
-        : 'Your name';
+        : context.tr('profile.field.name');
     final String uid = ref.watch(authUserProvider).value?.uid ??
         LocalStore.instance?.activeAccountUid ??
         '';
@@ -349,7 +349,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                                 GestureDetector(
                                   onLongPress: () => _copyUid(uid),
                                   child: Text(
-                                    _accountLineText(uid),
+                                    _accountLineText(uid, context.l10n),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -377,7 +377,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       const SizedBox(height: 28),
 
                       // ------------------------------------------------ identity
-                      const _FieldLabel('Name the crew calls you'),
+                      _FieldLabel(context.tr('profile.field.name_label')),
                       const SizedBox(height: 14),
                       if (profile.hasChosenName)
                         Container(
@@ -411,7 +411,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                           ),
                           cursorColor: accent,
                           decoration: _fieldDecoration(
-                            hint: 'Your name',
+                            hint: context.tr('profile.field.name'),
                             accent: accent,
                           ),
                         ),
@@ -451,7 +451,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      const _FieldLabel('One line about you'),
+                      _FieldLabel(context.tr('profile.field.bio_label')),
                       const SizedBox(height: 14),
                       TextField(
                         controller: _bioController,
@@ -465,7 +465,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                         ),
                         cursorColor: accent,
                         decoration: _fieldDecoration(
-                          hint: 'Something true',
+                          hint: context.tr('profile.field.bio_hint'),
                           accent: accent,
                         ),
                       ),
@@ -506,7 +506,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                                       CrossAxisAlignment.start,
                                   children: <Widget>[
                                     Text(
-                                      'Customize',
+                                      context.tr('profile.customize.button'),
                                       style: TextStyle(
                                         fontFamily: 'Inter',
                                         fontSize: 16,
@@ -516,7 +516,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                                     ),
                                     SizedBox(height: 2),
                                     Text(
-                                      'chat colour, avatar frame and interests',
+                                      context.tr('profile.customize.subtitle'),
                                       style: TextStyle(
                                         fontFamily: 'Inter',
                                         fontSize: 12,
@@ -538,11 +538,9 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                       const SizedBox(height: 28),
 
                       // ------------------------------------------------ saved
-                      const _SectionHeader('Saved to Device'),
+                      _SectionHeader(context.tr('profile.exports.saved_title')),
                       const SizedBox(height: 4),
-                      const _SectionSubtitle(
-                        'clues and note pages you exported from this phone.',
-                      ),
+                      _SectionSubtitle(context.tr('profile.exports.saved_body')),
                       const SizedBox(height: 14),
                       if (_deviceExports.isEmpty)
                         SizedBox(
@@ -550,9 +548,9 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
                           height: 64,
                           child: CustomPaint(
                             painter: const _DashedBorderPainter(),
-                            child: const Center(
+                            child: Center(
                               child: Text(
-                                'Nothing saved yet',
+                                context.tr('profile.exports.empty'),
                                 style: TextStyle(
                                   fontFamily: 'Inter',
                                   fontSize: 12,
@@ -618,13 +616,18 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
 /// `Account ID · ETN0-DRF3` — the first 8 characters of the signed-in
 /// uids, grouped 4-4 and upper-cased. Dynamic: a different account
 /// signing in changes it. Never hardcoded.
-String _accountLineText(String uid) {
+String _accountLineText(String uid, AppLocalizations l10n) {
   final String compact = uid.replaceAll(RegExp('[^A-Za-z0-9]'), '');
-  if (compact.isEmpty) return 'Account ID · ————';
-  if (compact.length < 8) return 'Account ID · ${compact.toUpperCase()}';
-  final String first8 = compact.substring(0, 8);
-  return 'Account ID · '
-      '${first8.substring(0, 4)}-${first8.substring(4)}'.toUpperCase();
+  final String id;
+  if (compact.isEmpty) {
+    id = '————';
+  } else if (compact.length < 8) {
+    id = compact.toUpperCase();
+  } else {
+    final String first8 = compact.substring(0, 8);
+    id = '${first8.substring(0, 4)}-${first8.substring(4)}'.toUpperCase();
+  }
+  return l10n.tf('profile.account_id', <String, Object?>{'id': id});
 }
 
 InputDecoration _fieldDecoration({required String hint, required Color accent}) {
@@ -712,11 +715,11 @@ class _InterestsAbout extends ConsumerWidget {
     final InterestsState interests = ref.watch(interestsProvider);
     final List<(String, String)> rows = <(String, String)>[
       if (interests.movies.trim().isNotEmpty)
-        ('MOVIES', interests.movies.trim()),
+        (context.tr('profile.about.movies'), interests.movies.trim()),
       if (interests.music.trim().isNotEmpty)
-        ('MUSIC', interests.music.trim()),
+        (context.tr('profile.about.music'), interests.music.trim()),
       if (interests.love.trim().isNotEmpty)
-        ('LIKES', interests.love.trim()),
+        (context.tr('profile.about.likes'), interests.love.trim()),
     ];
 
     return Container(
@@ -726,11 +729,11 @@ class _InterestsAbout extends ConsumerWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: rows.isEmpty
-          ? const Padding(
+          ? Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Center(
                 child: Text(
-                  'No interests added yet.',
+                  context.tr('profile.about.empty'),
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
@@ -1018,8 +1021,8 @@ class _ExportPreviewPage extends ConsumerWidget {
                 fit: BoxFit.contain,
                 errorBuilder: (BuildContext context, Object error,
                         StackTrace? stack) =>
-                    const Text(
-                  'that file could not be opened',
+                    Text(
+                  context.tr('profile.file_error'),
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 14,
@@ -1049,7 +1052,7 @@ class _ExportPreviewPage extends ConsumerWidget {
                   onPressed: () => DeviceShare.shareFile(
                     path,
                     mimeType: mime,
-                    chooserTitle: 'Share',
+                    chooserTitle: context.tr('profile.share'),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
@@ -1062,8 +1065,8 @@ class _ExportPreviewPage extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(24),
                     ),
                   ),
-                  child: const Text(
-                    'Share',
+                  child: Text(
+                    context.tr('profile.share'),
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 16,

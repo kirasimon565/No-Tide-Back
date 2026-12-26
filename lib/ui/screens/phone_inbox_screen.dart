@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/cast_directory.dart';
@@ -397,7 +398,7 @@ class _MessagesHeader extends StatelessWidget {
                   color: const Color(0xFF1C1C1E),
                   alignment: Alignment.center,
                   child: const Text(
-                    'Messenger',
+                    context.tr('inbox.title'),
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 24,
@@ -480,14 +481,18 @@ int? _ageMinutes(String raw, String now) {
 
 /// Row stamp (spec §2): `now`, `2m`, `1h`, `Yesterday` — a phone list
 /// never shows a raw clock time.
-String _inboxStamp(String raw, String now) {
+String _inboxStamp(String raw, String now, AppLocalizations l10n) {
   final int? minutes = _ageMinutes(raw, now);
   if (minutes == null) return raw;
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return '${minutes}m';
+  if (minutes < 1) return l10n.t('inbox.time.now');
+  if (minutes < 60) {
+    return l10n.tf('inbox.time.minutes', <String, Object?>{'n': minutes});
+  }
   final int hours = minutes ~/ 60;
-  if (hours < 24) return '${hours}h';
-  return 'Yesterday';
+  if (hours < 24) {
+    return l10n.tf('inbox.time.hours', <String, Object?>{'n': hours});
+  }
+  return l10n.t('inbox.time.yesterday');
 }
 
 /// Most-recent-first for the unified list (spec §2): by age against the
@@ -554,7 +559,7 @@ class _ChatRow extends StatelessWidget {
     final String rawStamp = thread.lastUpdatedInGameTime.isNotEmpty
         ? thread.lastUpdatedInGameTime
         : (lastMessage?.inGameTimestamp ?? '');
-    final String stamp = _inboxStamp(rawStamp, nowTime);
+    final String stamp = _inboxStamp(rawStamp, nowTime, context.l10n);
     final String name =
         thread.isGroup ? 'Island Group' : thread.displayName;
     final String lastText = lastMessage?.bodyText ?? '';
@@ -630,7 +635,14 @@ class _ChatRow extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         typing
-                            ? '${(typingName ?? 'someone').toLowerCase()} is typing…'
+                            ? context.l10n.tf(
+                                'inbox.typing',
+                                <String, Object?>{
+                                  'name': (typingName ??
+                                          context.tr('inbox.typing.someone'))
+                                      .toLowerCase(),
+                                },
+                              )
                             : preview,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -800,7 +812,7 @@ class _EmptyBoard extends StatelessWidget {
           ),
           SizedBox(height: 12),
           Text(
-            'No messages',
+            context.tr('inbox.empty.title'),
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 16,
@@ -810,7 +822,7 @@ class _EmptyBoard extends StatelessWidget {
           ),
           SizedBox(height: 8),
           Text(
-            'When someone writes to you, it will show up here.',
+            context.tr('inbox.empty.body'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',

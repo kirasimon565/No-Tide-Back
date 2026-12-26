@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_localizations.dart';
 
 import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
@@ -214,10 +215,13 @@ class _ChoiceButtonState extends State<_ChoiceButton> {
     final int cost = option.intParam('cost', 10);
     final bool freeWithPack = locked && widget.economy.multimediaUnlocked;
     final String unlockLabel = !StoreSkus.paidEconomyEnabled
-        ? 'included'
+        ? context.tr('choice.unlocked.included')
         : freeWithPack
-            ? 'free with the pack'
-            : '$cost coins';
+            ? context.tr('choice.unlocked.free_pack')
+            : context.l10n.tf(
+                'choice.unlocked.coins',
+                <String, Object?>{'cost': cost},
+              );
     String resolvedText = option.param('text');
     widget.profile.interpolationTokens.forEach((String token, String value) {
       resolvedText = resolvedText.replaceAll('{$token}', value);

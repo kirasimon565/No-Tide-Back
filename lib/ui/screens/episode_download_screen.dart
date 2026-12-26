@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_localizations.dart';
 
 import '../../core/constants/app_config.dart';
 import '../../services/episode_readiness.dart';
@@ -188,7 +189,7 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          _statusLine(readiness, ready),
+                          _statusLine(readiness, ready, context.l10n),
                           style: CinematicEpisode.mono(
                             13,
                             _failed
@@ -230,7 +231,7 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
                     )
                   else if (ready)
                     CinematicOutlineButton(
-                      label: 'OPEN THE RELAY',
+                      label: context.tr('episode.download.open'),
                       onPressed: _finish,
                     ),
                   const SizedBox(height: 8),
@@ -244,16 +245,62 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
     );
   }
 
-  String _statusLine(EpisodeReadiness? readiness, bool ready) {
-    if (readiness == null) return 'Reading assets...';
-    if (_failed) return readiness.label;
+  String _statusLine(
+    EpisodeReadiness? readiness,
+    bool ready,
+    AppLocalizations l10n,
+  ) {
+    if (readiness == null) return l10n.t('episode.download.status_reading');
+    if (_failed) {
+      // Formatted here, not via EpisodeReadiness.label, so the
+      // failed-state line speaks the player's language too.
+      if (readiness.unreadable.isNotEmpty) {
+        return l10n.tf(
+          'episode.download.failed_scripts',
+          <String, Object?>{'count': readiness.unreadable.length},
+        );
+      }
+      if (readiness.probeBroken) {
+        return l10n.t('episode.download.failed_probe');
+      }
+      if (readiness.isEmpty) return l10n.t('episode.download.failed_empty');
+      if (readiness.isWhole) {
+        return l10n.tf(
+          'episode.download.failed_whole',
+          <String, Object?>{
+            'present': readiness.present,
+            'total': readiness.total,
+            'mb': readiness.megabytes,
+          },
+        );
+      }
+      return l10n.tf(
+        'episode.download.failed_missing',
+        <String, Object?>{
+          'present': readiness.present,
+          'total': readiness.total,
+          'missing': readiness.missing.length,
+        },
+      );
+    }
     if (ready) {
-      return 'Assembled · ${readiness.total}/${readiness.total} files '
-          '(${readiness.megabytes}MB)';
+      return l10n.tf(
+        'episode.download.status_assembled',
+        <String, Object?>{
+          'total': readiness.total,
+          'mb': readiness.megabytes,
+        },
+      );
     }
     final int shown = _shown.clamp(0, readiness.total);
-    return 'Downloading assets... $shown/${readiness.total} files '
-        '(${readiness.megabytes}MB)';
+    return l10n.tf(
+      'episode.download.status_downloading',
+      <String, Object?>{
+        'shown': shown,
+        'total': readiness.total,
+        'mb': readiness.megabytes,
+      },
+    );
   }
 }
 
@@ -318,8 +365,8 @@ class _MissingPlate extends StatelessWidget {
         children: <Widget>[
           Text(
             unreadable
-                ? 'This chapter could not be read.'
-                : 'This chapter is incomplete.',
+                ? context.tr('episode.download.unreadable_title')
+                : context.tr('episode.download.incomplete_title'),
             style: CinematicEpisode.body(
               17,
               CinematicEpisode.white,
@@ -330,12 +377,14 @@ class _MissingPlate extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             unreadable
-                ? 'The app could not open its own files this time. Checking again '
-                    'often clears it; if it does not, the chapter can still be opened '
-                    'and may be missing a file or two. Your progress is not touched.'
-                : '${readiness.missing.length} of ${readiness.total} files it needs are '
-                    'not in this installation. Reinstalling or updating the app usually '
-                    'fixes it - your progress is not touched.',
+                ? context.tr('episode.download.unreadable_body')
+                : context.l10n.tf(
+                    'episode.download.missing_body',
+                    <String, Object?>{
+                      'missing': readiness.missing.length,
+                      'total': readiness.total,
+                    },
+                  ),
             style: CinematicEpisode.body(
               14,
               CinematicEpisode.grey,
@@ -355,7 +404,10 @@ class _MissingPlate extends StatelessWidget {
               ),
             if (readiness.missing.length > show)
               Text(
-                'and ${readiness.missing.length - show} more',
+                context.l10n.tf(
+                  'episode.download.and_more',
+                  <String, Object?>{'n': readiness.missing.length - show},
+                ),
                 style: CinematicEpisode.mono(12, CinematicEpisode.grey),
               ),
           ],
@@ -365,7 +417,7 @@ class _MissingPlate extends StatelessWidget {
               TextButton(
                 onPressed: onRetry,
                 child: Text(
-                  'CHECK AGAIN',
+                  context.tr('episode.download.check_again'),
                   style: CinematicEpisode.body(
                     13,
                     CinematicEpisode.cyan,
@@ -379,7 +431,7 @@ class _MissingPlate extends StatelessWidget {
                 TextButton(
                   onPressed: onSkip,
                   child: Text(
-                    'CONTINUE ANYWAY',
+                    context.tr('episode.download.continue_anyway'),
                     style: CinematicEpisode.body(
                       13,
                       CinematicEpisode.greyLight,

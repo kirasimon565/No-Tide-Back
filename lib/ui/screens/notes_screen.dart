@@ -90,8 +90,8 @@ class NotesScreen extends ConsumerWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: <Widget>[
-                      const Text(
-                        'Notes',
+                      Text(
+                        context.tr('notes.title'),
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 30,
@@ -194,7 +194,9 @@ class NotesScreen extends ConsumerWidget {
           children: <Widget>[
             _MenuRow(
               icon: note.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-              label: note.pinned ? 'Unpin' : 'Pin to Top',
+              label: note.pinned
+                  ? context.tr('notes.action.unpin')
+                  : context.tr('notes.action.pin'),
               onTap: () {
                 ref.read(phoneOsProvider.notifier).saveNote(
                       note.copyWith(pinned: !note.pinned, updatedAt: DateTime.now()),
@@ -204,7 +206,7 @@ class NotesScreen extends ConsumerWidget {
             ),
             _MenuRow(
               icon: Icons.palette_outlined,
-              label: 'Change Color',
+              label: context.tr('notes.action.color'),
               onTap: () async {
                 Navigator.of(sheet).pop();
                 await _showColorPicker(context, ref, note);
@@ -212,7 +214,7 @@ class NotesScreen extends ConsumerWidget {
             ),
             _MenuRow(
               icon: Icons.delete_outline_rounded,
-              label: 'Delete',
+              label: context.tr('notes.action.delete_short'),
               danger: true,
               onTap: () {
                 ref.read(phoneOsProvider.notifier).deleteNote(note.id);
@@ -241,7 +243,7 @@ class NotesScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Text('Colour tag',
+              Text(context.tr('notes.tag.label'),
                   style: TextStyle(
                       fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
               const SizedBox(height: 14),
@@ -618,7 +620,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       await DeviceShare.copyTextFallback(current.toExportText());
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('no share sheet here — note copied instead')),
+          SnackBar(content: Text(context.tr('notes.copied_snackbar'))),
         );
       }
     }
@@ -645,7 +647,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (overlay == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('the card could not be rendered')),
+          SnackBar(content: Text(context.tr('notes.export.card_error'))),
         );
       }
       return;
@@ -658,7 +660,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (!mounted) return;
     if (bytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('the card could not be rendered')),
+        SnackBar(content: Text(context.tr('notes.export.card_error'))),
       );
       return;
     }
@@ -692,7 +694,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
           children: <Widget>[
             _MenuRow(
               icon: Icons.ios_share_rounded,
-              label: 'Export to Device (.txt)',
+              label: context.tr('notes.action.export_txt'),
               onTap: () {
                 Navigator.of(sheet).pop();
                 _exportText();
@@ -700,7 +702,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             ),
             _MenuRow(
               icon: Icons.image_outlined,
-              label: 'Export to Device (.png)',
+              label: context.tr('notes.action.export_png'),
               onTap: () {
                 Navigator.of(sheet).pop();
                 _exportPng();
@@ -708,7 +710,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             ),
             _MenuRow(
               icon: Icons.palette_outlined,
-              label: 'Change Color',
+              label: context.tr('notes.action.color'),
               onTap: () async {
                 Navigator.of(sheet).pop();
                 await NotesScreen._showColorPicker(context, ref, note);
@@ -718,7 +720,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             ),
             _MenuRow(
               icon: Icons.delete_outline_rounded,
-              label: 'Delete Note',
+              label: context.tr('notes.action.delete'),
               danger: true,
               onTap: () {
                 ref.read(phoneOsProvider.notifier).deleteNote(widget.noteId);
@@ -821,10 +823,11 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                         color: Colors.white,
                       ),
                       cursorColor: accent,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         filled: false,
-                        hintText: 'Title',
-                        hintStyle: TextStyle(color: Color(0xFF6E6E73)),
+                        hintText: context.tr('notes.title.hint'),
+                        hintStyle:
+                            const TextStyle(color: Color(0xFF6E6E73)),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -836,8 +839,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     const SizedBox(height: 14),
                     Row(
                       children: <Widget>[
-                        const Text(
-                          'TAG',
+                        Text(
+                          context.tr('notes.tag.heading'),
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 10,
@@ -1125,8 +1128,8 @@ class _ExportCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
-            'NO TIDE BACK · exported from the phone',
+          Text(
+            context.tr('notes.export.footer'),
             style: TextStyle(
                 fontFamily: 'JetBrainsMono', fontSize: 9, letterSpacing: 1.8, color: Color(0xFF48484A)),
           ),

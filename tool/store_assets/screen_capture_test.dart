@@ -938,6 +938,50 @@ Future<void> main() async {
       },
     );
 
+    // QA pass 2 (German): the same drawer fed the three longest
+    // choice texts in the scripts (98/94/90 chars, episode 2 part 3;
+    // the third as a locked option so the cost row shares the line) —
+    // the wrap/grow stress test for _ChoiceButton in Deutsch.
+    await _capture(
+      tester,
+      'review-chat-choice-de',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      hostWrapper: _hostGerman,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        unawaited(container.read(gameStateProvider.notifier).requestChoice(
+          <NtbNode>[
+            _reply(
+              1,
+              "Keep Maya out of it for now. If she's the mole, she'll tip "
+              'them off. If she\'s not, we protect her.',
+            ),
+            _reply(
+              2,
+              "Maya, I'm so sorry. You've been carrying this alone. You "
+              "don't have to carry it alone anymore.",
+            ),
+            NtbNode(
+              name: 'choice_locked',
+              params: <String, String>{
+                'text': 'We tell her the plan when we\'re ready to move. '
+                    'Not before. But she has to know eventually.',
+                'cost': '25',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 3,
+              partNumber: 1,
+            ),
+          ],
+          'dm_kai',
+        ));
+      },
+    );
+
     // 2. The group relay mid-horror.
     await _capture(
       tester,
@@ -1042,6 +1086,20 @@ Future<void> main() async {
       tester,
       'review-inbox-header',
       const PhoneInboxScreen(),
+      logicalHeight: 225,
+    );
+    // QA pass 2 (German): same seeded state, German host.
+    await _capture(
+      tester,
+      'review-inbox-de',
+      const PhoneInboxScreen(),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'review-inbox-header-de',
+      const PhoneInboxScreen(),
+      hostWrapper: _hostGerman,
       logicalHeight: 225,
     );
     await isar.saveActive(const GameSaveState());
@@ -1197,6 +1255,27 @@ Future<void> main() async {
           ),
         );
 
+    Widget profileHostGerman(Widget child) => ProviderScope(
+          overrides: [
+            authUserProvider.overrideWith(
+              (Ref ref) => Stream<AuthUserInfo>.value(
+                const AuthUserInfo(uid: 'ETN0DRF3a1B2c3D4e5F6g7H8i9J0'),
+              ),
+            ),
+            languageProvider.overrideWith(() => _GermanLanguage()),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildNoTideBackTheme(),
+            locale: const Locale('de'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
+            home: child,
+          ),
+        );
+
     Future<void> seedNatalie(WidgetTester tester) async {
       final BuildContext context =
           tester.element(find.byType(PlayerProfileScreen));
@@ -1258,6 +1337,27 @@ Future<void> main() async {
       ),
     );
 
+    // QA pass 2 (German): profile header + About/interests block.
+    await _capture(
+      tester,
+      'review-profile-top-de',
+      const PlayerProfileScreen(),
+      hostWrapper: profileHostGerman,
+      prepare: () => seedNatalie(tester),
+    );
+    await _capture(
+      tester,
+      'review-profile-interests-de',
+      const PlayerProfileScreen(),
+      hostWrapper: profileHostGerman,
+      prepare: () => setInterests(
+        tester,
+        movies: 'Heat · Whiplash',
+        music: 'Kate Bush · Kraftwerk · Die Ärzte',
+        love: 'Night drives',
+      ),
+    );
+
     // Round 14: the Customize sub-screen (colour wheel + mock-bubble
     // preview on top; frame designer below). Frame values are set AFTER
     // any drag — the designer sliders seek on pointer contact, so a drag
@@ -1288,6 +1388,21 @@ Future<void> main() async {
       prepare: () async {
         await tester.dragFrom(const Offset(320, 520), const Offset(0, -420));
         await setDesignerFrame(tester);
+      },
+    );
+
+    // QA pass 2 (German), dragged down to the interests fields. The
+    // fields hydrate from the same prefs the profile-de capture
+    // saved through interestsProvider, so this shot and that one are
+    // the two ends of the Customize -> Profile chain.
+    await _capture(
+      tester,
+      'review-customize-de',
+      const CustomizeScreen(),
+      hostWrapper: _hostGerman,
+      prepare: () async {
+        await tester.dragFrom(const Offset(320, 520), const Offset(0, -640));
+        await tester.pump(const Duration(milliseconds: 300));
       },
     );
 
@@ -1452,6 +1567,18 @@ Future<void> main() async {
         // Let the readiness inspection land (real asset checks), then run
         // the assembly ticker to completion: the assembled state with its
         // OPEN THE RELAY button is the screen's finished form.
+        await Future<void>.delayed(const Duration(seconds: 2));
+        for (int i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+      },
+    );
+    await _capture(
+      tester,
+      'review-episode-download-de',
+      EpisodeAssembleScreen(episodeNumber: 1, onDone: () {}),
+      hostWrapper: _hostGerman,
+      prepare: () async {
         await Future<void>.delayed(const Duration(seconds: 2));
         for (int i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 500));
@@ -1652,6 +1779,35 @@ Future<void> main() async {
           'was still ringing when we reached\n'
           'the pier.\n'
           '- [ ] close the boathouse ledger',
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.tap(find.byKey(const ValueKey<String>('note-tag-red')));
+        await tester.pump(const Duration(milliseconds: 300));
+      },
+    );
+
+    // QA pass 2 (German): the same editor, German chrome and text.
+    await _capture(
+      tester,
+      'review-notes-editor-de',
+      const NotesScreen(),
+      hostWrapper: _hostGerman,
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.tap(find.byIcon(Icons.add_rounded));
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.enterText(
+          find.byType(TextField).first,
+          'Hafenbuch vom Westpfeiler',
+        );
+        await tester.pump(const Duration(milliseconds: 120));
+        await tester.enterText(
+          find.byType(TextField).at(1),
+          'Niedrigwasser bei Tagesanbruch. Die\n'
+          'Fährglocke läutete noch, als wir den\n'
+          'Pier erreichten.\n'
+          '- [ ] das Bootshaus-Ledger schließen',
         );
         await tester.pump(const Duration(milliseconds: 150));
         await tester.tap(find.byKey(const ValueKey<String>('note-tag-red')));
