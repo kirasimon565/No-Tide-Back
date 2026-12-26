@@ -485,7 +485,10 @@ void main() {
         ),
       );
       final Text rich = tester.widget<Text>(find.byType(Text));
-      expect(rich.toPlainText(), 'JESSICA: Hello there.');
+      expect(
+        (rich.textSpan! as TextSpan).toPlainText(),
+        'JESSICA: Hello there.',
+      );
     });
   });
 }
