@@ -85,7 +85,8 @@ def apply(en_path, ws_path, out_path):
                 line = set_attr(line, "text", val)
         elif s.startswith("@image") or s.startswith("@video") or s.startswith("@audio"):
             mid = get_attr(s, "id")
-            val = take(ws.CAP, mid, "CAP")
+            # Bare media refs (@audio file=... with no id/caption) carry no text.
+            val = take(ws.CAP, mid, "CAP") if mid is not None and get_attr(s, "caption") is not None else None
             if val is not None:
                 line = set_attr(line, "caption", val)
         elif s.startswith("@notification"):
@@ -121,14 +122,15 @@ def apply(en_path, ws_path, out_path):
             c["env"] += 1
         elif s.startswith("@add_evidence"):
             eid = get_attr(s, "id")
-            vals = take(ws.EV, eid, "EV")
+            # Bare refs (@add_evidence ev2_x) carry no text to localize.
+            vals = take(ws.EV, eid, "EV") if eid is not None else None
             if vals:
                 line = set_attr(line, "title", vals[0])
                 line = set_attr(line, "description", vals[1])
                 line = set_attr(line, "learned", vals[2])
         elif s.startswith("@unlock_achievement"):
             aid = get_attr(s, "id")
-            vals = take(ws.ACH, aid, "ACH")
+            vals = take(ws.ACH, aid, "ACH") if aid is not None else None
             if vals:
                 line = set_attr(line, "title", vals[0])
                 line = set_attr(line, "description", vals[1])

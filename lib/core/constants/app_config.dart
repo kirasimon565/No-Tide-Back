@@ -203,6 +203,12 @@ abstract final class AppConfig {
         'assets/scripts/episode_01_part_3.de.ntb',
         'assets/scripts/episode_01_part_4.de.ntb',
       ],
+      2: <String>[
+        'assets/scripts/episode_02_part_1.de.ntb',
+        'assets/scripts/episode_02_part_2.de.ntb',
+        'assets/scripts/episode_02_part_3.de.ntb',
+        'assets/scripts/episode_02_part_4.de.ntb',
+      ],
     },
     'fr': <int, List<String>>{
       1: <String>[
@@ -210,6 +216,12 @@ abstract final class AppConfig {
         'assets/scripts/episode_01_part_2.fr.ntb',
         'assets/scripts/episode_01_part_3.fr.ntb',
         'assets/scripts/episode_01_part_4.fr.ntb',
+      ],
+      2: <String>[
+        'assets/scripts/episode_02_part_1.fr.ntb',
+        'assets/scripts/episode_02_part_2.fr.ntb',
+        'assets/scripts/episode_02_part_3.fr.ntb',
+        'assets/scripts/episode_02_part_4.fr.ntb',
       ],
     },
   };
