@@ -198,7 +198,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 height: 54,
                 child: ListTile(
                   title: Text(
-                    '${option.toStringAsFixed(0)}x',
+                    '${context.l10n.formatDecimal(option, 0)}x',
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 16,
@@ -380,7 +380,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             _NavRow(
                               label: context.tr('settings.playback.pace'),
                               detail: context.tr('settings.playback.pace_detail'),
-                              value: '${game.paceMultiplier.toStringAsFixed(0)}x',
+                              value: '${context.l10n.formatDecimal(game.paceMultiplier, 0)}x',
                               onTap: () => _showPaceSheet(game.paceMultiplier),
                             ),
                           ],

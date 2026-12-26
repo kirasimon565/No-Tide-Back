@@ -104,7 +104,12 @@ class NotesScreen extends ConsumerWidget {
                         notes.isEmpty
                             ? ''
                             : context.l10n.tf(
-                                notes.length == 1
+                                // French counts 0 as singular as well as 1.
+                                (notes.length == 1 ||
+                                        (notes.length == 0 &&
+                                            context.l10n.locale
+                                                    .languageCode ==
+                                                'fr'))
                                     ? 'notes.count_one'
                                     : 'notes.count_many',
                                 <String, Object?>{'count': notes.length},

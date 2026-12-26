@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/asset_catalog.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/constants/store_skus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -355,10 +356,27 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
                               Expanded(
                                 child: Text(
                                   _locked
-                                      ? 'RELAY LOCKED'
+                                      ? context.tr('signal.relay_locked')
                                       : _error <= _tolerance
-                                          ? 'LOCKED — HOLD ${_holdSeconds.toStringAsFixed(1)} / 3.0s'
-                                          : 'sweeping… error ${(_error * 100).round()}%',
+                                          ? context.l10n.tf(
+                                              'signal.hold',
+                                              <String, Object?>{
+                                                'held': context.l10n
+                                                    .formatDecimal(
+                                                        _holdSeconds, 1),
+                                                'total': context.l10n
+                                                    .formatDecimal(3.0, 1),
+                                              },
+                                            )
+                                          : context.l10n.tf(
+                                              'signal.sweeping',
+                                              <String, Object?>{
+                                                'pct': context.l10n
+                                                    .formatNumber(
+                                                        (_error * 100)
+                                                            .round()),
+                                              },
+                                            ),
                                   style: AppTypography.scriptCaption.copyWith(
                                     fontSize: 14,
                                     color: _locked || _error > _tolerance

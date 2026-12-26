@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/asset_catalog.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/constants/cast_directory.dart';
 import '../../core/constants/character_dossier.dart';
 import '../../core/theme/app_colors.dart';
@@ -143,7 +144,9 @@ class _CharacterProfileScreenState
     final String lastSeen = hasLivePresence &&
             presence.lastSeenLabel.isNotEmpty
         ? presence.lastSeenLabel
-        : (dossier.lastSeen.isEmpty ? 'no sighting on file' : dossier.lastSeen);
+        : (dossier.lastSeen.isEmpty
+            ? context.tr('profile.dossier.no_sighting')
+            : dossier.lastSeen);
 
     final List<CastField> timeline = <CastField>[
       for (final String label in const <String>['THEN', 'NOW'])
@@ -182,7 +185,7 @@ class _CharacterProfileScreenState
                   alignment: Alignment.centerRight,
                   child: IconButton(
                     onPressed: _close,
-                    tooltip: 'Close',
+                    tooltip: context.tr('common.close'),
                     icon: const Icon(
                       Icons.close,
                       size: 24,
@@ -273,8 +276,8 @@ class _CharacterProfileScreenState
                       if (trust != null) ...<Widget>[
                         Row(
                           children: <Widget>[
-                            const Text(
-                              'Trust',
+                            Text(
+                              context.tr('profile.dossier.trust'),
                               style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 13,
@@ -324,31 +327,35 @@ class _CharacterProfileScreenState
                       const SizedBox(height: 28),
 
                       // ------------------------------ data points
-                      const _SectionHeader('Data Points'),
+                      _SectionHeader(context.tr('profile.dossier.data_points')),
                       const SizedBox(height: 4),
-                      const _SectionSubtitle(
-                        'status, connection and last seen.',
+                      _SectionSubtitle(
+                        context.tr('profile.dossier.data_sub'),
                       ),
                       const SizedBox(height: 14),
-                      _DataField(label: 'STATUS', value: status),
+                      _DataField(label: context.tr('profile.dossier.status'), value: status),
                       const SizedBox(height: 24),
                       if (connection.isNotEmpty) ...<Widget>[
-                        _DataField(label: 'CONNECTION', value: connection),
+                        _DataField(label: context.tr('profile.dossier.connection'), value: connection),
                         const SizedBox(height: 24),
                       ],
-                      _DataField(label: 'LAST SEEN', value: lastSeen),
+                      _DataField(label: context.tr('profile.dossier.last_seen'), value: lastSeen),
                       if (timeline.isNotEmpty) ...<Widget>[
                         const SizedBox(height: 28),
 
                         // ------------------------------ timeline
-                        const _SectionHeader('Timeline'),
+                        _SectionHeader(context.tr('profile.dossier.timeline')),
                         const SizedBox(height: 4),
-                        const _SectionSubtitle('then and now.'),
+                        _SectionSubtitle(context.tr('profile.dossier.timeline_sub')),
                         const SizedBox(height: 14),
                         for (int i = 0; i < timeline.length; i++) ...<Widget>[
                           if (i > 0) const SizedBox(height: 24),
                           _DataField(
-                            label: timeline[i].label.toUpperCase(),
+                            label: switch (timeline[i].label.toUpperCase()) {
+                              'THEN' => context.tr('profile.dossier.then'),
+                              'NOW' => context.tr('profile.dossier.now'),
+                              _ => timeline[i].label.toUpperCase(),
+                            },
                             value: timeline[i].value,
                           ),
                         ],
@@ -357,10 +364,10 @@ class _CharacterProfileScreenState
                         const SizedBox(height: 28),
 
                         // ------------------------------ locked intel
-                        const _SectionHeader('Locked Intel'),
+                        _SectionHeader(context.tr('profile.dossier.locked_intel')),
                         const SizedBox(height: 4),
-                        const _SectionSubtitle(
-                          'the one thing they have not told you.',
+                        _SectionSubtitle(
+                          context.tr('profile.dossier.locked_intel_sub'),
                         ),
                         const SizedBox(height: 14),
                         _LockedField(dossier: dossier),
@@ -370,9 +377,9 @@ class _CharacterProfileScreenState
                         const SizedBox(height: 28),
 
                         // ------------------------------ voice
-                        const _SectionHeader('Voice'),
+                        _SectionHeader(context.tr('profile.dossier.voice')),
                         const SizedBox(height: 4),
-                        const _SectionSubtitle('in their own words.'),
+                        _SectionSubtitle(context.tr('profile.dossier.voice_sub')),
                         const SizedBox(height: 14),
                         _VoiceField(quote: member.voice!, accent: accent),
                       ],
@@ -686,7 +693,7 @@ class _LockedField extends StatelessWidget {
                 child: Text(
                   open
                       ? dossier.secretText
-                      : 'Still locked. The story has not reached this yet.',
+                      : context.tr('profile.dossier.still_locked'),
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 15,
@@ -773,7 +780,7 @@ class _NoFile extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: IconButton(
                 onPressed: () => Navigator.of(context).maybePop(),
-                tooltip: 'Close',
+                tooltip: context.tr('common.close'),
                 icon: const Icon(
                   Icons.close,
                   size: 24,
@@ -785,8 +792,8 @@ class _NoFile extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 2, 24, 32),
                 children: <Widget>[
-                  const Text(
-                    'No file',
+                  Text(
+                    context.tr('profile.dossier.no_file'),
                     style: TextStyle(
                       fontFamily: AppTypography.script,
                       fontSize: 24,
@@ -802,8 +809,12 @@ class _NoFile extends StatelessWidget {
                   ),
                   const SizedBox(height: 28),
                   Text(
-                    'Nobody on the island answers to '
-                    '"${characterId.replaceAll('_', ' ')}".',
+                    context.l10n.tf(
+                      'profile.dossier.no_file_body1',
+                      <String, Object?>{
+                        'name': characterId.replaceAll('_', ' '),
+                      },
+                    ),
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 15,
@@ -813,8 +824,7 @@ class _NoFile extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Whoever this is, they were never in the group chat. '
-                    'The thread may be older than the dossier.',
+                    context.tr('profile.dossier.no_file_body2'),
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 15,

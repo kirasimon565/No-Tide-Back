@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_config.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
@@ -248,8 +249,14 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
       synced: _synced,
       showAchievementToast: cleared,
       achievementTitle: cleared ? AppConfig.episodeLabel(clearedEpisode) : null,
-      achievementDescription:
-          cleared ? 'Completed ${AppConfig.episodeLabel(clearedEpisode)}.' : null,
+      achievementDescription: cleared
+          ? context.l10n.tf(
+              'episode_end.completed_desc',
+              <String, Object?>{
+                'label': AppConfig.episodeLabel(clearedEpisode),
+              },
+            )
+          : null,
       onFinished: _enterCliffhanger,
     );
   }
@@ -292,7 +299,7 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
               children: <Widget>[
                 Text(
-                  EpisodeWaitConfig.relayBanner,
+                  context.tr('relay.banner'),
                   style: CinematicEpisode.display(
                     19,
                     CinematicEpisode.red,
@@ -302,7 +309,7 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Awaiting signal restoration...',
+                  context.tr('relay.awaiting'),
                   style: CinematicEpisode.body(
                     14,
                     CinematicEpisode.grey,
@@ -320,7 +327,10 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '$completedLabel \u2014 COMPLETED',
+                        context.l10n.tf(
+                          'episode_end.completed_line',
+                          <String, Object?>{'label': completedLabel},
+                        ),
                         style: CinematicEpisode.body(
                           15,
                           CinematicEpisode.green,
@@ -338,7 +348,7 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
                 ),
                 const SizedBox(height: 26),
                 Text(
-                  'LAST KNOWN LOCATIONS',
+                  context.tr('episode_end.locations'),
                   style: CinematicEpisode.display(
                     13,
                     CinematicEpisode.white,
@@ -355,7 +365,20 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
                 const SizedBox(height: 26),
                 for (final CharacterStatus status in statuses.take(2)) ...<Widget>[
                   Text(
-                    status.condition.toUpperCase(),
+                    switch (status.condition.toUpperCase()) {
+                      'SIGNAL LOST' =>
+                        context.tr('episode_end.condition_signal_lost'),
+                      'CONNECTION SEVERED' => context
+                          .tr('episode_end.condition_connection_severed'),
+                      'UNREACHABLE' =>
+                        context.tr('episode_end.condition_unreachable'),
+                      'STANDING BY' =>
+                        context.tr('episode_end.condition_standing_by'),
+                      'UNAWARE' => context.tr('episode_end.condition_unaware'),
+                      'ALIVE — UNREACHABLE' => context
+                          .tr('episode_end.condition_alive_unreachable'),
+                      _ => status.condition.toUpperCase(),
+                    },
                     style: CinematicEpisode.display(
                       13,
                       CinematicEpisode.red,
@@ -370,7 +393,7 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
                           _openThread(context, ref, status.threadId!),
                       behavior: HitTestBehavior.opaque,
                       child: Text(
-                        'open the log',
+                        context.tr('episode_end.open_log'),
                         style: CinematicEpisode.body(
                           12,
                           CinematicEpisode.grey,
@@ -381,7 +404,7 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
                   const SizedBox(height: 18),
                 ],
                 Text(
-                  'signal dead \u00b7 nothing new is coming in',
+                  context.tr('episode_end.signal_dead'),
                   textAlign: TextAlign.center,
                   style: CinematicEpisode.body(
                     12,
@@ -393,8 +416,8 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
                 const SizedBox(height: 26),
                 CinematicOutlineButton(
                   label: AppConfig.hasNextEpisode
-                      ? 'BEGIN THE NEXT CHAPTER'
-                      : 'OPEN THE WAITING RELAY',
+                      ? context.tr('episode_end.next_chapter')
+                      : context.tr('episode_end.open_relay'),
                   onPressed: onContinue,
                 ),
               ],
@@ -432,7 +455,7 @@ class EpisodeEndSummary extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
-                  name: 'Signed Off',
+                  name: context.tr('episode_end.signed_off'),
                   pronouns: AppConfig.episodeLabel(
                     ref.read(gameStateProvider.notifier).playerEpisode,
                   ),
@@ -449,7 +472,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(26, 4, 26, 40),
                   children: <Widget>[
                     Text(
-                      'B.H. HOLDINGS · END OF EPISODE REPORT',
+                      context.tr('episode_end.eyebrow'),
                       style:
                           AppTypography.scriptCaption.copyWith(fontSize: 14),
                     ),
@@ -467,7 +490,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                       runSpacing: 6,
                       children: <Widget>[
                         Text(
-                          'achievement · the contract',
+                          context.tr('episode_end.achievement'),
                           style: AppTypography.scriptCaption.copyWith(
                             fontSize: 15,
                             color: AppColors.accentPremium,
@@ -484,7 +507,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                     ),
                     const SizedBox(height: 26),
                     Text(
-                      'What they think of you',
+                      context.tr('episode_end.what_they_think'),
                       style: AppTypography.scriptHeading.copyWith(fontSize: 26),
                     ),
                     const SizedBox(height: 4),
@@ -518,7 +541,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'unlock the bonus files & private DMs',
+                                  context.tr('episode_end.bonus_link'),
                                   style:
                                       AppTypography.scriptCaption.copyWith(
                                     fontSize: 17,
@@ -534,7 +557,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                       ),
                     const SizedBox(height: 8),
                     Text(
-                      'Signed, B.H. Holdings. Sector Four.',
+                      context.tr('episode_end.signed'),
                       style: AppTypography.scriptCaption.copyWith(
                         fontSize: 15,
                         color: AppColors.textMuted,
@@ -553,7 +576,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                         padding: EdgeInsets.symmetric(vertical: 12),
                         child: Center(
                           child: Text(
-                            'RETURN',
+                            context.tr('episode_end.return_button'),
                             style: TextStyle(
                               fontFamily: 'JetBrainsMono',
                               fontSize: 12,

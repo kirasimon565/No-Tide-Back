@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_config.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/chat_message.dart';
@@ -250,7 +251,10 @@ class _Incoming extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerRight,
                 child: Text(
-                  message.inGameTimestamp,
+                  AppLocalizations.formatStoryClock(
+                    Localizations.localeOf(context),
+                    message.inGameTimestamp,
+                  ),
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 10,
@@ -338,7 +342,7 @@ class _Outgoing extends StatelessWidget {
                 children: <Widget>[
                   if (playerName != null) ...<Widget>[
                     Text(
-                      playerName!.trim().isEmpty ? 'You' : playerName!,
+                      playerName!.trim().isEmpty ? context.tr('chat.you') : playerName!,
                       style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 11,
@@ -363,7 +367,10 @@ class _Outgoing extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    timestamp,
+                    AppLocalizations.formatStoryClock(
+                      Localizations.localeOf(context),
+                      timestamp,
+                    ),
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 10,

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_config.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/constants/store_skus.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
@@ -72,7 +73,10 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       builder: (BuildContext context) => AlertDialog(
         backgroundColor: CinematicEpisode.panel,
         title: Text(
-          'Replay ${AppConfig.episodeTitle}?',
+          context.l10n.tf(
+            'waiting.replay_title',
+            <String, Object?>{'title': AppConfig.episodeTitle},
+          ),
           style: CinematicEpisode.body(
             18,
             CinematicEpisode.white,
@@ -81,12 +85,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
           ),
         ),
         content: Text(
-          'A new broadcast starts from the first scene. Your messages and case '
-          'files are rebuilt as you play, and different choices surface '
-          'different evidence.\n\n'
-          'Your account profile stays. Story messages and case files are rebuilt '
-          'as you play again; premium choices and Multimedia findings remain tied '
-          'to their purchases.',
+          context.tr('waiting.replay_body'),
           style: CinematicEpisode.body(
             14,
             CinematicEpisode.greyLight,
@@ -97,7 +96,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(
-              'stay here',
+              context.tr('waiting.stay_here'),
               style: CinematicEpisode.body(
                 14,
                 CinematicEpisode.grey,
@@ -109,7 +108,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(
-              'replay',
+              context.tr('waiting.replay_word'),
               style: CinematicEpisode.body(
                 14,
                 CinematicEpisode.cyan,
@@ -163,7 +162,12 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
       SnackBar(
         backgroundColor: CinematicEpisode.panel,
         content: Text(
-          'studio link copied · ${EpisodeWaitConfig.studioFollowUrl}',
+          context.l10n.tf(
+            'waiting.copied',
+            <String, Object?>{
+              'url': EpisodeWaitConfig.studioFollowUrl,
+            },
+          ),
           style: CinematicEpisode.body(13, CinematicEpisode.greyLight),
         ),
       ),
@@ -200,7 +204,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                   const SizedBox(height: 18),
                 ],
                 Text(
-                  EpisodeWaitConfig.relayBanner,
+                  context.tr('relay.banner'),
                   style: CinematicEpisode.display(
                     19,
                     CinematicEpisode.red,
@@ -210,7 +214,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Awaiting signal restoration...',
+                  context.tr('relay.awaiting'),
                   style: CinematicEpisode.body(
                     14,
                     CinematicEpisode.grey,
@@ -232,7 +236,12 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '${AppConfig.episodeTitle} completed',
+                        context.l10n.tf(
+                          'waiting.completed_line',
+                          <String, Object?>{
+                            'title': AppConfig.episodeTitle,
+                          },
+                        ),
                         style: CinematicEpisode.body(
                           15,
                           CinematicEpisode.green,
@@ -245,7 +254,13 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
                       child: Text(
-                        '${wait.completionPercent}%',
+                        context.l10n.tf(
+                          'format.percent',
+                          <String, Object?>{
+                            'n': context.l10n
+                                .formatNumber(wait.completionPercent),
+                          },
+                        ),
                         style: CinematicEpisode.mono(
                           13,
                           CinematicEpisode.grey,
@@ -277,7 +292,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          'hang in there until the next episode.',
+                          context.tr('waiting.hang_in_there'),
                           style: CinematicEpisode.body(
                             14,
                             CinematicEpisode.grey,
@@ -289,7 +304,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
-                          'in development',
+                          context.tr('waiting.in_development'),
                           style: CinematicEpisode.body(
                             13,
                             CinematicEpisode.amber,
@@ -302,14 +317,14 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                   ),
                 ],
                 const SizedBox(height: 28),
-                const _SectionHeader(title: 'Where everyone is'),
+                _SectionHeader(title: context.tr('waiting.where_everyone')),
                 const SizedBox(height: 16),
                 EpisodeStatusGrid(
                   statuses: statuses,
                   onOpenThread: _openThread,
                 ),
                 const SizedBox(height: 28),
-                const _SectionHeader(title: 'While you wait'),
+                _SectionHeader(title: context.tr('waiting.while_you_wait')),
                 const SizedBox(height: 10),
                 GestureDetector(
                   onTap: _openChatLogs,
@@ -319,7 +334,7 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                     child: Row(
                       children: <Widget>[
                         Text(
-                          'open the log',
+                          context.tr('episode_end.open_log'),
                           style: CinematicEpisode.body(
                             14,
                             CinematicEpisode.greyLight,
@@ -332,7 +347,12 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            '$threadCount threads · read-only',
+                            context.l10n.tf(
+                              'waiting.threads_readonly',
+                              <String, Object?>{
+                                'n': context.l10n.formatNumber(threadCount),
+                              },
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.right,
@@ -348,9 +368,14 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                 ),
                 _ActionTile(
                   icon: Icons.inventory_2_rounded,
-                  label: 'Open evidence vault',
+                  label: context.tr('waiting.open_vault'),
                   detail:
-                      '${wait.evidenceLabel.toLowerCase()} · the case board',
+                      context.l10n.tf(
+                      'waiting.vault_detail',
+                      <String, Object?>{
+                        'label': wait.evidenceLabel.toLowerCase(),
+                      },
+                    ),
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -363,29 +388,46 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                 _ActionTile(
                   icon: Icons.restart_alt_rounded,
                   label: _replaying
-                      ? 'Starting the broadcast…'
-                      : 'Replay ${AppConfig.episodeTitle}',
+                      ? context.tr('waiting.starting_broadcast')
+                      : context.l10n.tf(
+                          'waiting.replay_label',
+                          <String, Object?>{
+                            'title': AppConfig.episodeTitle,
+                          },
+                        ),
                   detail: StoreSkus.paidEconomyEnabled
-                      ? 'keeps ${economy.coins} coins'
-                          '${economy.multimediaUnlocked ? ' + the pack' : ''}'
-                      : 'premium content is included',
+                      ? context.l10n.tf(
+                            'waiting.keeps_coins',
+                            <String, Object?>{
+                              'n': context.l10n.formatNumber(economy.coins),
+                            },
+                          ) +
+                          (economy.multimediaUnlocked
+                              ? context.tr('waiting.plus_pack')
+                              : '')
+                      : context.tr('waiting.premium_included'),
                   onTap: _replaying ? null : _replay,
                 ),
                 _ActionTile(
                   icon: Icons.podcasts_rounded,
-                  label: 'Follow EyesWatching Games',
+                  label: context.tr('waiting.follow'),
                   detail: AppConfig.nextEpisode == null
-                      ? 'season updates'
-                      : 'episode ${AppConfig.nextEpisode!.number} '
-                          'release alerts',
+                      ? context.tr('waiting.season_updates')
+                      : context.l10n.tf(
+                          'waiting.release_alerts',
+                          <String, Object?>{
+                            'n': context.l10n.formatNumber(
+                                AppConfig.nextEpisode!.number),
+                          },
+                        ),
                   trailing: Icons.content_copy_rounded,
                   onTap: () => _copyFollowLink(context),
                 ),
                 if (!economy.multimediaUnlocked)
                   _ActionTile(
                     icon: Icons.workspace_premium_rounded,
-                    label: 'Bonus files & private DMs',
-                    detail: 'the multimedia package',
+                    label: context.tr('waiting.bonus_label'),
+                    detail: context.tr('waiting.multimedia_package'),
                     onTap: () => showStoreModalSheet(
                       context,
                       focusMultimedia: true,
@@ -394,7 +436,12 @@ class _EpisodeWaitingScreenState extends ConsumerState<EpisodeWaitingScreen> {
                 const SizedBox(height: 26),
                 Center(
                   child: Text(
-                    'NO TIDE BACK · ${AppConfig.studioName.toUpperCase()}',
+                    context.l10n.tf(
+                        'waiting.footer',
+                        <String, Object?>{
+                          'studio': AppConfig.studioName.toUpperCase(),
+                        },
+                      ),
                     style: CinematicEpisode.display(
                       10,
                       CinematicEpisode.grey,
@@ -431,7 +478,10 @@ class _JustFinishedStrip extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'progress saved · ${AppConfig.episodeTitle} locked in',
+            context.l10n.tf(
+                    'waiting.progress_saved',
+                    <String, Object?>{'title': AppConfig.episodeTitle},
+                  ),
             style: CinematicEpisode.body(
               13,
               CinematicEpisode.grey,

@@ -256,7 +256,9 @@ class _EpisodeAssembleScreenState extends State<EpisodeAssembleScreen>
       // failed-state line speaks the player's language too.
       if (readiness.unreadable.isNotEmpty) {
         return l10n.tf(
-          'episode.download.failed_scripts',
+          readiness.unreadable.length == 1
+              ? 'episode.download.failed_scripts_one'
+              : 'episode.download.failed_scripts_many',
           <String, Object?>{'count': readiness.unreadable.length},
         );
       }

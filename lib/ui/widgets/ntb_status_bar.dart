@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_localizations.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
 
@@ -59,7 +60,10 @@ class NtbStatusBar extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           Text(
-            game.environmentTime,
+            AppLocalizations.formatStoryClock(
+              Localizations.localeOf(context),
+              game.environmentTime,
+            ),
             maxLines: 1,
             style: const TextStyle(
               fontFamily: 'Inter',

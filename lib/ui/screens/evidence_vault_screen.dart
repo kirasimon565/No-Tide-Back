@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/multimedia_bonus_archive.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/evidence_item.dart';
@@ -70,8 +71,8 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          const Text(
-                            'B.H. HOLDINGS · CASE FILE · SECTOR FOUR',
+                          Text(
+                            context.tr('casefile.eyebrow'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -81,8 +82,8 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          const Text(
-                            'Case File',
+                          Text(
+                            context.tr('casefile.title'),
                             style: TextStyle(
                               fontFamily: AppTypography.inter,
                               fontSize: 24,
@@ -92,7 +93,12 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${all.length} active leads',
+                            context.l10n.tf(
+                              'casefile.active_leads',
+                              <String, Object?>{
+                                'n': context.l10n.formatNumber(all.length),
+                              },
+                            ),
                             style: const TextStyle(
                               fontFamily: AppTypography.inter,
                               fontSize: 14,
@@ -137,14 +143,14 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                     children: <Widget>[
                       const SizedBox(width: 20),
                       _CaseTab(
-                        label: 'The Board',
+                        label: context.tr('casefile.board_tab'),
                         selected: !_bonusOnly,
                         accent: accent,
                         onTap: () => setState(() => _bonusOnly = false),
                       ),
                       const SizedBox(width: 28),
                       _CaseTab(
-                        label: 'Multimedia Files',
+                        label: context.tr('casefile.media_tab'),
                         selected: _bonusOnly,
                         accent: accent,
                         onTap: () => setState(() => _bonusOnly = true),
@@ -164,8 +170,8 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                         focusMultimedia: true,
                       ),
                       behavior: HitTestBehavior.opaque,
-                      child: const Text(
-                        'unlock the pack',
+                      child: Text(
+                        context.tr('casefile.unlock_pack'),
                         style: TextStyle(
                           fontFamily: AppTypography.inter,
                           fontSize: 14,
@@ -279,7 +285,9 @@ class _EmptyVault extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Text(
-              bonusOnly ? 'No media saved yet' : 'No clues filed yet',
+              context.tr(bonusOnly
+                  ? 'casefile.empty_media_title'
+                  : 'casefile.empty_clues_title'),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontFamily: AppTypography.inter,
@@ -290,10 +298,9 @@ class _EmptyVault extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              bonusOnly
-                  ? 'Images and audio exported from chats will appear here.'
-                  : 'Clues, notes, and evidence from your conversations will '
-                      'appear here.',
+              context.tr(bonusOnly
+                  ? 'casefile.empty_media_body'
+                  : 'casefile.empty_clues_body'),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontFamily: AppTypography.inter,
@@ -341,7 +348,12 @@ class _Exhibit extends StatelessWidget {
                 Flexible(
                   fit: FlexFit.loose,
                   child: Text(
-                    'EXHIBIT ${item.caseNumber.toString().padLeft(2, '0')}',
+                    context.l10n.tf(
+                      'casefile.exhibit',
+                      <String, Object?>{
+                        'n': item.caseNumber.toString().padLeft(2, '0'),
+                      },
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -505,8 +517,8 @@ class _FiledNote extends StatelessWidget {
         border: Border.all(color: const Color(0xFF2C2C2E)),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: const Text(
-        'FILED NOTE · NO PHOTOGRAPH',
+      child: Text(
+        context.tr('casefile.filed_note'),
         style: TextStyle(
           fontFamily: 'JetBrainsMono',
           fontSize: 11,
@@ -526,8 +538,8 @@ class _MissingFile extends StatelessWidget {
       color: const Color(0xFF161618),
       alignment: Alignment.center,
       padding: const EdgeInsets.all(16),
-      child: const Text(
-        'This file was not bundled with the episode.',
+      child: Text(
+        context.tr('casefile.no_photo'),
         textAlign: TextAlign.center,
         style: TextStyle(
           fontFamily: AppTypography.inter,

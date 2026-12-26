@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/asset_catalog.dart';
 import '../../core/constants/cast_directory.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../engine/ntb_interpreter.dart';
@@ -254,7 +255,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                               },
                               child: ListView.builder(
                                 controller: _scrollController,
-                                padding: const EdgeInsets.fromLTRB(14, 112, 14, 16),
+                                padding: const EdgeInsets.fromLTRB(14, 112, 14, 24),
                                 itemCount: messages.length +
                                     (_newDividerAt == null ? 0 : 1),
                                 itemBuilder: (BuildContext context, int index) {
@@ -882,8 +883,8 @@ class _InputAnchorBar extends StatelessWidget {
             ),
             child: Row(
               children: <Widget>[
-                const Text(
-                  'Type a message',
+                Text(
+                  context.tr('chat.type_placeholder'),
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 15,

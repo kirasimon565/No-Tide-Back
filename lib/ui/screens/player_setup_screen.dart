@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/player_profile.dart';
 import '../../providers/app_providers.dart';
@@ -66,12 +67,12 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
     if (_booting) return;
     final String name = _nameController.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Enter a first name to register this device.');
+      setState(() => _error = context.tr('setup.error_name'));
       _nameFocus.requestFocus();
       return;
     }
     if (name.length > 16) {
-      setState(() => _error = 'Keep it to 16 characters or less.');
+      setState(() => _error = context.tr('setup.error_len'));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -122,8 +123,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
       _fail(Report.fault(
         'PlayerSetupScreen.register',
         error,
-        playerMessage: 'This device could not register. Try again - if it '
-            'keeps happening, reopen the app.',
+        playerMessage: context.tr('setup.register_failed'),
       ));
     }
   }
@@ -193,7 +193,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                 const Row(
                   children: <Widget>[
                     Text(
-                      'B.H. HOLDINGS',
+                      context.tr('setup.eyebrow'),
                       maxLines: 1,
                       style: TextStyle(
                         fontFamily: AppTypography.inter,
@@ -205,7 +205,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                     ),
                     Spacer(),
                     Text(
-                      'CONFIDENTIAL',
+                      context.tr('setup.confidential'),
                       maxLines: 1,
                       style: TextStyle(
                         fontFamily: AppTypography.inter,
@@ -218,8 +218,8 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                   ],
                 ),
                 const SizedBox(height: 26),
-                const Text(
-                  'RELEASE FORM',
+                Text(
+                  context.tr('setup.title'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: _serif,
@@ -229,8 +229,8 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Island Contract · Sector Four',
+                Text(
+                  context.tr('setup.subtitle'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: _serif,
@@ -257,35 +257,34 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                     ),
                     children: <TextSpan>[
                       TextSpan(
-                        text: 'Before we put a phone in your hand, read this. '
-                            'Everyone on this island signed one of these. ',
+                        text: context.tr('setup.intro_a'),
                       ),
                       TextSpan(
-                        text: 'Beatrice signed hers without reading it.',
+                        text: context.tr('setup.intro_b'),
                         style: TextStyle(
                           fontStyle: FontStyle.italic,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      TextSpan(text: ' Sign yours with your eyes open.'),
+                      TextSpan(text: context.tr('setup.intro_c')),
                     ],
                   ),
                   textAlign: TextAlign.justify,
                 ),
                 const SizedBox(height: 30),
 
-                const _FormLabel('I sign as'),
+                _FormLabel(context.tr('setup.sign_as')),
                 const SizedBox(height: 8),
                 _SignatureField(
                   controller: _nameController,
                   focusNode: _nameFocus,
-                  hint: 'Your name',
+                  hint: context.tr('setup.name_hint'),
                   maxLength: 16,
                   onChanged: (_) => setState(() => _error = null),
                 ),
                 const SizedBox(height: 26),
 
-                const _FormLabel('Call me'),
+                _FormLabel(context.tr('setup.call_me')),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 22,
@@ -293,7 +292,14 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                   children: <Widget>[
                     for (final PlayerGender gender in PlayerGender.values)
                       _PronounOption(
-                        label: gender.shortPronouns,
+                        label: switch (gender) {
+                          PlayerGender.male =>
+                            context.tr('profile.pronouns.he'),
+                          PlayerGender.female =>
+                            context.tr('profile.pronouns.she'),
+                          PlayerGender.neutral =>
+                            context.tr('profile.pronouns.they'),
+                        },
                         selected: _gender == gender,
                         onTap: () {
                           unawaited(const HapticsService().checkClick());
@@ -305,25 +311,22 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                 const SizedBox(height: 30),
 
                 // The terms, as a numbered clause list in the serif voice.
-                const _Clause(
+                _Clause(
                   number: '1.',
-                  text: 'You are here by invitation. The invitation can be '
-                      'withdrawn. You will not be told when.',
+                  text: context.tr('setup.clause1'),
                 ),
-                const _Clause(
+                _Clause(
                   number: '2.',
-                  text: 'You will not discuss what you see, hear, or are sent '
-                      'while on the island.',
+                  text: context.tr('setup.clause2'),
                 ),
-                const _Clause(
+                _Clause(
                   number: '3.',
-                  text: 'B.H. is not responsible for anything that happens '
-                      'after the tide turns.',
+                  text: context.tr('setup.clause3'),
                 ),
                 const SizedBox(height: 14),
 
-                const Text(
-                  'Reference: How your name appears in system logs',
+                Text(
+                  context.tr('setup.reference'),
                   style: TextStyle(
                     fontFamily: AppTypography.inter,
                     fontSize: 12,
@@ -370,8 +373,8 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
                   ),
                 ],
                 const SizedBox(height: 12),
-                const Text(
-                  'Your name is fixed once you sign.',
+                Text(
+                  context.tr('setup.fixed_name'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppTypography.inter,
@@ -422,8 +425,8 @@ class ConsolePreview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Text(
-          'CHLOE · 06:03',
+        Text(
+          context.tr('setup.sample_chloe'),
           style: TextStyle(
             fontFamily: _mono,
             fontSize: 11,
@@ -442,8 +445,8 @@ class ConsolePreview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        const Text(
-          'MAYA · 07:42',
+        Text(
+          context.tr('setup.sample_maya'),
           style: TextStyle(
             fontFamily: _mono,
             fontSize: 11,
@@ -517,10 +520,6 @@ class _SignButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  /// The word on the signature line never changes: this is a form being signed,
-  /// and a form that relabels itself mid-signature reads like a broken app.
-  static const String label = 'SIGN & BEGIN';
-
   final bool busy;
   final VoidCallback? onPressed;
 
@@ -528,7 +527,7 @@ class _SignButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: label,
+      label: context.tr('setup.sign_begin'),
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
@@ -556,8 +555,8 @@ class _SignButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                 ],
-                const Text(
-                  label,
+                Text(
+                  context.tr('setup.sign_begin'),
                   style: TextStyle(
                     fontFamily: _serif,
                     fontSize: 18,

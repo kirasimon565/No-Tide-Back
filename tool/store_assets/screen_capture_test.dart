@@ -199,6 +199,72 @@ Widget _hostGerman(Widget child) {
   );
 }
 
+/// QA pass 3 (French): the same proof host in French, plus locked
+/// economy variants so DE/FR Case File empties can be shown.
+class _FrenchLanguage extends LanguageNotifier {
+  @override
+  Locale build() => const Locale('fr');
+}
+
+Widget _hostFrench(Widget child) {
+  return ProviderScope(
+    overrides: [
+      languageProvider.overrideWith(() => _FrenchLanguage()),
+      subtitlesEnabledProvider.overrideWith(() => _SubtitlesOn()),
+    ],
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildNoTideBackTheme(),
+      locale: const Locale('fr'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.delegates,
+      ],
+      home: child,
+    ),
+  );
+}
+
+Widget _lockedHostGerman(Widget child) {
+  return ProviderScope(
+    overrides: [
+      economyProvider.overrideWith(() => _LockedEconomyNotifier()),
+      languageProvider.overrideWith(() => _GermanLanguage()),
+      subtitlesEnabledProvider.overrideWith(() => _SubtitlesOn()),
+    ],
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildNoTideBackTheme(),
+      locale: const Locale('de'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.delegates,
+      ],
+      home: child,
+    ),
+  );
+}
+
+Widget _lockedHostFrench(Widget child) {
+  return ProviderScope(
+    overrides: [
+      economyProvider.overrideWith(() => _LockedEconomyNotifier()),
+      languageProvider.overrideWith(() => _FrenchLanguage()),
+      subtitlesEnabledProvider.overrideWith(() => _SubtitlesOn()),
+    ],
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildNoTideBackTheme(),
+      locale: const Locale('fr'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.delegates,
+      ],
+      home: child,
+    ),
+  );
+}
+
 /// Phase 4 proof screen: one shipped document, full-bleed, so the
 /// overlay slots can be eyeballed against the baked lines.
 class _DocOverlayDemo extends StatelessWidget {
@@ -904,6 +970,42 @@ Future<void> main() async {
       },
     );
 
+    // Final sweep: the same empty states in German and French.
+    await _capture(
+      tester,
+      'review-casefile-board-empty-de',
+      const EvidenceVaultScreen(),
+      hostWrapper: _lockedHostGerman,
+    );
+    await _capture(
+      tester,
+      'review-casefile-media-empty-de',
+      const EvidenceVaultScreen(),
+      hostWrapper: _lockedHostGerman,
+      prepare: () async {
+        await tester.tap(find.text('Multimediadateien'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+      },
+    );
+    await _capture(
+      tester,
+      'review-casefile-board-empty-fr',
+      const EvidenceVaultScreen(),
+      hostWrapper: _lockedHostFrench,
+    );
+    await _capture(
+      tester,
+      'review-casefile-media-empty-fr',
+      const EvidenceVaultScreen(),
+      hostWrapper: _lockedHostFrench,
+      prepare: () async {
+        await tester.tap(find.text('Fichiers multimédia'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+      },
+    );
+
     await isar.saveEvidence(_evidence());
     await isar.saveProfile(const PlayerProfile(playerName: 'Dana'));
 
@@ -969,6 +1071,49 @@ Future<void> main() async {
               params: <String, String>{
                 'text': 'We tell her the plan when we\'re ready to move. '
                     'Not before. But she has to know eventually.',
+                'cost': '25',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 3,
+              partNumber: 1,
+            ),
+          ],
+          'dm_kai',
+        ));
+      },
+    );
+
+    // QA pass 3 (French): the same drawer fed long French choices
+    // (the wrap/grow stress test in FR; seed strings stand in for
+    // script-supplied French choice text, as in the German capture).
+    await _capture(
+      tester,
+      'review-chat-choice-fr',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      hostWrapper: _hostFrench,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        unawaited(container.read(gameStateProvider.notifier).requestChoice(
+          <NtbNode>[
+            _reply(
+              1,
+              'Laisse Maya en dehors pour l\'instant. Si c\'est la taupe, '
+              'elle les préviendra. Sinon, on la protège.',
+            ),
+            _reply(
+              2,
+              'Maya, ce que tu portes toute seule me brise le cœur. Tu '
+              'n\'as plus à le porter seule.',
+            ),
+            NtbNode(
+              name: 'choice_locked',
+              params: <String, String>{
+                'text': 'On lui dira le plan quand on sera prêts à '
+                    'bouger. Pas avant. Mais elle doit finir par savoir.',
                 'cost': '25',
               },
               freeArgs: '',
@@ -1169,6 +1314,78 @@ Future<void> main() async {
     );
     await isar.saveActive(const GameSaveState());
 
+    // Final sweep: the same dossiers in German and French (identical
+    // seeding, so trust ring colours and frames line up across locales).
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_beatrice': 1},
+    ));
+    await _capture(
+      tester,
+      'review-dossier-beatrice-de',
+      const CharacterProfileScreen(characterId: 'beatrice'),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'review-dossier-beatrice-de-lower',
+      const CharacterProfileScreen(characterId: 'beatrice'),
+      hostWrapper: _hostGerman,
+      prepare: jumpToFoot,
+    );
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_beatrice': 1},
+    ));
+    await _capture(
+      tester,
+      'review-dossier-beatrice-fr',
+      const CharacterProfileScreen(characterId: 'beatrice'),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'review-dossier-beatrice-fr-lower',
+      const CharacterProfileScreen(characterId: 'beatrice'),
+      hostWrapper: _hostFrench,
+      prepare: jumpToFoot,
+    );
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_sister': 5},
+    ));
+    await _capture(
+      tester,
+      'review-dossier-chloe-de',
+      const CharacterProfileScreen(characterId: 'sister'),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'review-dossier-chloe-de-lower',
+      const CharacterProfileScreen(characterId: 'sister'),
+      hostWrapper: _hostGerman,
+      prepare: jumpToFoot,
+    );
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_sister': 5},
+    ));
+    await _capture(
+      tester,
+      'review-dossier-chloe-fr',
+      const CharacterProfileScreen(characterId: 'sister'),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'review-dossier-chloe-fr-lower',
+      const CharacterProfileScreen(characterId: 'sister'),
+      hostWrapper: _hostFrench,
+      prepare: jumpToFoot,
+    );
+    await isar.saveActive(const GameSaveState());
+
     // Review captures (review-* names bypass the Play screenshot cap in
     // compose_play_assets.py; they publish to docs/store-graphics only):
     // the OS home screen — 3-icon grid, frosted app dock, gesture pill.
@@ -1276,6 +1493,27 @@ Future<void> main() async {
           ),
         );
 
+    Widget profileHostFrench(Widget child) => ProviderScope(
+          overrides: [
+            authUserProvider.overrideWith(
+              (Ref ref) => Stream<AuthUserInfo>.value(
+                const AuthUserInfo(uid: 'ETN0DRF3a1B2c3D4e5F6g7H8i9J0'),
+              ),
+            ),
+            languageProvider.overrideWith(() => _FrenchLanguage()),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildNoTideBackTheme(),
+            locale: const Locale('fr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
+            home: child,
+          ),
+        );
+
     Future<void> seedNatalie(WidgetTester tester) async {
       final BuildContext context =
           tester.element(find.byType(PlayerProfileScreen));
@@ -1343,6 +1581,14 @@ Future<void> main() async {
       'review-profile-top-de',
       const PlayerProfileScreen(),
       hostWrapper: profileHostGerman,
+      prepare: () => seedNatalie(tester),
+    );
+    // QA pass 3 (French): profile header + About block in FR.
+    await _capture(
+      tester,
+      'review-profile-top-fr',
+      const PlayerProfileScreen(),
+      hostWrapper: profileHostFrench,
       prepare: () => seedNatalie(tester),
     );
     await _capture(
@@ -1421,6 +1667,31 @@ Future<void> main() async {
       },
     );
 
+    // Final sweep: frame-designer accent home in German and French.
+    for (final (String suffix, Widget Function(Widget) host) in <(
+      String,
+      Widget Function(Widget),
+    )>[
+      ('de', _hostGerman),
+      ('fr', _hostFrench),
+    ]) {
+      await _capture(
+        tester,
+        'review-home-accent-$suffix',
+        const PhoneHomeScreen(),
+        hostWrapper: host,
+        prepare: () async {
+          final BuildContext context =
+              tester.element(find.byType(PhoneHomeScreen));
+          final ProviderContainer container =
+              ProviderScope.containerOf(context, listen: false);
+          container.read(phoneOsProvider.notifier).setAccent(
+                const HsvAccent(hue: 89, saturation: 0.79, value: 0.80),
+              );
+        },
+      );
+    }
+
     await _capture(tester, 'review-settings', const SettingsScreen());
     // Phase 1–2 proof: the same screen forced into German. The top
     // shot shows SOUND with the new Subtitles row; the second scrolls
@@ -1444,6 +1715,26 @@ Future<void> main() async {
         await tester.tap(find.text('Sprache'));
         // Sheet route installs during the first pump's build (slide
         // animation at 0); the second pump lets it settle into view.
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
+      },
+    );
+    // QA pass 3 (French): Settings top + language sheet in FR.
+    await _capture(
+      tester,
+      'review-settings-fr',
+      const SettingsScreen(),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'review-settings-fr-language',
+      const SettingsScreen(),
+      hostWrapper: _hostFrench,
+      prepare: () async {
+        await tester.drag(find.byType(ListView), const Offset(0, -340));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Langue'));
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pump(const Duration(milliseconds: 400));
       },
@@ -1473,6 +1764,34 @@ Future<void> main() async {
       tester,
       'review-release-form-sign',
       const PlayerSetupScreen(),
+      prepare: jumpToFoot,
+    );
+
+    // Final sweep: the release form in German and French.
+    await _capture(
+      tester,
+      'review-release-form-de',
+      const PlayerSetupScreen(),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'review-release-form-sign-de',
+      const PlayerSetupScreen(),
+      hostWrapper: _hostGerman,
+      prepare: jumpToFoot,
+    );
+    await _capture(
+      tester,
+      'review-release-form-fr',
+      const PlayerSetupScreen(),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'review-release-form-sign-fr',
+      const PlayerSetupScreen(),
+      hostWrapper: _hostFrench,
       prepare: jumpToFoot,
     );
 
@@ -1628,6 +1947,64 @@ Future<void> main() async {
           await tester.pump(const Duration(milliseconds: 300));
         }
       },
+    );
+
+    // Final sweep: episode end + waiting hub in German and French. The
+    // stinger walk runs its full length (the EN text finder in the EN
+    // capture never matches under a DE/FR host).
+    Future<void> episodeEndPrepare() async {
+      for (int i = 0; i < 140; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      await _seedEpisode2Completion();
+      ProviderScope.containerOf(
+        tester.element(find.byType(EpisodeEndScreen)),
+      ).invalidate(episodeWaitProvider);
+      for (int i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await tester.pump();
+    }
+
+    Future<void> episodeWaitingPrepare() async {
+      await _seedEpisode2Completion();
+      ProviderScope.containerOf(
+        tester.element(find.byType(EpisodeWaitingScreen)),
+      ).invalidate(episodeWaitProvider);
+      for (int i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    await _capture(
+      tester,
+      'review-episode-end-de',
+      const EpisodeEndScreen(),
+      hostWrapper: _hostGerman,
+      prepare: episodeEndPrepare,
+    );
+    await _capture(
+      tester,
+      'review-episode-waiting-de',
+      const EpisodeWaitingScreen(),
+      hostWrapper: _hostGerman,
+      prepare: episodeWaitingPrepare,
+    );
+    await _capture(
+      tester,
+      'review-episode-end-fr',
+      const EpisodeEndScreen(),
+      hostWrapper: _hostFrench,
+      prepare: episodeEndPrepare,
+    );
+    await _capture(
+      tester,
+      'review-episode-waiting-fr',
+      const EpisodeWaitingScreen(),
+      hostWrapper: _hostFrench,
+      prepare: episodeWaitingPrepare,
     );
 
     // Wallpaper rendering proof: an animated GIF must arrive as a GIF and

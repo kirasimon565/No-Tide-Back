@@ -205,7 +205,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                         const SizedBox(height: 14),
                         _SliderRow(
                           label: context.tr('customize.frame.thickness'),
-                          valueText: '${os.frameThickness.toStringAsFixed(1)}px',
+                          valueText: context.l10n.tf('format.px', <String, Object?>{'n': context.l10n.formatDecimal(os.frameThickness, 1)}),
                           slider: _DesignerSlider(
                             key: const ValueKey('frame-thickness-slider'),
                             fraction: os.frameThickness / 4,
@@ -217,7 +217,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                         const SizedBox(height: 14),
                         _SliderRow(
                           label: context.tr('customize.frame.glow'),
-                          valueText: '${os.frameGlowBlur.round()}px',
+                          valueText: context.l10n.tf('format.px', <String, Object?>{'n': context.l10n.formatNumber(os.frameGlowBlur.round())}),
                           slider: _DesignerSlider(
                             key: const ValueKey('frame-glow-slider'),
                             fraction: os.frameGlowBlur / 15,
