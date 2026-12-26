@@ -486,6 +486,11 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
   double _position = 0;
   String? _clipKey;
 
+  /// Cached in initState: `ref` must not be touched in dispose
+  /// (Riverpod asserts once the element deactivates), but dispose
+  /// still owes the caption pill a hideIf.
+  late final SubtitleCaptionNotifier _captions;
+
   /// The widget test binding never answers the audio channel, so every call
   /// would throw. Tests assert on the wiring instead.
   static bool get _silent =>
@@ -494,6 +499,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
   @override
   void initState() {
     super.initState();
+    _captions = ref.read(subtitleCaptionProvider.notifier);
     if (_silent) return;
     // audioplayers resolves an asset against `AudioCache.prefix`, which defaults
     // to `assets/`. The catalog path is already bundle-absolute, so leaving the
@@ -507,9 +513,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     // pause-resume, seek in the media viewer) re-picks the cue.
     _subs.add(_player.onPositionChanged.listen((Duration pos) {
       if (!mounted || !_playing) return;
-      ref
-          .read(subtitleCaptionProvider.notifier)
-          .advanceTo(pos.inMicroseconds / 1000000);
+      _captions.advanceTo(pos.inMicroseconds / 1000000);
     }));
   }
 
@@ -518,7 +522,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     _clock?.cancel();
     // Leaving the screen stops this clip's captions with it.
     if (_clipKey != null) {
-      ref.read(subtitleCaptionProvider.notifier).hideIf(_clipKey!);
+      _captions.hideIf(_clipKey!);
       _clipKey = null;
     }
     for (final StreamSubscription<Object?> sub in _subs) {
@@ -590,9 +594,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     if (cues.isEmpty) return;
     _clipKey = key;
     _position = 0;
-    ref
-        .read(subtitleCaptionProvider.notifier)
-        .start(key, cues, widget.accent);
+    _captions.start(key, cues, widget.accent);
     if (_silent) {
       _clock?.cancel();
       _clock = Timer.periodic(const Duration(milliseconds: 100), (_) {
@@ -603,7 +605,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
           setState(() => _playing = false);
           return;
         }
-        ref.read(subtitleCaptionProvider.notifier).advanceTo(_position);
+        _captions.advanceTo(_position);
       });
     }
   }
@@ -615,7 +617,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     _clock = null;
     final String? key = _clipKey;
     if (key != null) {
-      ref.read(subtitleCaptionProvider.notifier).hideIf(key);
+      _captions.hideIf(key);
       _clipKey = null;
     }
   }
