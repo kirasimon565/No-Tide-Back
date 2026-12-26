@@ -3,7 +3,7 @@
   "common.start_game": "Spiel starten",
   "common.continue": "Geschichte fortsetzen",
   "common.close": "Schließen",
-  "common.tap_to_continue": "tippen, um fortzufahren",
+  "common.tap_to_continue": "Tippen, um fortzufahren",
   "app.blue": "Blue",
   "app.files": "Dateien",
   "app.messages": "Nachrichten",
@@ -15,20 +15,21 @@
   "settings.title": "Einstellungen",
   "settings.group.sound": "KLANG",
   "settings.group.playback": "WIEDERGABE",
+  "settings.group.general": "ALLGEMEIN",
   "settings.group.wallpaper": "HINTERGRUNDBILD",
   "settings.group.account": "KONTO",
   "settings.sound.key_sounds": "Tasten- und Textklänge",
-  "settings.sound.key_sounds_detail": "das Tippgeräusch und die Szenengeräusche",
+  "settings.sound.key_sounds_detail": "Das Tippgeräusch und die Szenengeräusche",
   "settings.sound.music": "Musik",
-  "settings.sound.music_detail": "die Musik und die Klangkulisse",
+  "settings.sound.music_detail": "Die Musik und die Klangkulisse",
   "settings.sound.vibration": "Vibration",
-  "settings.sound.vibration_detail": "haptische Rückmeldung und Systemvibration",
+  "settings.sound.vibration_detail": "Haptische Rückmeldung und Systemvibration",
   "settings.sound.subtitles": "Untertitel",
   "settings.sound.subtitles_detail": "Untertitel für Sprachaufnahmen, in deiner Sprache",
   "settings.playback.master_mute": "Stumm schalten",
-  "settings.playback.master_mute_detail": "schaltet allen Story-Ton stumm",
+  "settings.playback.master_mute_detail": "Schaltet allen Story-Ton stumm",
   "settings.playback.pace": "Nachrichtentempo",
-  "settings.playback.pace_detail": "wie schnell Nachrichten ankommen",
+  "settings.playback.pace_detail": "Wie schnell Nachrichten ankommen",
   "settings.playback.pace_sheet_title": "Nachrichtentempo",
   "settings.language": "Sprache",
   "settings.language_detail": "Oberflächensprache — ändert sich sofort",
@@ -60,9 +61,35 @@
   "notes.count_one": "{count} Notiz",
   "notes.count_many": "{count} Notizen",
   "notes.saved": "gespeichert",
-  "notes.saved_snackbar": "auf diesem Telefon gespeichert — kein Teilen-Menü hier",
-  "subtitle.ep2_jessica_voice_fragment": "…die Tür… ist nicht… die Tür. Schau auf… die Rohre. Ich bin immer noch… im Gebäude…",
-  "subtitle.ep2_jessica_full_voice": "Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B eingesperrt. Sie haben mich durch die Rohre gezerrt. Ich habe diese Tür nicht geöffnet. Ich war nie der Maulwurf. Bleib weg von der Westsäule. Bitte — finde Abigails Bruder. Er ist euch nah. Er ist direkt bei euch.",
+  "notes.saved_snackbar": "Auf diesem Telefon gespeichert — kein Teilen-Menü hier",
+  "subtitle.ep2_jessica_voice_fragment": [
+    {
+      "t": 0.0,
+      "text": "…die Tür… ist nicht… die Tür. Schau auf… die Rohre."
+    },
+    {
+      "t": 4.0,
+      "text": "Ich bin immer noch… im Gebäude…"
+    }
+  ],
+  "subtitle.ep2_jessica_full_voice": [
+    {
+      "t": 0.0,
+      "text": "Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B eingesperrt."
+    },
+    {
+      "t": 2.5,
+      "text": "Sie haben mich durch die Rohre gezerrt. Ich habe diese Tür nicht geöffnet."
+    },
+    {
+      "t": 5.0,
+      "text": "Ich war nie der Maulwurf. Bleib weg von der Westsäule."
+    },
+    {
+      "t": 7.5,
+      "text": "Bitte — finde Abigails Bruder. Er ist euch nah. Er ist direkt bei euch."
+    }
+  ],
   "doc.doc_genome_match.header": "GENOMSEQUENZVERGLEICH — LAUF 0417 — ÜBEREINSTIMMUNG: 100%",
   "doc.doc_jessica_waveform.footer": "AUFGEZEICHNET 22:15 — UNTEREBENE B — UNTERBROCHEN",
   "format.of_total": "{a} von {b}",

@@ -15,6 +15,7 @@
   "settings.title": "Settings",
   "settings.group.sound": "SOUND",
   "settings.group.playback": "PLAYBACK",
+  "settings.group.general": "GENERAL",
   "settings.group.wallpaper": "WALLPAPER",
   "settings.group.account": "ACCOUNT",
   "settings.sound.key_sounds": "Key and text sounds",
@@ -61,8 +62,38 @@
   "notes.count_many": "{count} notes",
   "notes.saved": "saved",
   "notes.saved_snackbar": "saved on this phone — no share sheet here",
-  "subtitle.ep2_jessica_voice_fragment": "…the door… is not… the door. Look at… the pipes. I'm still… in the building…",
-  "subtitle.ep2_jessica_full_voice": "Whoever you are — if this reaches you, I'm locked in Sub-Level B. They dragged me through the pipes. I did not open that door. I was never the mole. Stay away from the west column. Please — find Abigail's brother. He's close. He's close to all of you.",
+  "subtitle.ep2_jessica_voice_fragment": [
+    {
+      "t": 0.0,
+      "text": "…the door… is not… the door. Look at… the pipes."
+    },
+    {
+      "t": 4.0,
+      "text": "I'm still… in the building…"
+    }
+  ],
+  "subtitle.ep2_jessica_full_voice": [
+    {
+      "t": 0.0,
+      "text": "Whoever you are — if this reaches you, I'm locked in Sub-Level B."
+    },
+    {
+      "t": 2.0,
+      "text": "They dragged me through the pipes."
+    },
+    {
+      "t": 4.0,
+      "text": "I did not open that door. I was never the mole."
+    },
+    {
+      "t": 6.0,
+      "text": "Stay away from the west column."
+    },
+    {
+      "t": 8.0,
+      "text": "Please — find Abigail's brother. He's close. He's close to all of you."
+    }
+  ],
   "doc.doc_genome_match.header": "GENOME SEQUENCE COMPARISON — RUN 0417 — MATCH: 100%",
   "doc.doc_jessica_waveform.footer": "RECORDED 22:15 — SUB-LEVEL B — INTERRUPTED",
   "format.of_total": "{a} of {b}",

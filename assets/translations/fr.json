@@ -15,6 +15,7 @@
   "settings.title": "Réglages",
   "settings.group.sound": "SON",
   "settings.group.playback": "LECTURE",
+  "settings.group.general": "GÉNÉRAL",
   "settings.group.wallpaper": "FOND D'ÉCRAN",
   "settings.group.account": "COMPTE",
   "settings.sound.key_sounds": "Sons du clavier et du texte",
@@ -61,8 +62,38 @@
   "notes.count_many": "{count} notes",
   "notes.saved": "enregistré",
   "notes.saved_snackbar": "enregistré sur ce téléphone — pas de partage ici",
-  "subtitle.ep2_jessica_voice_fragment": "…la porte… n'est pas… la porte. Regarde… les tuyaux. Je suis toujours… dans le bâtiment…",
-  "subtitle.ep2_jessica_full_voice": "Qui que tu sois — si ce message te parvient, je suis enfermé dans le sous-niveau B. Ils m'ont traînée par les tuyaux. Je n'ai pas ouvert cette porte. Je n'ai jamais été la taupe. Reste loin de la colonne ouest. S'il te plaît — retrouve le frère d'Abigail. Il est proche. Il est tout près de vous.",
+  "subtitle.ep2_jessica_voice_fragment": [
+    {
+      "t": 0.0,
+      "text": "…la porte… n'est pas… la porte. Regarde… les tuyaux."
+    },
+    {
+      "t": 4.0,
+      "text": "Je suis toujours… dans le bâtiment…"
+    }
+  ],
+  "subtitle.ep2_jessica_full_voice": [
+    {
+      "t": 0.0,
+      "text": "Qui que tu sois — si ce message te parvient,"
+    },
+    {
+      "t": 2.0,
+      "text": "je suis enfermé dans le sous-niveau B."
+    },
+    {
+      "t": 4.0,
+      "text": "Ils m'ont traînée par les tuyaux. Je n'ai pas ouvert cette porte."
+    },
+    {
+      "t": 6.0,
+      "text": "Je n'ai jamais été la taupe. Reste loin de la colonne ouest."
+    },
+    {
+      "t": 8.0,
+      "text": "S'il te plaît — retrouve le frère d'Abigail. Il est proche. Il est tout près de vous."
+    }
+  ],
   "doc.doc_genome_match.header": "COMPARAISON DES SÉQUENCES GÉNOMIQUES — RUN 0417 — CORRESPONDANCE : 100 %",
   "doc.doc_jessica_waveform.footer": "ENREGISTRÉ À 22:15 — SOUS-NIVEAU B — INTERROMPU",
   "format.of_total": "{a} sur {b}",
