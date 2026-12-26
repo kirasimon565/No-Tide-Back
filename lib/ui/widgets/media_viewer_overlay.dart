@@ -476,7 +476,15 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
   /// A real player. This bubble used to flip its own icon and nothing else: the
   /// play button was decoration, so the reported "I click it and there is no
   /// sound at all" was literal — no audio was ever requested.
-  final AudioPlayer _player = AudioPlayer(playerId: 'ntb.voice.bubble');
+  ///
+  /// Lazy for a reason: constructing an AudioPlayer subscribes to the
+  /// plugin's global event channel, and in environments without the
+  /// plugin (widget tests, the capture harness) that activation must
+  /// never happen — silent bubbles never build one at all.
+  AudioPlayer? _player;
+
+  AudioPlayer get _audio =>
+      _player ??= AudioPlayer(playerId: 'ntb.voice.bubble');
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
 
   /// Caption clock. On device the cues advance off the player's
@@ -511,8 +519,8 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     // audioplayers resolves an asset against `AudioCache.prefix`, which defaults
     // to `assets/`. The catalog path is already bundle-absolute, so leaving the
     // prefix in place asks for `assets/assets/audio/...` and nothing plays.
-    _player.audioCache.prefix = '';
-    _subs.add(_player.onPlayerComplete
+    _audio.audioCache.prefix = '';
+    _subs.add(_audio.onPlayerComplete
         .listen((_) {
       _endCaptions();
       if (mounted) setState(() => _playing = false);
@@ -521,7 +529,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     }, onError: (Object _, StackTrace _) {}));
     // Captions ride the audio clock: every position event (play,
     // pause-resume, seek in the media viewer) re-picks the cue.
-    _subs.add(_player.onPositionChanged.listen((Duration pos) {
+    _subs.add(_audio.onPositionChanged.listen((Duration pos) {
       if (!mounted || !_playing) return;
       _captions.advanceTo(pos.inMicroseconds / 1000000);
     }, onError: (Object _, StackTrace _) {}));
@@ -540,7 +548,10 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     }
     // Fire-and-forget with the platform failure swallowed: a dispose
     // error must never surface as an unhandled async exception.
-    unawaited(_player.dispose().onError((Object _, StackTrace _) {}));
+    final AudioPlayer? player = _player;
+    if (player != null) {
+      unawaited(player.dispose().onError((Object _, StackTrace _) {}));
+    }
     super.dispose();
   }
 
@@ -548,7 +559,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     if (_playing) {
       if (!_silent && !_simulated) {
         try {
-          await _player.pause();
+          await _audio.pause();
         } on MissingPluginException {
           // Already-degraded playback: nothing to pause.
         }
@@ -571,8 +582,8 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
       // tests too, only the sound does not.
       if (!_silent) {
         try {
-          await _player.setReleaseMode(ReleaseMode.stop);
-          await _player.play(AssetSource(widget.assetPath));
+          await _audio.setReleaseMode(ReleaseMode.stop);
+          await _audio.play(AssetSource(widget.assetPath));
         } on MissingPluginException {
           // No audioplayers behind this messenger (capture harness):
           // degrade to the simulated caption clock instead of

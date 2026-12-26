@@ -785,6 +785,19 @@ Future<void> main() async {
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+
+    // The voicemail captures play the real AudioWaveformBubble, whose
+    // unguarded player path would call into audioplayers. Answer every
+    // method on its channels with success/empty so no
+    // MissingPluginException can reach the framework; the bubble's
+    // listener-error swallow covers the event channels' activation.
+    const MethodChannel audio = MethodChannel('xyz.luan/audioplayers');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(audio, (MethodCall _) async => null);
+    const MethodChannel audioGlobal =
+        MethodChannel('xyz.luan/audioplayers.global');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(audioGlobal, (MethodCall _) async => null);
     await LocalStore.open();
     await IsarService.open();
   });
