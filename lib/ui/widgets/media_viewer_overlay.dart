@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
@@ -486,6 +487,12 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
   double _position = 0;
   String? _clipKey;
 
+  /// Set when playback falls back to the simulated clock because the
+  /// platform has no audioplayers implementation behind its
+  /// messenger (the store-capture harness): captions still advance,
+  /// only the sound is absent — same degradation as widget tests.
+  bool _simulated = false;
+
   /// Cached in initState: `ref` must not be touched in dispose
   /// (Riverpod asserts once the element deactivates), but dispose
   /// still owes the caption pill a hideIf.
@@ -505,16 +512,19 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     // to `assets/`. The catalog path is already bundle-absolute, so leaving the
     // prefix in place asks for `assets/assets/audio/...` and nothing plays.
     _player.audioCache.prefix = '';
-    _subs.add(_player.onPlayerComplete.listen((_) {
+    _subs.add(_player.onPlayerComplete
+        .listen((_) {
       _endCaptions();
       if (mounted) setState(() => _playing = false);
-    }));
+      // Channel-activation failures (no plugin behind this
+      // messenger) must never surface as unhandled stream errors.
+    }, onError: (Object _, StackTrace _) {}));
     // Captions ride the audio clock: every position event (play,
     // pause-resume, seek in the media viewer) re-picks the cue.
     _subs.add(_player.onPositionChanged.listen((Duration pos) {
       if (!mounted || !_playing) return;
       _captions.advanceTo(pos.inMicroseconds / 1000000);
-    }));
+    }, onError: (Object _, StackTrace _) {}));
   }
 
   @override
@@ -536,7 +546,13 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
 
   Future<void> _toggle() async {
     if (_playing) {
-      if (!_silent) await _player.pause();
+      if (!_silent && !_simulated) {
+        try {
+          await _player.pause();
+        } on MissingPluginException {
+          // Already-degraded playback: nothing to pause.
+        }
+      }
       _endCaptions();
       if (mounted) setState(() => _playing = false);
       return;
@@ -554,8 +570,15 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
       // calls are skipped there — the caption wiring below runs in
       // tests too, only the sound does not.
       if (!_silent) {
-        await _player.setReleaseMode(ReleaseMode.stop);
-        await _player.play(AssetSource(widget.assetPath));
+        try {
+          await _player.setReleaseMode(ReleaseMode.stop);
+          await _player.play(AssetSource(widget.assetPath));
+        } on MissingPluginException {
+          // No audioplayers behind this messenger (capture harness):
+          // degrade to the simulated caption clock instead of
+          // marking the recording failed.
+          _simulated = true;
+        }
       }
       if (mounted) setState(() => _playing = true);
       _beginCaptions();
@@ -595,7 +618,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     _clipKey = key;
     _position = 0;
     _captions.start(key, cues, widget.accent);
-    if (_silent) {
+    if (_silent || _simulated) {
       _clock?.cancel();
       _clock = Timer.periodic(const Duration(milliseconds: 100), (_) {
         _position += 0.1;
