@@ -138,11 +138,21 @@ class SubtitleFrame {
 }
 
 class SubtitleCaptionNotifier extends Notifier<SubtitleFrame?> {
+  /// Set when the owning scope is torn down. Caption cleanup can be
+  /// posted past the frame (the voice bubble's dispose does exactly
+  /// that), and by then the scope may already be gone — touching
+  /// `state` on a disposed notifier throws. Late calls no-op instead.
+  bool _disposed = false;
+
   @override
-  SubtitleFrame? build() => null;
+  SubtitleFrame? build() {
+    ref.onDispose(() => _disposed = true);
+    return null;
+  }
 
   /// Begin a clip's cues at the first cue.
   void start(String clipKey, List<SubtitleCue> cues, Color accent) {
+    if (_disposed) return;
     if (cues.isEmpty) {
       hide();
       return;
@@ -162,6 +172,7 @@ class SubtitleCaptionNotifier extends Notifier<SubtitleFrame?> {
   /// cue whose start is at or before it. No-op when already there,
   /// so per-tick position events don't rebuild the pill.
   void advanceTo(double seconds) {
+    if (_disposed) return;
     final SubtitleFrame? frame = state;
     if (frame == null) return;
     int index = 0;
@@ -172,11 +183,13 @@ class SubtitleCaptionNotifier extends Notifier<SubtitleFrame?> {
   }
 
   void hide() {
+    if (_disposed) return;
     if (state != null) state = null;
   }
 
   /// Clear only if the showing captions belong to [clipKey].
   void hideIf(String clipKey) {
+    if (_disposed) return;
     if (state?.clipKey == clipKey) state = null;
   }
 }
