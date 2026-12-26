@@ -1232,6 +1232,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
       environmentTime: save.environmentTime,
       environmentLocation: save.environmentLocation,
       environmentWeather: save.environmentWeather,
+      // A new chapter starts with a live relay even when the last one ended in
+      // a jammer: scripts restore the bars explicitly when a scene wants them
+      // down, and nothing in the new episode re-lifts a strength the previous
+      // episode's ending took away.
+      networkStatus: 'ONLINE',
+      signalStrength: 4,
       isRunning: false,
       interpreterStatus: InterpreterStatus.idle,
     );

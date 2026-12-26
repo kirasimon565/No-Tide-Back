@@ -45,6 +45,7 @@ import 'package:no_tide_back/core/constants/cast_directory.dart';
 import 'package:no_tide_back/core/constants/character_dossier.dart';
 import 'package:no_tide_back/core/util/story_clock.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
+import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
 import 'package:no_tide_back/app.dart';
@@ -775,6 +776,94 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
       tester.takeException();
+    });
+
+    testWidgets('BEGIN THE NEXT CHAPTER hands off to Episode 2 live',
+        (WidgetTester tester) async {
+      // The live twin of episode_handoff_test: not a cold start, but the
+      // player who just finished Episode 1 in this session, walked the
+      // stinger to its cliffhanger card, and tapped the button that promises
+      // the next chapter. The button used to only navigate to Phone Home —
+      // the hand-off lives in resume(), which a live session never reached,
+      // so the player was back on the finished episode's inbox with no way
+      // into Episode 2 short of the title screen's Continue.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+
+      late NtbProgram program;
+      await tester.runAsync(() async {
+        program = (await container.read(ntbProgramProvider.future)).program;
+      });
+      final int endingIdx = program.instructions
+          .indexWhere((NtbNode n) => n.name == 'end_scene');
+      expect(endingIdx, greaterThan(0));
+      expect(program.partForIndex(endingIdx), 4,
+          reason: 'the first ending in the program is Episode 1\'s');
+      await IsarService.instance.saveActive(
+        GameSaveState.fresh.copyWith(
+          slotId: 'active',
+          instructionPointerIndex: endingIdx,
+          partNumber: 4,
+          episodeNumber: 1,
+          variables: <String, dynamic>{
+            'episode_complete': true,
+            'multimedia_package_owned': false,
+          },
+        ),
+      );
+
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: rootNavigatorKey,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
+            home: const EpisodeEndScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      notifier.onEndScene(
+        'END OF EPISODE 1: THE CONTRACT',
+        'episode_02_part_1.ntb',
+      );
+
+      // Walk the stinger to the cliffhanger card in fake time.
+      bool buttonShown = false;
+      for (int i = 0; i < 90 && !buttonShown; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        buttonShown =
+            find.text('BEGIN THE NEXT CHAPTER').evaluate().isNotEmpty;
+      }
+      expect(buttonShown, isTrue,
+          reason: 'the cliffhanger card never offered the next chapter');
+      await tester.tap(find.text('BEGIN THE NEXT CHAPTER'));
+      // resume() does real async work (program is cached; the mirror writes
+      // are real), so let it run in real time.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final GameScreenState after = container.read(gameStateProvider);
+      expect(after.openingEpisode, 2,
+          reason: 'the live hand-off must park Episode 2 behind its chapter '
+              'screen (exception=${tester.takeException()})');
+      expect(after.save?.episodeNumber, 2);
+      expect(after.save?.partNumber, 5);
+      expect(find.byType(PhoneHomeScreen), findsOneWidget);
     });
 
     testWidgets('the stinger cards are not buried under the veil',

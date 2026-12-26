@@ -458,7 +458,7 @@
 @ui open="group_island"
 
 :: ep2_p4_scene9
-@environment location="Zuhause - Schlafzimmer" time="10:05 AM"
+@environment location="Zuhause - Schlafzimmer" time="10:05 AM" network="JAMMER"
 @ui open="group_island"
 @thought text="Der Kanal ist still. Zu still. Die Mädchen sind auf dem Boot. Kathy ist in Unterebene B. Chloe ist zu Hause. Etwas steht bevor."
 @sound file="static_glitch.mp3"
@@ -530,7 +530,7 @@
 @message id="ep2_p4_m159" chat="group_island" sender="maya" text="fast da, wir sind fast da"
 
 :: ep2_p4_scene10
-@environment location="Zuhause - Schlafzimmer" time="10:15 AM"
+@environment location="Zuhause - Schlafzimmer" time="10:15 AM" network="JAMMER"
 @ui open="group_island"
 @thought text="Das Signal geht. Der Bildschirm flackert. Der Jammer ist stärker, als ich kämpfen kann. Ich habe eine letzte Nachricht in mir."
 @if final_text_to_chloe == true

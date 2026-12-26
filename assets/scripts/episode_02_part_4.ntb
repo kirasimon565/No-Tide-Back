@@ -458,7 +458,7 @@
 @ui open="group_island"
 
 :: ep2_p4_scene9
-@environment location="Home - Bedroom" time="10:05 AM"
+@environment location="Home - Bedroom" time="10:05 AM" network="JAMMER"
 @ui open="group_island"
 @thought text="The channel is quiet. Too quiet. The girls are on the boat. Kathy is in Sub-Level B. Chloe is at home. Something is about to happen."
 @sound file="static_glitch.mp3"
@@ -530,7 +530,7 @@
 @message id="ep2_p4_m159" chat="group_island" sender="maya" text="almost there were almost there"
 
 :: ep2_p4_scene10
-@environment location="Home - Bedroom" time="10:15 AM"
+@environment location="Home - Bedroom" time="10:15 AM" network="JAMMER"
 @ui open="group_island"
 @thought text="The signal is going. The screen is flickering. The jammer is stronger than I can fight. I have one last message in me."
 @if final_text_to_chloe == true

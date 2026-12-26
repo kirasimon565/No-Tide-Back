@@ -104,7 +104,13 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
     ref.listenManual<EpisodeEnding?>(
       gameStateProvider.select((GameScreenState state) => state.ending),
       (EpisodeEnding? previous, EpisodeEnding? next) {
-        if (next == null) return;
+        if (next == null) {
+          // The ending cleared (a hand-off, a replay): the next finished
+          // episode in this session is a new ending and must raise its own
+          // stinger. Keyed forever, the gate would swallow it silently.
+          _shownFor = null;
+          return;
+        }
         // One stinger per ending. A resumed finished save lands here again, and
         // re-opening it on every change would trap the player on black.
         _openStinger('${next.title}|${next.nextEpisode}');
@@ -180,17 +186,25 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     setState(() => _showCliffhanger = true);
   }
 
-  void _openWaitingHub() {
+  Future<void> _openWaitingHub() async {
     if (!mounted || _stingerDone) return;
     setState(() => _stingerDone = true);
     final EpisodeEnding? ending = ref.read(gameStateProvider).ending;
     // **Where the stinger hands off depends on whether there is a chapter to hand
     // to.** This used to always open the waiting relay, which is right only at the
-    // end of the installed season. With a later episode installed, the hand-off has
-    // already opened it (see `_startNextEpisode`), and sending the player to the
-    // waiting screen instead would park them in front of "the next chapter is on its
-    // way" about the chapter they were just moved into.
+    // end of the installed season. With a later episode installed, the player
+    // belongs in that chapter — but the hand-off itself (`_startNextEpisode`)
+    // only runs inside `resume()`, which the title screen's Continue button and
+    // a cold start call, and which nothing in a live session reached. The button
+    // said BEGIN THE NEXT CHAPTER and delivered the player to Phone Home with
+    // the finished episode's inbox still on screen and no way into the next
+    // chapter short of backing out to the title. So run the resume here: it
+    // reads the checkpoint this ending just wrote, hands off, and parks the new
+    // chapter behind its assemble screen (`openingEpisode`), which the overlay
+    // host shows above Phone Home when we land there.
     if (AppConfig.hasNextEpisode) {
+      await ref.read(gameStateProvider.notifier).resume();
+      if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: 'phone'),
