@@ -386,7 +386,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(NtbStatusBar),
-          matching: find.text('07:42 AM'),
+          matching: find.text('7:42 AM'),
         ),
         findsOneWidget,
       );
@@ -443,7 +443,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('she / her'));
+      await tester.tap(find.text('she/her'));
       await tester.pump();
       expect(
         find.text('hey Noor! did she get home ok? night sis'),
@@ -1995,7 +1995,7 @@ void main() {
       // entry, no back arrow. Coins live on Home and in the store sheet; the
       // profile entry is the framed portrait disc on the OS home screen.
       expect(find.byIcon(Icons.toll_rounded), findsNothing);
-      expect(find.text('07:42 AM'), findsOneWidget);
+      expect(find.text('7:42 AM'), findsOneWidget);
       expect(find.byIcon(Icons.person_outline_rounded), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -2236,7 +2236,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('07:42 AM'), findsOneWidget);
+      expect(find.text('7:42 AM'), findsOneWidget);
       expect(find.byIcon(Icons.toll_rounded), findsNothing);
       // The old hardware readout is gone.
       expect(find.text('Home - Bedroom'), findsNothing);
@@ -2572,7 +2572,7 @@ void main() {
       expect(tester.getRect(find.byType(InboxBackdrop)).top, 0,
           reason: 'the cliff does not reach the top of the screen');
       expect(
-        tester.getRect(find.text('07:42 AM')).top,
+        tester.getRect(find.text('7:42 AM')).top,
         greaterThan(47),
         reason: 'the clock is under the camera cutout',
       );
