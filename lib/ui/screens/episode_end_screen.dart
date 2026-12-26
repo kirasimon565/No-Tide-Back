@@ -202,7 +202,16 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     // reads the checkpoint this ending just wrote, hands off, and parks the new
     // chapter behind its assemble screen (`openingEpisode`), which the overlay
     // host shows above Phone Home when we land there.
-    if (AppConfig.hasNextEpisode) {
+    //
+    // The question is "does a chapter follow the one just finished", not
+    // `hasNextEpisode` — that one asks what follows the *newest installed*
+    // episode, so it is false whenever Episode 2 is the newest thing shipped,
+    // including at the end of Episode 1. Asked of the season, the hand-off
+    // branch could never run; asked of the cleared episode, it runs exactly
+    // when there is somewhere to hand off to.
+    final int clearedEpisode =
+        ref.read(gameStateProvider.notifier).playerEpisode;
+    if (AppConfig.hasInstalledAfter(clearedEpisode)) {
       await ref.read(gameStateProvider.notifier).resume();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
@@ -439,7 +448,12 @@ class _EpisodeEndCliffhanger extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 10, 24, 18),
                 child: CinematicOutlineButton(
-                  label: AppConfig.hasNextEpisode
+                  // The cleared episode's successor, not the season's: see
+                  // `_openWaitingHub`. With Episode 2 the newest installed
+                  // chapter, `hasNextEpisode` would label Episode 1's ending
+                  // as the season finale.
+                  label: AppConfig.hasInstalledAfter(
+                          wait.completedEpisodeNumber)
                       ? context.tr('episode_end.next_chapter')
                       : context.tr('episode_end.open_relay'),
                   onPressed: onContinue,
