@@ -3400,7 +3400,15 @@ void main() {
             in Directory('assets/scripts').listSync())
           if (entity is File && entity.path.endsWith('.ntb')) entity.path,
       ]..sort();
-      final List<String> declared = <String>[...AppConfig.allScripts]..sort();
+      // Locale files are declared in localizedEpisodeScripts (structural
+      // twins of the EN canonicals, parity-gated in CI), so they are part
+      // of the declared set rather than undeclared dead content.
+      final List<String> declared = <String>[
+        ...AppConfig.allScripts,
+        for (final Map<int, List<String>> byEpisode
+            in AppConfig.localizedEpisodeScripts.values)
+          for (final List<String> files in byEpisode.values) ...files,
+      ]..sort();
       expect(declared, equals(onDisk),
           reason: 'AppConfig.episodeScripts and assets/scripts disagree');
     });
