@@ -523,6 +523,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     _subs.add(_audio.onPlayerComplete
         .listen((_) {
       _endCaptions();
+      _position = _durationSeconds(widget.duration);
       if (mounted) setState(() => _playing = false);
       // Channel-activation failures (no plugin behind this
       // messenger) must never surface as unhandled stream errors.
@@ -531,7 +532,9 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     // pause-resume, seek in the media viewer) re-picks the cue.
     _subs.add(_audio.onPositionChanged.listen((Duration pos) {
       if (!mounted || !_playing) return;
-      _captions.advanceTo(pos.inMicroseconds / 1000000);
+      _position = pos.inMicroseconds / 1000000;
+      _captions.advanceTo(_position);
+      setState(() {});
     }, onError: (Object _, StackTrace _) {}));
   }
 
@@ -592,6 +595,15 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
         try {
           await _audio.setReleaseMode(ReleaseMode.stop);
           await _audio.play(AssetSource(widget.assetPath));
+          // play() starts at zero; a tap-seek or pause-resume keeps
+          // its playhead instead. (At/past the end is a replay:
+          // leave the player at zero.)
+          final double total = _durationSeconds(widget.duration);
+          if (_position > 0.05 && (total <= 0 || _position < total)) {
+            await _audio.seek(
+              Duration(milliseconds: (_position * 1000).round()),
+            );
+          }
         } on MissingPluginException {
           // No audioplayers behind this messenger (capture harness):
           // degrade to the simulated caption clock instead of
@@ -635,13 +647,18 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     );
     if (cues.isEmpty) return;
     _clipKey = key;
-    _position = 0;
+    // A fresh play — or a replay after completion, when the
+    // playhead sits at the end — starts at zero; resuming after a
+    // pause or a tap-seek keeps the playhead where it was.
+    if (total > 0 && _position >= total) _position = 0;
     _captions.start(key, cues, widget.accent);
+    _captions.advanceTo(_position);
     if (_silent || _simulated) {
       _clock?.cancel();
       _clock = Timer.periodic(const Duration(milliseconds: 100), (_) {
         _position += 0.1;
         if (!mounted) return;
+        setState(() {});
         if (total > 0 && _position >= total) {
           _endCaptions();
           setState(() => _playing = false);
@@ -676,10 +693,57 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
     return double.tryParse(label) ?? 0;
   }
 
-  static const List<double> _bars = <double>[
-    0.3, 0.6, 0.9, 0.5, 0.35, 0.75, 1.0, 0.55, 0.4, 0.7,
-    0.85, 0.45, 0.3, 0.65, 0.95, 0.6, 0.42, 0.5, 0.8, 0.35,
-  ];
+  /// Waveform bar heights seeded by clip path: every voice
+  /// message wears a distinct, stable pattern (the same file
+  /// always renders the same shape) instead of one shared
+  /// silhouette. Real peaks would need decoding the audio; a
+  /// per-clip seed gives the same "unique fingerprint" read.
+  late final List<double> _bars = _seedBars(widget.assetPath);
+
+  static List<double> _seedBars(String seed) {
+    int h = 2166136261;
+    for (final int c in seed.codeUnits) {
+      h ^= c;
+      h = (h * 16777619) & 0xFFFFFFFF;
+    }
+    int x = h == 0 ? 0x9E3779B9 : h;
+    int next() {
+      x ^= (x << 13) & 0xFFFFFFFF;
+      x ^= x >> 17;
+      x ^= (x << 5) & 0xFFFFFFFF;
+      x &= 0xFFFFFFFF;
+      return x;
+    }
+
+    return List<double>.generate(
+      20,
+      (_) => 0.25 + (next() % 1000) / 1000 * 0.75,
+    );
+  }
+
+  /// '0:04' for [seconds] — minutes unpadded, seconds zero-padded.
+  static String _formatClock(double seconds) {
+    final int s = seconds < 0 ? 0 : seconds.floor();
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+
+  /// Tap-to-seek on the waveform: move the playhead — and, while
+  /// playing, the captions — to the tapped fraction of the clip.
+  void _seekToFraction(double fraction) {
+    final double total = _durationSeconds(widget.duration);
+    if (total <= 0) return;
+    _position = (fraction * total).clamp(0.0, total).toDouble();
+    if (_playing) _captions.advanceTo(_position);
+    final AudioPlayer? player = _player;
+    if (player != null && !_silent && !_simulated) {
+      unawaited(
+        player
+            .seek(Duration(milliseconds: (_position * 1000).round()))
+            .onError((Object _, StackTrace _) {}),
+      );
+    }
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -720,31 +784,54 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: SizedBox(
-                height: 30,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: <Widget>[
-                    for (int i = 0; i < _bars.length; i++)
-                      Expanded(
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 1),
-                          height: 6 + _bars[i] * 22,
-                          decoration: BoxDecoration(
-                            color: widget.accent.withValues(
-                              alpha: _playing ? 0.85 : 0.4,
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final double total = _durationSeconds(widget.duration);
+                  final double played = total > 0
+                      ? (_position / total).clamp(0.0, 1.0).toDouble()
+                      : 0.0;
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (TapDownDetails details) {
+                      if (constraints.maxWidth > 0) {
+                        _seekToFraction(
+                          details.localPosition.dx / constraints.maxWidth,
+                        );
+                      }
+                    },
+                    child: SizedBox(
+                      height: 30,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: <Widget>[
+                          for (int i = 0; i < _bars.length; i++)
+                            Expanded(
+                              child: Container(
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 1),
+                                height: 6 + _bars[i] * 22,
+                                decoration: BoxDecoration(
+                                  // The waveform is the progress bar:
+                                  // played bars wear the accent, the
+                                  // rest waits in dim grey.
+                                  color: (i + 0.5) / _bars.length <= played
+                                      ? widget.accent
+                                      : const Color(0xFF3A3A3A),
+                                  borderRadius: BorderRadius.circular(1),
+                                ),
+                              ),
                             ),
-                            borderRadius: BorderRadius.circular(1),
-                          ),
-                        ),
+                        ],
                       ),
-                  ],
-                ),
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(width: 8),
             Text(
-              widget.duration,
+              '${_formatClock(_position)} / '
+              '${_formatClock(_durationSeconds(widget.duration))}',
               style: AppTypography.scriptCaption.copyWith(fontSize: 14),
             ),
           ],

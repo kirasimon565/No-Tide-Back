@@ -78,20 +78,16 @@
       "text": "Whoever you are — if this reaches you, I'm locked in Sub-Level B."
     },
     {
-      "t": 2.0,
+      "t": 2.5,
       "text": "They dragged me through the pipes. I did not open that door."
     },
     {
-      "t": 4.0,
-      "text": "I was never the mole. Stay away from the west column."
+      "t": 5.0,
+      "text": "I was never the mole. Stay away from the west column. Please —"
     },
     {
-      "t": 6.0,
-      "text": "Please — find Abigail's brother. He's close."
-    },
-    {
-      "t": 8.0,
-      "text": "He's close to all of you."
+      "t": 7.5,
+      "text": "find Abigail's brother. He's close. He's close to all of you."
     }
   ],
   "doc.doc_genome_match.header": "GENOME SEQUENCE COMPARISON — RUN 0417 — MATCH: 100%",

@@ -75,22 +75,26 @@
   "subtitle.ep2_jessica_full_voice": [
     {
       "t": 0.0,
-      "text": "Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B"
+      "text": "Wer immer du bist — wenn das dich erreicht,"
     },
     {
-      "t": 2.0,
-      "text": "eingesperrt. Sie haben mich durch die Rohre gezerrt."
+      "t": 1.7,
+      "text": "ich bin in Unterebene B eingesperrt."
     },
     {
-      "t": 4.0,
+      "t": 3.3,
+      "text": "Sie haben mich durch die Rohre gezerrt."
+    },
+    {
+      "t": 5.0,
       "text": "Ich habe diese Tür nicht geöffnet. Ich war nie der Maulwurf."
     },
     {
-      "t": 6.0,
+      "t": 6.7,
       "text": "Bleib weg von der Westsäule. Bitte — finde Abigails Bruder."
     },
     {
-      "t": 8.0,
+      "t": 8.3,
       "text": "Er ist euch nah. Er ist direkt bei euch."
     }
   ],

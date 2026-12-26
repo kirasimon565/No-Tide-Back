@@ -390,9 +390,17 @@ void main() {
         tester.widget<SubtitleCaption>(find.byType(SubtitleCaption)).text,
         startsWith('Wer immer du bist'),
       );
-      // ...and the pill advances with the audio clock: ~5s into the
-      // clip the Maulwurf cue (t=4.0) is the one showing.
-      await tester.pump(const Duration(seconds: 5));
+      // ...and the pill advances with the audio clock: ~6s into the
+      // clip the Maulwurf cue (t=5.0) is the one showing, and the
+      // elapsed/total clock has ticked with playback.
+      final String clockBefore =
+          tester.widget<Text>(find.textContaining('/')).data!;
+      await tester.pump(const Duration(seconds: 6));
+      final String clockAfter =
+          tester.widget<Text>(find.textContaining('/')).data!;
+      expect(clockAfter, endsWith('/ 0:10'));
+      expect(clockAfter, isNot(clockBefore),
+          reason: 'elapsed clock must tick with playback');
       expect(
         tester.widget<SubtitleCaption>(find.byType(SubtitleCaption)).text,
         contains('Maulwurf'),

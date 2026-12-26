@@ -285,10 +285,9 @@ class AppLocalizations {
     ],
     'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
       SubtitleCue(t: 0.0, text: 'Whoever you are — if this reaches you, I\'m locked in Sub-Level B.'),
-      SubtitleCue(t: 2.0, text: 'They dragged me through the pipes. I did not open that door.'),
-      SubtitleCue(t: 4.0, text: 'I was never the mole. Stay away from the west column.'),
-      SubtitleCue(t: 6.0, text: 'Please — find Abigail\'s brother. He\'s close.'),
-      SubtitleCue(t: 8.0, text: 'He\'s close to all of you.'),
+      SubtitleCue(t: 2.5, text: 'They dragged me through the pipes. I did not open that door.'),
+      SubtitleCue(t: 5.0, text: 'I was never the mole. Stay away from the west column. Please —'),
+      SubtitleCue(t: 7.5, text: 'find Abigail\'s brother. He\'s close. He\'s close to all of you.'),
     ],
   };
   static const Map<String, List<SubtitleCue>> subtitleCuesDe =
@@ -298,11 +297,12 @@ class AppLocalizations {
       SubtitleCue(t: 4.0, text: 'Ich bin immer noch… im Gebäude…'),
     ],
     'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
-      SubtitleCue(t: 0.0, text: 'Wer immer du bist — wenn das dich erreicht, ich bin in Unterebene B'),
-      SubtitleCue(t: 2.0, text: 'eingesperrt. Sie haben mich durch die Rohre gezerrt.'),
-      SubtitleCue(t: 4.0, text: 'Ich habe diese Tür nicht geöffnet. Ich war nie der Maulwurf.'),
-      SubtitleCue(t: 6.0, text: 'Bleib weg von der Westsäule. Bitte — finde Abigails Bruder.'),
-      SubtitleCue(t: 8.0, text: 'Er ist euch nah. Er ist direkt bei euch.'),
+      SubtitleCue(t: 0.0, text: 'Wer immer du bist — wenn das dich erreicht,'),
+      SubtitleCue(t: 1.7, text: 'ich bin in Unterebene B eingesperrt.'),
+      SubtitleCue(t: 3.3, text: 'Sie haben mich durch die Rohre gezerrt.'),
+      SubtitleCue(t: 5.0, text: 'Ich habe diese Tür nicht geöffnet. Ich war nie der Maulwurf.'),
+      SubtitleCue(t: 6.7, text: 'Bleib weg von der Westsäule. Bitte — finde Abigails Bruder.'),
+      SubtitleCue(t: 8.3, text: 'Er ist euch nah. Er ist direkt bei euch.'),
     ],
   };
   static const Map<String, List<SubtitleCue>> subtitleCuesFr =
@@ -312,10 +312,10 @@ class AppLocalizations {
       SubtitleCue(t: 4.0, text: 'Je suis toujours… dans le bâtiment…'),
     ],
     'subtitle.ep2_jessica_full_voice': <SubtitleCue>[
-      SubtitleCue(t: 0.0, text: 'Qui que tu sois — si ce message te parvient, je suis enfermé dans le'),
-      SubtitleCue(t: 1.7, text: 'sous-niveau B. Ils m\'ont traînée par les tuyaux.'),
-      SubtitleCue(t: 3.3, text: 'Je n\'ai pas ouvert cette porte. Je n\'ai jamais été la taupe.'),
-      SubtitleCue(t: 5.0, text: 'Reste loin de la colonne ouest.'),
+      SubtitleCue(t: 0.0, text: 'Qui que tu sois — si ce message te parvient,'),
+      SubtitleCue(t: 1.7, text: 'je suis enfermé dans le sous-niveau B.'),
+      SubtitleCue(t: 3.3, text: 'Ils m\'ont traînée par les tuyaux. Je n\'ai pas ouvert cette porte.'),
+      SubtitleCue(t: 5.0, text: 'Je n\'ai jamais été la taupe. Reste loin de la colonne ouest.'),
       SubtitleCue(t: 6.7, text: 'S\'il te plaît — retrouve le frère d\'Abigail. Il est proche.'),
       SubtitleCue(t: 8.3, text: 'Il est tout près de vous.'),
     ],
@@ -381,22 +381,45 @@ class AppLocalizations {
     return chunkCues(line, clipDuration);
   }
 
-  /// Even fallback chunking: split [line] into word-boundary chunks
-  /// of at most ~80 characters, timed evenly across [clipDuration]
-  /// so the captions roughly track the spoken pace.
+  /// Even fallback chunking for clips without authored cues: pack
+  /// [line] into clause-sized pieces, breaking only after
+  /// sentence/clause punctuation (. , —) so a cue never ends
+  /// mid-phrase, each at most two rendered lines (~68 characters),
+  /// timed evenly across [clipDuration]. A single clause longer
+  /// than that is word-chunked as a last resort.
   static List<SubtitleCue> chunkCues(String line, Duration clipDuration) {
-    const int maxChars = 80;
+    const int maxChars = 68;
+    final List<String> pieces = <String>[];
+    for (final String segment in _clauseSegments(line)) {
+      if (segment.isEmpty) continue;
+      if (segment.length <= maxChars) {
+        pieces.add(segment);
+        continue;
+      }
+      String wordChunk = '';
+      for (final String word in segment.split(' ')) {
+        if (word.isEmpty) continue;
+        if (wordChunk.isEmpty) {
+          wordChunk = word;
+        } else if (wordChunk.length + 1 + word.length <= maxChars) {
+          wordChunk = '$wordChunk $word';
+        } else {
+          pieces.add(wordChunk);
+          wordChunk = word;
+        }
+      }
+      if (wordChunk.isNotEmpty) pieces.add(wordChunk);
+    }
     final List<String> chunks = <String>[];
     String current = '';
-    for (final String word in line.split(' ')) {
-      if (word.isEmpty) continue;
+    for (final String piece in pieces) {
       if (current.isEmpty) {
-        current = word;
-      } else if (current.length + 1 + word.length <= maxChars) {
-        current = '$current $word';
+        current = piece;
+      } else if (current.length + 1 + piece.length <= maxChars) {
+        current = '$current $piece';
       } else {
         chunks.add(current);
-        current = word;
+        current = piece;
       }
     }
     if (current.isNotEmpty) chunks.add(current);
@@ -409,6 +432,23 @@ class AppLocalizations {
           text: chunks[i],
         ),
     ];
+  }
+
+  /// Split after sentence/clause punctuation followed by a space,
+  /// keeping the punctuation with the segment it ends — 'One, two.
+  /// Three — four' -> ['One,', 'two.', 'Three —', 'four'].
+  static List<String> _clauseSegments(String text) {
+    final List<String> out = <String>[];
+    int start = 0;
+    for (int i = 0; i < text.length - 1; i++) {
+      final String ch = text[i];
+      if ((ch == '.' || ch == ',' || ch == '—') && text[i + 1] == ' ') {
+        out.add(text.substring(start, i + 1));
+        start = i + 2;
+      }
+    }
+    out.add(text.substring(start));
+    return out;
   }
 
   /// [t] with `{placeholder}` substitution (counts, names).
