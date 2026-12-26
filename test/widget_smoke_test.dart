@@ -2901,7 +2901,7 @@ void main() {
       // review-casefile-* captures in the store pipeline.
       expect(find.text('B.H. HOLDINGS · CASE FILE · SECTOR FOUR'), findsOneWidget);
       expect(find.text('Case File'), findsOneWidget);
-      expect(find.textContaining('active leads'), findsOneWidget);
+      expect(find.textContaining('active lead'), findsOneWidget);
       expect(find.text('The Board'), findsOneWidget);
       expect(find.text('Multimedia Files'), findsOneWidget);
       // Switching tabs works and, with the pack locked, offers the unlock.
