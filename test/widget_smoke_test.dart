@@ -2425,11 +2425,12 @@ void main() {
         expect(drawerText(label), findsOneWidget, reason: label);
       }
       // Alphabetical (nine apps, three to a row): Blue left of Dead
-      // Reckoning on row one; Terminal (last) below the Settings row.
+      // Reckoning on row one; Terminal (last) right of Settings on the
+      // final row.
       expect(tester.getTopLeft(drawerText('Blue')).dx,
           lessThan(tester.getTopLeft(drawerText('Dead Reckoning')).dx));
-      expect(tester.getTopLeft(drawerText('Terminal')).dy,
-          greaterThan(tester.getTopLeft(drawerText('Settings')).dy));
+      expect(tester.getTopLeft(drawerText('Terminal')).dx,
+          greaterThan(tester.getTopLeft(drawerText('Settings')).dx));
 
       // Pill tap in the drawer pops back to Home. Scoped to the drawer
       // subtree: find.byKey alone also matches Home's pill underneath
