@@ -201,6 +201,19 @@ void main() {
       // same way for the abort action).
       final Finder lookAtFrame =
           find.text('Look at the frame', skipOffstage: false);
+      // TEMP DIAGNOSTIC (remove once green): dump what the tree holds.
+      if (lookAtFrame.evaluate().isEmpty) {
+        final List<String> dbg = tester
+            .widgetList<Text>(find.byType(Text, skipOffstage: false))
+            .map((Text t) => t.data ?? '<rich>')
+            .toList();
+        fail('DIAGQA1 recovered='
+            '${find.textContaining('recovered', skipOffstage: false).evaluate().length} '
+            'scrollables=${find.byType(Scrollable).evaluate().length} '
+            'listviews=${find.byType(ListView).evaluate().length} '
+            'tuner=${find.byWidgetPredicate((Widget w) => w.runtimeType.toString().contains('SignalTuner'), skipOffstage: false).evaluate().length} '
+            'texts=$dbg');
+      }
       for (final ScrollableState sc
           in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
         sc.position.jumpTo(sc.position.maxScrollExtent);

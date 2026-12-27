@@ -2888,10 +2888,19 @@ void main() {
         s.position.jumpTo(s.position.maxScrollExtent);
       }
       await tester.pump();
+      if (abortAction.evaluate().isEmpty) {
+        final List<String> dbg = tester
+            .widgetList<Text>(find.byType(Text, skipOffstage: false))
+            .map((Text t) => t.data ?? '<rich>')
+            .toList();
+        fail('DIAGABORT scrollables='
+            '${find.byType(Scrollable).evaluate().length} '
+            'listviews=${find.byType(ListView).evaluate().length} '
+            'tuner=${find.byWidgetPredicate((Widget w) => w.runtimeType.toString().contains('SignalTuner'), skipOffstage: false).evaluate().length} '
+            'texts=$dbg');
+      }
       expect(abortAction, findsOneWidget,
-          reason: 'the unresolved puzzle should expose its abort action '
-              '(scrollables=${find.byType(Scrollable).evaluate().length} '
-              'abortBuilt=${abortAction.evaluate().length})');
+          reason: 'the unresolved puzzle should expose its abort action');
       await tester.ensureVisible(abortAction);
       await tester.pump();
       await tester.tap(abortAction);
