@@ -1227,7 +1227,6 @@ class _ChartPainter extends CustomPainter {
     required this.heading,
     required this.targetPoint,
     required this.elapsed,
-    this.sweepPeriod = 4.0,
     this.chartOnly = false,
   });
 
@@ -1239,17 +1238,15 @@ class _ChartPainter extends CustomPainter {
   final Offset? targetPoint;
   final double elapsed;
 
-  /// Seconds per sweep revolution: a full turn every four seconds.
-  final double sweepPeriod;
-
   /// Chart-book view: wakes and water only — no boat, no live wake.
   final bool chartOnly;
 
   Offset _px(Offset normalized, Size size) =>
       Offset(normalized.dx * size.width, normalized.dy * size.height);
 
+  /// One sweep revolution every four seconds.
   double get _sweepAngle =>
-      (elapsed % sweepPeriod) / sweepPeriod * math.pi * 2 - math.pi / 2;
+      (elapsed % 4.0) / 4.0 * math.pi * 2 - math.pi / 2;
 
   /// 0..1: how strongly the sweep's trailing wedge has just passed [px]
   /// (1 = right on the leading edge, 0 = not lit).
@@ -1698,9 +1695,7 @@ class _ChartPainter extends CustomPainter {
       old.boat != boat ||
       old.heading != heading ||
       old.targetPoint != targetPoint ||
-      old.elapsed != elapsed ||
-      old.sweepPeriod != sweepPeriod ||
-      old.chartOnly != chartOnly;
+      old.elapsed != elapsed || old.chartOnly != chartOnly;
 }
 
 /// The menu's backdrop: dark water, a faint graticule, drifting fog

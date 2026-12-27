@@ -7,6 +7,7 @@
 // in this suite: the bare-English fallback map is empty by design, so a
 // delegate-less host renders raw keys ('dr.start') instead of 'Set sail'.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/i18n/app_localizations.dart';
@@ -179,7 +180,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     if (tester.widget<Switch>(hapticsSwitch).value) {
       final HitTestResult hit = HitTestResult();
-      tester.binding.hitTestOnBinding(hit, center);
+      tester.binding.renderViews.first.hitTest(hit, position: center);
       final String path =
           hit.path.map((HitTestEntry e) => e.target.runtimeType.toString()).join(' < ');
       fail('DIAG gesture did not flip haptics switch: '
