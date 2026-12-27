@@ -838,7 +838,7 @@ class _NewMessagesRule extends StatelessWidget {
       builder: (BuildContext context, double opacity, Widget? child) =>
           Opacity(opacity: opacity, child: child),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
         child: Row(
           children: <Widget>[
             const Expanded(
@@ -848,7 +848,7 @@ class _NewMessagesRule extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -857,7 +857,7 @@ class _NewMessagesRule extends StatelessWidget {
                     children: <Widget>[
                       Icon(
                         Icons.chat_bubble_outline_rounded,
-                        size: 14,
+                        size: 12,
                         color: grey,
                       ),
                       Positioned(
@@ -868,17 +868,17 @@ class _NewMessagesRule extends StatelessWidget {
                             color: grey,
                             shape: BoxShape.circle,
                           ),
-                          child: SizedBox(width: 4, height: 4),
+                          child: SizedBox(width: 3.5, height: 3.5),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 4),
                   Text(
                     label,
                     style: AppTypography.label.copyWith(
                       color: grey,
-                      fontSize: 11,
+                      fontSize: 10,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.5,
                     ),
