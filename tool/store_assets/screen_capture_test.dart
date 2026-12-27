@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:no_tide_back/app.dart' show buildNoTideBackTheme;
+import 'package:no_tide_back/core/theme/app_typography.dart';
 import 'package:no_tide_back/core/i18n/app_localizations.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
@@ -1524,6 +1525,85 @@ Future<void> main() async {
         }
       },
       runPrepareAsync: false,
+    );
+
+    // TEMP FONT PROBE (remove after diagnosis): one capture that shows
+    // which style constructions render real glyphs cleanly in the
+    // harness and which fall back (boxes / yellow fallback underline).
+    await _capture(
+      tester,
+      'review-fontprobe',
+      Builder(
+        builder: (BuildContext context) => ColoredBox(
+          color: const Color(0xFF0A141E),
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'P1 explicit Inter 14',
+                  style: TextStyle(
+                      fontFamily: 'Inter', fontSize: 14, color: Colors.white),
+                ),
+                const Text(
+                  'P2 explicit Inter w700 16',
+                  style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white),
+                ),
+                const Text(
+                  'P3 null family 14',
+                  style: TextStyle(fontSize: 14, color: Colors.white),
+                ),
+                Text(
+                  'P4 AppTypography.body direct',
+                  style: AppTypography.body,
+                ),
+                Text(
+                  'P5 AppTypography.bodySmall copyWith',
+                  style: AppTypography.bodySmall
+                      .copyWith(color: Colors.white),
+                ),
+                const Text(
+                  'P6 Michroma 14',
+                  style: TextStyle(
+                      fontFamily: 'Michroma',
+                      fontSize: 14,
+                      color: Colors.white),
+                ),
+                const Text(
+                  'P7 Inter 11 grey',
+                  style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11,
+                      color: Color(0xFF8CA3B8)),
+                ),
+                const Text(
+                  'P8 Inter 14 height 1.42',
+                  style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      height: 1.42,
+                      color: Colors.white),
+                ),
+                DefaultTextStyle(
+                  style: AppTypography.body,
+                  child: const Text(
+                    'P9 inherits DefaultTextStyle body 14',
+                    style: TextStyle(fontSize: 14, color: Colors.white),
+                  ),
+                ),
+                const Text(
+                  'P10 theme bodyMedium via Theme.of',
+                  style: TextStyle(fontSize: 14, color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
 
     // DEAD RECKONING polish: the main menu over dark water with the

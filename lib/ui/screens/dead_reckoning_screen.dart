@@ -1869,7 +1869,7 @@ class _ChartPainter extends CustomPainter {
   /// to the heading; in the chart book she rides the newest wake.
   void _drawBoat(Canvas canvas, Size size) {
     final Offset c = _px(boat, size);
-    final double L = size.width * 0.088; // hull length
+    final double L = size.width * 0.10; // hull length
     final double B = L * 0.40; // beam
     final double glow = _sweepGlow(c, size);
     if (glow > 0) {
@@ -2374,7 +2374,7 @@ class _FishingPainter extends CustomPainter {
     final bool dipped = phase == _FishPhase.dipped;
     final bool reeling = phase == _FishPhase.reeling;
 
-    final Offset butt = Offset(w * 1.04, -h * 0.045);
+    final Offset butt = Offset(w * 0.99, -h * 0.015);
     Offset tip = Offset(w * 0.60, h * 0.13);
     if (dipped) {
       tip = Offset(w * 0.555, h * 0.20) +
@@ -2405,7 +2405,7 @@ class _FishingPainter extends CustomPainter {
       final Offset tan = _unit(_bezTan(butt, mid, tip, u));
       Offset n = Offset(-tan.dy, tan.dx);
       if (n.dy < 0) n = -n;
-      final double hw = (w * 0.011) * (1 - u) + (w * 0.003) * u;
+      final double hw = (w * 0.0135) * (1 - u) + (w * 0.0038) * u;
       pts.add(p);
       left.add(p + n * hw);
       right.add(p - n * hw);
@@ -2418,7 +2418,19 @@ class _FishingPainter extends CustomPainter {
       blank.lineTo(p.dx, p.dy);
     }
     blank.close();
-    canvas.drawPath(blank, Paint()..color = const Color(0xFF26313C));
+    canvas.drawPath(blank, Paint()..color = const Color(0xFF3D4E5E));
+    // Lit top edge so the blank reads against dark water.
+    final Path topEdge = Path()..moveTo(right.first.dx, right.first.dy);
+    for (final Offset p in right.skip(1)) {
+      topEdge.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(
+      topEdge,
+      Paint()
+        ..color = const Color(0xFFD8DEE4).withValues(alpha: 0.28)
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round,
+    );
 
     // Cork grip over the butt section.
     final Path cork = Path();
@@ -2428,7 +2440,7 @@ class _FishingPainter extends CustomPainter {
       final Offset tan = _unit(_bezTan(butt, mid, tip, u));
       Offset n = Offset(-tan.dy, tan.dx);
       if (n.dy < 0) n = -n;
-      final double hw = ((w * 0.011) * (1 - u) + (w * 0.003) * u) * 1.45;
+      final double hw = ((w * 0.0135) * (1 - u) + (w * 0.0038) * u) * 1.45;
       if (i == 0) {
         cork.moveTo((p + n * hw).dx, (p + n * hw).dy);
       } else {
@@ -2443,14 +2455,14 @@ class _FishingPainter extends CustomPainter {
           Offset nn = Offset(-tt.dy, tt.dx);
           if (nn.dy < 0) nn = -nn;
           final double hh =
-              ((w * 0.011) * (1 - uu) + (w * 0.003) * uu) * 1.45;
+              ((w * 0.0135) * (1 - uu) + (w * 0.0038) * uu) * 1.45;
           final Offset qq = pp - nn * hh;
           cork.lineTo(qq.dx, qq.dy);
         }
       }
     }
     cork.close();
-    canvas.drawPath(cork, Paint()..color = const Color(0xFFC8A06A));
+    canvas.drawPath(cork, Paint()..color = const Color(0xFFD9B380));
 
     // Guide rings riding under the blank.
     final Paint guide = Paint()
@@ -2470,15 +2482,15 @@ class _FishingPainter extends CustomPainter {
     }
 
     // Reel at the grip's lower end.
-    final Offset reelP = _bez(butt, mid, tip, 0.19);
+    final Offset reelP = _bez(butt, mid, tip, 0.15);
     canvas.drawCircle(
       reelP,
-      w * 0.021,
-      Paint()..color = const Color(0xFF39485A),
+      w * 0.025,
+      Paint()..color = const Color(0xFF46586A),
     );
     canvas.drawCircle(
       reelP,
-      w * 0.021,
+      w * 0.025,
       Paint()
         ..color = const Color(0xFF10161D)
         ..style = PaintingStyle.stroke
@@ -2486,7 +2498,7 @@ class _FishingPainter extends CustomPainter {
     );
     canvas.drawCircle(
       reelP,
-      w * 0.0095,
+      w * 0.011,
       Paint()..color = const Color(0xFFC7A33B),
     );
 
