@@ -30,7 +30,7 @@ import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
-import 'package:no_tide_back/models/phone_os.dart' show HsvAccent, WallpaperDef;
+import 'package:no_tide_back/models/phone_os.dart' show HsvAccent;
 import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/app_providers.dart'
     show AuthUserInfo, NtbParserResult, authUserProvider, ntbProgramProvider;
@@ -44,7 +44,6 @@ import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
 import 'package:no_tide_back/ui/screens/blue_lab_screen.dart';
-import 'package:no_tide_back/ui/screens/wallpaper_picker_screen.dart';
 import 'package:no_tide_back/ui/screens/notes_screen.dart';
 import 'package:no_tide_back/ui/screens/splash_auth_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
@@ -1953,26 +1952,23 @@ Future<void> main() async {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pump(const Duration(milliseconds: 200));
-        // Real time for the strip's photos to decode, then precache
-        // every default wallpaper: thumbs the drag builds later would
-        // otherwise still be decoding at the shot and render blank.
+        // Real time for the strip's photos to decode, then scroll the
+        // strip so the two animated defaults (and their 25 Coins tags)
+        // are in frame for the review shot.
         await Future<void>.delayed(const Duration(milliseconds: 900));
-        final BuildContext pickerContext =
-            tester.element(find.byType(WallpaperPickerScreen));
-        for (final WallpaperDef def in WallpaperDef.catalogue) {
-          final String? asset = def.asset;
-          if (asset != null) {
-            await precacheImage(AssetImage(asset), pickerContext);
-          }
-        }
-        // Scroll the strip so the two animated defaults (and their
-        // 25 Coins tags) are in frame for the review shot.
         await tester.drag(
           find.byWidgetPredicate((Widget w) =>
               w is ListView && w.scrollDirection == Axis.horizontal),
           const Offset(-780, 0),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        // Thumbs built by the drag decode on the real event loop, which
+        // a single pump inside runAsync cannot paint (see
+        // setCaptureWallpaper): interleave pump -> real delay so the
+        // decode lands and a later pump paints it.
+        for (int i = 0; i < 8; i++) {
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        }
         await tester.pump();
       },
     );
