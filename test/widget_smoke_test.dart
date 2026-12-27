@@ -461,7 +461,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('third consecutive line'),
         200,
-        scrollable: find.byType(ListView).first,
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.pump(const Duration(milliseconds: 200));
 

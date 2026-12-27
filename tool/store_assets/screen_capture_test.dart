@@ -1333,6 +1333,61 @@ Future<void> main() async {
       const ChatRoomScreen(threadId: 'group_island'),
     );
 
+    // UI-pass evidence: a three-line run from one sender (name on the
+    // first bubble only, outside timestamp on the last), two typists
+    // named over the waveform, and the header stack showing the
+    // thread's speakers — driven through the live notifier, so the
+    // shot is the real widgets under real state.
+    await _capture(
+      tester,
+      'review-chat-grouping',
+      const ChatRoomScreen(threadId: 'group_island'),
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final GameStateNotifier notifier =
+            ProviderScope.containerOf(context, listen: false)
+                .read(gameStateProvider.notifier);
+        ChatMessage line(String id, String body, String stamp, int seq) =>
+            ChatMessage(
+              scriptMessageId: id,
+              threadId: 'group_island',
+              senderId: 'maya',
+              messageType: MessageType.text,
+              bodyText: body,
+              sequenceOrder: seq,
+              inGameTimestamp: stamp,
+            );
+        notifier.onMessage(line(
+            'rev1', 'Down by the boathouse. Torches off.', '2:41 AM', 9901));
+        notifier.onMessage(line('rev2',
+            'I can see the inlet from the west rocks.', '2:42 AM', 9902));
+        notifier.onMessage(
+            line('rev3', 'Say the word and I come down.', '2:43 AM', 9903));
+        notifier.onThreadUpdate('group_island',
+            status: ThreadStatus.typing, typingCharacter: 'maya');
+        notifier.onThreadUpdate('group_island',
+            status: ThreadStatus.typing, typingCharacter: 'abigail');
+      },
+    );
+
+    // UI-pass evidence: the dossier reading live presence — relay dark
+    // (Signal Lost) with the last @location stamp as the sighting line.
+    await _capture(
+      tester,
+      'review-dossier-signal-lost',
+      const CharacterProfileScreen(characterId: 'maya'),
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(CharacterProfileScreen));
+        final GameStateNotifier notifier =
+            ProviderScope.containerOf(context, listen: false)
+                .read(gameStateProvider.notifier);
+        notifier.onThreadUpdate('dm_maya', status: ThreadStatus.offline);
+        notifier.onCharacterLocation('maya', 'Suite A-2', '1:03 AM');
+      },
+    );
+
     // 3. The evidence board.
     await _capture(tester, 'phone-3', const EvidenceVaultScreen());
 
