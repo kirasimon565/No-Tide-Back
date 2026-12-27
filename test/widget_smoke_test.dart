@@ -3011,15 +3011,29 @@ void main() {
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(_host(
-        const ChatRoomScreen(threadId: 'group_island'),
-        store: offlineStore,
-      ));
-      await tester.pump(const Duration(milliseconds: 600));
-      final ProviderContainer container = ProviderScope.containerOf(
-        tester.element(find.byType(ChatRoomScreen)),
-        listen: false,
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
       );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: ThemeData(
+              fontFamily: AppTypography.inter,
+              scaffoldBackgroundColor: AppColors.bgVoid,
+              useMaterial3: true,
+            ),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
+            home: const ChatRoomScreen(threadId: 'group_island'),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
       final GameStateNotifier notifier =
           container.read(gameStateProvider.notifier);
 
@@ -3033,17 +3047,20 @@ void main() {
           );
 
       // Enough live bubbles that the list really scrolls: the divider must
-      // sit above the first of them, counting the whole live run.
+      // sit above the first of them, counting the whole live run. The
+      // thread opens pinned to its newest line, so the divider starts
+      // above the viewport — walk up until the list builds it.
       for (int i = 0; i < 25; i++) {
         notifier.onMessage(probe(i));
       }
       await tester.pump(const Duration(milliseconds: 400));
 
-      await tester.scrollUntilVisible(
-        find.textContaining('NEW MESSAGES ·'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      bool dividerBuilt() =>
+          find.textContaining('NEW MESSAGES ·').evaluate().isNotEmpty;
+      for (int i = 0; i < 10 && !dividerBuilt(); i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
       expect(find.textContaining('NEW MESSAGES ·'), findsOneWidget);
       expect(
         find.byIcon(Icons.chat_bubble_outline_rounded).evaluate().length,
