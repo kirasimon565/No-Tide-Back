@@ -64,13 +64,21 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
   bool _lastTyping = false;
 
-  /// Where the live run starts inside this thread.
+  /// Delivery keys already on screen when this thread was opened.
   ///
+  /// Bubbles carry script stamps, not wall-clock arrival times, so "arrived
+  /// after you opened the thread" is this snapshot: the divider sits above
+  /// the first message whose key is not in it, in real time, and it clears
+  /// when the snapshot grows to cover the live run (see [_markDividerRead]).
   /// A conversation that already has history (you read it, answered a choice,
-  /// came back) gets a written marker between what was there and what the story
-  /// is saying now — the player asked for exactly that line, and without it the
-  /// new bubbles read as if they had always been there.
-  int? _newDividerAt;
+  /// came back) gets the same marker between what was there and what the
+  /// story is saying now — without it the new bubbles read as if they had
+  /// always been there.
+  Set<String>? _deliveriesAtOpen;
+
+  /// Measures the divider so clearing it can shift the scroll offset by the
+  /// same amount (see the scroll handler in [build]).
+  final GlobalKey _dividerKey = GlobalKey();
 
   @override
   void dispose() {
@@ -86,6 +94,16 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     if (!_scrollController.hasClients) return true;
     final ScrollPosition position = _scrollController.position;
     return (position.maxScrollExtent - position.pixels) < 80;
+  }
+
+  /// Folds the live run into the opened-at snapshot: the divider clears
+  /// until the next bubble lands after this moment.
+  void _markDividerRead(List<ChatMessage> current) {
+    final Set<String>? seen = _deliveriesAtOpen;
+    if (seen == null) return;
+    final int before = seen.length;
+    seen.addAll(current.map((ChatMessage m) => m.deliveryKey));
+    if (seen.length != before && mounted) setState(() {});
   }
 
   void _scrollToBottom({bool animate = true}) {
@@ -186,9 +204,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
     if (messages.length != _lastMessageCount) {
       final bool grew = messages.length > _lastMessageCount;
-      if (_lastMessageCount > 0 && grew && !widget.readOnly && _newDividerAt == null) {
-        _newDividerAt = _lastMessageCount;
-      }
       // Decide from the position *before* the new bubble is laid out.
       final bool wasPinned = _pinnedToBottom;
       _lastMessageCount = messages.length;
@@ -203,6 +218,19 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         });
       }
     }
+
+    // The opened-at snapshot: captured on the first build that has bubbles,
+    // so history loaded into an empty thread counts as already read and only
+    // arrivals after that mark the live run.
+    if (_deliveriesAtOpen == null && messages.isNotEmpty && !widget.readOnly) {
+      _deliveriesAtOpen = messages.map((ChatMessage m) => m.deliveryKey).toSet();
+    }
+    final Set<String> seenAtOpen = _deliveriesAtOpen ?? const <String>{};
+    final int dividerAt = widget.readOnly
+        ? -1
+        : messages.indexWhere(
+            (ChatMessage m) => !seenAtOpen.contains(m.deliveryKey),
+          );
 
     // Budget gate → open the store sheet over the chat without losing the
     // script position.
@@ -253,17 +281,48 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                     _pinnedToBottom) {
                                   setState(() => _newMessageUnread = false);
                                 }
+                                // The player dragged back to the newest line:
+                                // the live run is read, so the divider clears.
+                                // Removing it shortens the list by its own
+                                // height — shift the offset by the same amount
+                                // after the frame so the bubbles under the
+                                // reader's eye do not jump.
+                                if (notification is UserScrollNotification &&
+                                    notification.direction ==
+                                        ScrollDirection.idle &&
+                                    dividerAt >= 0 &&
+                                    _pinnedToBottom) {
+                                  final double shift =
+                                      _dividerKey.currentContext?.size?.height ?? 0;
+                                  final double pixels =
+                                      _scrollController.position.pixels;
+                                  _markDividerRead(messages);
+                                  WidgetsBinding.instance
+                                      .addPostFrameCallback((_) {
+                                    if (!mounted || !_scrollController.hasClients) {
+                                      return;
+                                    }
+                                    final ScrollPosition position =
+                                        _scrollController.position;
+                                    position.jumpTo(
+                                      (pixels - shift).clamp(
+                                        position.minScrollExtent,
+                                        position.maxScrollExtent,
+                                      ),
+                                    );
+                                  });
+                                }
                                 return false;
                               },
                               child: ListView.builder(
                                 controller: _scrollController,
                                 padding: const EdgeInsets.fromLTRB(14, 112, 14, 24),
                                 itemCount: messages.length +
-                                    (_newDividerAt == null ? 0 : 1),
+                                    (dividerAt >= 0 ? 1 : 0),
                                 itemBuilder: (BuildContext context, int index) {
-                                  final int dividerAt = _newDividerAt ?? -1;
                                   if (dividerAt >= 0 && index == dividerAt) {
                                     return _NewMessagesRule(
+                                      key: _dividerKey,
                                       count: messages.length - dividerAt,
                                     );
                                   }
@@ -293,7 +352,20 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                               Positioned(
                                 right: 14,
                                 bottom: 10,
-                                child: _JumpToLatest(onTap: () => _scrollToBottom()),
+                                child: _JumpToLatest(
+                                  onTap: () {
+                                    // Jumping to the newest line is the player
+                                    // saying they have caught up: the live-run
+                                    // divider has done its job. The scroll runs
+                                    // after the rebuild so it targets the
+                                    // extent without the divider.
+                                    _markDividerRead(messages);
+                                    WidgetsBinding.instance
+                                        .addPostFrameCallback((_) {
+                                      if (mounted) _scrollToBottom();
+                                    });
+                                  },
+                                ),
                               ),
                           ],
                         ),
@@ -746,43 +818,90 @@ class _WaitingOnThread extends StatelessWidget {
 
 /// The rule that separates what the player had already read from what the story
 /// has just said. Written, not a chip: it is a line in the transcript.
+///
+/// Grey on grey by design — a 1px #3A3A3A hairline either side of a
+/// light-grey label in the console voice (the same geometric face the
+/// timestamps and the coin balance use), with a small speech-bubble mark
+/// carrying its notification dot. It fades in over 150 ms as the first
+/// live bubble lands below it.
 class _NewMessagesRule extends StatelessWidget {
-  const _NewMessagesRule({required this.count});
+  const _NewMessagesRule({super.key, required this.count});
 
   final int count;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Container(
-              height: 1,
-              color: AppColors.accentTide.withValues(alpha: 0.35),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
-              context.l10n.tf(
-                'chat.new_messages_count',
-                <String, Object?>{'count': count},
+    const Color grey = Color(0xFFC9CDD2);
+    final String label = context.l10n
+        .tf(
+          'chat.new_messages_count',
+          <String, Object?>{'count': count},
+        )
+        .toUpperCase();
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: MediaQuery.of(context).disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 150),
+      builder: (BuildContext context, double opacity, Widget? child) =>
+          Opacity(opacity: opacity, child: child),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: <Widget>[
+            const Expanded(
+              child: ColoredBox(
+                color: Color(0xFF3A3A3A),
+                child: SizedBox(height: 1),
               ),
-              style: AppTypography.scriptCaption.copyWith(
-                fontSize: 13,
-                color: AppColors.accentTide,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Stack(
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 16,
+                        color: grey,
+                      ),
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: grey,
+                            shape: BoxShape.circle,
+                          ),
+                          child: SizedBox(width: 5, height: 5),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: AppTypography.label.copyWith(
+                      color: grey,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          Expanded(
-            child: Container(
-              height: 1,
-              color: AppColors.accentTide.withValues(alpha: 0.35),
+            const Expanded(
+              child: ColoredBox(
+                color: Color(0xFF3A3A3A),
+                child: SizedBox(height: 1),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
