@@ -1042,24 +1042,60 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
   }
 
   Widget _settings(AppLocalizations l10n) {
+    // A hand-painted toggle row (the whole row is the tap target): the
+    // stock Material Switch fights the chart aesthetic — and its
+    // element geometry in widget tests resolves to the full-area
+    // painter inside the M3 switch, making it untappable in tests.
     Widget row(String label, bool value, ValueChanged<bool> onChanged) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: ExcludeSemantics(
-                child: Text(
-                  label,
-                  style: const TextStyle(color: _paper, fontSize: 16),
+        child: Semantics(
+          label: label,
+          toggled: value,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(!value),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      label,
+                      style: const TextStyle(color: _paper, fontSize: 16),
+                    ),
+                  ),
                 ),
-              ),
+                Container(
+                  width: 52,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(15),
+                    color: value
+                        ? _amber.withValues(alpha: 0.85)
+                        : Colors.white.withValues(alpha: 0.10),
+                    border: Border.all(
+                      color: value
+                          ? _amber
+                          : Colors.white.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Align(
+                    alignment:
+                        value ? Alignment.centerRight : Alignment.centerLeft,
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: value ? const Color(0xFF14100A) : _muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Semantics(
-              label: label,
-              child: Switch(value: value, onChanged: onChanged),
-            ),
-          ],
+          ),
         ),
       );
     }
