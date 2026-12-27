@@ -709,5 +709,7 @@
   "dr.fish_small": "Small Fish",
   "dr.fish_shiny": "Something Shiny",
   "dr.sound": "Sound",
-  "dr.haptics": "Haptics"
+  "dr.haptics": "Haptics",
+  "dr.fishing.tension": "Tension",
+  "dr.fishing.snapped": "Line snapped!"
 }

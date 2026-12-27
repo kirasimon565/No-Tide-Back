@@ -125,6 +125,19 @@ Future<void> _loadFonts() async {
     }
     await loader.load();
   }
+  // Alias the Inter faces under the engine's default family name: in
+  // tests, widgets that rely on the default text style request
+  // 'Roboto', and without real faces under that name they render in
+  // the placeholder font (solid boxes per glyph).
+  final FontLoader robotoAlias = FontLoader('Roboto');
+  for (final String path in families['Inter']!) {
+    robotoAlias.addFont(
+      Future<ByteData>.value(
+        ByteData.sublistView(File(path).readAsBytesSync()),
+      ),
+    );
+  }
+  await robotoAlias.load();
 }
 
 /// The app's real theme, so screens wear the same shape in the store as on the
@@ -1535,7 +1548,18 @@ Future<void> main() async {
             i++) {
           await tester.pump(const Duration(milliseconds: 250));
         }
-        await tester.pump(const Duration(milliseconds: 150));
+        // Hook it and haul: the capture catches the rod bent under
+        // load with the tension meter climbing.
+        await tester.tap(find.byKey(const Key('dr_fishing_action')));
+        await tester.pump(const Duration(milliseconds: 120));
+        await tester.tap(find.byKey(const Key('dr_fishing_action')));
+        await tester.pump(const Duration(milliseconds: 130));
+        await tester.tap(find.byKey(const Key('dr_fishing_action')));
+        await tester.pump(const Duration(milliseconds: 130));
+        await tester.tap(find.byKey(const Key('dr_fishing_action')));
+        await tester.pump(const Duration(milliseconds: 130));
+        await tester.tap(find.byKey(const Key('dr_fishing_action')));
+        await tester.pump(const Duration(milliseconds: 160));
       },
     );
 

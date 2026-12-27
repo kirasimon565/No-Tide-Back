@@ -717,5 +717,7 @@
   "dr.fish_small": "Kleiner Fisch",
   "dr.fish_shiny": "Etwas Glänzendes",
   "dr.sound": "Ton",
-  "dr.haptics": "Haptik"
+  "dr.haptics": "Haptik",
+  "dr.fishing.tension": "Spannung",
+  "dr.fishing.snapped": "Leine gerissen!"
 }

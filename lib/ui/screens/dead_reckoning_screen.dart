@@ -9,13 +9,14 @@ import 'package:flutter/services.dart'
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/app_localizations.dart';
+import '../../providers/app_providers.dart';
 
-/// The app's prose face, named explicitly on every style in this file.
-/// The theme's default text style does not carry a family, so inline
-/// styles without one fell back to the platform default on device —
-/// and to the test placeholder font (solid boxes per glyph) in the
-/// capture harness. Explicit Inter renders correctly in both.
-const String _drFont = 'Inter';
+/// These styles deliberately omit fontFamily: body copy takes the
+/// platform default face (Roboto on Android — the sanctioned fallback
+/// when a custom face can't be guaranteed). The capture harness
+/// aliases the bundled Inter faces under that default family name, so
+/// store captures render real glyphs instead of the test placeholder
+/// font's solid boxes.
 
 /// DEAD RECKONING — Kai's boat minigame, treated as a phone app (the OS
 /// catalogue entry lives in `phone_home_screen.dart`, behind
@@ -139,6 +140,17 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
   };
   Timer? _dipTimer;
   Timer? _caughtTimer;
+  Timer? _noticeTimer;
+
+  // Reel tension: each tap hauls (+21), the ticker bleeds it off
+  // (60/s). Reach 100 and the line snaps; land the fifth tap under
+  // 100 and the catch comes up. Steady rhythm catches, mashing snaps.
+  double _tension = 0;
+  double _shake = 0;
+  double? _dipAtElapsed;
+  double? _catchAtElapsed;
+  double? _splashAtElapsed;
+  String? _noticeKey;
   final math.Random _fishRandom = math.Random();
 
   _Phase _phase = _Phase.idle;
@@ -290,6 +302,22 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     unawaited(_swallow(SystemSound.play(SystemSoundType.click)));
   }
 
+  /// Splash for the bite / snap / catch, through the app's pooled SFX
+  /// service (which swallows its own errors). Gated by the same sound
+  /// toggle as the clicks.
+  void _splashSound() {
+    if (!_soundOn) return;
+    try {
+      unawaited(
+        ProviderScope.containerOf(context)
+            .read(audioServiceProvider)
+            .playSfx('splash_bite.wav', volume: 0.85),
+      );
+    } catch (_) {
+      // No audio reach on this platform; the water still splashes.
+    }
+  }
+
   Future<void> _swallow(Future<void> future) async {
     try {
       await future;
@@ -333,6 +361,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
   void dispose() {
     _dipTimer?.cancel();
     _caughtTimer?.cancel();
+    _noticeTimer?.cancel();
     _ticker.dispose();
     super.dispose();
   }
@@ -344,6 +373,15 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     final double dt =
         delta.inMicroseconds / Duration.microsecondsPerSecond;
     _elapsed += dt.clamp(0.0, 0.05);
+    if (_mode == _DrMode.fishing) {
+      final double step = dt.clamp(0.0, 0.05);
+      if (_fishPhase == _FishPhase.reeling && _tension > 0) {
+        _tension = math.max(0.0, _tension - 60 * step);
+      }
+      if (_shake > 0) {
+        _shake = math.max(0.0, _shake - 1.7 * step);
+      }
+    }
     if (_phase == _Phase.sailing) {
       _step(dt.clamp(0.0, 0.05));
     }
@@ -466,7 +504,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                   Expanded(
                     child: Text(
                       l10n.t('app.dead_reckoning'),
-                      style: const TextStyle(fontFamily: _drFont, 
+                      style: const TextStyle(
                         color: _amber,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -481,7 +519,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                           : l10n.tf('dr.crossings_done', <String, Object?>{
                               'count': _crossingsDone,
                             }),
-                      style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12),
+                      style: const TextStyle(color: _muted, fontSize: 12),
                     ),
                 ],
               ),
@@ -490,7 +528,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Text(
                 l10n.t('dr.tagline'),
-                style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 13),
+                style: const TextStyle(color: _muted, fontSize: 13),
               ),
             ),
             Expanded(
@@ -565,16 +603,24 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
   void _leaveToMenu() {
     _dipTimer?.cancel();
     _caughtTimer?.cancel();
+    _noticeTimer?.cancel();
     setState(() => _mode = _DrMode.menu);
   }
 
   void _enterFishing() {
     _caughtTimer?.cancel();
+    _noticeTimer?.cancel();
     setState(() {
       _mode = _DrMode.fishing;
       _fishPhase = _FishPhase.waiting;
       _reelDone = 0;
       _caughtItemKey = null;
+      _tension = 0;
+      _shake = 0;
+      _noticeKey = null;
+      _dipAtElapsed = null;
+      _catchAtElapsed = null;
+      _splashAtElapsed = null;
     });
     _scheduleDip();
   }
@@ -588,9 +634,13 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
       setState(() {
         _fishPhase = _FishPhase.dipped;
         _caughtItemKey = null;
+        _noticeKey = null;
+        _dipAtElapsed = _elapsed;
+        _splashAtElapsed = _elapsed;
+        _shake = 1;
       });
-      _buzz(0);
-      _tickSound();
+      _buzz(2);
+      _splashSound();
     });
   }
 
@@ -599,15 +649,45 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
       setState(() {
         _fishPhase = _FishPhase.reeling;
         _reelDone = 0;
+        _tension = 0;
       });
       _buzz(1);
       _tickSound();
     } else if (_fishPhase == _FishPhase.reeling) {
-      setState(() => _reelDone += 1);
+      // Each tap hauls line in but spikes tension; the ticker bleeds
+      // tension off between taps. Mash heedlessly and the line snaps
+      // before the fifth tap can land the catch.
+      setState(() {
+        _reelDone += 1;
+        _tension += 21;
+      });
       _buzz(0);
       _tickSound();
-      if (_reelDone >= _kReelTaps) _landCatch();
+      if (_tension >= 100) {
+        _snapLine();
+      } else if (_reelDone >= _kReelTaps) {
+        _landCatch();
+      }
     }
+  }
+
+  void _snapLine() {
+    setState(() {
+      _fishPhase = _FishPhase.waiting;
+      _reelDone = 0;
+      _tension = 0;
+      _noticeKey = 'dr.fishing.snapped';
+      _splashAtElapsed = _elapsed;
+      _shake = 1;
+    });
+    _buzz(2);
+    _splashSound();
+    _scheduleDip();
+    _noticeTimer?.cancel();
+    _noticeTimer = Timer(const Duration(milliseconds: 2400), () {
+      if (!mounted) return;
+      setState(() => _noticeKey = null);
+    });
   }
 
   void _landCatch() {
@@ -619,10 +699,14 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
       _caughtItemKey = item;
       _fishPhase = _FishPhase.waiting;
       _reelDone = 0;
+      _tension = 0;
+      _catchAtElapsed = _elapsed;
+      _splashAtElapsed = _elapsed;
+      _shake = 0.55;
     });
     unawaited(_persistFish());
     _buzz(1);
-    _tickSound();
+    _splashSound();
     _scheduleDip();
     _caughtTimer?.cancel();
     _caughtTimer = Timer(const Duration(milliseconds: 2800), () {
@@ -645,7 +729,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
               children: <Widget>[
                 Text(
                   l10n.t('dr.tackle_box'),
-                  style: const TextStyle(fontFamily: _drFont, 
+                  style: const TextStyle(
                     color: _amber,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -669,12 +753,12 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                         Expanded(
                           child: Text(
                             l10n.t(_kFishNameKeys[key]!),
-                            style: const TextStyle(fontFamily: _drFont, color: _paper, fontSize: 15),
+                            style: const TextStyle(color: _paper, fontSize: 15),
                           ),
                         ),
                         Text(
                           '×${_fishCounts[key] ?? 0}',
-                          style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 15),
+                          style: const TextStyle(color: _muted, fontSize: 15),
                         ),
                       ],
                     ),
@@ -706,7 +790,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontFamily: _drFont, 
+              style: const TextStyle(
                 color: _amber,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -742,7 +826,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             backgroundColor: _amber,
             foregroundColor: const Color(0xFF14100A),
             minimumSize: const Size(228, 52),
-            textStyle: const TextStyle(fontFamily: _drFont, 
+            textStyle: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
@@ -755,7 +839,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             foregroundColor: _amber,
             side: BorderSide(color: _amber.withValues(alpha: 0.55)),
             minimumSize: const Size(228, 52),
-            textStyle: const TextStyle(fontFamily: _drFont, 
+            textStyle: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
@@ -805,7 +889,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                     const Text(
                       'DEAD RECKONING',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontFamily: _drFont, 
+                      style: TextStyle(
                         color: _amber,
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
@@ -816,7 +900,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                     Text(
                       l10n.t('dr.subtitle'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontFamily: _drFont, 
+                      style: const TextStyle(
                         color: _muted,
                         fontSize: 12,
                         letterSpacing: 2,
@@ -831,7 +915,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                                 'dr.crossings_done',
                                 <String, Object?>{'count': _crossingsDone},
                               ),
-                        style: TextStyle(fontFamily: _drFont, 
+                        style: TextStyle(
                           color: _amber.withValues(alpha: 0.75),
                           fontSize: 12,
                         ),
@@ -868,6 +952,14 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
   }
 
   Widget _chartView(AppLocalizations l10n) {
+    // The boat rides the newest logged wake out of the cove, bow along
+    // its first leg — the chart book is her logbook, boat included.
+    final List<Offset> newestWake =
+        _storedWakes.isEmpty ? const <Offset>[] : _storedWakes.last;
+    final Offset boatPos = newestWake.isEmpty ? _kStart : newestWake.first;
+    final double boatHead = newestWake.length > 1
+        ? _angleToward(newestWake.first, newestWake[1])
+        : _angleToward(_kStart, _kGoal);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -884,7 +976,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                           'dr.crossings_done',
                           <String, Object?>{'count': _crossingsDone},
                         ),
-                  style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12),
+                  style: const TextStyle(color: _muted, fontSize: 12),
                 ),
         ),
         Expanded(
@@ -903,8 +995,8 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                     crossing: _crossing,
                     storedWakes: _storedWakes,
                     wake: const <Offset>[_kStart],
-                    boat: _kStart,
-                    heading: _angleToward(_kStart, _kGoal),
+                    boat: boatPos,
+                    heading: boatHead,
                     targetPoint: null,
                     elapsed: _elapsed,
                     chartOnly: true,
@@ -946,7 +1038,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             onPressed: () => _showTackleBox(l10n),
             child: Text(
               l10n.t('dr.tackle_box'),
-              style: const TextStyle(fontFamily: _drFont, color: _amber, fontSize: 14),
+              style: const TextStyle(color: _amber, fontSize: 14),
             ),
           ),
         ),
@@ -969,6 +1061,19 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                       elapsed: _elapsed,
                       phase: _fishPhase,
                       reelDone: _reelDone,
+                      tension: _tension,
+                      shake: _shake,
+                      dipAge: _dipAtElapsed == null
+                          ? -1
+                          : _elapsed - _dipAtElapsed!,
+                      splashAge: _splashAtElapsed == null
+                          ? -1
+                          : _elapsed - _splashAtElapsed!,
+                      catchAge: (_caughtItemKey != null &&
+                              _catchAtElapsed != null)
+                          ? _elapsed - _catchAtElapsed!
+                          : -1,
+                      caughtItem: _caughtItemKey,
                     ),
                     child: const SizedBox.expand(),
                   ),
@@ -995,9 +1100,15 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                           'item': l10n.t(_kFishNameKeys[caught]!),
                         },
                       ),
-                      style: const TextStyle(fontFamily: _drFont, color: _paper, fontSize: 15),
+                      style: const TextStyle(color: _paper, fontSize: 15),
                     ),
                   ],
+                )
+              else if (_noticeKey != null)
+                Text(
+                  l10n.t(_noticeKey!),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: _paper, fontSize: 13.5),
                 )
               else
                 Text(
@@ -1007,8 +1118,46 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                           ? l10n.t('dr.fishing.reel')
                           : l10n.t('dr.fishing.idle'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 13.5),
+                  style: const TextStyle(color: _muted, fontSize: 13.5),
                 ),
+              if (dipped || reeling) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(
+                  l10n.t('dr.fishing.tension'),
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 11,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Container(
+                  width: 220,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(5),
+                    border:
+                        Border.all(color: _amber.withValues(alpha: 0.45)),
+                    color: Colors.white.withValues(alpha: 0.06),
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: (_tension / 100).clamp(0.0, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(5),
+                          color: _tension < 55
+                              ? const Color(0xFF7FB069)
+                              : _tension < 80
+                                  ? _amber
+                                  : const Color(0xFFE2684B),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               _menuButton(
                 dipped
@@ -1068,7 +1217,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                   child: ExcludeSemantics(
                     child: Text(
                       label,
-                      style: const TextStyle(fontFamily: _drFont, color: _paper, fontSize: 16),
+                      style: const TextStyle(color: _paper, fontSize: 16),
                     ),
                   ),
                 ),
@@ -1150,7 +1299,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 11),
+            style: const TextStyle(color: _muted, fontSize: 11),
           ),
         ),
       ],
@@ -1161,7 +1310,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     final ButtonStyle buttonStyle = ElevatedButton.styleFrom(
       backgroundColor: _amber,
       foregroundColor: const Color(0xFF14100A),
-      textStyle: const TextStyle(fontFamily: _drFont, fontSize: 15, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
     );
     final Widget body = switch (_phase) {
@@ -1170,7 +1319,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
           children: <Widget>[
             Text(
               l10n.t('dr.howto'),
-              style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12.5),
+              style: const TextStyle(color: _muted, fontSize: 12.5),
             ),
             const SizedBox(height: 12),
             Align(
@@ -1185,14 +1334,14 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
         ),
       _Phase.sailing => Text(
           l10n.t('dr.howto'),
-          style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12.5),
+          style: const TextStyle(color: _muted, fontSize: 12.5),
         ),
       _Phase.aground => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
               l10n.t('dr.aground'),
-              style: const TextStyle(fontFamily: _drFont, 
+              style: const TextStyle(
                 color: Color(0xFFE2684B),
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -1201,7 +1350,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             const SizedBox(height: 4),
             Text(
               l10n.t('dr.aground_body'),
-              style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12.5),
+              style: const TextStyle(color: _muted, fontSize: 12.5),
             ),
             const SizedBox(height: 12),
             Align(
@@ -1219,7 +1368,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
           children: <Widget>[
             Text(
               l10n.t('dr.crossing_done'),
-              style: const TextStyle(fontFamily: _drFont, 
+              style: const TextStyle(
                 color: _amber,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -1228,7 +1377,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             const SizedBox(height: 4),
             Text(
               l10n.t('dr.crossing_done_body'),
-              style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12.5),
+              style: const TextStyle(color: _muted, fontSize: 12.5),
             ),
             const SizedBox(height: 4),
             Row(
@@ -1238,7 +1387,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                 const SizedBox(width: 6),
                 Text(
                   l10n.t('dr.wake_saved'),
-                  style: const TextStyle(fontFamily: _drFont, color: _paper, fontSize: 12.5),
+                  style: const TextStyle(color: _paper, fontSize: 12.5),
                 ),
               ],
             ),
@@ -1333,7 +1482,9 @@ class _ChartPainter extends CustomPainter {
     }
     _drawHarbor(canvas, size);
     _drawLighthouse(canvas, size);
-    if (!chartOnly) _drawBoat(canvas, size);
+    // The vessel rides every chart — in the book she sits at the head
+    // of the newest wake, bow along its first leg.
+    _drawBoat(canvas, size);
   }
 
   void _drawGrid(Canvas canvas, Size size) {
@@ -1697,41 +1848,173 @@ class _ChartPainter extends CustomPainter {
     );
   }
 
+  Path _hullPath(double length, double beam) {
+    final Path p = Path();
+    p.moveTo(length * 0.52, 0);
+    p.quadraticBezierTo(
+        length * 0.32, beam * 0.52, -length * 0.08, beam * 0.50);
+    p.lineTo(-length * 0.42, beam * 0.40);
+    p.quadraticBezierTo(-length * 0.54, beam * 0.18, -length * 0.54, 0);
+    p.quadraticBezierTo(-length * 0.54, -beam * 0.18, -length * 0.42, -beam * 0.40);
+    p.lineTo(-length * 0.08, -beam * 0.50);
+    p.quadraticBezierTo(length * 0.32, -beam * 0.52, length * 0.52, 0);
+    p.close();
+    return p;
+  }
+
+  /// Kai's boat, drawn as a vessel on a chart plot: weathered white
+  /// hull, grey deck, dark wheelhouse with a window band and amber
+  /// roof stripe, fore mast with its lamp, boom, crates, net drum and
+  /// tyre fenders — plus the foam V she throws off the stern. Rotated
+  /// to the heading; in the chart book she rides the newest wake.
   void _drawBoat(Canvas canvas, Size size) {
     final Offset c = _px(boat, size);
-    final double u = size.width * 0.020; // boat unit
+    final double L = size.width * 0.088; // hull length
+    final double B = L * 0.40; // beam
     final double glow = _sweepGlow(c, size);
     if (glow > 0) {
       canvas.drawCircle(
         c,
-        u * 2.6,
+        L * 0.95,
         Paint()
           ..shader = RadialGradient(
             colors: <Color>[
-              _amber.withValues(alpha: 0.35 * glow),
+              _amber.withValues(alpha: 0.32 * glow),
               _amber.withValues(alpha: 0.0),
             ],
-          ).createShader(Rect.fromCircle(center: c, radius: u * 2.6)),
+          ).createShader(Rect.fromCircle(center: c, radius: L * 0.95)),
       );
     }
+    // Soft shadow under the hull so she sits in the water.
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(heading);
-    final Path hull = Path()
-      ..moveTo(u * 1.5, 0)
-      ..lineTo(-u * 1.1, u * 0.75)
-      ..lineTo(-u * 0.65, 0)
-      ..lineTo(-u * 1.1, -u * 0.75)
-      ..close();
-    canvas.drawPath(hull, Paint()..color = _amber);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(L * 0.03, B * 0.10),
+        width: L * 1.12,
+        height: B * 1.18,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.35),
+    );
+    // Stern wake: churn patch and a diverging foam V.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(-L * 0.66, 0),
+        width: L * 0.42,
+        height: B * 0.62,
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.10),
+    );
+    final Paint foam = Paint()
+      ..color = Colors.white.withValues(alpha: 0.32)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+        Offset(-L * 0.48, B * 0.30), Offset(-L * 1.08, B * 0.98), foam);
+    canvas.drawLine(
+        Offset(-L * 0.48, -B * 0.30), Offset(-L * 1.08, -B * 0.98), foam);
+    final Paint foamSoft = Paint()
+      ..color = Colors.white.withValues(alpha: 0.16)
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+        Offset(-L * 0.50, B * 0.16), Offset(-L * 0.92, B * 0.62), foamSoft);
+    canvas.drawLine(
+        Offset(-L * 0.50, -B * 0.16), Offset(-L * 0.92, -B * 0.62), foamSoft);
+
+    // Hull and deck.
+    final Path hull = _hullPath(L, B);
+    canvas.drawPath(hull, Paint()..color = const Color(0xFFCBD6DF));
     canvas.drawPath(
       hull,
       Paint()
-        ..color = const Color(0xFF14100A)
+        ..color = const Color(0xFF10161D)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
+        ..strokeWidth = 1.6
+        ..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawCircle(Offset.zero, u * 0.22, Paint()..color = const Color(0xFF14100A));
+    canvas.save();
+    canvas.translate(-L * 0.03, 0);
+    canvas.drawPath(
+      _hullPath(L * 0.80, B * 0.80),
+      Paint()..color = const Color(0xFF8FA3B0),
+    );
+    canvas.drawPath(
+      _hullPath(L * 0.90, B * 0.90),
+      Paint()
+        ..color = _amber.withValues(alpha: 0.75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+    canvas.restore();
+
+    // Wheelhouse: dark block, window band forward, amber roof stripe.
+    final Rect cabin = Rect.fromCenter(
+      center: Offset(-L * 0.02, 0),
+      width: L * 0.36,
+      height: B * 0.66,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(cabin, const Radius.circular(2.5)),
+      Paint()..color = const Color(0xFF22303C),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(L * 0.09, -B * 0.24, L * 0.055, B * 0.48),
+      Paint()..color = const Color(0xFF0A0F14),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(-L * 0.14, -B * 0.33, L * 0.24, B * 0.10),
+      Paint()..color = _amber.withValues(alpha: 0.85),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(-L * 0.14, B * 0.23, L * 0.24, B * 0.10),
+      Paint()..color = _amber.withValues(alpha: 0.85),
+    );
+
+    // Fore mast, its lamp, and the boom running aft.
+    final Paint spar = Paint()
+      ..color = const Color(0xFF10161D)
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(L * 0.28, 0), Offset(-L * 0.30, B * 0.30), spar);
+    canvas.drawCircle(Offset(L * 0.28, 0), 2.0,
+        Paint()..color = const Color(0xFF10161D));
+    canvas.drawCircle(Offset(L * 0.28, 0), 1.5,
+        Paint()..color = const Color(0xFFFFE9B0));
+
+    // Foredeck crate and the aft net drum.
+    canvas.drawRect(
+      Rect.fromLTWH(L * 0.30, -B * 0.20, L * 0.11, B * 0.22),
+      Paint()..color = const Color(0xFF7A8B99),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(L * 0.30, -B * 0.20, L * 0.11, B * 0.22),
+      Paint()
+        ..color = const Color(0xFF10161D).withValues(alpha: 0.6)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8,
+    );
+    canvas.drawCircle(
+      Offset(-L * 0.38, 0),
+      B * 0.20,
+      Paint()..color = const Color(0xFF54626E),
+    );
+    canvas.drawCircle(
+      Offset(-L * 0.38, 0),
+      B * 0.20,
+      Paint()
+        ..color = const Color(0xFF10161D).withValues(alpha: 0.7)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9,
+    );
+
+    // Tyre fenders along both rails.
+    final Paint fender = Paint()..color = const Color(0xFF10161D);
+    for (final double fx in <double>[L * 0.02, -L * 0.24]) {
+      canvas.drawCircle(Offset(fx, B * 0.50), 2.1, fender);
+      canvas.drawCircle(Offset(fx, -B * 0.50), 2.1, fender);
+    }
     canvas.restore();
   }
 
@@ -1840,11 +2123,48 @@ class _FishingPainter extends CustomPainter {
     required this.elapsed,
     required this.phase,
     required this.reelDone,
+    required this.tension,
+    required this.shake,
+    required this.dipAge,
+    required this.splashAge,
+    required this.catchAge,
+    required this.caughtItem,
   });
 
   final double elapsed;
   final _FishPhase phase;
   final int reelDone;
+  final double tension;
+  final double shake;
+
+  /// Seconds since the bite (-1 = never). Drives the violent dip.
+  final double dipAge;
+
+  /// Seconds since the last splash event (bite, snap, catch).
+  final double splashAge;
+
+  /// Seconds since the catch landed; the item arcs out of the water
+  /// over the first 0.95s.
+  final double catchAge;
+  final String? caughtItem;
+
+  Offset _bez(Offset b, Offset c, Offset t, double u) {
+    final double v = 1 - u;
+    return Offset(
+      v * v * b.dx + 2 * v * u * c.dx + u * u * t.dx,
+      v * v * b.dy + 2 * v * u * c.dy + u * u * t.dy,
+    );
+  }
+
+  Offset _bezTan(Offset b, Offset c, Offset t, double u) => Offset(
+        2 * (1 - u) * (c.dx - b.dx) + 2 * u * (t.dx - c.dx),
+        2 * (1 - u) * (c.dy - b.dy) + 2 * u * (t.dy - c.dy),
+      );
+
+  Offset _unit(Offset v) {
+    final double len = v.distance;
+    return len < 0.001 ? const Offset(1, 0) : v / len;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1868,83 +2188,95 @@ class _FishingPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
     }
 
-    final bool dipped = phase != _FishPhase.waiting;
-    final double r = size.width * 0.026;
+    final double w = size.width;
+    final double h = size.height;
+    final double scale = w / 360;
+    final bool dipped = phase == _FishPhase.dipped;
+    final bool reeling = phase == _FishPhase.reeling;
+    final double r = w * 0.032;
     final double swell = math.sin(elapsed * 2) * 2.0;
-    double shake = 0;
-    if (phase == _FishPhase.reeling) {
-      shake = math.sin(elapsed * 26) * 1.6 * (1 - reelDone / 6);
-    }
-    final Offset bob = Offset(
-      size.width * 0.5 + shake,
-      size.height * 0.42 + swell + (dipped ? r * 0.55 : 0),
-    );
+    final Offset rest = Offset(w * 0.5, h * 0.44 + swell);
 
-    // Ripples widening from the bobber; stronger once it dips.
-    for (int k = 0; k < 2; k++) {
-      final double frac = (elapsed * 0.45 + k * 0.5) % 1;
-      final double rad = (r * (0.8 + frac * (dipped ? 4.2 : 2.6)));
+    // Bobber placement: rest, violent dip on the bite, fighting skip
+    // while reeling (the fish denies the line sideways).
+    double depth = 0;
+    double fishX = 0;
+    if (dipped) {
+      final double a = dipAge < 0 ? 0 : dipAge;
+      final double k = math.min(a / 0.14, 1.0);
+      final double ease = 1 - (1 - k) * (1 - k) * (1 - k);
+      depth = r * 0.95 * ease +
+          r * 0.30 * math.sin(a * 17) * math.exp(-a * 2.2);
+      if (depth < r * 0.1) depth = r * 0.1;
+      fishX = math.sin(elapsed * 10) * 1.5;
+    } else if (reeling) {
+      depth = r * 0.82 + math.sin(elapsed * 24) * r * 0.10;
+      fishX = math.sin(elapsed * 2.9) * w * 0.018 * (0.5 + tension / 100);
+    }
+    final Offset bob = rest + Offset(fishX, depth);
+
+    canvas.save();
+    if (shake > 0.01) {
+      canvas.translate(
+        math.sin(elapsed * 91) * 4.5 * shake,
+        math.cos(elapsed * 83) * 3.5 * shake,
+      );
+    }
+
+    _drawRipples(canvas, bob, r, dipped || reeling);
+
+    // Splash burst + droplets at events.
+    if (splashAge >= 0 && splashAge < 0.55) {
+      final double t = splashAge;
+      final Offset origin = rest + Offset(fishX, r * 0.3);
       canvas.drawCircle(
-        Offset(bob.dx, bob.dy + r * 0.35),
-        rad,
+        origin,
+        r + t * w * 0.30,
         Paint()
-          ..color = Colors.white.withValues(
-              alpha: (1 - frac) * (dipped ? 0.38 : 0.20))
+          ..color = Colors.white.withValues(alpha: 0.5 * (1 - t / 0.55))
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4,
+          ..strokeWidth = 1.8,
       );
+      _droplets(canvas, origin, t, scale);
     }
 
-    // Line up out of frame toward the unseen rod.
-    final Offset rod = Offset(size.width * 0.88, -6);
-    final Path line = Path()
-      ..moveTo(bob.dx, bob.dy - r * 1.6)
-      ..quadraticBezierTo(
-        (bob.dx + rod.dx) / 2,
-        bob.dy * (dipped ? 0.62 : 0.42),
-        rod.dx,
-        rod.dy,
-      );
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = _paper.withValues(alpha: 0.35)
-        ..strokeWidth = 1.2,
-    );
+    _drawRodAndLine(canvas, size, bob, r);
 
     // Shadow under the float.
     canvas.drawOval(
       Rect.fromCenter(
-        center: bob + Offset(0, r * 0.75),
-        width: r * 2.6,
-        height: r * 0.9,
+        center: bob + Offset(0, r * 0.8),
+        width: r * 2.9,
+        height: r * 1.0,
       ),
       Paint()..color = Colors.black.withValues(alpha: 0.35),
     );
 
     // The bobber: red over white, stem up, amber tip.
     final Paint bodyPaint = Paint()..color = const Color(0xFFE2684B);
-    if (dipped) bodyPaint.color =
-        const Color(0xFFE2684B).withValues(alpha: 0.78);
+    if (phase != _FishPhase.waiting) {
+      bodyPaint.color = const Color(0xFFE2684B).withValues(alpha: 0.85);
+    }
     canvas.drawCircle(bob, r, bodyPaint);
     canvas.drawArc(
       Rect.fromCircle(center: bob, radius: r),
       0,
       math.pi,
       true,
-      Paint()..color = _paper.withValues(alpha: dipped ? 0.78 : 1.0),
+      Paint()
+        ..color = _paper.withValues(alpha: phase == _FishPhase.waiting ? 1.0 : 0.85),
     );
     canvas.drawRect(
       Rect.fromCenter(
-        center: bob + Offset(0, -r * 1.3),
+        center: bob + Offset(0, -r * 1.35),
         width: 3,
-        height: r * 0.9,
+        height: r * 1.0,
       ),
       Paint()..color = const Color(0xFF14100A),
     );
     canvas.drawCircle(
-      bob + Offset(0, -r * 1.78),
-      r * 0.34,
+      bob + Offset(0, -r * 1.9),
+      r * 0.36,
       Paint()..color = _amber,
     );
     canvas.drawCircle(
@@ -1960,11 +2292,361 @@ class _FishingPainter extends CustomPainter {
       r * 0.18,
       Paint()..color = Colors.white.withValues(alpha: 0.5),
     );
+
+    // The catch arcs out of the water before it joins the box.
+    if (caughtItem != null && catchAge >= 0 && catchAge < 0.95) {
+      _drawCatchJump(canvas, size, rest, caughtItem!, catchAge, scale);
+    }
+
+    canvas.restore();
+  }
+
+  void _drawRipples(Canvas canvas, Offset bob, double r, bool excited) {
+    final int rings = excited ? 3 : 2;
+    for (int k = 0; k < rings; k++) {
+      final double speed = excited ? 0.85 : 0.45;
+      final double frac = (elapsed * speed + k / rings) % 1;
+      final double rad = r * (0.85 + frac * (excited ? 3.6 : 2.6));
+      canvas.drawCircle(
+        Offset(bob.dx, bob.dy + r * 0.35),
+        rad,
+        Paint()
+          ..color = Colors.white
+              .withValues(alpha: (1 - frac) * (excited ? 0.36 : 0.20))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+    }
+    if (excited) {
+      // Churning foam patch where the fight is happening.
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: bob + Offset(0, r * 0.45),
+          width: r * 3.6,
+          height: r * 1.25,
+        ),
+        Paint()..color = Colors.white.withValues(alpha: 0.13),
+      );
+      final Paint arc = Paint()
+        ..color = Colors.white.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round;
+      for (int i = 0; i < 2; i++) {
+        final double a0 = elapsed * 1.6 + i * math.pi;
+        canvas.drawArc(
+          Rect.fromCenter(
+            center: bob + Offset(0, r * 0.4),
+            width: r * (3.0 + i * 1.3),
+            height: r * (1.1 + i * 0.45),
+          ),
+          a0,
+          1.1,
+          false,
+          arc,
+        );
+      }
+    }
+  }
+
+  void _droplets(Canvas canvas, Offset origin, double t, double scale) {
+    final Paint paint = Paint()..color = _paper;
+    for (int i = 0; i < 12; i++) {
+      final math.Random rnd = math.Random(977 + i * 131);
+      final double ang = -math.pi / 2 + (rnd.nextDouble() - 0.5) * 2.1;
+      final double spd = (46 + rnd.nextDouble() * 96) * scale;
+      final Offset p = Offset(
+        origin.dx + math.cos(ang) * spd * t,
+        origin.dy + math.sin(ang) * spd * t + 150 * scale * t * t,
+      );
+      paint.color = _paper.withValues(alpha: (1 - t / 0.55) * 0.85);
+      canvas.drawCircle(p, 1.7 * scale, paint);
+    }
+  }
+
+  /// The rod comes in over Kai's shoulder from the top-right corner:
+  /// cork grip, reel, a graphite blank that bows under load, guide
+  /// rings, and the line running from the tip ring to the bobber —
+  /// sagging at rest, taut and trembling as tension climbs.
+  void _drawRodAndLine(Canvas canvas, Size size, Offset bob, double r) {
+    final double w = size.width;
+    final double h = size.height;
+    final bool dipped = phase == _FishPhase.dipped;
+    final bool reeling = phase == _FishPhase.reeling;
+
+    final Offset butt = Offset(w * 1.04, -h * 0.045);
+    Offset tip = Offset(w * 0.60, h * 0.13);
+    if (dipped) {
+      tip = Offset(w * 0.555, h * 0.20) +
+          Offset(math.sin(elapsed * 31) * 1.2, 0);
+    } else if (reeling) {
+      final double pull = 0.14 * tension / 100;
+      tip = tip + (bob - tip) * pull +
+          Offset(math.sin(elapsed * 39) * 1.4 * tension / 100, 0);
+    }
+    final double bow = dipped
+        ? h * 0.035
+        : reeling
+            ? h * (0.012 + 0.05 * tension / 100)
+            : h * 0.006;
+    final Offset mid = Offset(
+      (butt.dx + tip.dx) / 2,
+      (butt.dy + tip.dy) / 2 + bow,
+    );
+
+    // Blank: a tapered strip sampled along the bowed curve.
+    const int segs = 14;
+    final List<Offset> pts = <Offset>[];
+    final List<Offset> left = <Offset>[];
+    final List<Offset> right = <Offset>[];
+    for (int i = 0; i <= segs; i++) {
+      final double u = i / segs;
+      final Offset p = _bez(butt, mid, tip, u);
+      final Offset tan = _unit(_bezTan(butt, mid, tip, u));
+      Offset n = Offset(-tan.dy, tan.dx);
+      if (n.dy < 0) n = -n;
+      final double hw = (w * 0.011) * (1 - u) + (w * 0.003) * u;
+      pts.add(p);
+      left.add(p + n * hw);
+      right.add(p - n * hw);
+    }
+    final Path blank = Path()..moveTo(left.first.dx, left.first.dy);
+    for (final Offset p in left.skip(1)) {
+      blank.lineTo(p.dx, p.dy);
+    }
+    for (final Offset p in right.reversed) {
+      blank.lineTo(p.dx, p.dy);
+    }
+    blank.close();
+    canvas.drawPath(blank, Paint()..color = const Color(0xFF26313C));
+
+    // Cork grip over the butt section.
+    final Path cork = Path();
+    for (int i = 0; i <= 3; i++) {
+      final double u = i / segs;
+      final Offset p = _bez(butt, mid, tip, u);
+      final Offset tan = _unit(_bezTan(butt, mid, tip, u));
+      Offset n = Offset(-tan.dy, tan.dx);
+      if (n.dy < 0) n = -n;
+      final double hw = ((w * 0.011) * (1 - u) + (w * 0.003) * u) * 1.45;
+      if (i == 0) {
+        cork.moveTo((p + n * hw).dx, (p + n * hw).dy);
+      } else {
+        final Offset q = p + n * hw;
+        cork.lineTo(q.dx, q.dy);
+      }
+      if (i == 3) {
+        for (int j = 3; j >= 0; j--) {
+          final double uu = j / segs;
+          final Offset pp = _bez(butt, mid, tip, uu);
+          final Offset tt = _unit(_bezTan(butt, mid, tip, uu));
+          Offset nn = Offset(-tt.dy, tt.dx);
+          if (nn.dy < 0) nn = -nn;
+          final double hh =
+              ((w * 0.011) * (1 - uu) + (w * 0.003) * uu) * 1.45;
+          final Offset qq = pp - nn * hh;
+          cork.lineTo(qq.dx, qq.dy);
+        }
+      }
+    }
+    cork.close();
+    canvas.drawPath(cork, Paint()..color = const Color(0xFFC8A06A));
+
+    // Guide rings riding under the blank.
+    final Paint guide = Paint()
+      ..color = const Color(0xFFD8DEE4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3;
+    for (final (double, double) g in <(double, double)>[
+      (0.45, 5.5),
+      (0.65, 4.5),
+      (0.82, 3.6),
+    ]) {
+      final Offset p = _bez(butt, mid, tip, g.$1);
+      final Offset tan = _unit(_bezTan(butt, mid, tip, g.$1));
+      Offset n = Offset(-tan.dy, tan.dx);
+      if (n.dy < 0) n = -n;
+      canvas.drawCircle(p + n * (w * 0.008), g.$2, guide);
+    }
+
+    // Reel at the grip's lower end.
+    final Offset reelP = _bez(butt, mid, tip, 0.19);
+    canvas.drawCircle(
+      reelP,
+      w * 0.021,
+      Paint()..color = const Color(0xFF39485A),
+    );
+    canvas.drawCircle(
+      reelP,
+      w * 0.021,
+      Paint()
+        ..color = const Color(0xFF10161D)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    canvas.drawCircle(
+      reelP,
+      w * 0.0095,
+      Paint()..color = const Color(0xFFC7A33B),
+    );
+
+    // Line: tip ring to bobber, sagging slack / taut under load.
+    final Offset lineTop = bob + Offset(0, -r * 1.9);
+    final double dist = (lineTop - tip).distance;
+    final double sag = dipped
+        ? dist * 0.03
+        : reeling
+            ? dist * 0.05
+            : dist * 0.16;
+    final double jitter =
+        reeling ? math.sin(elapsed * 43) * 1.6 * tension / 100 : 0;
+    final Offset ctrl = Offset(
+      (tip.dx + lineTop.dx) / 2,
+      (tip.dy + lineTop.dy) / 2 + sag + jitter,
+    );
+    final Path line = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..quadraticBezierTo(ctrl.dx, ctrl.dy, lineTop.dx, lineTop.dy);
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = (reeling && tension > 80)
+            ? const Color(0xFFFFB4A2).withValues(alpha: 0.85)
+            : _paper.withValues(alpha: 0.5)
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(
+      tip,
+      2.2,
+      Paint()
+        ..color = const Color(0xFFD8DEE4)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  void _drawCatchJump(
+    Canvas canvas,
+    Size size,
+    Offset origin,
+    String item,
+    double age,
+    double scale,
+  ) {
+    final double t = (age / 0.95).clamp(0.0, 1.0);
+    final double w = size.width;
+    final double h = size.height;
+    Offset at(double tt) => Offset(
+          origin.dx + w * 0.16 * (tt - 0.4),
+          origin.dy - math.sin(tt * math.pi) * h * 0.18,
+        );
+    // Droplet trail behind the arc.
+    for (int i = 1; i <= 4; i++) {
+      final double tt = t - i * 0.09;
+      if (tt < 0) continue;
+      final Offset p = at(tt);
+      canvas.drawCircle(
+        p + Offset(0, 4 * i * scale),
+        (2.4 - i * 0.35) * scale,
+        Paint()..color = _paper.withValues(alpha: 0.55 - i * 0.1),
+      );
+    }
+    final Offset pos = at(t);
+    final double s = w * 0.052;
+    canvas.save();
+    canvas.translate(pos.dx, pos.dy);
+    canvas.rotate((t - 0.5) * 2.0);
+    final Paint dark = Paint()
+      ..color = const Color(0xFF10161D)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..strokeJoin = StrokeJoin.round;
+    if (item == 'fish') {
+      final Paint fill = Paint()..color = const Color(0xFF7FB4C7);
+      final Path body = Path()
+        ..moveTo(-s * 0.7, 0)
+        ..quadraticBezierTo(0, -s * 0.62, s * 0.85, 0)
+        ..quadraticBezierTo(0, s * 0.62, -s * 0.7, 0)
+        ..close();
+      final Path tail = Path()
+        ..moveTo(-s * 0.66, 0)
+        ..lineTo(-s * 1.18, -s * 0.44)
+        ..lineTo(-s * 1.04, 0)
+        ..lineTo(-s * 1.18, s * 0.44)
+        ..close();
+      canvas.drawPath(tail, fill);
+      canvas.drawPath(tail, dark);
+      canvas.drawPath(body, fill);
+      canvas.drawPath(body, dark);
+      canvas.drawCircle(Offset(s * 0.45, -s * 0.08), s * 0.09,
+          Paint()..color = _paper);
+      canvas.drawCircle(Offset(s * 0.45, -s * 0.08), s * 0.045,
+          Paint()..color = const Color(0xFF10161D));
+    } else if (item == 'boot') {
+      final Path boot = Path()
+        ..moveTo(-s * 0.30, -s * 0.62)
+        ..lineTo(s * 0.08, -s * 0.62)
+        ..lineTo(s * 0.08, s * 0.26)
+        ..lineTo(s * 0.54, s * 0.26)
+        ..lineTo(s * 0.54, s * 0.62)
+        ..lineTo(-s * 0.30, s * 0.62)
+        ..close();
+      canvas.drawPath(boot, Paint()..color = const Color(0xFF8A6D4B));
+      canvas.drawPath(boot, dark);
+    } else if (item == 'key') {
+      final Paint gold = Paint()..color = const Color(0xFFC7A33B);
+      canvas.drawCircle(
+        Offset(-s * 0.28, 0),
+        s * 0.26,
+        Paint()
+          ..color = const Color(0xFFC7A33B)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s * 0.16,
+      );
+      canvas.drawRect(
+          Rect.fromLTWH(-s * 0.05, -s * 0.09, s * 0.60, s * 0.18), gold);
+      canvas.drawRect(
+          Rect.fromLTWH(s * 0.30, s * 0.09, s * 0.12, s * 0.22), gold);
+      canvas.drawRect(
+          Rect.fromLTWH(s * 0.46, s * 0.09, s * 0.12, s * 0.16), gold);
+    } else {
+      // Something shiny: a four-point sparkle.
+      final Path star = Path();
+      const List<Offset> pts = <Offset>[
+        Offset(0, -0.62),
+        Offset(0.14, -0.14),
+        Offset(0.62, 0),
+        Offset(0.14, 0.14),
+        Offset(0, 0.62),
+        Offset(-0.14, 0.14),
+        Offset(-0.62, 0),
+        Offset(-0.14, -0.14),
+      ];
+      for (int i = 0; i < pts.length; i++) {
+        final Offset p = pts[i] * s;
+        if (i == 0) {
+          star.moveTo(p.dx, p.dy);
+        } else {
+          star.lineTo(p.dx, p.dy);
+        }
+      }
+      star.close();
+      canvas.drawPath(star, Paint()..color = const Color(0xFFFFE9B0));
+      canvas.drawPath(star, dark);
+    }
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_FishingPainter old) =>
       old.elapsed != elapsed ||
       old.phase != phase ||
-      old.reelDone != reelDone;
+      old.reelDone != reelDone ||
+      old.tension != tension ||
+      old.shake != shake ||
+      old.dipAge != dipAge ||
+      old.splashAge != splashAge ||
+      old.catchAge != catchAge ||
+      old.caughtItem != caughtItem;
 }

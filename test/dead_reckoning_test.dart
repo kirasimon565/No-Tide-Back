@@ -178,4 +178,32 @@ void main() {
           '${drained.take(2).join(' || ')}');
     }
   });
+
+  testWidgets('fishing: mashing Reel snaps the line', (tester) async {
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('FISHING'));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    bool dipped = false;
+    for (int i = 0; i < 60 && !dipped; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+      dipped = find.text('Hook!').evaluate().isNotEmpty;
+    }
+    expect(dipped, isTrue, reason: 'the bobber never dipped');
+
+    await tester.tap(find.byKey(const Key('dr_fishing_action')));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Five heedless taps with no breathing room: tension blows past
+    // 100 before the fifth tap can land the catch.
+    for (int i = 0; i < 5; i++) {
+      await tester.tap(find.byKey(const Key('dr_fishing_action')));
+      await tester.pump(Duration.zero);
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Line snapped!'), findsOneWidget);
+    expect(find.textContaining('Caught:'), findsNothing);
+  });
 }
