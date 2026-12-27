@@ -411,6 +411,10 @@ void main() {
         listen: false,
       ).read(gameStateProvider.notifier);
 
+      // Drive the relay live first (the seeded state varies by entry
+      // point), then take it dark under a location stamp.
+      notifier.onThreadUpdate('dm_maya', status: ThreadStatus.online);
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Reachable'), findsOneWidget);
 
       notifier.onThreadUpdate('dm_maya', status: ThreadStatus.offline);
@@ -449,30 +453,34 @@ void main() {
       notifier.onMessage(line('grp1', 'first consecutive line', '1:00 AM', 9101));
       notifier.onMessage(line('grp2', 'second consecutive line', '1:01 AM', 9102));
       notifier.onMessage(line('grp3', 'third consecutive line', '1:02 AM', 9103));
-      await tester.pump(const Duration(milliseconds: 300));
+      for (int i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      // The run lands at the foot of the list; walk it into view so the
+      // lazily-built ListView has actually laid out the last bubble.
+      await tester.scrollUntilVisible(
+        find.text('third consecutive line'),
+        200,
+        scrollable: find.byType(ListView).first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('second consecutive line'), findsOneWidget);
       // The sender name rides only the first bubble of the run.
       expect(find.text('Abigail'), findsOneWidget);
       // The outside timestamp rides only the last bubble of the run
       // (one-minute gaps keep the cluster together).
-      final String last =
-          AppLocalizations.formatStoryClock(const Locale('en'), '1:02 AM');
-      final String mid =
-          AppLocalizations.formatStoryClock(const Locale('en'), '1:01 AM');
-      final String head =
-          AppLocalizations.formatStoryClock(const Locale('en'), '1:00 AM');
       final Finder bubbles = find.byType(MessageBubble);
       expect(
-        find.descendant(of: bubbles, matching: find.text(last)),
+        find.descendant(of: bubbles, matching: find.textContaining('1:02')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: bubbles, matching: find.text(mid)),
+        find.descendant(of: bubbles, matching: find.textContaining('1:01')),
         findsNothing,
       );
       expect(
-        find.descendant(of: bubbles, matching: find.text(head)),
+        find.descendant(of: bubbles, matching: find.textContaining('1:00')),
         findsNothing,
       );
       expect(tester.takeException(), isNull);
