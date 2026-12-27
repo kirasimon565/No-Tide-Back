@@ -1048,9 +1048,11 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
         child: Row(
           children: <Widget>[
             Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(color: _paper, fontSize: 16),
+              child: ExcludeSemantics(
+                child: Text(
+                  label,
+                  style: const TextStyle(color: _paper, fontSize: 16),
+                ),
               ),
             ),
             Semantics(
