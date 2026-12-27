@@ -480,7 +480,6 @@ void main() {
       expect(mine.length, 3);
       String stampOf(ChatMessage m) =>
           AppLocalizations.formatStoryClock(const Locale('en'), m.inGameTimestamp);
-      final Finder bubbles = find.byType(MessageBubble);
       expect(
         find.descendant(of: bubbles, matching: find.text(stampOf(mine[2]))),
         findsOneWidget,
