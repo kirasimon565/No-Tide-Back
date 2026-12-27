@@ -2867,7 +2867,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('25 Coins', skipOffstage: false), findsNWidgets(2));
 
-      // Picking a default selects it in place.
+      // Picking a default selects it in place. The strip was scrolled to
+      // the far end for the badge check, so scroll back to the first
+      // thumb before tapping it (the lazy strip has unbuilt it).
+      await tester.scrollUntilVisible(
+        find.text('Cliff'),
+        -200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text('Cliff'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
