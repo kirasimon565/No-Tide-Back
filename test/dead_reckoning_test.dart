@@ -167,19 +167,26 @@ void main() {
           'pre-tap exceptions: $drainedNote',
     );
 
-    // 2) Real gesture tap on the haptics switch.
+    // 2) Real gesture tap on the haptics switch, with a pumped frame
+    // between down and up (the chart ticker rebuilds every frame, so
+    // the recognizer must survive a rebuild mid-gesture).
     final Finder hapticsSwitch = find.byType(Switch).last;
     final Offset center = tester.getCenter(hapticsSwitch);
     final TestGesture gesture = await tester.startGesture(center);
+    await tester.pump(const Duration(milliseconds: 50));
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(
-      tester.widget<Switch>(hapticsSwitch).value,
-      isFalse,
-      reason: 'gesture tap at $center did not flip haptics switch; '
-          'exceptions: $drainedNote',
-    );
+    if (tester.widget<Switch>(hapticsSwitch).value) {
+      final HitTestResult hit = HitTestResult();
+      tester.binding.hitTestOnBinding(hit, center);
+      final String path =
+          hit.path.map((HitTestEntry e) => e.target.runtimeType.toString()).join(' < ');
+      fail('DIAG gesture did not flip haptics switch: '
+          'center=$center size=${tester.getSize(hapticsSwitch)} '
+          'topLeft=${tester.getTopLeft(hapticsSwitch)} '
+          'hitPath=$path drained=$drainedNote');
+    }
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(
