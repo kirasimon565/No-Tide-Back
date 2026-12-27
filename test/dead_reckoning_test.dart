@@ -56,11 +56,15 @@ void main() {
     }
     expect(done, isTrue, reason: 'the crossing never completed');
 
+    // Let the fire-and-forget persist land before reading the book.
+    for (int i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(prefs.getInt('ntb.dead_reckoning.crossings.v1'), 1);
     final String? wakes = prefs.getString('ntb.dead_reckoning.wakes.v1');
     expect(wakes, isNotNull);
-    expect(wakes, contains('"'));
+    expect(wakes, startsWith('[[['));
     // The wake runs from the cove toward the light: many points logged.
     expect(wakes!.length, greaterThan(200));
   });
@@ -72,6 +76,9 @@ void main() {
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setInt('ntb.dead_reckoning.crossings.v1', 3);
+    // Unmount first: re-pumping the same tree would reuse the State (and
+    // its already-loaded chart book) instead of re-reading prefs.
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_host());
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('3 crossings logged'), findsOneWidget);
