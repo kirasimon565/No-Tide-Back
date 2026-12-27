@@ -2853,11 +2853,14 @@ void main() {
       expect(find.text('Fog', skipOffstage: false), findsOneWidget);
       expect(find.text('Cliff', skipOffstage: false), findsOneWidget);
       expect(find.text('Ocean', skipOffstage: false), findsOneWidget);
-      // Eight defaults now: the paid row (fog/neon) sits below the fold of
-      // the lazy grid, so scroll until a coin badge is built, then both
-      // badges in that row exist.
+      // Eight defaults now: the paid thumbs (fog/neon) sit past the fold
+      // of the horizontal lazy strip, so their badges are not built yet.
+      // Scroll the strip until the last label is built (a unique-text
+      // finder — scrollUntilVisible resolves its target with .single,
+      // which the two identical badges would break), then both badges
+      // in that neighbourhood exist.
       await tester.scrollUntilVisible(
-        find.text('25 Coins'),
+        find.text('Tide neon'),
         200,
         scrollable: find.byType(Scrollable).last,
       );
