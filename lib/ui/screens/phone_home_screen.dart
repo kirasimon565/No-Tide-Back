@@ -247,9 +247,19 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         ),
       ),
     ];
+    // Home grid, in display order: Blue, Profile, Settings and Dead
+    // Reckoning side by side — the minigame rides the main grid as a
+    // first-class app, not buried in the drawer. The dock below keeps
+    // Messages/Notes/Files/Terminal, and the drawer still lists all.
     final List<_OsAppEntry> gridApps = <_OsAppEntry>[
-      for (final _OsAppEntry a in allApps)
-        if (a.id == 'blue' || a.id == 'profile' || a.id == 'settings') a,
+      for (final String appId in const <String>[
+        'blue',
+        'profile',
+        'settings',
+        'dead_reckoning',
+      ])
+        for (final _OsAppEntry a in allApps)
+          if (a.id == appId) a,
     ];
     _OsAppEntry byId(String appId) =>
         allApps.firstWhere((_OsAppEntry a) => a.id == appId);
@@ -321,17 +331,17 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              // Spec §1 (revised): the home grid carries
-                              // Blue, Profile and Settings only. The other
-                              // four apps ride the dock below; everything
-                              // lives in the drawer (swipe up).
+                              // Spec §1 (revised again): the home grid carries
+                              // Blue, Profile, Settings and Dead Reckoning.
+                              // The other four apps ride the dock below;
+                              // everything lives in the drawer (swipe up).
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: <Widget>[
                                   for (int i = 0;
                                       i < gridApps.length;
                                       i++) ...<Widget>[
-                                    if (i > 0) const SizedBox(width: 30),
+                                    if (i > 0) SizedBox(width: gridApps.length > 3 ? 16 : 30),
                                     _OsAppIcon(
                                       label: gridApps[i].label,
                                       badge: gridApps[i].badge,

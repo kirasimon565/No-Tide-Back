@@ -394,6 +394,138 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('dossier status and last seen follow live presence',
+        (WidgetTester tester) async {
+      // STATUS / LAST SEEN are live state, not dossier boilerplate: a
+      // relay that goes dark flips Reachable to Signal Lost, and the last
+      // `@location` stamp becomes the sighting line verbatim.
+      await tester.binding.setSurfaceSize(const Size(400, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const CharacterProfileScreen(characterId: 'maya'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 200));
+      final GameStateNotifier notifier = ProviderScope.containerOf(
+        tester.element(find.byType(CharacterProfileScreen)),
+        listen: false,
+      ).read(gameStateProvider.notifier);
+
+      expect(find.text('Reachable'), findsOneWidget);
+
+      notifier.onThreadUpdate('dm_maya', status: ThreadStatus.offline);
+      notifier.onCharacterLocation('maya', 'Suite A-2', '1:03 AM');
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Signal Lost'), findsOneWidget);
+      expect(find.text('Suite A-2, 1:03 AM'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('bubbles: name on the run head only, timestamp on its last',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'dm_maya'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      final GameStateNotifier notifier = ProviderScope.containerOf(
+        tester.element(find.byType(ChatRoomScreen)),
+        listen: false,
+      ).read(gameStateProvider.notifier);
+
+      ChatMessage line(String id, String body, String stamp, int seq) =>
+          ChatMessage(
+            scriptMessageId: id,
+            threadId: 'dm_maya',
+            senderId: 'abigail',
+            messageType: MessageType.text,
+            bodyText: body,
+            sequenceOrder: seq,
+            inGameTimestamp: stamp,
+          );
+      notifier.onMessage(line('grp1', 'first consecutive line', '1:00 AM', 9101));
+      notifier.onMessage(line('grp2', 'second consecutive line', '1:01 AM', 9102));
+      notifier.onMessage(line('grp3', 'third consecutive line', '1:02 AM', 9103));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('second consecutive line'), findsOneWidget);
+      // The sender name rides only the first bubble of the run.
+      expect(find.text('Abigail'), findsOneWidget);
+      // The outside timestamp rides only the last bubble of the run
+      // (one-minute gaps keep the cluster together).
+      final String last =
+          AppLocalizations.formatStoryClock(const Locale('en'), '1:02 AM');
+      final String mid =
+          AppLocalizations.formatStoryClock(const Locale('en'), '1:01 AM');
+      final String head =
+          AppLocalizations.formatStoryClock(const Locale('en'), '1:00 AM');
+      final Finder bubbles = find.byType(MessageBubble);
+      expect(
+        find.descendant(of: bubbles, matching: find.text(last)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: bubbles, matching: find.text(mid)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: bubbles, matching: find.text(head)),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('group header stacks current speakers only, reactively',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'group_island'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      final GameStateNotifier notifier = ProviderScope.containerOf(
+        tester.element(find.byType(ChatRoomScreen)),
+        listen: false,
+      ).read(gameStateProvider.notifier);
+
+      int faces() => find.byType(CharacterAvatar).evaluate().length;
+      final int before = faces();
+
+      ChatMessage spoke(String id, String sender, int seq) => ChatMessage(
+            scriptMessageId: id,
+            threadId: 'group_island',
+            senderId: sender,
+            messageType: MessageType.text,
+            bodyText: 'header check line $id',
+            sequenceOrder: seq,
+          );
+      notifier.onMessage(spoke('hdr1', 'maya', 9201));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(faces(), before + 1);
+
+      notifier.onMessage(spoke('hdr2', 'abigail', 9202));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(faces(), before + 2);
+      expect(
+        find.byWidgetPredicate(
+          (Widget w) => w is CharacterAvatar && w.label == 'Abigail',
+        ),
+        findsOneWidget,
+      );
+
+      // Maya again: a repeat speaker adds no new face, and the stack
+      // never grows to the whole island cast.
+      notifier.onMessage(spoke('hdr3', 'maya', 9203));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(faces(), before + 2);
+      expect(faces(), lessThan(CastDirectory.island.length));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the OS bar rides on a conversation, not just the inbox',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -1411,6 +1543,17 @@ void main() {
       );
       expect(notifier.typingNameFor('group_island'), 'Maya');
 
+      // A second typist stacks beside the first, in arrival order; the
+      // singular accessor keeps naming the first for the inbox preview.
+      notifier.onThreadUpdate(
+        'group_island',
+        status: ThreadStatus.typing,
+        typingCharacter: 'abigail',
+      );
+      expect(notifier.typingNamesFor('group_island'),
+          <String>['Maya', 'Abigail']);
+      expect(notifier.typingNameFor('group_island'), 'Maya');
+
       notifier.onThreadUpdate('group_island', status: ThreadStatus.online);
       expect(notifier.typingNameFor('group_island'), isNull);
     });
@@ -2402,8 +2545,9 @@ void main() {
       expect(pill, findsOneWidget);
       expect(tester.getSize(pill), const Size(134, 5));
 
-      // Home grid: Blue, Profile, Settings — and only those.
-      for (final String label in <String>['Blue', 'Profile', 'Settings']) {
+      // Home grid: Blue, Profile, Settings, Dead Reckoning — and only those.
+      for (final String label
+          in <String>['Blue', 'Profile', 'Settings', 'Dead Reckoning']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(find.text('Signal Tuner'), findsNothing);

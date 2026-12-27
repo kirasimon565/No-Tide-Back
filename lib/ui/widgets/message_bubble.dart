@@ -19,6 +19,7 @@ class MessageBubble extends StatelessWidget {
     this.playerAccent,
     this.hallucinatingCharacter,
     this.showTimestamp = true,
+    this.showName = true,
     this.playerName,
     super.key,
   });
@@ -35,9 +36,15 @@ class MessageBubble extends StatelessWidget {
   /// `@hallucination` target (spec §7): this sender's name and text split.
   final String? hallucinatingCharacter;
 
-  /// Whether this message opens its cluster, so it carries the outside
-  /// timestamp (master prompt §2B). Defaults true for direct callers.
+  /// Whether this message closes its cluster, so it carries the outside
+  /// timestamp on the cluster's last bubble. Defaults true for direct
+  /// callers.
   final bool showTimestamp;
+
+  /// Whether this message opens its run from one sender, so it carries
+  /// the sender name; follow-on bubbles from the same sender stay bare.
+  /// Defaults true for direct callers.
+  final bool showName;
 
   /// The player's display name for outgoing sender labels; null draws no
   /// name (legacy direct callers/tests).
@@ -71,6 +78,7 @@ class MessageBubble extends StatelessWidget {
           message: message,
           isGroup: isGroup,
           showTimestamp: showTimestamp,
+          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -82,6 +90,7 @@ class MessageBubble extends StatelessWidget {
           message: message,
           isGroup: isGroup,
           showTimestamp: showTimestamp,
+          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -93,6 +102,7 @@ class MessageBubble extends StatelessWidget {
           message: message,
           isGroup: isGroup,
           showTimestamp: showTimestamp,
+          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -108,6 +118,7 @@ class MessageBubble extends StatelessWidget {
           message: message,
           isGroup: isGroup,
           showTimestamp: showTimestamp,
+          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -126,6 +137,7 @@ class MessageBubble extends StatelessWidget {
           message: message,
           isGroup: isGroup,
           showTimestamp: showTimestamp,
+          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -156,6 +168,7 @@ class _Incoming extends StatelessWidget {
     required this.isGroup,
     required this.showTimestamp,
     required this.child,
+    this.showName = true,
     this.onOpenSender,
     this.onDecrypt,
     this.onReveal,
@@ -168,6 +181,9 @@ class _Incoming extends StatelessWidget {
   /// Cluster head (see [MessageBubble.showTimestamp]): draw the outside
   /// timestamp under the bubble.
   final bool showTimestamp;
+
+  /// Run head (see [MessageBubble.showName]): the name rides only here.
+  final bool showName;
   final Widget child;
   final ValueChanged<String>? onOpenSender;
   final VoidCallback? onDecrypt;
@@ -206,7 +222,10 @@ class _Incoming extends StatelessWidget {
           );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, right: 44),
-      child: Column(
+      // IntrinsicWidth shrink-wraps the column to the bubble, so the
+      // outside timestamp's right edge is the bubble's right edge.
+      child: IntrinsicWidth(
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
@@ -233,14 +252,16 @@ class _Incoming extends StatelessWidget {
               children: <Widget>[
                 // In a group thread the name is a way into that person's
                 // dossier; in a DM it is the same tap, harmlessly.
-                GestureDetector(
-                  onTap: onOpenSender == null
-                      ? null
-                      : () => onOpenSender!(message.senderId),
-                  behavior: HitTestBehavior.opaque,
-                  child: nameLabel,
-                ),
-                const SizedBox(height: 4),
+                if (showName) ...<Widget>[
+                  GestureDetector(
+                    onTap: onOpenSender == null
+                        ? null
+                        : () => onOpenSender!(message.senderId),
+                    behavior: HitTestBehavior.opaque,
+                    child: nameLabel,
+                  ),
+                  const SizedBox(height: 4),
+                ],
                 child,
               ],
             ),
@@ -257,8 +278,8 @@ class _Incoming extends StatelessWidget {
                   ),
                   style: const TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 10,
-                    color: Color(0xFF666666),
+                    fontSize: 11,
+                    color: Color(0xFF8E8E93),
                   ),
                 ),
               ),
@@ -280,6 +301,7 @@ class _Incoming extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }
@@ -317,7 +339,10 @@ class _Outgoing extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10, left: 56),
       child: Align(
         alignment: Alignment.centerRight,
-        child: Column(
+        // IntrinsicWidth: the timestamp's left edge is the bubble's left
+        // edge (see _Incoming), not the padded list edge.
+        child: IntrinsicWidth(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: <Widget>[
@@ -373,14 +398,15 @@ class _Outgoing extends StatelessWidget {
                     ),
                     style: const TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 10,
-                      color: Color(0xFF666666),
+                      fontSize: 11,
+                      color: Color(0xFF8E8E93),
                     ),
                   ),
                 ),
               ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -275,8 +275,9 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                     message: message,
                                     isGroup: thread.isGroup,
                                     playerAccent: playerAccent,
-                                    playerName: game.profile.playerName,
-                                    showTimestamp: _startsCluster(messages, at),
+                                    playerName: _startsCluster(messages, at) ? game.profile.playerName : null,
+                                    showTimestamp: _endsCluster(messages, at),
+                                    showName: _startsCluster(messages, at),
                                     hallucinatingCharacter:
                                         game.hallucinatingCharacter,
                                     onOpenSender: (String senderId) =>
@@ -304,7 +305,9 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                           padding: EdgeInsets.fromLTRB(16, 2, 16, 12),
                           child: Align(
                             alignment: Alignment.centerLeft,
-                            child: TypingIndicatorBubble(),
+                            child: TypingIndicatorBubble(
+                              label: _typingLabel(context, ref, thread.threadId),
+                            ),
                           ),
                         ),
                       if (widget.readOnly)
@@ -499,6 +502,9 @@ class _ChatHeader extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: titleStyle,
           );
+    final List<String> participantIds = thread.isGroup
+        ? _groupParticipantIds(ref, thread.threadId)
+        : const <String>[];
     final Widget centre = thread.isGroup
         ? Column(
             mainAxisSize: MainAxisSize.min,
@@ -506,56 +512,62 @@ class _ChatHeader extends ConsumerWidget {
               title,
               const SizedBox(height: 6),
               // Member discs overlap by 8px: a fixed-width stack with
-              // explicit offsets (each face 24px, stepped 16px).
-              SizedBox(
-                width: 24.0 + (CastDirectory.island.length - 1) * 16,
-                height: 24,
-                child: Stack(
-                  children: <Widget>[
-                    for (int i = 0; i < CastDirectory.island.length; i++)
-                      Positioned(
-                        left: i * 16.0,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _pushDossier(
-                              context, CastDirectory.island[i].id),
-                          child: Stack(
-                            children: <Widget>[
-                              Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: const Color(0xFF1C1C1E),
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: CharacterAvatar(
-                                  assetPath: ChatThreads.byId(
-                                              'dm_${CastDirectory.island[i].id}')
-                                          ?.avatarPath ??
-                                      '',
-                                  size: 24,
-                                  label: CastDirectory.island[i].name,
-                                ),
-                              ),
-                              if (!game
-                                  .presenceFor(CastDirectory.island[i].id)
-                                  .online)
-                                const Positioned.fill(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Color(0x66000000),
+              // explicit offsets (each face 24px, stepped 16px). The stack
+              // is this thread's current speakers only — a late joiner's
+              // first line adds their face; nobody rides in on the cast.
+              if (participantIds.isNotEmpty)
+                SizedBox(
+                  width: 24.0 + (participantIds.length - 1) * 16,
+                  height: 24,
+                  child: Stack(
+                    children: <Widget>[
+                      for (int i = 0; i < participantIds.length; i++)
+                        Positioned(
+                          left: i * 16.0,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _pushDossier(
+                                context, participantIds[i]),
+                            child: Stack(
+                              children: <Widget>[
+                                Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFF1C1C1E),
+                                      width: 1.5,
                                     ),
                                   ),
+                                  child: CharacterAvatar(
+                                    assetPath: ChatThreads.byId(
+                                                'dm_${participantIds[i]}')
+                                            ?.avatarPath ??
+                                        '',
+                                    size: 24,
+                                    label: CastDirectory.byId(
+                                                participantIds[i])
+                                            ?.name ??
+                                        participantIds[i],
+                                  ),
                                 ),
-                            ],
+                                if (!game
+                                    .presenceFor(participantIds[i])
+                                    .online)
+                                  const Positioned.fill(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Color(0x66000000),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           )
         : title;
@@ -1087,9 +1099,9 @@ class _ReadOnlyFooter extends StatelessWidget {
 ///
 /// Only a direct message has one person behind it, and only a person who has a
 /// dossier entry can be opened — a system thread must not create a dead link.
-/// Cluster rule (master prompt §2B): only a cluster's first message
-/// carries the outside timestamp — a cluster is one sender speaking with
-/// under five minutes between lines (system/thought lines always break).
+/// Name rule: only a cluster's first message carries the sender name —
+/// a cluster is one sender speaking with under five minutes between
+/// lines (system/thought lines always break).
 bool _startsCluster(List<ChatMessage> messages, int index) {
   if (index <= 0) return true;
   final ChatMessage prev = messages[index - 1];
@@ -1105,6 +1117,72 @@ bool _startsCluster(List<ChatMessage> messages, int index) {
   int gap = b.difference(a).inMinutes;
   if (gap < 0) gap += 24 * 60;
   return gap >= 5;
+}
+
+/// Timestamp rule: only a cluster's LAST message carries the outside
+/// timestamp below the bubble — a cluster is one sender speaking with
+/// at most two minutes between lines (system/thought lines always break).
+bool _endsCluster(List<ChatMessage> messages, int index) {
+  if (index >= messages.length - 1) return true;
+  final ChatMessage cur = messages[index];
+  final ChatMessage next = messages[index + 1];
+  bool breaks(ChatMessage m) =>
+      m.messageType == MessageType.system ||
+      m.messageType == MessageType.thought;
+  if (cur.senderId != next.senderId || breaks(cur) || breaks(next)) {
+    return true;
+  }
+  final DateTime? a = StoryClock.parse(cur.inGameTimestamp);
+  final DateTime? b = StoryClock.parse(next.inGameTimestamp);
+  if (a == null || b == null) return true;
+  int gap = b.difference(a).inMinutes;
+  if (gap < 0) gap += 24 * 60;
+  return gap > 2;
+}
+
+/// The line over the typing waveform: one typist named, two joined with
+/// "and", a crowd summarised. Null when no typist is identified (bare bars).
+String? _typingLabel(BuildContext context, WidgetRef ref, String threadId) {
+  final List<String> names =
+      ref.read(gameStateProvider.notifier).typingNamesFor(threadId);
+  if (names.isEmpty) return null;
+  final AppLocalizations l10n = context.l10n;
+  if (names.length == 1) {
+    return l10n.tf('inbox.typing', <String, Object?>{'name': names.first});
+  }
+  if (names.length == 2) {
+    return l10n.tf('chat.typing.two', <String, Object?>{
+      'name1': names[0],
+      'name2': names[1],
+    });
+  }
+  return l10n.tf('chat.typing.others', <String, Object?>{
+    'name1': names[0],
+    'name2': names[1],
+  });
+}
+
+/// Current members of a group thread, derived from game state: everyone
+/// who has spoken in the thread, first-appearance order, the player and
+/// system lines excluded. The header watches game state, so a character
+/// who joins mid-scene gains a face here on their first line — and the
+/// stack never shows the whole island cast by default.
+List<String> _groupParticipantIds(WidgetRef ref, String threadId) {
+  final List<ChatMessage> messages =
+      ref.read(gameStateProvider.notifier).messagesFor(threadId);
+  final Set<String> seen = <String>{};
+  final List<String> ids = <String>[];
+  for (final ChatMessage message in messages) {
+    if (message.messageType == MessageType.system ||
+        message.messageType == MessageType.thought) {
+      continue;
+    }
+    final String id = message.senderId.trim().toLowerCase();
+    if (id.isEmpty || id == 'player' || id == 'system') continue;
+    if (CastDirectory.byId(id) == null) continue;
+    if (seen.add(id)) ids.add(id);
+  }
+  return ids;
 }
 
 String? _dossierIdFor(ChatThread thread) {

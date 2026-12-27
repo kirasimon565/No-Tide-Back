@@ -859,7 +859,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _thumbnailFallback.clear();
     _mirroredCount.clear();
     _pingQueue.clear();
-    _typingCharacter.clear();
+    _typingCharacters.clear();
     _reactions.clear();
     _reactionSenders.clear();
     _lastStampedThread = null;
@@ -1699,7 +1699,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _mirroredCount.clear();
     _thumbnailFallback.clear();
     _pingQueue.clear();
-    _typingCharacter.clear();
+    _typingCharacters.clear();
     _reactions.clear();
     _reactionSenders.clear();
     _lastStampedThread = null;
@@ -2286,17 +2286,34 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// a long scene cannot run past the next one.
   int _sceneStamps = 0;
 
-  /// Character id currently "typing" in each thread, cleared when the status
-  /// leaves [ThreadStatus.typing]. Drives the name on the indicator bubble.
-  final Map<String, String> _typingCharacter = <String, String>{};
+  /// Character ids currently "typing" in each thread, in arrival order,
+  /// cleared when the status leaves [ThreadStatus.typing]. Drives the
+  /// name(s) on the indicator bubble.
+  final Map<String, List<String>> _typingCharacters =
+      <String, List<String>>{};
 
-  /// Display name for the typing indicator, or null when nobody is identified.
+  /// First typist's display name, or null when nobody is identified.
   String? typingNameFor(String threadId) {
+    final List<String> names = typingNamesFor(threadId);
+    return names.isEmpty ? null : names.first;
+  }
+
+  /// Display names of everyone typing in [threadId], in arrival order and
+  /// de-duplicated — the indicator names one typist, or two joined by
+  /// "and", as the beats stack up.
+  List<String> typingNamesFor(String threadId) {
     final ChatThread? thread = state.thread(threadId);
-    if (thread == null || thread.onlineStatus != ThreadStatus.typing) return null;
-    final String? id = _typingCharacter[threadId];
-    if (id == null || id.isEmpty) return null;
-    return ChatThreads.displayNameForCharacter(id);
+    if (thread == null || thread.onlineStatus != ThreadStatus.typing) {
+      return const <String>[];
+    }
+    final List<String>? ids = _typingCharacters[threadId];
+    if (ids == null || ids.isEmpty) return const <String>[];
+    final List<String> names = <String>[];
+    for (final String id in ids) {
+      final String name = ChatThreads.displayNameForCharacter(id);
+      if (name.isNotEmpty && !names.contains(name)) names.add(name);
+    }
+    return List<String>.unmodifiable(names);
   }
 
   @override
@@ -2318,7 +2335,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
     if (status == ThreadStatus.typing) {
       if (typingCharacter != null && typingCharacter.isNotEmpty) {
-        _typingCharacter[threadId] = typingCharacter;
+        final List<String> typists = _typingCharacters.putIfAbsent(
+          threadId,
+          () => <String>[],
+        );
+        if (!typists.contains(typingCharacter)) typists.add(typingCharacter);
       }
       // The indicator used to be silent. Only the conversation the player is
       // actually looking at, so a group scene does not blip while they are in a
@@ -2327,7 +2348,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         ref.read(audioServiceProvider).noteTyping(threadId: threadId);
       }
     } else if (status != null) {
-      _typingCharacter.remove(threadId);
+      _typingCharacters.remove(threadId);
       // The bed follows the indicator off, not a fixed timer: when the beat
       // stops being typing, the sound should stop being typing too.
       if (state.openThreadId == threadId) {

@@ -186,6 +186,8 @@ class AppLocalizations {
     'inbox.title': 'Messenger',
     'inbox.typing': '{name} is typing…',
     'inbox.typing.someone': 'someone',
+    'chat.typing.two': '{name1} and {name2} are typing…',
+    'chat.typing.others': '{name1}, {name2} and others are typing…',
     'notes.action.color': 'Change Color',
     'notes.action.delete': 'Delete Note',
     'notes.action.delete_short': 'Delete',
@@ -729,6 +731,8 @@ class AppLocalizations {
     'thread.system': 'SYSTEM',
     'profile.dossier.reachable': 'Reachable',
     'profile.dossier.offline': 'Offline',
+    'profile.dossier.signal_lost': 'Signal Lost',
+    'profile.dossier.location_unknown': 'Location Unknown',
     'inbox.photo_preview': 'Photo',
   };
 
@@ -852,6 +856,8 @@ class AppLocalizations {
     'inbox.title': 'Messenger',
     'inbox.typing': '{name} tippt …',
     'inbox.typing.someone': 'jemand',
+    'chat.typing.two': '{name1} und {name2} tippen …',
+    'chat.typing.others': '{name1}, {name2} und andere tippen …',
     'notes.action.color': 'Farbe ändern',
     'notes.action.delete': 'Notiz löschen',
     'notes.action.delete_short': 'Löschen',
@@ -1395,6 +1401,8 @@ class AppLocalizations {
     'thread.system': 'SYSTEM',
     'profile.dossier.reachable': 'Erreichbar',
     'profile.dossier.offline': 'Offline',
+    'profile.dossier.signal_lost': 'Signal verloren',
+    'profile.dossier.location_unknown': 'Standort unbekannt',
     'inbox.photo_preview': 'Foto',
   };
 
@@ -1518,6 +1526,8 @@ class AppLocalizations {
     'inbox.title': 'Messagerie',
     'inbox.typing': '{name} est en train d’écrire…',
     'inbox.typing.someone': 'quelqu’un',
+    'chat.typing.two': '{name1} et {name2} sont en train d’écrire…',
+    'chat.typing.others': '{name1}, {name2} et d’autres sont en train d’écrire…',
     'notes.action.color': 'Changer la couleur',
     'notes.action.delete': 'Supprimer la note',
     'notes.action.delete_short': 'Supprimer',
@@ -2061,6 +2071,8 @@ class AppLocalizations {
     'thread.system': 'SYSTÈME',
     'profile.dossier.reachable': 'Joignable',
     'profile.dossier.offline': 'Hors ligne',
+    'profile.dossier.signal_lost': 'Signal perdu',
+    'profile.dossier.location_unknown': 'Position inconnue',
     'inbox.photo_preview': 'Photo',
   };
 

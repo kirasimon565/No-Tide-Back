@@ -131,24 +131,20 @@ class _CharacterProfileScreenState
     final Color accent = AppColors.forCharacter(member.id);
     final int? trust = dossier.trust;
     final Color trustColor = _trustColorFor(trust);
-    // Live presence beats the static dossier line when the story has placed
-    // this person (`@location` / offline under an `@environment`, §4).
+    // Live presence is the only last-seen source: the story engine stamps
+    // it (`@location` / offline under an `@environment`, §4). Until a
+    // sighting lands, the dossier honestly has none on file.
     final CharacterPresence presence = game.presenceFor(member.id);
-    final bool hasLivePresence =
-        presence.online || presence.lastSeenLabel.isNotEmpty;
 
-    final String status = _statusFor(member, game, presence);
+    final _ProfileStatus status = _statusFor(member, game, presence);
     // CONNECTION is the first sentence of the relation line: "your cousin.
     // The one who gets seated in the middle of the boat" files as a field
     // value, not a sentence.
     final String connection =
         dossier.relation.split(RegExp(r'[.]')).first.trim();
-    final String lastSeen = hasLivePresence &&
-            presence.lastSeenLabel.isNotEmpty
+    final String lastSeen = presence.lastSeenLabel.isNotEmpty
         ? presence.lastSeenLabel
-        : (dossier.lastSeen.isEmpty
-            ? context.tr('profile.dossier.no_sighting')
-            : dossier.lastSeen);
+        : context.tr('profile.dossier.no_sighting');
 
     final List<CastField> timeline = <CastField>[
       for (final String label in const <String>['THEN', 'NOW'])
@@ -351,7 +347,11 @@ class _CharacterProfileScreenState
                         context.tr('profile.dossier.data_sub'),
                       ),
                       const SizedBox(height: 14),
-                      _DataField(label: context.tr('profile.dossier.status'), value: status),
+                      _DataField(
+                        label: context.tr('profile.dossier.status'),
+                        value: status.label,
+                        valueColor: status.color,
+                      ),
                       const SizedBox(height: 24),
                       if (connection.isNotEmpty) ...<Widget>[
                         _DataField(label: context.tr('profile.dossier.connection'), value: connection),
@@ -412,27 +412,59 @@ class _CharacterProfileScreenState
     );
   }
 
-  /// Reachable or Offline, read from the state the game already keeps: the
-  /// thread's own presence, the live presence map, and the one disappearance
-  /// the story performs. Jessica is the case this has to get right — the
-  /// file has to stop saying "reachable" once she has been framed in public.
-  String _statusFor(
+  /// Status is read from live state, never the static dossier: reachable
+  /// when presence/their relay says they are there, signal lost when the
+  /// jammer is up or their relay has gone dark (Jessica framed in public
+  /// is the case this has to get right), location unknown until the story
+  /// has placed them at all.
+  _ProfileStatus _statusFor(
     CastMember member,
     GameScreenState game,
     CharacterPresence presence,
   ) {
+    const Color reachable = Color(0xFF30D158);
+    const Color lost = Color(0xFFFF6961);
+    const Color unknown = Color(0xFF8E8E93);
+    _ProfileStatus signalLost() =>
+        _ProfileStatus(context.tr('profile.dossier.signal_lost'), lost);
     if (member.id == 'jessica' &&
         (game.save?.variables['jessica_framed_public'] as bool? ?? false)) {
-      return context.tr('profile.dossier.offline');
+      return signalLost();
     }
-    if (presence.online) return context.tr('profile.dossier.reachable');
     final ChatThread? thread = game.thread('dm_${member.id}');
-    if (thread == null) return context.tr('profile.dossier.offline');
+    final bool known = presence.online ||
+        presence.lastSeenLabel.isNotEmpty ||
+        thread != null;
+    if (!known) {
+      return _ProfileStatus(
+        context.tr('profile.dossier.location_unknown'),
+        unknown,
+      );
+    }
+    if (game.signalLost) return signalLost();
+    if (presence.online) {
+      return _ProfileStatus(
+        context.tr('profile.dossier.reachable'),
+        reachable,
+      );
+    }
+    if (thread == null) return signalLost();
     return switch (thread.onlineStatus) {
-      ThreadStatus.online || ThreadStatus.typing => context.tr('profile.dossier.reachable'),
-      ThreadStatus.offline => context.tr('profile.dossier.offline'),
+      ThreadStatus.online || ThreadStatus.typing => _ProfileStatus(
+          context.tr('profile.dossier.reachable'),
+          reachable,
+        ),
+      ThreadStatus.offline => signalLost(),
     };
   }
+}
+
+/// A dossier status line: the word plus the colour its state earns.
+class _ProfileStatus {
+  const _ProfileStatus(this.label, this.color);
+
+  final String label;
+  final Color color;
 }
 
 String _capitalised(String word) => word.isEmpty
@@ -629,10 +661,17 @@ class _FieldBox extends StatelessWidget {
 /// value. The label is the one place mono is allowed on this screen —
 /// a terminal readout sitting where the Profile puts its grey labels.
 class _DataField extends StatelessWidget {
-  const _DataField({required this.label, required this.value});
+  const _DataField({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   final String label;
   final String value;
+
+  /// Value tint (the status line earns green/red/grey); field white default.
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -654,10 +693,10 @@ class _DataField extends StatelessWidget {
         _FieldBox(
           child: Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 16,
-              color: _white,
+              color: valueColor ?? _white,
             ),
           ),
         ),

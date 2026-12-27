@@ -689,5 +689,9 @@
   "thread.system": "SYSTEM",
   "profile.dossier.reachable": "Reachable",
   "profile.dossier.offline": "Offline",
-  "inbox.photo_preview": "Photo"
+  "inbox.photo_preview": "Photo",
+  "profile.dossier.signal_lost": "Signal Lost",
+  "profile.dossier.location_unknown": "Location Unknown",
+  "chat.typing.two": "{name1} and {name2} are typing…",
+  "chat.typing.others": "{name1}, {name2} and others are typing…"
 }
