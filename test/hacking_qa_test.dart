@@ -201,13 +201,16 @@ void main() {
       // same way for the abort action).
       final Finder lookAtFrame =
           find.text('Look at the frame', skipOffstage: false);
-      final ScrollableState scrollable =
-          tester.state<ScrollableState>(find.byType(Scrollable).first);
-      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      for (final ScrollableState sc
+          in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+        sc.position.jumpTo(sc.position.maxScrollExtent);
+      }
       await tester.pump();
       await tester.ensureVisible(lookAtFrame);
       await tester.pump();
-      expect(find.text('Look at the frame'), findsOneWidget);
+      expect(find.text('Look at the frame'), findsOneWidget,
+          reason: 'panel action built=${lookAtFrame.evaluate().length} '
+              'scrollables=${find.byType(Scrollable).evaluate().length}');
       await tester.ensureVisible(
           find.text('Back to the conversation', skipOffstage: false));
       await tester.pump();
@@ -236,9 +239,10 @@ void main() {
       expect(_readout(tester), isNull);
       final Finder packetLoss =
           find.textContaining('packet loss', skipOffstage: false);
-      final ScrollableState scrollable =
-          tester.state<ScrollableState>(find.byType(Scrollable).first);
-      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      for (final ScrollableState sc
+          in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+        sc.position.jumpTo(sc.position.maxScrollExtent);
+      }
       await tester.pump();
       await tester.ensureVisible(packetLoss);
       await tester.pump();
