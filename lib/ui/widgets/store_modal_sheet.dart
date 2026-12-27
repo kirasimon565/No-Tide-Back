@@ -291,7 +291,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       builder: (BuildContext context, ScrollController controller) {
         return Container(
           decoration: BoxDecoration(
-            color: AppColors.surfacePhone,
+            color: const Color(0xFF000000),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
             border: Border(
               top: BorderSide(color: AppColors.divider.withValues(alpha: 0.9), width: 0.8),
@@ -492,6 +492,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ConsoleButton(
                   label: context.tr('store.restore_purchases'),
                   icon: Icons.restore_rounded,
+                  muted: true,
                   height: 46,
                   onPressed: () async {
                     final bool ok =
@@ -635,7 +636,11 @@ class _BalanceStrip extends StatelessWidget {
             const SizedBox(
               width: 11,
               height: 11,
-              child: CircularProgressIndicator(strokeWidth: 1.4),
+              child: CircularProgressIndicator(
+                strokeWidth: 1.4,
+                valueColor:
+                    AlwaysStoppedAnimation<Color>(AppColors.accentPremium),
+              ),
             ),
             const SizedBox(width: 8),
           ],
@@ -643,8 +648,9 @@ class _BalanceStrip extends StatelessWidget {
             signedIn
                 ? context.tr('store.cloud_linked')
                 : context.tr('store.offline'),
-            color: (signedIn ? AppColors.accentTide : AppColors.accentPremium)
-                .withValues(alpha: 0.8),
+            color: signedIn
+                ? AppColors.textSecondary
+                : AppColors.accentPremium.withValues(alpha: 0.8),
             icon: signedIn ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
             compact: true,
           ),
@@ -665,7 +671,7 @@ class _Notice extends StatelessWidget {
     final Color color = switch (tone) {
       _Tone.danger => AppColors.accentCrimson,
       _Tone.success => AppColors.accentSuccess,
-      _Tone.info => AppColors.accentTide,
+      _Tone.info => AppColors.accentPremium,
     };
     return Container(
       padding: const EdgeInsets.all(12),
@@ -960,7 +966,7 @@ class _CoinPackCard extends StatelessWidget {
                     : context.tr('store.buy'),
                 busy: busy,
                 height: 46,
-                premium: featured,
+                premium: true,
                 onPressed: disabled ? null : onBuy,
               ),
             ),
@@ -1017,8 +1023,9 @@ class _PaymentProgress extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.accentTide.withValues(alpha: 0.07),
-        border: Border.all(color: AppColors.accentTide.withValues(alpha: 0.4), width: 0.7),
+        color: AppColors.accentPremium.withValues(alpha: 0.07),
+        border: Border.all(
+            color: AppColors.accentPremium.withValues(alpha: 0.4), width: 0.7),
         borderRadius: BorderRadius.circular(2),
       ),
       child: Row(
@@ -1026,7 +1033,11 @@ class _PaymentProgress extends StatelessWidget {
           const SizedBox(
             width: 13,
             height: 13,
-            child: CircularProgressIndicator(strokeWidth: 1.5),
+            child: CircularProgressIndicator(
+              strokeWidth: 1.5,
+              valueColor:
+                  AlwaysStoppedAnimation<Color>(AppColors.accentPremium),
+            ),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -1034,7 +1045,7 @@ class _PaymentProgress extends StatelessWidget {
               status.isEmpty ? context.tr('store.status_opening') : status,
               style: AppTypography.labelDim.copyWith(
                 fontSize: 8,
-                color: AppColors.accentTide,
+                color: AppColors.accentPremium,
               ),
             ),
           ),
@@ -1157,7 +1168,7 @@ class _PurchaseResult extends StatelessWidget {
         : pending
             // Waiting is neither good news nor bad news; crimson would tell the
             // player something went wrong when Play simply has not finished.
-            ? AppColors.accentTide
+            ? AppColors.accentPremium
             : (isError ? AppColors.accentCrimson : AppColors.textSecondary);
 
     return Container(

@@ -271,6 +271,7 @@ class ConsoleButton extends StatefulWidget {
     this.busy = false,
     this.danger = false,
     this.premium = false,
+    this.muted = false,
     this.height = 52,
     this.expand = true,
     this.settled = false,
@@ -287,6 +288,10 @@ class ConsoleButton extends StatefulWidget {
   /// solid accent with dark ink, where every other button is an outline.
   /// Ignored when [settled] or [danger] — those keep their own colours.
   final bool premium;
+
+  /// Quiet grey outline for secondary actions (restore, retry): present
+  /// but never competing with the purchase actions beside it.
+  final bool muted;
   final double height;
   final bool expand;
 
@@ -311,7 +316,11 @@ class _ConsoleButtonState extends State<ConsoleButton> {
         ? AppColors.accentSuccess
         : premium
             ? AppColors.accentPremium
-            : (widget.danger ? AppColors.accentCrimson : AppColors.accentTide);
+            : widget.muted
+                ? AppColors.textMuted
+                : (widget.danger
+                    ? AppColors.accentCrimson
+                    : AppColors.accentTide);
     // A settled button is disabled but must not look dead.
     final double alpha = enabled || widget.settled ? 1 : 0.35;
     // Dark ink on the filled amber plate; the accent elsewhere.
