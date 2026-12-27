@@ -147,11 +147,25 @@ void main() {
     expect(find.byType(Switch), findsNWidgets(2));
     await tester.tap(find.byType(Switch).first);
     await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byType(Switch).last);
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool('ntb.dead_reckoning.sound.v1'), isFalse);
-    expect(prefs.getBool('ntb.dead_reckoning.haptics.v1'), isFalse);
+    expect(
+      prefs.getBool('ntb.dead_reckoning.sound.v1'),
+      isFalse,
+      reason: 'sound switch value='
+          '${tester.widget<Switch>(find.byType(Switch).first).value} '
+          'keys=${prefs.getKeys()}',
+    );
+    expect(
+      prefs.getBool('ntb.dead_reckoning.haptics.v1'),
+      isFalse,
+      reason: 'haptics switch value='
+          '${tester.widget<Switch>(find.byType(Switch).last).value} '
+          'keys=${prefs.getKeys()}',
+    );
   });
 }

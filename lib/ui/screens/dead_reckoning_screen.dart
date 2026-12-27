@@ -267,18 +267,28 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
   }
 
   /// kind: 0 light, 1 medium, 2 heavy. Gated by the settings toggle.
+  /// Fire-and-forget, errors swallowed: a missing plugin (tests, web)
+  /// must never take the chart down with it.
   void _buzz(int kind) {
     if (!_hapticsOn) return;
-    unawaited(switch (kind) {
+    unawaited(_swallow(switch (kind) {
       2 => HapticFeedback.heavyImpact(),
       1 => HapticFeedback.mediumImpact(),
       _ => HapticFeedback.lightImpact(),
-    });
+    }));
   }
 
   void _tickSound() {
     if (!_soundOn) return;
-    unawaited(SystemSound.play(SystemSoundType.click));
+    unawaited(_swallow(SystemSound.play(SystemSoundType.click)));
+  }
+
+  Future<void> _swallow(Future<void> future) async {
+    try {
+      await future;
+    } catch (_) {
+      // No haptics/sound on this platform; the chart sails on.
+    }
   }
 
   Future<void> _persistFish() async {
@@ -687,6 +697,8 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
           Expanded(
             child: Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: _amber,
                 fontSize: 20,
@@ -695,7 +707,16 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
               ),
             ),
           ),
-          if (trailing != null) trailing,
+          if (trailing != null)
+            Flexible(
+              child: Text(
+                (trailing as Text).data ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: (trailing as Text).style,
+              ),
+            ),
         ],
       ),
     );
