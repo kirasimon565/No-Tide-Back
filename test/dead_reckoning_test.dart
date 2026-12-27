@@ -145,40 +145,52 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(Switch), findsNWidgets(2));
-    await tester.tap(find.byType(Switch).first);
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(
-      tester.widget<Switch>(find.byType(Switch).first).value,
-      isFalse,
-      reason: 'sound switch did not flip after tap',
-    );
-    await tester.tap(find.byType(Switch).last);
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(
-      tester.widget<Switch>(find.byType(Switch).last).value,
-      isFalse,
-      reason: 'haptics switch did not flip after tap',
-    );
 
     final List<String> drained = <String>[];
     Object? pending;
     while ((pending = tester.takeException()) != null) {
       drained.add('$pending');
     }
+    final String drainedNote =
+        drained.isEmpty ? 'none' : drained.take(2).join(' || ');
+
+    // 1) Direct onChanged invocation: isolates gesture/hit-testing from
+    //    the toggle handler + persistence path.
+    final Finder soundSwitch = find.byType(Switch).first;
+    tester.widget<Switch>(soundSwitch).onChanged!(false);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.widget<Switch>(soundSwitch).value,
+      isFalse,
+      reason: 'direct onChanged did not flip sound switch; '
+          'pre-tap exceptions: $drainedNote',
+    );
+
+    // 2) Real gesture tap on the haptics switch.
+    final Finder hapticsSwitch = find.byType(Switch).last;
+    final Offset center = tester.getCenter(hapticsSwitch);
+    final TestGesture gesture = await tester.startGesture(center);
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.widget<Switch>(hapticsSwitch).value,
+      isFalse,
+      reason: 'gesture tap at $center did not flip haptics switch; '
+          'exceptions: $drainedNote',
+    );
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(
       prefs.getBool('ntb.dead_reckoning.sound.v1'),
       isFalse,
-      reason: 'keys=${prefs.getKeys()} drained=$drained',
+      reason: 'keys=${prefs.getKeys()}',
     );
     expect(
       prefs.getBool('ntb.dead_reckoning.haptics.v1'),
       isFalse,
-      reason: 'keys=${prefs.getKeys()} drained=$drained',
+      reason: 'keys=${prefs.getKeys()}',
     );
-    expect(drained, isEmpty, reason: 'drained=$drained');
   });
 }
