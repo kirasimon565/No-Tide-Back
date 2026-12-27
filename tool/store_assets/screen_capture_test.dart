@@ -33,7 +33,7 @@ import 'package:no_tide_back/models/evidence_item.dart';
 import 'package:no_tide_back/models/phone_os.dart' show HsvAccent;
 import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/app_providers.dart'
-    show AuthUserInfo, NtbParserResult, authUserProvider, ntbProgramProvider;
+    show AuthUserInfo, NtbParserResult, authUserProvider, gameStoreProvider, ntbProgramProvider;
 import 'package:no_tide_back/providers/auth_store_provider.dart' show EconomyNotifier, PlayerEconomyState, economyProvider;
 import 'package:no_tide_back/providers/game_state_provider.dart';
 import 'package:no_tide_back/providers/interests_provider.dart';
