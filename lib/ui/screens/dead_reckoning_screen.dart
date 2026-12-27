@@ -10,6 +10,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/app_localizations.dart';
 
+/// The app's prose face, named explicitly on every style in this file.
+/// The theme's default text style does not carry a family, so inline
+/// styles without one fell back to the platform default on device —
+/// and to the test placeholder font (solid boxes per glyph) in the
+/// capture harness. Explicit Inter renders correctly in both.
+const String _drFont = 'Inter';
+
 /// DEAD RECKONING — Kai's boat minigame, treated as a phone app (the OS
 /// catalogue entry lives in `phone_home_screen.dart`, behind
 /// `AppConfig.deadReckoningEnabled`).
@@ -459,7 +466,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                   Expanded(
                     child: Text(
                       l10n.t('app.dead_reckoning'),
-                      style: const TextStyle(
+                      style: const TextStyle(fontFamily: _drFont, 
                         color: _amber,
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -474,7 +481,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                           : l10n.tf('dr.crossings_done', <String, Object?>{
                               'count': _crossingsDone,
                             }),
-                      style: const TextStyle(color: _muted, fontSize: 12),
+                      style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12),
                     ),
                 ],
               ),
@@ -483,7 +490,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Text(
                 l10n.t('dr.tagline'),
-                style: const TextStyle(color: _muted, fontSize: 13),
+                style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 13),
               ),
             ),
             Expanded(
@@ -638,7 +645,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
               children: <Widget>[
                 Text(
                   l10n.t('dr.tackle_box'),
-                  style: const TextStyle(
+                  style: const TextStyle(fontFamily: _drFont, 
                     color: _amber,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -662,12 +669,12 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                         Expanded(
                           child: Text(
                             l10n.t(_kFishNameKeys[key]!),
-                            style: const TextStyle(color: _paper, fontSize: 15),
+                            style: const TextStyle(fontFamily: _drFont, color: _paper, fontSize: 15),
                           ),
                         ),
                         Text(
                           '×${_fishCounts[key] ?? 0}',
-                          style: const TextStyle(color: _muted, fontSize: 15),
+                          style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 15),
                         ),
                       ],
                     ),
@@ -699,7 +706,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: const TextStyle(fontFamily: _drFont, 
                 color: _amber,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -735,7 +742,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             backgroundColor: _amber,
             foregroundColor: const Color(0xFF14100A),
             minimumSize: const Size(228, 52),
-            textStyle: const TextStyle(
+            textStyle: const TextStyle(fontFamily: _drFont, 
               fontSize: 15,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
@@ -748,7 +755,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             foregroundColor: _amber,
             side: BorderSide(color: _amber.withValues(alpha: 0.55)),
             minimumSize: const Size(228, 52),
-            textStyle: const TextStyle(
+            textStyle: const TextStyle(fontFamily: _drFont, 
               fontSize: 15,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
@@ -798,7 +805,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                     const Text(
                       'DEAD RECKONING',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: TextStyle(fontFamily: _drFont, 
                         color: _amber,
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
@@ -809,7 +816,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                     Text(
                       l10n.t('dr.subtitle'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: const TextStyle(fontFamily: _drFont, 
                         color: _muted,
                         fontSize: 12,
                         letterSpacing: 2,
@@ -824,7 +831,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                                 'dr.crossings_done',
                                 <String, Object?>{'count': _crossingsDone},
                               ),
-                        style: TextStyle(
+                        style: TextStyle(fontFamily: _drFont, 
                           color: _amber.withValues(alpha: 0.75),
                           fontSize: 12,
                         ),
@@ -877,7 +884,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                           'dr.crossings_done',
                           <String, Object?>{'count': _crossingsDone},
                         ),
-                  style: const TextStyle(color: _muted, fontSize: 12),
+                  style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12),
                 ),
         ),
         Expanded(
@@ -939,7 +946,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             onPressed: () => _showTackleBox(l10n),
             child: Text(
               l10n.t('dr.tackle_box'),
-              style: const TextStyle(color: _amber, fontSize: 14),
+              style: const TextStyle(fontFamily: _drFont, color: _amber, fontSize: 14),
             ),
           ),
         ),
@@ -988,7 +995,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                           'item': l10n.t(_kFishNameKeys[caught]!),
                         },
                       ),
-                      style: const TextStyle(color: _paper, fontSize: 15),
+                      style: const TextStyle(fontFamily: _drFont, color: _paper, fontSize: 15),
                     ),
                   ],
                 )
@@ -1000,7 +1007,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                           ? l10n.t('dr.fishing.reel')
                           : l10n.t('dr.fishing.idle'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: _muted, fontSize: 13.5),
+                  style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 13.5),
                 ),
               const SizedBox(height: 12),
               _menuButton(
@@ -1061,7 +1068,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                   child: ExcludeSemantics(
                     child: Text(
                       label,
-                      style: const TextStyle(color: _paper, fontSize: 16),
+                      style: const TextStyle(fontFamily: _drFont, color: _paper, fontSize: 16),
                     ),
                   ),
                 ),
@@ -1143,7 +1150,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: _muted, fontSize: 11),
+            style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 11),
           ),
         ),
       ],
@@ -1154,7 +1161,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     final ButtonStyle buttonStyle = ElevatedButton.styleFrom(
       backgroundColor: _amber,
       foregroundColor: const Color(0xFF14100A),
-      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(fontFamily: _drFont, fontSize: 15, fontWeight: FontWeight.w700),
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
     );
     final Widget body = switch (_phase) {
@@ -1163,7 +1170,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
           children: <Widget>[
             Text(
               l10n.t('dr.howto'),
-              style: const TextStyle(color: _muted, fontSize: 12.5),
+              style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12.5),
             ),
             const SizedBox(height: 12),
             Align(
@@ -1178,14 +1185,14 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
         ),
       _Phase.sailing => Text(
           l10n.t('dr.howto'),
-          style: const TextStyle(color: _muted, fontSize: 12.5),
+          style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12.5),
         ),
       _Phase.aground => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
               l10n.t('dr.aground'),
-              style: const TextStyle(
+              style: const TextStyle(fontFamily: _drFont, 
                 color: Color(0xFFE2684B),
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -1194,7 +1201,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             const SizedBox(height: 4),
             Text(
               l10n.t('dr.aground_body'),
-              style: const TextStyle(color: _muted, fontSize: 12.5),
+              style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12.5),
             ),
             const SizedBox(height: 12),
             Align(
@@ -1212,7 +1219,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
           children: <Widget>[
             Text(
               l10n.t('dr.crossing_done'),
-              style: const TextStyle(
+              style: const TextStyle(fontFamily: _drFont, 
                 color: _amber,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -1221,7 +1228,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             const SizedBox(height: 4),
             Text(
               l10n.t('dr.crossing_done_body'),
-              style: const TextStyle(color: _muted, fontSize: 12.5),
+              style: const TextStyle(fontFamily: _drFont, color: _muted, fontSize: 12.5),
             ),
             const SizedBox(height: 4),
             Row(
@@ -1231,7 +1238,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                 const SizedBox(width: 6),
                 Text(
                   l10n.t('dr.wake_saved'),
-                  style: const TextStyle(color: _paper, fontSize: 12.5),
+                  style: const TextStyle(fontFamily: _drFont, color: _paper, fontSize: 12.5),
                 ),
               ],
             ),
@@ -1353,7 +1360,7 @@ class _ChartPainter extends CustomPainter {
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.5),
             fontSize: 9,
-            fontFamily: 'monospace',
+            fontFamily: 'JetBrainsMono',
           ),
         ),
         textDirection: TextDirection.ltr,
