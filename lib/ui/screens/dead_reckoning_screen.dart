@@ -1053,7 +1053,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                 style: const TextStyle(color: _paper, fontSize: 16),
               ),
             ),
-            Switch(value: value, onChanged: onChanged),
+            Switch(value: value, onChanged: onChanged, semanticLabel: label),
           ],
         ),
       );

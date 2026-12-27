@@ -147,47 +147,26 @@ void main() {
 
     expect(find.byType(Switch), findsNWidgets(2));
 
-    final List<String> drained = <String>[];
-    Object? pending;
-    while ((pending = tester.takeException()) != null) {
-      drained.add('$pending');
-    }
-    final String drainedNote =
-        drained.isEmpty ? 'none' : drained.take(2).join(' || ');
-
-    // 1) Direct onChanged invocation: isolates gesture/hit-testing from
-    //    the toggle handler + persistence path.
-    final Finder soundSwitch = find.byType(Switch).first;
-    tester.widget<Switch>(soundSwitch).onChanged!(false);
+    // Tap via semantics: the Switch element's geometry in tests is the
+    // full-area painter inside the M3 switch, so center-based taps land
+    // in empty space. The semantics rect is the real switch bounds.
+    await tester.tap(find.bySemanticsLabel('Sound'));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));
     expect(
-      tester.widget<Switch>(soundSwitch).value,
+      tester.widget<Switch>(find.byType(Switch).first).value,
       isFalse,
-      reason: 'direct onChanged did not flip sound switch; '
-          'pre-tap exceptions: $drainedNote',
+      reason: 'sound switch did not flip',
     );
 
-    // 2) Real gesture tap on the haptics switch, with a pumped frame
-    // between down and up (the chart ticker rebuilds every frame, so
-    // the recognizer must survive a rebuild mid-gesture).
-    final Finder hapticsSwitch = find.byType(Switch).last;
-    final Offset center = tester.getCenter(hapticsSwitch);
-    final TestGesture gesture = await tester.startGesture(center);
-    await tester.pump(const Duration(milliseconds: 50));
-    await gesture.up();
+    await tester.tap(find.bySemanticsLabel('Haptics'));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));
-    if (tester.widget<Switch>(hapticsSwitch).value) {
-      final HitTestResult hit = HitTestResult();
-      tester.binding.renderViews.first.hitTest(hit, position: center);
-      final String path =
-          hit.path.map((HitTestEntry e) => e.target.runtimeType.toString()).join(' < ');
-      fail('DIAG gesture did not flip haptics switch: '
-          'center=$center size=${tester.getSize(hapticsSwitch)} '
-          'topLeft=${tester.getTopLeft(hapticsSwitch)} '
-          'hitPath=$path drained=$drainedNote');
-    }
+    expect(
+      tester.widget<Switch>(find.byType(Switch).last).value,
+      isFalse,
+      reason: 'haptics switch did not flip',
+    );
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(
@@ -200,5 +179,15 @@ void main() {
       isFalse,
       reason: 'keys=${prefs.getKeys()}',
     );
+
+    final List<String> drained = <String>[];
+    Object? pending;
+    while ((pending = tester.takeException()) != null) {
+      drained.add('$pending');
+    }
+    if (drained.isNotEmpty) {
+      fail('DIAG settings-screen exceptions (${drained.length}): '
+          '${drained.take(2).join(' || ')}');
+    }
   });
 }
