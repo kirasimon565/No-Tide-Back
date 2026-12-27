@@ -3046,6 +3046,12 @@ void main() {
             sequenceOrder: 77000 + i,
           );
 
+      // One bubble first, so the opened-at snapshot exists before the live
+      // run: on a thread that starts empty, the first build with bubbles
+      // would otherwise snapshot the run itself and no divider could form.
+      notifier.onMessage(probe(-1));
+      await tester.pump(const Duration(milliseconds: 400));
+
       // Enough live bubbles that the list really scrolls: the divider must
       // sit above the first of them, counting the whole live run. The
       // thread opens pinned to its newest line, so the divider starts
@@ -3057,7 +3063,7 @@ void main() {
 
       bool dividerBuilt() =>
           find.textContaining('NEW MESSAGES ·').evaluate().isNotEmpty;
-      for (int i = 0; i < 10 && !dividerBuilt(); i++) {
+      for (int i = 0; i < 20 && !dividerBuilt(); i++) {
         await tester.drag(find.byType(ListView).first, const Offset(0, 600));
         await tester.pump(const Duration(milliseconds: 300));
       }
