@@ -702,7 +702,7 @@ class _ChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     // Dashes by hand: a dotted course line toward the touched point.
     final Offset dir = to - from;
-    final double len = dir.length;
+    final double len = dir.distance;
     if (len < 2) return;
     final Offset unit = dir / len;
     for (double d = 8; d < len; d += 12) {

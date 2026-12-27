@@ -241,7 +241,7 @@ class ChartWakePainter extends CustomPainter {
     final Offset a = Offset(w * 0.18, h * 0.62);
     final Offset b = Offset(w * 0.78, h * 0.24);
     final Offset dir = b - a;
-    final double len = dir.length;
+    final double len = dir.distance;
     final Offset unit = dir / len;
     for (double d = 0; d < len; d += w * 0.09) {
       final double end = math.min(d + w * 0.045, len);
