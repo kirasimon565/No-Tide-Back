@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:no_tide_back/app.dart' show buildNoTideBackTheme;
 import 'package:no_tide_back/core/i18n/app_localizations.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
+import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/models/game_save_state.dart';
@@ -338,12 +339,11 @@ class _VoicemailDemo extends ConsumerWidget {
 /// The last line of each captured conversation, used to open the viewport at
 /// the bottom the way the app does.
 String lastLineOf(Widget screen) => switch (screen) {
-      ChatRoomScreen(threadId: 'group_island') =>
-        'woman standing by the keypad',
-      // The newest line is now the photograph's caption-less message; the
-      // picture itself is the bottom of the thread.
-      ChatRoomScreen(threadId: 'dm_kai') =>
-        'that is the inlet. you can just see the gap in the rock',
+      // The newest seeded line, in whichever language was seeded last: the
+      // picture itself is the bottom of the thread when the last line is
+      // the photograph's caption-less message.
+      ChatRoomScreen(threadId: final String threadId) =>
+        _lastLineByThread[threadId] ?? '',
       _ => '',
     };
 
@@ -572,6 +572,116 @@ Future<void> _captureBody(
 }
 
 // ---------------------------------------------------------------------------
+/// Localized script seed -----------------------------------------------
+///
+/// The capture hosts run the app under one locale (en/de/fr). The seeded
+/// history used to be hardcoded English for every host, so the German and
+/// French review captures showed localised chrome over English story
+/// previews. To keep the listing evidence honest, a non-en host now seeds
+/// from the shipped episode-1 script in that host's locale (the German host
+/// parses `episode_01_part_*.de.ntb`, the French host `*.fr.ntb`, via
+/// `AppConfig.localizedEpisodeScripts`). Episode 2 scripts are covered by
+/// the same table if the seed ever moves episodes.
+///
+/// The walk covers all four parts in play order: `@message` lines, `@image`
+/// lines (caption as the bubble text, file as the media), and each
+/// `@choice`'s first `@reply` as a player line. Choices carry no chat param
+/// in the scripts, so a reply takes the chat of the messages around it -
+/// the conversation the interpreter's runtime is in when the choice fires.
+///
+/// The en host keeps its hand-picked flavour lines verbatim (see the
+/// `_groupThreadEn`/`_kaiThreadEn`/`_sisterThreadEn` seeds below), so the
+/// English listing captures do not move.
+
+@immutable
+class _ScriptLine {
+  const _ScriptLine(this.chat, this.sender, this.text, [this.media]);
+
+  final String chat;
+  final String? sender;
+  final String text;
+  final String? media;
+}
+
+final Map<String, List<_ScriptLine>> _scriptCache =
+    <String, List<_ScriptLine>>{};
+
+String? _senderOrNull(NtbNode node) {
+  final String sender = node.param('sender');
+  return sender.isEmpty ? null : sender;
+}
+
+/// Every display line of episode 1 in [code]'s script files, in play order.
+List<_ScriptLine> _scriptLinesFor(String code) {
+  final List<_ScriptLine>? cached = _scriptCache[code];
+  if (cached != null) return cached;
+  final List<String> files = code == 'en'
+      ? AppConfig.episodeScripts[1]!
+      : AppConfig.localizedEpisodeScripts[code]![1]!;
+  final List<_ScriptLine> lines = <_ScriptLine>[];
+  String currentChat = '';
+  for (int p = 0; p < files.length; p++) {
+    final String source = File(files[p]).readAsStringSync();
+    final NtbProgram program =
+        NtbParser().parseSource(source, partNumber: p + 1);
+    for (final NtbNode node in program.instructions) {
+      if (node.name == 'message') {
+        currentChat = node.param('chat');
+        lines.add(_ScriptLine(
+          currentChat,
+          _senderOrNull(node),
+          node.param('text'),
+        ));
+      } else if (node.name == 'image') {
+        currentChat = node.param('chat');
+        lines.add(_ScriptLine(
+          currentChat,
+          _senderOrNull(node),
+          node.param('caption'),
+          node.param('file'),
+        ));
+      } else if (node.name == 'choice') {
+        for (final NtbNode child in node.children) {
+          if (child.name == 'reply') {
+            lines.add(_ScriptLine(currentChat, 'player', child.param('text')));
+            break;
+          }
+        }
+      }
+    }
+  }
+  _scriptCache[code] = lines;
+  return lines;
+}
+
+/// Builds one seeded thread from the parsed localized script: the first
+/// [take] lines the script gives [chat], in play order. Falls back to the
+/// English hand seed when the localized script has no lines for the chat.
+List<ChatMessage> _scriptThread(
+  String code,
+  String chat, {
+  String? overrideName,
+  int take = 9,
+  List<ChatMessage> Function()? fallback,
+}) {
+  final List<_ScriptLine> scripted = _scriptLinesFor(code)
+      .where((_ScriptLine l) => l.chat == chat)
+      .take(take)
+      .toList();
+  if (scripted.isEmpty && fallback != null) return fallback();
+  return <ChatMessage>[
+    for (final _ScriptLine l in scripted)
+      _line(
+        l.sender ?? 'system',
+        l.text,
+        thread: chat,
+        media: l.media,
+        decrypted: l.media != null,
+        overrideName: overrideName,
+      ),
+  ];
+}
+
 // Seeded history
 // ---------------------------------------------------------------------------
 
@@ -631,7 +741,12 @@ ChatMessage _system(String text, {String thread = 'group_island'}) =>
 
 /// The first find of part one: Abi's hazmat video, already decrypted, so the
 /// thread reads like a player who is three finds into the episode.
-List<ChatMessage> _groupThread() => <ChatMessage>[
+List<ChatMessage> _groupThread(String code) => code == 'en'
+    ? _groupThreadEn()
+    : _scriptThread(code, 'group_island',
+        take: 15, fallback: _groupThreadEn);
+
+List<ChatMessage> _groupThreadEn() => <ChatMessage>[
       _line('abigail', "ok I'm in the east treeline. give me a second"),
       _line('maya', 'Abi you are going to get us all killed'),
       _line('abigail', 'I wanted owls. I got nightmares'),
@@ -667,7 +782,12 @@ List<ChatMessage> _groupThread() => <ChatMessage>[
       ),
     ];
 
-List<ChatMessage> _kaiThread() => <ChatMessage>[
+List<ChatMessage> _kaiThread(String code) => code == 'en'
+    ? _kaiThreadEn()
+    : _scriptThread(code, 'dm_kai',
+        overrideName: 'Captain Kai', take: 9, fallback: _kaiThreadEn);
+
+List<ChatMessage> _kaiThreadEn() => <ChatMessage>[
       _line('kai', "I'm anchored off the south cove. I haven't moved.",
           thread: 'dm_kai', overrideName: 'Captain Kai'),
       _line(
@@ -714,7 +834,12 @@ List<ChatMessage> _kaiThread() => <ChatMessage>[
       ),
     ];
 
-List<ChatMessage> _sisterThread() => <ChatMessage>[
+List<ChatMessage> _sisterThread(String code) => code == 'en'
+    ? _sisterThreadEn()
+    : _scriptThread(code, 'dm_sister',
+        overrideName: 'Chloe', take: 8, fallback: _sisterThreadEn);
+
+List<ChatMessage> _sisterThreadEn() => <ChatMessage>[
       _line('sister', "I couldn't sleep either",
           thread: 'dm_sister', overrideName: 'Chloe'),
       _line('sister', 'I looked up B.H. on an offshore company registry',
@@ -747,68 +872,175 @@ List<ChatMessage> _thread(String thread, String name, List<String> lines) {
 }
 
 /// Every thread that shows history in the inbox list.
-Map<String, List<ChatMessage>> _allHistory() => <String, List<ChatMessage>>{
-      'group_island': _groupThread(),
-      'dm_kai': _kaiThread(),
-      'dm_sister': _sisterThread(),
-      'dm_abigail': <ChatMessage>[
-        _line('abigail', 'you there?', thread: 'dm_abigail',
-            overrideName: 'Abigail'),
-        _line('abigail', 'I keep thinking about the woman by the keypad',
-            thread: 'dm_abigail', overrideName: 'Abigail'),
-        _line('abigail', "she wasn't running. she was waiting for something",
-            thread: 'dm_abigail', overrideName: 'Abigail'),
-        _line(
-          'abigail',
-          'and these were wound through the fence by the pier',
-          thread: 'dm_abigail',
-          overrideName: 'Abigail',
-          media: 'img_abigail_red_flowers.jpg',
-          caption: 'Red flowers tangled around a rusty fence.',
-        ),
-      ],
-      'dm_beatrice': _thread('dm_beatrice', 'Beatrice', <String>[
-        'I logged the inventory before dinner',
-        'the labels said biohazard. not sample',
-        "I'm not putting this in the group yet",
-      ]),
-      'dm_maya': <ChatMessage>[
-        _line('maya', 'are you awake', thread: 'dm_maya', overrideName: 'Maya'),
-        _line('maya', 'I can hear something in the vents again',
-            thread: 'dm_maya', overrideName: 'Maya'),
-        _line('maya', "it's slower this time", thread: 'dm_maya',
-            overrideName: 'Maya'),
-        _line(
-          'maya',
-          'this is from the pier, before the shift change',
-          thread: 'dm_maya',
-          overrideName: 'Maya',
-          media: 'img_maya_pier_selfie.jpg',
-          caption: 'Pier, 22:10.',
-        ),
-        _line(
-          'maya',
-          'I took this from the west fence. the clouds came in after',
-          thread: 'dm_maya',
-          overrideName: 'Maya',
-          media: 'img_island_compound_cliff.jpg',
-          caption: 'West fence, 23:40.',
-        ),
-        _line(
-          'maya',
-          'this is where it comes out. I counted the doors',
-          thread: 'dm_maya',
-          overrideName: 'Maya',
-          media: 'img_maya_vent_hallway.jpg',
-          caption: 'Vent access, Wing B.',
-        ),
-      ],
-      'dm_mom': _thread('dm_mom', 'Mom', <String>[
-        'did you eat something, honey',
-        'call me when you can',
-      ]),
+List<ChatMessage> _abigailThreadEn() => <ChatMessage>[
+      _line('abigail', 'you there?', thread: 'dm_abigail',
+          overrideName: 'Abigail'),
+      _line('abigail', 'I keep thinking about the woman by the keypad',
+          thread: 'dm_abigail', overrideName: 'Abigail'),
+      _line('abigail', "she wasn't running. she was waiting for something",
+          thread: 'dm_abigail', overrideName: 'Abigail'),
+      _line(
+        'abigail',
+        'and these were wound through the fence by the pier',
+        thread: 'dm_abigail',
+        overrideName: 'Abigail',
+        media: 'img_abigail_red_flowers.jpg',
+        caption: 'Red flowers tangled around a rusty fence.',
+      ),
+    ];
+
+List<ChatMessage> _abigailThread(String code) => code == 'en'
+    ? _abigailThreadEn()
+    : _scriptThread(code, 'dm_abigail',
+        overrideName: 'Abigail', take: 4, fallback: _abigailThreadEn);
+
+List<ChatMessage> _beatriceThreadEn() =>
+    _thread('dm_beatrice', 'Beatrice', <String>[
+      'I logged the inventory before dinner',
+      'the labels said biohazard. not sample',
+      "I'm not putting this in the group yet",
+    ]);
+
+List<ChatMessage> _beatriceThread(String code) => code == 'en'
+    ? _beatriceThreadEn()
+    : _scriptThread(code, 'dm_beatrice',
+        overrideName: 'Beatrice', take: 3, fallback: _beatriceThreadEn);
+
+List<ChatMessage> _mayaThreadEn() => <ChatMessage>[
+      _line('maya', 'are you awake', thread: 'dm_maya', overrideName: 'Maya'),
+      _line('maya', 'I can hear something in the vents again',
+          thread: 'dm_maya', overrideName: 'Maya'),
+      _line('maya', "it's slower this time", thread: 'dm_maya',
+          overrideName: 'Maya'),
+      _line(
+        'maya',
+        'this is from the pier, before the shift change',
+        thread: 'dm_maya',
+        overrideName: 'Maya',
+        media: 'img_maya_pier_selfie.jpg',
+        caption: 'Pier, 22:10.',
+      ),
+      _line(
+        'maya',
+        'I took this from the west fence. the clouds came in after',
+        thread: 'dm_maya',
+        overrideName: 'Maya',
+        media: 'img_island_compound_cliff.jpg',
+        caption: 'West fence, 23:40.',
+      ),
+      _line(
+        'maya',
+        'this is where it comes out. I counted the doors',
+        thread: 'dm_maya',
+        overrideName: 'Maya',
+        media: 'img_maya_vent_hallway.jpg',
+        caption: 'Vent access, Wing B.',
+      ),
+    ];
+
+List<ChatMessage> _mayaThread(String code) => code == 'en'
+    ? _mayaThreadEn()
+    : _scriptThread(code, 'dm_maya',
+        overrideName: 'Maya', take: 6, fallback: _mayaThreadEn);
+
+List<ChatMessage> _momThreadEn() => _thread('dm_mom', 'Mom', <String>[
+      'did you eat something, honey',
+      'call me when you can',
+    ]);
+
+List<ChatMessage> _momThread(String code) => code == 'en'
+    ? _momThreadEn()
+    : _scriptThread(code, 'dm_mom',
+        overrideName: 'Mom', take: 3, fallback: _momThreadEn);
+
+/// Every thread that shows history in the inbox list, in [code]'s words.
+Map<String, List<ChatMessage>> _allHistory(String code) =>
+    <String, List<ChatMessage>>{
+      'group_island': _groupThread(code),
+      'dm_kai': _kaiThread(code),
+      'dm_sister': _sisterThread(code),
+      'dm_abigail': _abigailThread(code),
+      'dm_beatrice': _beatriceThread(code),
+      'dm_maya': _mayaThread(code),
+      'dm_mom': _momThread(code),
     };
 
+/// The newest seeded line per thread, read by `lastLineOf` so chat captures
+/// scroll to the bottom in whichever language was seeded last.
+final Map<String, String> _lastLineByThread = <String, String>{};
+
+/// Seeds the mirror (message tables, thread rows, last-media) for [code]'s
+/// history, so a capture under that locale's host shows that locale's story
+/// text. The test seeds en first, re-seeds de/fr before their chat and
+/// inbox captures, and restores en afterwards.
+Future<void> _seedHistory(String code) async {
+  final IsarService isar = IsarService.instance;
+  final Map<String, List<ChatMessage>> history = _allHistory(code);
+  for (final MapEntry<String, List<ChatMessage>> entry in history.entries) {
+    _lastLineByThread[entry.key] = entry.value.last.bodyText;
+    await isar.saveMessages(entry.key, entry.value);
+  }
+  // The inbox reads its preview from the thread ROW, not from the messages
+  // table, so the rows are seeded as well; otherwise every conversation says
+  // "Open the relay" however much history sits behind it. The row preview is
+  // the thread's last seeded line, so it is localized by construction.
+  await isar.saveThreads(<ChatThread>[
+    for (final ChatThread thread in ChatThreads.seed)
+      switch (thread.threadId) {
+        'group_island' => thread.copyWith(
+            onlineStatus: ThreadStatus.typing,
+            lastMessagePreview: history['group_island']!.last.bodyText,
+            lastUpdatedInGameTime: '02:48 AM',
+            unreadCount: 2,
+          ),
+        'dm_kai' => thread.copyWith(
+            lastMessagePreview: history['dm_kai']!.last.bodyText,
+            lastUpdatedInGameTime: '02:36 AM',
+            unreadCount: 1,
+          ),
+        'dm_sister' => thread.copyWith(
+            lastMessagePreview: history['dm_sister']!.last.bodyText,
+            lastUpdatedInGameTime: '02:52 AM',
+            unreadCount: 1,
+          ),
+        'dm_abigail' => thread.copyWith(
+            lastMessagePreview: history['dm_abigail']!.last.bodyText,
+            lastUpdatedInGameTime: '02:41 AM',
+            unreadCount: 2,
+          ),
+        'dm_beatrice' => thread.copyWith(
+            lastMessagePreview: history['dm_beatrice']!.last.bodyText,
+            lastUpdatedInGameTime: '01:58 AM',
+          ),
+        'dm_maya' => thread.copyWith(
+            lastMessagePreview: history['dm_maya']!.last.bodyText,
+            lastUpdatedInGameTime: '02:44 AM',
+            unreadCount: 1,
+          ),
+        'dm_mom' => thread.copyWith(
+            lastMessagePreview: history['dm_mom']!.last.bodyText,
+            lastUpdatedInGameTime: '11:31 PM',
+          ),
+        _ => thread,
+      },
+  ]);
+  // The last-media record is what the autosave writes per thread; the
+  // inbox previews seed from it, so it stays seeded even though the
+  // rebuilt list shows no thumbnails.
+  await isar.saveInboxLastMedia(<String, dynamic>{
+    for (final MapEntry<String, List<ChatMessage>> entry in history.entries)
+      if (entry.value.last.mediaFile != null)
+        entry.key: <String, dynamic>{
+          'senderId': entry.value.last.senderId,
+          'messageType': entry.value.last.messageType.name,
+          'mediaFile': entry.value.last.mediaFile,
+          'mediaCaption': entry.value.last.mediaCaption,
+          'isEncrypted': entry.value.last.isEncrypted,
+          'isDecrypted': true,
+          'sequenceOrder': entry.value.last.sequenceOrder,
+        },
+  });
+}
 List<EvidenceItem> _evidence() {
   final DateTime base = DateTime(2026, 8, 14, 2, 40);
   return <EvidenceItem>[
@@ -898,75 +1130,7 @@ Future<void> main() async {
 
     // Seed the mirror the screens hydrate from.
     final IsarService isar = IsarService.instance;
-    final Map<String, List<ChatMessage>> history = _allHistory();
-    for (final MapEntry<String, List<ChatMessage>> entry in history.entries) {
-      await isar.saveMessages(entry.key, entry.value);
-    }
-    // The inbox reads its preview from the thread ROW, not from the messages
-    // table, so the rows are seeded as well; otherwise every conversation says
-    // "Open the relay" however much history sits behind it.
-    await isar.saveThreads(<ChatThread>[
-      for (final ChatThread thread in ChatThreads.seed)
-        switch (thread.threadId) {
-          'group_island' => thread.copyWith(
-              onlineStatus: ThreadStatus.typing,
-              lastMessagePreview:
-                  'there is a woman standing by the keypad. she is just watching',
-              lastUpdatedInGameTime: '02:48 AM',
-              unreadCount: 2,
-            ),
-          'dm_kai' => thread.copyWith(
-              lastMessagePreview:
-                  'that is the inlet. you can just see the gap in the rock',
-              lastUpdatedInGameTime: '02:36 AM',
-              unreadCount: 1,
-            ),
-          'dm_sister' => thread.copyWith(
-              lastMessagePreview: 'they are scrubbing the site while I watch',
-              lastUpdatedInGameTime: '02:52 AM',
-              unreadCount: 1,
-            ),
-          // The row's preview must be the same line the thumbnail belongs to:
-          // the card pairs the two, and mismatched copy reads as a broken
-          // screen in a store screenshot.
-          'dm_abigail' => thread.copyWith(
-              lastMessagePreview:
-                  'and these were wound through the fence by the pier',
-              lastUpdatedInGameTime: '02:41 AM',
-              unreadCount: 2,
-            ),
-          'dm_beatrice' => thread.copyWith(
-              lastMessagePreview: "I'm not putting this in the group yet",
-              lastUpdatedInGameTime: '01:58 AM',
-            ),
-          'dm_maya' => thread.copyWith(
-              lastMessagePreview: 'this is where it comes out',
-              lastUpdatedInGameTime: '02:44 AM',
-              unreadCount: 1,
-            ),
-          'dm_mom' => thread.copyWith(
-              lastMessagePreview: 'call me when you can',
-              lastUpdatedInGameTime: '11:31 PM',
-            ),
-          _ => thread,
-        },
-    ]);
-    // The last-media record is what the autosave writes per thread; the
-    // inbox previews seed from it, so it stays seeded even though the
-    // rebuilt list shows no thumbnails.
-    await isar.saveInboxLastMedia(<String, dynamic>{
-      for (final MapEntry<String, List<ChatMessage>> entry in history.entries)
-        if (entry.value.last.mediaFile != null)
-          entry.key: <String, dynamic>{
-            'senderId': entry.value.last.senderId,
-            'messageType': entry.value.last.messageType.name,
-            'mediaFile': entry.value.last.mediaFile,
-            'mediaCaption': entry.value.last.mediaCaption,
-            'isEncrypted': entry.value.last.isEncrypted,
-            'isDecrypted': true,
-            'sequenceOrder': entry.value.last.sequenceOrder,
-          },
-    });
+    await _seedHistory('en');
     // The empty Case File on both tabs. These run before the evidence is
     // seeded, with the pack locked (the harness economy otherwise owns it
     // and the bonus archive fills the board): the secure-locker empty
@@ -1061,10 +1225,11 @@ Future<void> main() async {
       },
     );
 
-    // QA pass 2 (German): the same drawer fed the three longest
-    // choice texts in the scripts (98/94/90 chars, episode 2 part 3;
-    // the third as a locked option so the cost row shares the line) —
-    // the wrap/grow stress test for _ChoiceButton in Deutsch.
+    await _seedHistory('de');
+    // QA pass 2 (German): the same drawer fed with episode 2 part 3's
+    // own German choice texts (the c05 replies, the second doubled as a
+    // locked option so the cost row shares the line) — the wrap/grow
+    // stress test for _ChoiceButton in Deutsch, in the script's words.
     await _capture(
       tester,
       'review-chat-choice-de',
@@ -1079,19 +1244,16 @@ Future<void> main() async {
           <NtbNode>[
             _reply(
               1,
-              "Keep Maya out of it for now. If she's the mole, she'll tip "
-              'them off. If she\'s not, we protect her.',
+              'Lassen wir Maya vorerst außen vor. Wenn sie der Maulwurf ist, warnt sie sie. Wenn nicht, beschützen wir sie.',
             ),
             _reply(
               2,
-              "Maya, I'm so sorry. You've been carrying this alone. You "
-              "don't have to carry it alone anymore.",
+              'Maya, es tut mir so leid. Du hast das allein getragen. Du musst es nicht mehr allein tragen.',
             ),
             NtbNode(
               name: 'choice_locked',
               params: <String, String>{
-                'text': 'We tell her the plan when we\'re ready to move. '
-                    'Not before. But she has to know eventually.',
+                'text': 'Wir sagen ihr den Plan, wenn wir zum Aufbruch bereit sind. Nicht vorher. Aber sie muss es irgendwann wissen.',
                 'cost': '25',
               },
               freeArgs: '',
@@ -1105,9 +1267,9 @@ Future<void> main() async {
       },
     );
 
-    // QA pass 3 (French): the same drawer fed long French choices
-    // (the wrap/grow stress test in FR; seed strings stand in for
-    // script-supplied French choice text, as in the German capture).
+    await _seedHistory('fr');
+    // QA pass 3 (French): the same drawer fed with episode 2 part 3's
+    // own French choice texts (the wrap/grow stress test in FR).
     await _capture(
       tester,
       'review-chat-choice-fr',
@@ -1122,19 +1284,16 @@ Future<void> main() async {
           <NtbNode>[
             _reply(
               1,
-              'Laisse Maya en dehors pour l\'instant. Si c\'est la taupe, '
-              'elle les préviendra. Sinon, on la protège.',
+              'Laissons Maya en dehors pour l’instant. Si c’est la taupe, elle les préviendra. Si elle l’est pas, on la protège.',
             ),
             _reply(
               2,
-              'Maya, ce que tu portes toute seule me brise le cœur. Tu '
-              'n\'as plus à le porter seule.',
+              'Maya, je suis tellement désolée. Tu as porté ça seule. Tu n’as plus à le porter seule.',
             ),
             NtbNode(
               name: 'choice_locked',
               params: <String, String>{
-                'text': 'On lui dira le plan quand on sera prêts à '
-                    'bouger. Pas avant. Mais elle doit finir par savoir.',
+                'text': 'On lui dit le plan quand on sera prêtes à bouger. Pas avant. Mais elle doit le savoir, tôt ou tard.',
                 'cost': '25',
               },
               freeArgs: '',
@@ -1147,6 +1306,8 @@ Future<void> main() async {
         ));
       },
     );
+
+    await _seedHistory('en');
 
     // 2. The group relay mid-horror.
     await _capture(
@@ -1254,6 +1415,7 @@ Future<void> main() async {
       const PhoneInboxScreen(),
       logicalHeight: 225,
     );
+    await _seedHistory('de');
     // QA pass 2 (German): same seeded state, German host.
     await _capture(
       tester,
@@ -1268,6 +1430,7 @@ Future<void> main() async {
       hostWrapper: _hostGerman,
       logicalHeight: 225,
     );
+    await _seedHistory('en');
     await isar.saveActive(const GameSaveState());
 
     // 7. Dossiers — character profiles (round 15). phone-7 is not in the upload
