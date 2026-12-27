@@ -146,21 +146,28 @@ void main() {
 
     expect(find.byType(Switch), findsNWidgets(2));
 
-    // Tap via semantics: the Switch element's geometry in tests is the
-    // full-area painter inside the M3 switch, so center-based taps land
-    // in empty space. The semantics rect is the real switch bounds.
-    await tester.tap(find.bySemanticsLabel('Sound'));
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 200));
+    // Tap the switch track inside its row. (The Switch element's own
+    // geometry in tests resolves to the full-area painter inside the
+    // M3 switch, so center-based taps on the Switch land in empty
+    // space; the Row's rect is sane.)
+    Future<void> tapRowSwitch(String label) async {
+      final Finder row = find
+          .ancestor(of: find.text(label), matching: find.byType(Row))
+          .first;
+      final Rect rect = tester.getRect(row);
+      await tester.tapAt(Offset(rect.right - 26, rect.center.dy));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    await tapRowSwitch('Sound');
     expect(
       tester.widget<Switch>(find.byType(Switch).first).value,
       isFalse,
       reason: 'sound switch did not flip',
     );
 
-    await tester.tap(find.bySemanticsLabel('Haptics'));
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump(const Duration(milliseconds: 200));
+    await tapRowSwitch('Haptics');
     expect(
       tester.widget<Switch>(find.byType(Switch).last).value,
       isFalse,
