@@ -2344,7 +2344,7 @@ void main() {
       // left-edge back strip — and the frosted dock under the grid
       // carries apps, not buttons: Messages, Notes, Files, Terminal.
       // The retired "Signal Tuner" / "Evidence" titles never reach the
-      // player, and the swipe-up drawer lists the seven real apps.
+      // player, and the swipe-up drawer lists the nine real apps.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 

@@ -515,16 +515,23 @@ class _OsAppIconState extends State<_OsAppIcon> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            widget.label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-              shadows: const <Shadow>[Shadow(color: Colors.black87, blurRadius: 6)],
+          // Capped so a long catalogue label (Dead Reckoning) wraps to
+          // two lines inside its drawer row instead of pushing the row
+          // past the screen edge.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 96),
+            child: Text(
+              widget.label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                shadows: const <Shadow>[Shadow(color: Colors.black87, blurRadius: 6)],
+              ),
             ),
           ),
         ],
