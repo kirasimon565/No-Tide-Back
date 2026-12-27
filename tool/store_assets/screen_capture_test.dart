@@ -1476,37 +1476,48 @@ Future<void> main() async {
             home: child,
           ),
         );
-    // The Continue/Start Game choice waits on the parsed program (the
-    // splash cross-fade completes during the standard pre-capture
-    // pumps), so each capture awaits that future in the real-async
-    // zone before the plate is rasterised.
-    Future<void> awaitProgram(WidgetTester tester) async {
-      final BuildContext context =
-          tester.element(find.byType(SplashAuthScreen));
-      final ProviderContainer container =
-          ProviderScope.containerOf(context, listen: false);
-      await container.read(ntbProgramProvider.future);
+    // The Continue/Start Game choice waits on the parsed program:
+    // asset loads complete across fake-zone pumps in this harness
+    // (awaiting the provider future under runAsync deadlocks it), so
+    // each capture pumps until the begun-save label flips — bounded,
+    // and graceful if a locale's parse ever failed outright.
+    Future<void> pumpUntilBegun(WidgetTester tester) async {
+      const List<String> startLabels = <String>[
+        'Start Game',
+        'Spiel starten',
+        'Commencer',
+      ];
+      for (int i = 0; i < 100; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        final bool stillStarting = startLabels.any(
+          (String label) => find.text(label).evaluate().isNotEmpty,
+        );
+        if (!stillStarting) break;
+      }
     }
     await _capture(
       tester,
       'review-splash-en',
       const SplashAuthScreen(),
       hostWrapper: splashHost(const Locale('en')),
-      prepare: () => awaitProgram(tester),
+      runPrepareAsync: false,
+      prepare: () => pumpUntilBegun(tester),
     );
     await _capture(
       tester,
       'review-splash-de',
       const SplashAuthScreen(),
       hostWrapper: splashHost(const Locale('de')),
-      prepare: () => awaitProgram(tester),
+      runPrepareAsync: false,
+      prepare: () => pumpUntilBegun(tester),
     );
     await _capture(
       tester,
       'review-splash-fr',
       const SplashAuthScreen(),
       hostWrapper: splashHost(const Locale('fr')),
-      prepare: () => awaitProgram(tester),
+      runPrepareAsync: false,
+      prepare: () => pumpUntilBegun(tester),
     );
     await isar.saveActive(const GameSaveState());
 
