@@ -1455,7 +1455,8 @@ Future<void> main() async {
       partNumber: 1,
       instructionPointerIndex: 40,
     ));
-    Widget splashHost(Locale locale) => (Widget child) => ProviderScope(
+    Widget Function(Widget) splashHost(Locale locale) =>
+        (Widget child) => ProviderScope(
           overrides: [
             economyProvider.overrideWith(() => _SignedInEconomyNotifier()),
             if (locale.languageCode == 'de')
