@@ -2411,6 +2411,45 @@ Future<void> main() async {
     );
     await _capture(
       tester,
+      'review-store-sheet-bottom',
+      const StoreModalSheet(focusMultimedia: true),
+      hostWrapper: _storeSheetHost(const Locale('en')),
+      prepare: () async {
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, -560),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      },
+    );
+    await _capture(
+      tester,
+      'review-store-sheet-bottom-de',
+      const StoreModalSheet(focusMultimedia: true),
+      hostWrapper: _storeSheetHost(const Locale('de')),
+      prepare: () async {
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, -560),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      },
+    );
+    await _capture(
+      tester,
+      'review-store-sheet-bottom-fr',
+      const StoreModalSheet(focusMultimedia: true),
+      hostWrapper: _storeSheetHost(const Locale('fr')),
+      prepare: () async {
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, -560),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      },
+    );
+    await _capture(
+      tester,
       'review-store-error',
       const StoreModalSheet(focusMultimedia: true, missingCoins: 15),
       hostWrapper: _storeSheetHost(const Locale('en')),
