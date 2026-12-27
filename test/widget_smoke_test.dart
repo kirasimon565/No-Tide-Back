@@ -2859,6 +2859,14 @@ void main() {
           overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
           child: MaterialApp(
             navigatorKey: rootNavigatorKey,
+            // Same delegate wiring as _host above: without it the tool's
+            // strings resolve to their keys (the empty fallback), and the
+            // abort action is unfindable by its label.
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
             home: const Scaffold(body: Center(child: Text('phone home'))),
           ),
         ),
@@ -2875,32 +2883,11 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      final Finder abortAction =
-          find.text('abort · leave it scrambled', skipOffstage: false);
-      // The full puzzle controls can scroll on a phone-sized viewport, and
-      // the abort action can start below the list's build fold. Jump the
-      // list to its end so the action builds, then bring it onstage: a
-      // direct tap would miss it below the fold. (Dragging from the list
-      // centre lands on the waveform's own gesture detector and never
-      // scrolls, so the position jumps instead.)
-      for (final ScrollableState s
-          in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
-        s.position.jumpTo(s.position.maxScrollExtent);
-      }
-      await tester.pump();
-      if (abortAction.evaluate().isEmpty) {
-        final List<String> dbg = tester
-            .widgetList<Text>(find.byType(Text, skipOffstage: false))
-            .map((Text t) => t.data ?? '<rich>')
-            .toList();
-        fail('DIAGABORT scrollables='
-            '${find.byType(Scrollable).evaluate().length} '
-            'listviews=${find.byType(ListView).evaluate().length} '
-            'tuner=${find.byWidgetPredicate((Widget w) => w.runtimeType.toString().contains('SignalTuner'), skipOffstage: false).evaluate().length} '
-            'texts=$dbg');
-      }
+      final Finder abortAction = find.text('abort · leave it scrambled');
       expect(abortAction, findsOneWidget,
           reason: 'the unresolved puzzle should expose its abort action');
+      // The full puzzle controls can scroll on a phone-sized viewport. Finder
+      // text remains in the tree below the fold, but a direct tap would miss.
       await tester.ensureVisible(abortAction);
       await tester.pump();
       await tester.tap(abortAction);
