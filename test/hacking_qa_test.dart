@@ -199,14 +199,20 @@ void main() {
       // actions can start below the viewport. Scroll them in rather than
       // depending on where the fold falls (the smoke suite scrolls the
       // same way for the abort action).
-      await tester.scrollUntilVisible(
-        find.text('Look at the frame', skipOffstage: false),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      final Finder lookAtFrame =
+          find.text('Look at the frame', skipOffstage: false);
+      bool frameBuilt = lookAtFrame.evaluate().isNotEmpty;
+      for (int i = 0; i < 12 && !frameBuilt; i++) {
+        await tester.drag(
+            find.byType(ListView).first, const Offset(0, -260));
+        await tester.pump(const Duration(milliseconds: 120));
+        frameBuilt = lookAtFrame.evaluate().isNotEmpty;
+      }
+      await tester.ensureVisible(lookAtFrame);
       await tester.pump();
       expect(find.text('Look at the frame'), findsOneWidget);
-      await tester.ensureVisible(find.text('Back to the conversation'));
+      await tester.ensureVisible(
+          find.text('Back to the conversation', skipOffstage: false));
       await tester.pump();
       expect(find.text('Back to the conversation'), findsOneWidget);
       expect(_readout(tester), isNull, reason: 'the run has resolved');
@@ -231,16 +237,22 @@ void main() {
       }
       expect(_finished(tester), isTrue, reason: 'timeout must end the run');
       expect(_readout(tester), isNull);
-      await tester.scrollUntilVisible(
-        find.textContaining('packet loss', skipOffstage: false),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      final Finder packetLoss =
+          find.textContaining('packet loss', skipOffstage: false);
+      bool lossBuilt = packetLoss.evaluate().isNotEmpty;
+      for (int i = 0; i < 12 && !lossBuilt; i++) {
+        await tester.drag(
+            find.byType(ListView).first, const Offset(0, -260));
+        await tester.pump(const Duration(milliseconds: 120));
+        lossBuilt = packetLoss.evaluate().isNotEmpty;
+      }
+      await tester.ensureVisible(packetLoss);
       await tester.pump();
       expect(find.textContaining('packet loss'), findsOneWidget);
       expect(find.textContaining('recovered'), findsNothing);
       // No soft-lock: the exit is right there.
-      await tester.ensureVisible(find.text('Back to the conversation'));
+      await tester.ensureVisible(
+          find.text('Back to the conversation', skipOffstage: false));
       await tester.pump();
       expect(find.text('Back to the conversation'), findsOneWidget);
       expect(tester.takeException(), isNull);

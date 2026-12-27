@@ -2875,11 +2875,20 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      final Finder abortAction = find.text('abort · leave it scrambled');
+      final Finder abortAction =
+          find.text('abort · leave it scrambled', skipOffstage: false);
+      // The full puzzle controls can scroll on a phone-sized viewport, and
+      // the abort action can start below the list's build fold. Walk the
+      // list until it is built (the restore-action pattern above), then
+      // bring it onstage: a direct tap would miss it below the fold.
+      bool abortBuilt = abortAction.evaluate().isNotEmpty;
+      for (int i = 0; i < 12 && !abortBuilt; i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -260));
+        await tester.pump(const Duration(milliseconds: 120));
+        abortBuilt = abortAction.evaluate().isNotEmpty;
+      }
       expect(abortAction, findsOneWidget,
           reason: 'the unresolved puzzle should expose its abort action');
-      // The full puzzle controls can scroll on a phone-sized viewport. Finder
-      // text remains in the tree below the fold, but a direct tap would miss.
       await tester.ensureVisible(abortAction);
       await tester.pump();
       await tester.tap(abortAction);
