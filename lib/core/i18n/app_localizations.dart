@@ -136,7 +136,7 @@ class AppLocalizations {
     'dr.start': 'Set sail',
     'dr.tagline': 'Kai’s boat. No instruments. Just the chart, the fog and the tide.',
     'dr.wake_saved': 'Wake saved to the chart.',
-    'dr.subtitle': 'KAI'S BOAT · B.H. HOLDINGS',
+    'dr.subtitle': 'KAI\'S BOAT · B.H. HOLDINGS',
     'dr.menu_fishing': 'Fishing',
     'dr.menu_chart': 'Chart',
     'dr.menu_back': 'Main Menu',
