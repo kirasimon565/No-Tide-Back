@@ -335,16 +335,20 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                       children: <Widget>[
                         Text(
                           context.tr('store.relay_store'),
-                          style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 12.5,
+                            letterSpacing: 0.6,
+                          ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 6),
                         Text(
                           StoreSkus.paidEconomyEnabled
                               ? context.tr('store.tagline_paid')
                               : context.tr('store.tagline_free'),
                           style: AppTypography.scriptHeading.copyWith(
-                            fontSize: 26,
-                            height: 1.18,
+                            fontSize: 31,
+                            height: 1.14,
+                            color: AppColors.accentPremium,
                           ),
                         ),
                       ],
@@ -360,7 +364,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               if (StoreSkus.paidEconomyEnabled)
                 _BalanceStrip(
                   coins: economy.coins,
@@ -419,7 +423,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 26),
 
               // --------------------------------------------- featured package
               _PackagePanel(
@@ -430,23 +434,42 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 onBuy: () => _buy(StoreSkus.multimediaPack),
                 priceLabel: _prices[StoreSkus.multimediaPack]?.price,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 30),
 
               if (StoreSkus.paidEconomyEnabled) ...<Widget>[
                 RuleLabel(context.tr('store.coin_packs')),
-                ...StoreSkus.coinPacks.map(
-                  (CoinPack pack) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _CoinPackCard(
-                      pack: pack,
-                      busy: _busySku == pack.sku,
-                      disabled:
-                          _busySku != null || !signedIn || !_canVerifyReceipts,
-                      onBuy: () => _buy(pack.sku),
-                      priceLabel: _prices[pack.sku]?.price,
+                ...StoreSkus.coinPacks.map((CoinPack pack) {
+                  final bool featured = pack.sku == StoreSkus.coins500;
+                  final Widget card = _CoinPackCard(
+                    pack: pack,
+                    busy: _busySku == pack.sku,
+                    disabled:
+                        _busySku != null || !signedIn || !_canVerifyReceipts,
+                    onBuy: () => _buy(pack.sku),
+                    priceLabel: _prices[pack.sku]?.price,
+                  );
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: 14,
+                      top: featured ? 12 : 0,
                     ),
-                  ),
-                ),
+                    child: featured
+                        ? Stack(
+                            clipBehavior: Clip.none,
+                            children: <Widget>[
+                              card,
+                              Positioned(
+                                top: -11,
+                                left: 16,
+                                child: _PopularRibbon(
+                                  context.tr('sku.${pack.sku}.tag'),
+                                ),
+                              ),
+                            ],
+                          )
+                        : card,
+                  );
+                }),
               ],
 
               if (_busySku != null) ...<Widget>[
@@ -464,7 +487,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ),
               ],
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               if (StoreSkus.paidEconomyEnabled)
                 ConsoleButton(
                   label: context.tr('store.restore_purchases'),
@@ -513,9 +536,9 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ),
               ],
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 22),
               Container(height: 1, color: AppColors.divider.withValues(alpha: 0.7)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 StoreSkus.paidEconomyEnabled
                     ? economy.isSignedIn
@@ -580,7 +603,7 @@ class _BalanceStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surfaceCard.withValues(alpha: 0.55),
         border: Border.all(color: AppColors.divider.withValues(alpha: 0.9), width: 0.7),
@@ -620,8 +643,10 @@ class _BalanceStrip extends StatelessWidget {
             signedIn
                 ? context.tr('store.cloud_linked')
                 : context.tr('store.offline'),
-            color: signedIn ? AppColors.accentTide : AppColors.accentPremium,
+            color: (signedIn ? AppColors.accentTide : AppColors.accentPremium)
+                .withValues(alpha: 0.8),
             icon: signedIn ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+            compact: true,
           ),
         ],
       ),
@@ -699,24 +724,43 @@ class _PackagePanel extends StatelessWidget {
     final Color accent = owned ? AppColors.accentSuccess : AppColors.accentPremium;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        border: Border.all(color: accent.withValues(alpha: 0.55), width: 0.9),
-        borderRadius: BorderRadius.circular(2),
+        color: const Color(0xFF171207),
+        border: Border.all(color: accent.withValues(alpha: 0.6), width: 1),
+        borderRadius: BorderRadius.circular(3),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.accentPremium.withValues(alpha: 0.10),
+            blurRadius: 22,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Container(height: 2, color: accent.withValues(alpha: 0.8)),
+          Container(
+            height: 3,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[
+                  accent.withValues(alpha: 0.95),
+                  accent.withValues(alpha: 0.25),
+                ],
+              ),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(3)),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(15, 14, 15, 4),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
             child: Row(
               children: <Widget>[
-                Icon(Icons.workspace_premium_outlined, color: accent, size: 17),
-                const SizedBox(width: 9),
+                Icon(Icons.workspace_premium_outlined, color: accent, size: 18),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     context.tr('store.package_title'),
-                    style: AppTypography.label.copyWith(fontSize: 10, color: accent),
+                    style: AppTypography.label.copyWith(fontSize: 11, color: accent),
                   ),
                 ),
                 if (owned)
@@ -731,7 +775,7 @@ class _PackagePanel extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(15, 6, 15, 14),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -755,6 +799,7 @@ class _PackagePanel extends StatelessWidget {
                   height: 50,
                   danger: false,
                   settled: owned,
+                  premium: !owned,
                   onPressed: owned || disabled ? null : onBuy,
                 ),
                 if (owned) ...<Widget>[
@@ -787,7 +832,7 @@ class _Perk extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -844,15 +889,18 @@ class _CoinPackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool featured = pack.sku == StoreSkus.coins500;
-    final Color accent = featured ? AppColors.accentTide : AppColors.divider;
+    final Color accent =
+        featured ? AppColors.accentPremium : AppColors.divider;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard.withValues(alpha: featured ? 1 : 0.6),
+        color: featured
+            ? const Color(0xFF201A0E)
+            : AppColors.surfaceCard.withValues(alpha: 0.6),
         border: Border.all(
-          color: featured ? accent.withValues(alpha: 0.6) : accent,
-          width: featured ? 0.9 : 0.7,
+          color: featured ? accent.withValues(alpha: 0.55) : accent,
+          width: featured ? 1 : 0.7,
         ),
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(3),
       ),
       child: Row(
         children: <Widget>[
@@ -878,11 +926,12 @@ class _CoinPackCard extends StatelessWidget {
                           letterSpacing: 1.1,
                         ),
                       ),
-                      if (pack.tag.isNotEmpty)
+                      // The featured pack's tag rides on the ribbon above
+                      // the card instead of an inline pill.
+                      if (pack.tag.isNotEmpty && !featured)
                         StatusPill(
                           context.tr('sku.${pack.sku}.tag'),
-                          color: featured ? AppColors.accentTide : AppColors.textMuted,
-                          filled: featured,
+                          color: AppColors.textMuted,
                         ),
                     ],
                   ),
@@ -900,7 +949,7 @@ class _CoinPackCard extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 84,
+            width: 92,
             child: Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ConsoleButton(
@@ -910,12 +959,47 @@ class _CoinPackCard extends StatelessWidget {
                     ? priceLabel!
                     : context.tr('store.buy'),
                 busy: busy,
-                height: 40,
+                height: 46,
+                premium: featured,
                 onPressed: disabled ? null : onBuy,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The featured pack's ribbon: filled amber with dark ink, sitting on
+/// the card's top edge so MOST POPULAR reads before anything else does.
+class _PopularRibbon extends StatelessWidget {
+  const _PopularRibbon(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.accentPremium,
+        borderRadius: BorderRadius.circular(3),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        label.toUpperCase(),
+        style: AppTypography.labelDim.copyWith(
+          fontSize: 8.5,
+          letterSpacing: 1.4,
+          color: const Color(0xFF241A02),
+        ),
       ),
     );
   }

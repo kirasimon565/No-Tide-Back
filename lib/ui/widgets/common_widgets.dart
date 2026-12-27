@@ -270,6 +270,7 @@ class ConsoleButton extends StatefulWidget {
     this.icon,
     this.busy = false,
     this.danger = false,
+    this.premium = false,
     this.height = 52,
     this.expand = true,
     this.settled = false,
@@ -281,6 +282,11 @@ class ConsoleButton extends StatefulWidget {
   final IconData? icon;
   final bool busy;
   final bool danger;
+
+  /// Filled amber plate for the one purchase the sheet is really about:
+  /// solid accent with dark ink, where every other button is an outline.
+  /// Ignored when [settled] or [danger] — those keep their own colours.
+  final bool premium;
   final double height;
   final bool expand;
 
@@ -300,25 +306,41 @@ class _ConsoleButtonState extends State<ConsoleButton> {
   @override
   Widget build(BuildContext context) {
     final bool enabled = widget.onPressed != null && !widget.busy;
+    final bool premium = widget.premium && !widget.settled && !widget.danger;
     final Color accent = widget.settled
         ? AppColors.accentSuccess
-        : (widget.danger ? AppColors.accentCrimson : AppColors.accentTide);
+        : premium
+            ? AppColors.accentPremium
+            : (widget.danger ? AppColors.accentCrimson : AppColors.accentTide);
     // A settled button is disabled but must not look dead.
     final double alpha = enabled || widget.settled ? 1 : 0.35;
+    // Dark ink on the filled amber plate; the accent elsewhere.
+    final Color ink =
+        premium ? const Color(0xFF241A02) : accent.withValues(alpha: alpha);
 
     final Widget plate = AnimatedContainer(
       duration: const Duration(milliseconds: 110),
       height: widget.height,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: <Color>[
-            accent.withValues(alpha: (_pressed ? 0.26 : 0.13) * alpha),
-            Colors.transparent,
-          ],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
+          colors: premium
+              ? <Color>[
+                  AppColors.accentPremium
+                      .withValues(alpha: (_pressed ? 1 : 0.92) * alpha),
+                  const Color(0xFFD99A16)
+                      .withValues(alpha: (_pressed ? 0.95 : 0.88) * alpha),
+                ]
+              : <Color>[
+                  accent.withValues(alpha: (_pressed ? 0.26 : 0.13) * alpha),
+                  Colors.transparent,
+                ],
+          begin: premium ? Alignment.topCenter : Alignment.centerLeft,
+          end: premium ? Alignment.bottomCenter : Alignment.centerRight,
         ),
-        border: Border.all(color: accent.withValues(alpha: 0.55 * alpha), width: 0.8),
+        border: Border.all(
+          color: accent.withValues(alpha: (premium ? 0.95 : 0.55) * alpha),
+          width: premium ? 0.9 : 0.8,
+        ),
         borderRadius: BorderRadius.circular(3),
       ),
       child: Row(
@@ -330,11 +352,11 @@ class _ConsoleButtonState extends State<ConsoleButton> {
               height: 14,
               child: CircularProgressIndicator(
                 strokeWidth: 1.6,
-                valueColor: AlwaysStoppedAnimation<Color>(accent.withValues(alpha: alpha)),
+                valueColor: AlwaysStoppedAnimation<Color>(ink),
               ),
             )
           else if (widget.icon != null)
-            Icon(widget.icon, size: 16, color: accent.withValues(alpha: alpha)),
+            Icon(widget.icon, size: 16, color: ink),
           if (widget.busy || widget.icon != null) const SizedBox(width: 12),
           // Scale the label down rather than truncating it: a narrow half-width
           // button used to render "NEW STOR…" and "UNLOCK PAC…", which reads
@@ -346,7 +368,7 @@ class _ConsoleButtonState extends State<ConsoleButton> {
               child: Text(
                 widget.label.toUpperCase(),
                 maxLines: 1,
-                style: AppTypography.button.copyWith(color: accent.withValues(alpha: alpha)),
+                style: AppTypography.button.copyWith(color: ink),
               ),
             ),
           ),
@@ -428,6 +450,7 @@ class StatusPill extends StatelessWidget {
     this.color = AppColors.accentTide,
     this.icon,
     this.filled = false,
+    this.compact = false,
     super.key,
   });
 
@@ -436,10 +459,17 @@ class StatusPill extends StatelessWidget {
   final IconData? icon;
   final bool filled;
 
+  /// Status readouts (account link, sync) shrink rather than shout:
+  /// smaller type and padding, same colours.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 7 : 9,
+        vertical: compact ? 3.5 : 5,
+      ),
       decoration: BoxDecoration(
         color: filled ? color.withValues(alpha: 0.14) : Colors.transparent,
         border: Border.all(color: color.withValues(alpha: 0.5), width: 0.7),
@@ -449,15 +479,15 @@ class StatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 10, color: color),
-            const SizedBox(width: 6),
+            Icon(icon, size: compact ? 8 : 10, color: color),
+            SizedBox(width: compact ? 5 : 6),
           ],
           Text(
             label.toUpperCase(),
             style: AppTypography.labelDim.copyWith(
-              fontSize: 8.5,
+              fontSize: compact ? 7.5 : 8.5,
               color: color,
-              letterSpacing: 1.6,
+              letterSpacing: compact ? 1.2 : 1.6,
             ),
           ),
         ],
