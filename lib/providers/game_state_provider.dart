@@ -404,7 +404,7 @@ class InAppNotification {
     required this.senderName,
     required this.text,
     this.senderId = '',
-    this.at = const Duration(seconds: 5),
+    this.at = const Duration(seconds: 6),
   });
 
   final String threadId;
@@ -413,6 +413,9 @@ class InAppNotification {
 
   /// Who wrote it, so the pop-up can wear their face instead of a bell icon.
   final String senderId;
+
+  /// How long the card stays up on its own: six seconds — long enough
+  /// to read the line and tap through, short enough not to camp.
   final Duration at;
 }
 

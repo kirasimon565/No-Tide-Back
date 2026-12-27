@@ -37,7 +37,13 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
 
   void _scheduleDismiss(InAppNotification notification) {
     _timer?.cancel();
-    _timer = Timer(notification.at, () {
+    // Six seconds minimum, whatever the card asked for: the player has
+    // to be able to finish reading it and tap through. The identity
+    // guard in the callback stays load-bearing either way.
+    final Duration hold = notification.at < const Duration(seconds: 6)
+        ? const Duration(seconds: 6)
+        : notification.at;
+    _timer = Timer(hold, () {
       if (!mounted) return;
       // A banner can be cleared by opening its thread or starting a new run.
       // Its old timer must never dismiss a different card that arrived later.
