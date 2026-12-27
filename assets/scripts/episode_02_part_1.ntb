@@ -1,6 +1,6 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
-@comment Part 1 Signal Return — v2.3. 10 scenes. Player location = Home - Bedroom throughout.
+@comment Part 1 Signal Return v2.3. 10 scenes. Player location = Home - Bedroom throughout.
 @comment Autosave NOT used in Part 1. Ends with @fade_out + @goto ep2_p2_scene1.
 @comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
 
@@ -84,7 +84,7 @@
 @goto ep2_p1_c02_next
 :: ep2_p1_c02_r4
 @message id="ep2_p1_m014_r4" chat="dm_kathy" sender="kathy" text="sending it now"
-@image id="ep2_p1_m015" chat="dm_kathy" sender="kathy" file="sub_level_b_room.jpg" caption="Sub-Level B room through the glass — blood on the floor, a chair on its side, and a row of scratch marks on the window that look like a tally count"
+@image id="ep2_p1_m015" chat="dm_kathy" sender="kathy" file="sub_level_b_room.jpg" caption="Sub-Level B room through the glass blood on the floor, a chair on its side, and a row of scratch marks on the window that look like a tally count"
 :: ep2_p1_c02_next
 @message id="ep2_p1_m016" chat="dm_kathy" sender="kathy" text="the door just clicked it's opening"
 @message id="ep2_p1_m017" chat="dm_kathy" sender="kathy" text="i'm going in stay on the line"
@@ -146,7 +146,7 @@
 @goto ep2_p1_c04_next
 :: ep2_p1_c04_r2
 @message id="ep2_p1_m034_r2" chat="dm_beatrice" sender="beatrice" text="scraping then a gurgle then nothing like something climbed through and left"
-@image id="ep2_p1_m035" chat="dm_beatrice" sender="beatrice" file="beatrice_pipe_note.jpg" caption="Beatrice's handwritten note, taped to the inside of the dresser — pipe noise 01:40, wet scraping, lasted 12 seconds"
+@image id="ep2_p1_m035" chat="dm_beatrice" sender="beatrice" file="beatrice_pipe_note.jpg" caption="Beatrice's handwritten note, taped to the inside of the dresser pipe noise 01:40, wet scraping, lasted 12 seconds"
 @goto ep2_p1_c04_next
 :: ep2_p1_c04_r3
 @message id="ep2_p1_m034_r3" chat="dm_beatrice" sender="beatrice" text="sending it look at the bottom corner"
@@ -394,7 +394,7 @@
 @goto ep2_p1_c07_next
 :: ep2_p1_c07_r4
 @message id="ep2_p1_m109_r4" chat="group_island" sender="abigail" text="sending close up no flash paint crack at the bottom"
-@image id="ep2_p1_m110_prem" chat="group_island" sender="abigail" file="beatrice_wall_crack.jpg" caption="close-up of the wall behind the desk — a thin crack in the paint running up from the baseboard, the wood beneath it darker than it should be"
+@image id="ep2_p1_m110_prem" chat="group_island" sender="abigail" file="beatrice_wall_crack.jpg" caption="close-up of the wall behind the desk a thin crack in the paint running up from the baseboard, the wood beneath it darker than it should be"
 :: ep2_p1_c07_next
 @typing character="maya" duration="2"
 @message id="ep2_p1_m111" chat="group_island" sender="maya" text="stopped again when we went quiet"
@@ -441,7 +441,7 @@
 @thought text="Waiting is the worst part. The screen doesn't change. The name stays grey."
 :: ep2_p1_c08_next
 @typing character="kathy" duration="2"
-@system_message chat="dm_kathy" text="Signal weak — no response"
+@system_message chat="dm_kathy" text="Signal weak no response"
 @system_message chat="dm_kathy" text="Typing indicator frozen"
 @thought text="There's a typing bubble. It's been there for a minute. It hasn't moved. Kathy? Or something in that room using her phone?"
 @system_message chat="dm_kathy" text="Kathy is offline"
@@ -727,7 +727,7 @@
   @reply text="Wait. Don't touch it until Kathy's back."
     @goto ep2_p1_c13_r2
 :: ep2_p1_c13_r1
-@system_message chat="dm_kathy" text="Terminal locked — Kathy's desk access required"
+@system_message chat="dm_kathy" text="Terminal locked Kathy's desk access required"
 @thought text="Locked. Of course it's locked. The desk terminal needs Kathy's hand, and Kathy's hand isn't here."
 @goto ep2_p1_c13_next
 :: ep2_p1_c13_r2
@@ -740,6 +740,6 @@
 @message id="ep2_p1_m217" chat="group_island" sender="abigail" text="so were stuck we cant open anything from here"
 @message id="ep2_p1_m218" chat="group_island" sender="maya" text="kathy said shed come back she said stay on the line"
 @message id="ep2_p1_m219" chat="group_island" sender="beatrice" text="then we stay on the line door shut dresser tight wait"
-@thought text="The panel is red. The box is empty. Kathy is grey. Nothing to do but wait for morning — and morning is still an hour away."
+@thought text="The panel is red. The box is empty. Kathy is grey. Nothing to do but wait for morning and morning is still an hour away."
 @fade_out duration="2"
 @goto ep2_p2_scene1

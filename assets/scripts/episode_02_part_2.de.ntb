@@ -1,6 +1,6 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
-@comment Part 2 Jessica Clears, Beatrice Suspect — v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Part 2 Jessica Clears, Beatrice Suspect v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave NOT used in Part 2. Ends with @fade_out + @goto ep2_p3_scene1.
 @comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
 
@@ -20,7 +20,7 @@
 @thought text="Das Spindfoto ist noch gespeichert. Dieses Etikett. Ich komme immer wieder darauf zurück."
 @endif
 @if sender_number_saved == true
-@thought text="Die gespeicherte Absendernummer — wenn das Schlüsselkartenprotokoll dieselbe Nummer hat, ist das ein Match."
+@thought text="Die gespeicherte Absendernummer wenn das Schlüsselkartenprotokoll dieselbe Nummer hat, ist das ein Match."
 @endif
 @system_message chat="dm_kathy" text="Kathy ist online"
 @online character="kathy"
@@ -52,7 +52,7 @@
 @message id="ep2_p2_m008" chat="dm_kathy" sender="kathy" text="aber im protokoll steht ein zweiter eintrag, gleiche karte, vier sekunden vorher. kein mensch wischt zweimal so."
 @thought text="Zwei Benutzungen. Vier Sekunden auseinander. Eine Karte. Entweder öffnete Jessica die Tür zweimal, oder jemand anderes hatte ihre Karte."
 @message id="ep2_p2_m009" chat="dm_kathy" sender="kathy" text="schicke dir das protokoll. die erste hälfte vom code der westsäule ist auch drin. verlier sie nicht."
-@image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="Schlüsselkartenprotokoll der Unterebene B — zwei Einträge um 22:03, Karten-ID 0417, Jessicas Name neben der ersten Kartenbenutzung"
+@image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="Schlüsselkartenprotokoll der Unterebene B zwei Einträge um 22:03, Karten-ID 0417, Jessicas Name neben der ersten Kartenbenutzung"
 @message id="ep2_p2_m011" chat="dm_kathy" sender="kathy" text="bewahr die erste hälfte auf. wir brauchen die zweite hälfte später aus dem schreibtischprotokoll."
 @message id="ep2_p2_m012" chat="dm_kathy" sender="kathy" text="gehe kurz offline. falls jemand fragt: ich bin noch in unterebene b."
 @system_message chat="dm_kathy" text="Kathy ist offline gegangen"
@@ -324,7 +324,7 @@
 @goto ep2_p2_c07_next
 :: ep2_p2_c07_r3
 @message id="ep2_p2_m095_r3" chat="group_island" sender="abigail" text="schicke ich. sieht nicht richtig aus. gib der kamera keine schuld."
-@image id="ep2_p2_m096_prem" chat="group_island" sender="abigail" file="abigail_glitch_photo.jpg" caption="ein foto der verriegelten tür, aber das bild ist verzerrt — der schatten unter der tür hat scharfe, gebrochene kanten und die farbe um den rahmen sieht aus, als würde sie schmelzen"
+@image id="ep2_p2_m096_prem" chat="group_island" sender="abigail" file="abigail_glitch_photo.jpg" caption="ein foto der verriegelten tür, aber das bild ist verzerrt der schatten unter der tür hat scharfe, gebrochene kanten und die farbe um den rahmen sieht aus, als würde sie schmelzen"
 :: ep2_p2_c07_next
 @typing character="beatrice" duration="2"
 @message id="ep2_p2_m097" chat="group_island" sender="beatrice" text="gas ist schwerer als luft. es bleibt unten. runter vom boden."
@@ -502,7 +502,7 @@
 @goto ep2_p2_c10_next
 :: ep2_p2_c10_r3
 @message id="ep2_p2_m156_r3" chat="group_island" sender="beatrice" text="schicke ich. schau auf die markerreihenfolge. das zählt."
-@image id="ep2_p2_m157_prem" chat="group_island" sender="beatrice" file="doc_genome_match.jpg" caption="ein screenshot einer genomsequenzierungsdatei — zwei spalten marker, gelb markiert, zeile für zeile übereinstimmend"
+@image id="ep2_p2_m157_prem" chat="group_island" sender="beatrice" file="doc_genome_match.jpg" caption="ein screenshot einer genomsequenzierungsdatei zwei spalten marker, gelb markiert, zeile für zeile übereinstimmend"
 :: ep2_p2_c10_next
 @typing character="beatrice" duration="2"
 @message id="ep2_p2_m158" chat="group_island" sender="beatrice" text="es stimmt überein. nicht nur nah. identisch, marker für marker."

@@ -507,7 +507,7 @@
     @goto ack_p4_n_r2
 :: ack_p4_n_r1
 @typing character="kathy" duration="2"
-@message id="m153_6" chat="group_island" sender="kathy" text="à l’accueil côté verrouillé je textote à la séc—"
+@message id="m153_6" chat="group_island" sender="kathy" text="à l’accueil côté verrouillé je textote à la séc"
 @goto ep1_p4_final_2
 :: ack_p4_n_r2
 @typing character="beatrice" duration="2"
@@ -530,13 +530,13 @@
 :: ack_p4_o_r1
 @ui open="dm_sister"
 @typing character="sister" duration="2"
-@message id="m153_11" chat="dm_sister" sender="sister" text="j’appelle—"
+@message id="m153_11" chat="dm_sister" sender="sister" text="j’appelle"
 @comment failed player text: Chloe, call help home
 @goto ep1_p4_end
 :: ack_p4_o_r2
 @ui open="dm_mom"
 @typing character="mom" duration="2"
-@message id="m153_12" chat="dm_mom" sender="mom" text="Ma puce—"
+@message id="m153_12" chat="dm_mom" sender="mom" text="Ma puce"
 @comment failed player text: protect Mom, say sleep
 :: ep1_p4_end
 @offline character="beatrice"

@@ -528,7 +528,7 @@
 
 :: c007_r2
 @typing character="kathy" duration="2"
-@message id="c007r2_1" chat="group_island" sender="kathy" text="wer— okay erst wasser maya bleib sitzen"
+@message id="c007r2_1" chat="group_island" sender="kathy" text="wer okay erst wasser maya bleib sitzen"
 @typing character="maya" duration="2"
 @message id="c007r2_2" chat="group_island" sender="maya" text="ist okay kathy {player_name} gehört zu uns"
 @goto ep1_kathy_response
@@ -920,7 +920,7 @@
   @ui open="dm_abigail"
   @typing character="abigail" duration="3"
   @message id="mm_p1_f2_msg_1" chat="dm_abigail" sender="abigail" text="bootsfotos schau maya hinten"
-  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" sample=true caption="Bootsfoto — Maya hinten, mit ihrer Tasche in der Hand"
+  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" sample=true caption="Bootsfoto Maya hinten, mit ihrer Tasche in der Hand"
   @typing character="abigail" duration="3"
   @message id="mm_p1_f2_msg2_1" chat="dm_abigail" sender="abigail" text="sie hat ihre tasche die ganze fahrt so gehalten"
 @choice id="ack_p1_j"
@@ -945,7 +945,7 @@
   @set trust_kathy +1
   @typing character="kathy" duration="3"
   @message id="mm_p1_f3_msg_1" chat="dm_kathy" sender="kathy" text="mein schreibtisch heute abend schlüssel und tee"
-  @image id="mm_p1_f3_img" chat="dm_kathy" sender="kathy" file="doc_kathy_rules_sheet.jpg" caption="Kathys Schreibtisch — Schlüssel und eine Tasse Tee"
+  @image id="mm_p1_f3_img" chat="dm_kathy" sender="kathy" file="doc_kathy_rules_sheet.jpg" caption="Kathys Schreibtisch Schlüssel und eine Tasse Tee"
   @typing character="kathy" duration="3"
   @message id="mm_p1_f3_msg2_1" chat="dm_kathy" sender="kathy" text="tee wieder kalt geworden"
 @choice id="ack_p1_i"
@@ -966,7 +966,7 @@
   @set trust_jessica +1
   @typing character="jessica" duration="3"
   @message id="mm_p1_f4_msg_1" chat="dm_jessica" sender="jessica" text="Mein Schreibtisch schon. Kein Urteil bitte."
-  @image id="mm_p1_f4_img" chat="dm_jessica" sender="jessica" file="doc_jessica_prep_note.jpg" caption="Jessicas Schreibtisch — Kaffee, drei Stifte in einer Reihe"
+  @image id="mm_p1_f4_img" chat="dm_jessica" sender="jessica" file="doc_jessica_prep_note.jpg" caption="Jessicas Schreibtisch Kaffee, drei Stifte in einer Reihe"
   @typing character="jessica" duration="3"
   @message id="mm_p1_f4_msg2_1" chat="dm_jessica" sender="jessica" text="Drei Stifte. Ja, ich weiß."
   @ui open="dm_maya"
@@ -974,7 +974,7 @@
   @set trust_maya +1
   @typing character="maya" duration="3"
   @message id="mm_p1_f5_msg_1" chat="dm_maya" sender="maya" text="meine skizzenbuchseite vom boot"
-  @image id="mm_p1_f5_img" chat="dm_maya" sender="maya" file="doc_maya_mockup_blue.jpg" caption="Mayas Skizzenbuch — Steg-Zeichnung, riesige Haare"
+  @image id="mm_p1_f5_img" chat="dm_maya" sender="maya" file="doc_maya_mockup_blue.jpg" caption="Mayas Skizzenbuch Steg-Zeichnung, riesige Haare"
   @typing character="maya" duration="3"
   @message id="mm_p1_f5_msg2_1" chat="dm_maya" sender="maya" text="ich hab meine haare falsch gezeichnet in echt ist es schlimmer"
   @ui open="dm_abigail"

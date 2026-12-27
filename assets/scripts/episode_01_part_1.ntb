@@ -528,7 +528,7 @@
 
 :: c007_r2
 @typing character="kathy" duration="2"
-@message id="c007r2_1" chat="group_island" sender="kathy" text="who— okay water first maya stay sitting"
+@message id="c007r2_1" chat="group_island" sender="kathy" text="who okay water first maya stay sitting"
 @typing character="maya" duration="2"
 @message id="c007r2_2" chat="group_island" sender="maya" text="its okay kathy {player_name} is our friend"
 @goto ep1_kathy_response
@@ -920,7 +920,7 @@
   @ui open="dm_abigail"
   @typing character="abigail" duration="3"
   @message id="mm_p1_f2_msg_1" chat="dm_abigail" sender="abigail" text="boat photos look at maya in the back"
-  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" sample=true caption="Boat photo — Maya at the back, holding her bag"
+  @image id="mm_p1_f2_img" chat="dm_abigail" sender="abigail" file="img_abigail_exif_pack.jpg" sample=true caption="Boat photo Maya at the back, holding her bag"
   @typing character="abigail" duration="3"
   @message id="mm_p1_f2_msg2_1" chat="dm_abigail" sender="abigail" text="she held her bag like that the whole ride"
 @choice id="ack_p1_j"
@@ -945,7 +945,7 @@
   @set trust_kathy +1
   @typing character="kathy" duration="3"
   @message id="mm_p1_f3_msg_1" chat="dm_kathy" sender="kathy" text="my desk tonight keys and tea"
-  @image id="mm_p1_f3_img" chat="dm_kathy" sender="kathy" file="doc_kathy_rules_sheet.jpg" caption="Kathy desk — keys and a cup of tea"
+  @image id="mm_p1_f3_img" chat="dm_kathy" sender="kathy" file="doc_kathy_rules_sheet.jpg" caption="Kathy desk keys and a cup of tea"
   @typing character="kathy" duration="3"
   @message id="mm_p1_f3_msg2_1" chat="dm_kathy" sender="kathy" text="tea went cold again"
 @choice id="ack_p1_i"
@@ -966,7 +966,7 @@
   @set trust_jessica +1
   @typing character="jessica" duration="3"
   @message id="mm_p1_f4_msg_1" chat="dm_jessica" sender="jessica" text="My desk already. Don't judge."
-  @image id="mm_p1_f4_img" chat="dm_jessica" sender="jessica" file="doc_jessica_prep_note.jpg" caption="Jessica desk — coffee, three pens in a row"
+  @image id="mm_p1_f4_img" chat="dm_jessica" sender="jessica" file="doc_jessica_prep_note.jpg" caption="Jessica desk coffee, three pens in a row"
   @typing character="jessica" duration="3"
   @message id="mm_p1_f4_msg2_1" chat="dm_jessica" sender="jessica" text="Three pens. Yes, I know"
   @ui open="dm_maya"
@@ -974,7 +974,7 @@
   @set trust_maya +1
   @typing character="maya" duration="3"
   @message id="mm_p1_f5_msg_1" chat="dm_maya" sender="maya" text="my sketchbook page from the boat"
-  @image id="mm_p1_f5_img" chat="dm_maya" sender="maya" file="doc_maya_mockup_blue.jpg" caption="Maya sketchbook — pier drawing, huge hair"
+  @image id="mm_p1_f5_img" chat="dm_maya" sender="maya" file="doc_maya_mockup_blue.jpg" caption="Maya sketchbook pier drawing, huge hair"
   @typing character="maya" duration="3"
   @message id="mm_p1_f5_msg2_1" chat="dm_maya" sender="maya" text="i drew my hair wrong its way worse in real life"
   @ui open="dm_abigail"

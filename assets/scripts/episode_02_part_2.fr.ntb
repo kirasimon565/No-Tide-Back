@@ -1,6 +1,6 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
-@comment Part 2 Jessica Clears, Beatrice Suspect — v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Part 2 Jessica Clears, Beatrice Suspect v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave NOT used in Part 2. Ends with @fade_out + @goto ep2_p3_scene1.
 @comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
 
@@ -20,7 +20,7 @@
 @thought text="La photo du casier est toujours enregistrée. Cette étiquette. J’y reviens sans arrêt."
 @endif
 @if sender_number_saved == true
-@thought text="Le numéro de l’expéditeur que j’ai enregistré plus tôt — si le journal de la carte a le même numéro, c’est un match."
+@thought text="Le numéro de l’expéditeur que j’ai enregistré plus tôt si le journal de la carte a le même numéro, c’est un match."
 @endif
 @system_message chat="dm_kathy" text="Kathy est en ligne"
 @online character="kathy"
@@ -52,7 +52,7 @@
 @message id="ep2_p2_m008" chat="dm_kathy" sender="kathy" text="mais le journal a une deuxième entrée, même carte, quatre secondes avant. une personne swipe pas comme ça."
 @thought text="Deux passages. Quatre secondes d’écart. Une carte. Soit Jessica a ouvert la porte deux fois, soit quelqu’un d’autre avait sa carte."
 @message id="ep2_p2_m009" chat="dm_kathy" sender="kathy" text="je t’envoie le journal, la première moitié du code de la colonne ouest est dedans aussi, la perds pas."
-@image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="Journal de la carte d’accès du sous-niveau B — deux entrées à 22 h 03, ID de carte 0417, le nom de Jessica à côté du premier passage"
+@image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="Journal de la carte d’accès du sous-niveau B deux entrées à 22 h 03, ID de carte 0417, le nom de Jessica à côté du premier passage"
 @message id="ep2_p2_m011" chat="dm_kathy" sender="kathy" text="garde cette première moitié en sécurité, il nous faudra la deuxième moitié du journal du bureau plus tard."
 @message id="ep2_p2_m012" chat="dm_kathy" sender="kathy" text="je passe hors ligne un moment, si on demande je suis toujours en sous-niveau b."
 @system_message chat="dm_kathy" text="Kathy est partie hors ligne"
@@ -324,7 +324,7 @@
 @goto ep2_p2_c07_next
 :: ep2_p2_c07_r3
 @message id="ep2_p2_m095_r3" chat="group_island" sender="abigail" text="je te l’envoie, ça aura pas l’air juste, accuse pas l’appareil."
-@image id="ep2_p2_m096_prem" chat="group_island" sender="abigail" file="abigail_glitch_photo.jpg" caption="une photo de la porte verrouillée, mais l’image est déformée — l’ombre sous la porte a des bords nets et fracturés et la peinture autour du cadre a l’air de fondre"
+@image id="ep2_p2_m096_prem" chat="group_island" sender="abigail" file="abigail_glitch_photo.jpg" caption="une photo de la porte verrouillée, mais l’image est déformée l’ombre sous la porte a des bords nets et fracturés et la peinture autour du cadre a l’air de fondre"
 :: ep2_p2_c07_next
 @typing character="beatrice" duration="2"
 @message id="ep2_p2_m097" chat="group_island" sender="beatrice" text="le gaz est plus lourd que l’air, il reste bas, descendez du sol."
@@ -502,7 +502,7 @@
 @goto ep2_p2_c10_next
 :: ep2_p2_c10_r3
 @message id="ep2_p2_m156_r3" chat="group_island" sender="beatrice" text="je te l’envoie, regarde l’ordre des marqueurs, c’est ça qui compte."
-@image id="ep2_p2_m157_prem" chat="group_island" sender="beatrice" file="doc_genome_match.jpg" caption="une capture d’écran d’un fichier de séquençage du génome — deux colonnes de marqueurs, surlignées en jaune, qui correspondent ligne pour ligne"
+@image id="ep2_p2_m157_prem" chat="group_island" sender="beatrice" file="doc_genome_match.jpg" caption="une capture d’écran d’un fichier de séquençage du génome deux colonnes de marqueurs, surlignées en jaune, qui correspondent ligne pour ligne"
 :: ep2_p2_c10_next
 @typing character="beatrice" duration="2"
 @message id="ep2_p2_m158" chat="group_island" sender="beatrice" text="ça correspond, pas juste proche, identique marqueur par marqueur."

@@ -280,7 +280,7 @@
 @goto ep1_chloe_done
 :: c016_r2
 @typing character="sister" duration="2"
-@message id="m097_3" chat="dm_sister" sender="sister" text="seltsam — sind sie sicher??"
+@message id="m097_3" chat="dm_sister" sender="sister" text="seltsam sind sie sicher??"
 @typing character="sister" duration="2"
 @message id="m097_4" chat="dm_sister" sender="sister" text="mach nicht diesen ruhigen ton ich mach mir sorgen"
 @typing character="sister" duration="2"

@@ -1,6 +1,6 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
-@comment Part 3 Kathy Protector, Kai, Maya Secret — v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Part 3 Kathy Protector, Kai, Maya Secret v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave NOT used in Part 3. Ends with @fade_out + @goto ep2_p4_scene1.
 @comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
 
@@ -299,7 +299,7 @@
 @message id="ep2_p3_m082" chat="dm_kathy" sender="kathy" text="j’ai trouvé un truc dans les cellules, un enregistrement, c’est la voix de jessica, brisée mais c’est elle"
 @message id="ep2_p3_m083" chat="dm_kathy" sender="kathy" text="je te l’envoie bientôt, écoute-le avant qu’on bouge"
 @message id="ep2_p3_m084" chat="dm_kathy" sender="kathy" text="elle est vivante, jessica est vivante, on va la trouver"
-@system_message chat="dm_kathy" text="Kathy a trouvé un enregistrement — lecture en attente"
+@system_message chat="dm_kathy" text="Kathy a trouvé un enregistrement lecture en attente"
 
 :: ep2_p3_scene7
 @environment location="Domicile - Chambre" time="08:05 AM"
@@ -428,7 +428,7 @@
 @goto ep2_p3_c10_next
 :: ep2_p3_c10_r3
 @message id="ep2_p3_m116_r3" chat="dm_kathy" sender="kathy" text="je t’envoie l’onde, regarde les pics, quelque chose l’a coupée au milieu d’une phrase"
-@image id="ep2_p3_m117_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_waveform.jpg" caption="une capture d’écran d’une onde audio — les pics sont nets et irréguliers, et le dernier pic s’interrompt brusquement au milieu du motif"
+@image id="ep2_p3_m117_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_waveform.jpg" caption="une capture d’écran d’une onde audio les pics sont nets et irréguliers, et le dernier pic s’interrompt brusquement au milieu du motif"
 :: ep2_p3_c10_next
 @typing character="kathy" duration="2"
 @message id="ep2_p3_m118" chat="dm_kathy" sender="kathy" text="l’enregistrement s’arrête net comme si on l’avait interrompue, quelqu’un est entré sur elle"

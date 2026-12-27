@@ -1,6 +1,6 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
-@comment Part 1 Signal Return — v2.3. 10 scenes. Player location = Home - Bedroom throughout.
+@comment Part 1 Signal Return v2.3. 10 scenes. Player location = Home - Bedroom throughout.
 @comment Autosave NOT used in Part 1. Ends with @fade_out + @goto ep2_p2_scene1.
 @comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
 
@@ -84,7 +84,7 @@
 @goto ep2_p1_c02_next
 :: ep2_p1_c02_r4
 @message id="ep2_p1_m014_r4" chat="dm_kathy" sender="kathy" text="schicke ich jetzt."
-@image id="ep2_p1_m015" chat="dm_kathy" sender="kathy" file="sub_level_b_room.jpg" caption="Raum der Unterebene B durch die Scheibe — Blut auf dem Boden, ein Stuhl auf der Seite und Kratzspuren am Fenster, die aussehen wie eine Strichliste"
+@image id="ep2_p1_m015" chat="dm_kathy" sender="kathy" file="sub_level_b_room.jpg" caption="Raum der Unterebene B durch die Scheibe Blut auf dem Boden, ein Stuhl auf der Seite und Kratzspuren am Fenster, die aussehen wie eine Strichliste"
 :: ep2_p1_c02_next
 @message id="ep2_p1_m016" chat="dm_kathy" sender="kathy" text="die tür hat gerade geklickt. sie öffnet sich."
 @message id="ep2_p1_m017" chat="dm_kathy" sender="kathy" text="ich geh rein. bleib in der leitung."
@@ -146,7 +146,7 @@
 @goto ep2_p1_c04_next
 :: ep2_p1_c04_r2
 @message id="ep2_p1_m034_r2" chat="dm_beatrice" sender="beatrice" text="kratzen, dann ein glucksen, dann nichts. als wäre was durchgekrochen und wieder weg."
-@image id="ep2_p1_m035" chat="dm_beatrice" sender="beatrice" file="beatrice_pipe_note.jpg" caption="Beatrices handschriftliche Notiz, an der Kommodeninnenseite geklebt — Rohrgeräusch 01:40, nasses Kratzen, 12 Sekunden lang"
+@image id="ep2_p1_m035" chat="dm_beatrice" sender="beatrice" file="beatrice_pipe_note.jpg" caption="Beatrices handschriftliche Notiz, an der Kommodeninnenseite geklebt Rohrgeräusch 01:40, nasses Kratzen, 12 Sekunden lang"
 @goto ep2_p1_c04_next
 :: ep2_p1_c04_r3
 @message id="ep2_p1_m034_r3" chat="dm_beatrice" sender="beatrice" text="schicke ich. schau in die untere ecke."
@@ -194,7 +194,7 @@
 @typing character="maya" duration="2"
 @message id="ep2_p1_m053" chat="group_island" sender="maya" text="es hat aufgehört. warum hört es auf, wenn wir zuhören?"
 @typing character="abigail" duration="2"
-@message id="ep2_p1_m054" chat="group_island" sender="abigail" text="ok egal, es hat aufgehört — warte, nein, doch nicht."
+@message id="ep2_p1_m054" chat="group_island" sender="abigail" text="ok egal, es hat aufgehört warte, nein, doch nicht."
 @typing character="beatrice" duration="2"
 @message id="ep2_p1_m055" chat="group_island" sender="beatrice" text="04:44. ich notiere die zeit. wenns zurückkommt, auch."
 @choice id="ep2_p1_c05"
@@ -394,7 +394,7 @@
 @goto ep2_p1_c07_next
 :: ep2_p1_c07_r4
 @message id="ep2_p1_m109_r4" chat="group_island" sender="abigail" text="schicke ich, nahaufnahme. kein blitz. farbriss unten."
-@image id="ep2_p1_m110_prem" chat="group_island" sender="abigail" file="beatrice_wall_crack.jpg" caption="Nahaufnahme der Wand hinter dem Schreibtisch — ein dünner Riss in der Farbe, der von der Fußleiste hochläuft, das Holz darunter dunkler, als es sein sollte"
+@image id="ep2_p1_m110_prem" chat="group_island" sender="abigail" file="beatrice_wall_crack.jpg" caption="Nahaufnahme der Wand hinter dem Schreibtisch ein dünner Riss in der Farbe, der von der Fußleiste hochläuft, das Holz darunter dunkler, als es sein sollte"
 :: ep2_p1_c07_next
 @typing character="maya" duration="2"
 @message id="ep2_p1_m111" chat="group_island" sender="maya" text="hat wieder aufgehört, als wir ruhig wurden."
@@ -441,7 +441,7 @@
 @thought text="Warten ist der schlimmste Teil. Der Bildschirm ändert sich nicht. Der Name bleibt grau."
 :: ep2_p1_c08_next
 @typing character="kathy" duration="2"
-@system_message chat="dm_kathy" text="Signal schwach — keine Antwort"
+@system_message chat="dm_kathy" text="Signal schwach keine Antwort"
 @system_message chat="dm_kathy" text="Tippanzeige eingefroren"
 @thought text="Da ist eine Tippblase. Seit einer Minute. Sie bewegt sich nicht. Kathy? Oder etwas in diesem Raum, das ihr Handy benutzt?"
 @system_message chat="dm_kathy" text="Kathy ist offline"
@@ -727,7 +727,7 @@
   @reply text="Warte. Fass nichts an, bis Kathy zurück ist."
     @goto ep2_p1_c13_r2
 :: ep2_p1_c13_r1
-@system_message chat="dm_kathy" text="Terminal gesperrt — Kathys Schreibtisch-Zugriff erforderlich"
+@system_message chat="dm_kathy" text="Terminal gesperrt Kathys Schreibtisch-Zugriff erforderlich"
 @thought text="Gesperrt. Natürlich gesperrt. Das Schreibtischterminal braucht Kathys Hand, und Kathys Hand ist nicht hier."
 @goto ep2_p1_c13_next
 :: ep2_p1_c13_r2
@@ -740,6 +740,6 @@
 @message id="ep2_p1_m217" chat="group_island" sender="abigail" text="also wir sitzen fest. wir können von hier nichts öffnen."
 @message id="ep2_p1_m218" chat="group_island" sender="maya" text="kathy sagte, sie kommt zurück. sie sagte, bleib in der leitung."
 @message id="ep2_p1_m219" chat="group_island" sender="beatrice" text="dann bleiben wir in der leitung. tür zu, kommode fest, warten."
-@thought text="Das Panel ist rot. Das Kästchen ist leer. Kathy ist grau. Nichts zu tun außer auf den Morgen zu warten — und der Morgen ist noch eine Stunde entfernt."
+@thought text="Das Panel ist rot. Das Kästchen ist leer. Kathy ist grau. Nichts zu tun außer auf den Morgen zu warten und der Morgen ist noch eine Stunde entfernt."
 @fade_out duration="2"
 @goto ep2_p2_scene1

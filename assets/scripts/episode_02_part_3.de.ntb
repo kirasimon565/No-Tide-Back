@@ -1,6 +1,6 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
-@comment Part 3 Kathy Protector, Kai, Maya Secret — v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Part 3 Kathy Protector, Kai, Maya Secret v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave NOT used in Part 3. Ends with @fade_out + @goto ep2_p4_scene1.
 @comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
 
@@ -299,7 +299,7 @@
 @message id="ep2_p3_m082" chat="dm_kathy" sender="kathy" text="habe etwas in den zellen gefunden, eine aufnahme, es ist jessicas stimme, gebrochen, aber sie ist es"
 @message id="ep2_p3_m083" chat="dm_kathy" sender="kathy" text="sende sie bald, hör sie dir an, bevor wir uns bewegen"
 @message id="ep2_p3_m084" chat="dm_kathy" sender="kathy" text="sie lebt, jessica lebt, wir werden sie finden"
-@system_message chat="dm_kathy" text="Kathy hat eine Aufnahme gefunden — Wiedergabe ausstehend"
+@system_message chat="dm_kathy" text="Kathy hat eine Aufnahme gefunden Wiedergabe ausstehend"
 
 :: ep2_p3_scene7
 @environment location="Zuhause - Schlafzimmer" time="08:05 AM"
@@ -428,7 +428,7 @@
 @goto ep2_p3_c10_next
 :: ep2_p3_c10_r3
 @message id="ep2_p3_m116_r3" chat="dm_kathy" sender="kathy" text="sende die wellenform, schau dir die spitzen an, etwas hat sie mitten im satz abgeschnitten"
-@image id="ep2_p3_m117_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_waveform.jpg" caption="ein screenshot einer audio-wellenform — die spitzen sind scharf und ungleichmäßig, und die letzte spitze bricht mitten im muster abrupt ab"
+@image id="ep2_p3_m117_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_waveform.jpg" caption="ein screenshot einer audio-wellenform die spitzen sind scharf und ungleichmäßig, und die letzte spitze bricht mitten im muster abrupt ab"
 :: ep2_p3_c10_next
 @typing character="kathy" duration="2"
 @message id="ep2_p3_m118" chat="dm_kathy" sender="kathy" text="aufnahme hört abrupt auf, als wäre sie unterbrochen worden, jemand ist zu ihr reingekommen"

@@ -1,6 +1,6 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
-@comment Part 2 Jessica Clears, Beatrice Suspect — v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Part 2 Jessica Clears, Beatrice Suspect v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave NOT used in Part 2. Ends with @fade_out + @goto ep2_p3_scene1.
 @comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
 
@@ -20,7 +20,7 @@
 @thought text="The locker photo is still saved. That label. I keep coming back to it."
 @endif
 @if sender_number_saved == true
-@thought text="The sender number I saved earlier — if the keycard log has the same number, that's a match."
+@thought text="The sender number I saved earlier if the keycard log has the same number, that's a match."
 @endif
 @system_message chat="dm_kathy" text="Kathy is online"
 @online character="kathy"
@@ -52,7 +52,7 @@
 @message id="ep2_p2_m008" chat="dm_kathy" sender="kathy" text="but the swipe log has a second entry same card four seconds earlier that's not how a person swipes"
 @thought text="Two swipes. Four seconds apart. One card. Either Jessica opened the door twice, or someone else had her card."
 @message id="ep2_p2_m009" chat="dm_kathy" sender="kathy" text="sending you the log first half of the west column code is in it too don't lose it"
-@image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="Sub-Level B keycard log — two entries at 22:03, card ID 0417, Jessica's name beside the first swipe"
+@image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="Sub-Level B keycard log two entries at 22:03, card ID 0417, Jessica's name beside the first swipe"
 @message id="ep2_p2_m011" chat="dm_kathy" sender="kathy" text="keep that first half safe we'll need the second half from the desk log later"
 @message id="ep2_p2_m012" chat="dm_kathy" sender="kathy" text="going dark for a bit if anyone asks i'm still in sub-level b"
 @system_message chat="dm_kathy" text="Kathy went offline"
@@ -324,7 +324,7 @@
 @goto ep2_p2_c07_next
 :: ep2_p2_c07_r3
 @message id="ep2_p2_m095_r3" chat="group_island" sender="abigail" text="sending its not gonna look right dont blame the camera"
-@image id="ep2_p2_m096_prem" chat="group_island" sender="abigail" file="abigail_glitch_photo.jpg" caption="a photo of the locked door, but the image is warped — the shadow under the door has sharp, fractured edges and the paint around the frame looks like it's melting"
+@image id="ep2_p2_m096_prem" chat="group_island" sender="abigail" file="abigail_glitch_photo.jpg" caption="a photo of the locked door, but the image is warped the shadow under the door has sharp, fractured edges and the paint around the frame looks like it's melting"
 :: ep2_p2_c07_next
 @typing character="beatrice" duration="2"
 @message id="ep2_p2_m097" chat="group_island" sender="beatrice" text="gas is heavier than air it sits low get off the floor"
@@ -502,7 +502,7 @@
 @goto ep2_p2_c10_next
 :: ep2_p2_c10_r3
 @message id="ep2_p2_m156_r3" chat="group_island" sender="beatrice" text="sending look at the marker order thats what matters"
-@image id="ep2_p2_m157_prem" chat="group_island" sender="beatrice" file="doc_genome_match.jpg" caption="a screenshot of a genome sequencing file — two columns of markers, highlighted in yellow, matching line for line"
+@image id="ep2_p2_m157_prem" chat="group_island" sender="beatrice" file="doc_genome_match.jpg" caption="a screenshot of a genome sequencing file two columns of markers, highlighted in yellow, matching line for line"
 :: ep2_p2_c10_next
 @typing character="beatrice" duration="2"
 @message id="ep2_p2_m158" chat="group_island" sender="beatrice" text="it matches not just close identical marker for marker"

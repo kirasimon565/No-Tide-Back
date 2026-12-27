@@ -332,7 +332,7 @@
 @package_notice part="3"
 @comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
 @if multimedia_package_owned == true
-  @system_message chat="system" text="Multimedia-Paket — der Rest von Part 3 ist jetzt offen."
+  @system_message chat="system" text="Multimedia-Paket der Rest von Part 3 ist jetzt offen."
   @ui open="dm_beatrice"
   @online character="beatrice"
   @typing character="beatrice" duration="2"

@@ -1,6 +1,6 @@
 @version 1.0
 @metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
-@comment Part 1 Signal Return — v2.3. 10 scenes. Player location = Home - Bedroom throughout.
+@comment Part 1 Signal Return v2.3. 10 scenes. Player location = Home - Bedroom throughout.
 @comment Autosave NOT used in Part 1. Ends with @fade_out + @goto ep2_p2_scene1.
 @comment Every @choice_locked = coins="15", bypassed by multimedia_package_owned (engine rule).
 
@@ -84,7 +84,7 @@
 @goto ep2_p1_c02_next
 :: ep2_p1_c02_r4
 @message id="ep2_p1_m014_r4" chat="dm_kathy" sender="kathy" text="je te l’envoie maintenant."
-@image id="ep2_p1_m015" chat="dm_kathy" sender="kathy" file="sub_level_b_room.jpg" caption="La pièce du sous-niveau B à travers la vitre — du sang par terre, une chaise sur le côté, et une rangée de marques de griffures sur la fenêtre qui ressemblent à un décompte par traits"
+@image id="ep2_p1_m015" chat="dm_kathy" sender="kathy" file="sub_level_b_room.jpg" caption="La pièce du sous-niveau B à travers la vitre du sang par terre, une chaise sur le côté, et une rangée de marques de griffures sur la fenêtre qui ressemblent à un décompte par traits"
 :: ep2_p1_c02_next
 @message id="ep2_p1_m016" chat="dm_kathy" sender="kathy" text="la porte vient de claquer, elle s’ouvre."
 @message id="ep2_p1_m017" chat="dm_kathy" sender="kathy" text="j’y vais, reste en ligne."
@@ -146,7 +146,7 @@
 @goto ep2_p1_c04_next
 :: ep2_p1_c04_r2
 @message id="ep2_p1_m034_r2" chat="dm_beatrice" sender="beatrice" text="un raclement, puis un gargouillement, puis rien. comme si quelque chose avait grimpé à travers et était reparti."
-@image id="ep2_p1_m035" chat="dm_beatrice" sender="beatrice" file="beatrice_pipe_note.jpg" caption="Note manuscrite de Beatrice, scotchée à l’intérieur de la commode — bruit de tuyau à 01 h 40, raclement mouillé, douze secondes"
+@image id="ep2_p1_m035" chat="dm_beatrice" sender="beatrice" file="beatrice_pipe_note.jpg" caption="Note manuscrite de Beatrice, scotchée à l’intérieur de la commode bruit de tuyau à 01 h 40, raclement mouillé, douze secondes"
 @goto ep2_p1_c04_next
 :: ep2_p1_c04_r3
 @message id="ep2_p1_m034_r3" chat="dm_beatrice" sender="beatrice" text="je te l’envoie, regardes le coin du bas."
@@ -194,7 +194,7 @@
 @typing character="maya" duration="2"
 @message id="ep2_p1_m053" chat="group_island" sender="maya" text="ça s’est arrêté. pourquoi ça s’arrête quand on écoute ?"
 @typing character="abigail" duration="2"
-@message id="ep2_p1_m054" chat="group_island" sender="abigail" text="ok laisse tomber, ça s’est arrêté — attends non, pas du tout."
+@message id="ep2_p1_m054" chat="group_island" sender="abigail" text="ok laisse tomber, ça s’est arrêté attends non, pas du tout."
 @typing character="beatrice" duration="2"
 @message id="ep2_p1_m055" chat="group_island" sender="beatrice" text="04 h 44. je note l’heure. si ça revient, on le note aussi."
 @choice id="ep2_p1_c05"
@@ -394,7 +394,7 @@
 @goto ep2_p1_c07_next
 :: ep2_p1_c07_r4
 @message id="ep2_p1_m109_r4" chat="group_island" sender="abigail" text="je te l’envoie en gros plan, pas de flash, fissure de peinture en bas."
-@image id="ep2_p1_m110_prem" chat="group_island" sender="abigail" file="beatrice_wall_crack.jpg" caption="Gros plan du mur derrière le bureau — une fine fissure dans la peinture qui remonte de la plinthe, le bois en dessous plus sombre qu’il ne devrait l’être"
+@image id="ep2_p1_m110_prem" chat="group_island" sender="abigail" file="beatrice_wall_crack.jpg" caption="Gros plan du mur derrière le bureau une fine fissure dans la peinture qui remonte de la plinthe, le bois en dessous plus sombre qu’il ne devrait l’être"
 :: ep2_p1_c07_next
 @typing character="maya" duration="2"
 @message id="ep2_p1_m111" chat="group_island" sender="maya" text="ça s’est arrêté encore quand on est devenues silencieuses."
@@ -441,7 +441,7 @@
 @thought text="Attendre c’est la pire partie. L’écran change pas. Le nom reste gris."
 :: ep2_p1_c08_next
 @typing character="kathy" duration="2"
-@system_message chat="dm_kathy" text="Signal faible — pas de réponse"
+@system_message chat="dm_kathy" text="Signal faible pas de réponse"
 @system_message chat="dm_kathy" text="Indicateur de frappe figé"
 @thought text="Y a une bulle de frappe. Elle est là depuis une minute. Elle bouge pas. Kathy ? Ou quelque chose dans cette pièce qui utilise son téléphone ?"
 @system_message chat="dm_kathy" text="Kathy est hors ligne"
@@ -727,7 +727,7 @@
   @reply text="Attends. Touche à rien avant le retour de Kathy."
     @goto ep2_p1_c13_r2
 :: ep2_p1_c13_r1
-@system_message chat="dm_kathy" text="Terminal verrouillé — accès au bureau de Kathy requis"
+@system_message chat="dm_kathy" text="Terminal verrouillé accès au bureau de Kathy requis"
 @thought text="Verrouillé. Bien sûr que c’est verrouillé. Le terminal du bureau a besoin de la main de Kathy, et la main de Kathy est pas là."
 @goto ep2_p1_c13_next
 :: ep2_p1_c13_r2
@@ -740,6 +740,6 @@
 @message id="ep2_p1_m217" chat="group_island" sender="abigail" text="donc on est coincées, on peut rien ouvrir d’ici."
 @message id="ep2_p1_m218" chat="group_island" sender="maya" text="kathy a dit qu’elle reviendrait, elle a dit reste en ligne."
 @message id="ep2_p1_m219" chat="group_island" sender="beatrice" text="alors on reste en ligne, porte fermée, commode serrée, on attend."
-@thought text="Le panneau est rouge. La case est vide. Kathy est grise. Rien à faire qu’attendre le matin — et le matin est encore à une heure."
+@thought text="Le panneau est rouge. La case est vide. Kathy est grise. Rien à faire qu’attendre le matin et le matin est encore à une heure."
 @fade_out duration="2"
 @goto ep2_p2_scene1
