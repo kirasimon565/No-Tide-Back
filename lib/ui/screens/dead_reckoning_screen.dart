@@ -709,13 +709,15 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
           ),
           if (trailing != null)
             Flexible(
-              child: Text(
-                (trailing as Text).data ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: (trailing as Text).style,
-              ),
+              child: trailing is Text
+                  ? Text(
+                      trailing.data ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: trailing.style,
+                    )
+                  : trailing,
             ),
         ],
       ),
