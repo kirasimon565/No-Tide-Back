@@ -800,9 +800,9 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _amber,
-                        fontSize: 34,
+                        fontSize: 30,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 3,
+                        letterSpacing: 2,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -812,7 +812,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                       style: const TextStyle(
                         color: _muted,
                         fontSize: 12,
-                        letterSpacing: 2.5,
+                        letterSpacing: 2,
                       ),
                     ),
                     if (_crossingsDone > 0) ...<Widget>[
@@ -1097,7 +1097,14 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
           decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: _muted, fontSize: 11),
+          ),
+        ),
       ],
     );
   }

@@ -148,24 +148,37 @@ void main() {
     await tester.tap(find.byType(Switch).first);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.widget<Switch>(find.byType(Switch).first).value,
+      isFalse,
+      reason: 'sound switch did not flip after tap',
+    );
     await tester.tap(find.byType(Switch).last);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.widget<Switch>(find.byType(Switch).last).value,
+      isFalse,
+      reason: 'haptics switch did not flip after tap',
+    );
+
+    final List<String> drained = <String>[];
+    Object? pending;
+    while ((pending = tester.takeException()) != null) {
+      drained.add('$pending');
+    }
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     expect(
       prefs.getBool('ntb.dead_reckoning.sound.v1'),
       isFalse,
-      reason: 'sound switch value='
-          '${tester.widget<Switch>(find.byType(Switch).first).value} '
-          'keys=${prefs.getKeys()}',
+      reason: 'keys=${prefs.getKeys()} drained=$drained',
     );
     expect(
       prefs.getBool('ntb.dead_reckoning.haptics.v1'),
       isFalse,
-      reason: 'haptics switch value='
-          '${tester.widget<Switch>(find.byType(Switch).last).value} '
-          'keys=${prefs.getKeys()}',
+      reason: 'keys=${prefs.getKeys()} drained=$drained',
     );
+    expect(drained, isEmpty, reason: 'drained=$drained');
   });
 }
