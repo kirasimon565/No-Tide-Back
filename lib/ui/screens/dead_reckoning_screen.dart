@@ -835,11 +835,6 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             backgroundColor: _amber,
             foregroundColor: const Color(0xFF14100A),
             minimumSize: const Size(228, 52),
-            textStyle: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-            ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -848,15 +843,23 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             foregroundColor: _amber,
             side: BorderSide(color: _amber.withValues(alpha: 0.55)),
             minimumSize: const Size(228, 52),
-            textStyle: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-            ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
           );
+    // The label carries its own base voice: buttons impose their own
+    // DefaultTextStyle (theme label), which resolves to the harness
+    // placeholder font in captures; an explicit wrapper with the
+    // console face inherits cleanly, same as the screen root wrap.
+    final Widget buttonLabel = DefaultTextStyle(
+      style: AppTypography.label.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.2,
+        color: primary ? const Color(0xFF14100A) : _amber,
+      ),
+      child: Text(label),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: primary
@@ -864,13 +867,13 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
               key: buttonKey,
               style: style,
               onPressed: onPressed,
-              child: Text(label),
+              child: buttonLabel,
             )
           : OutlinedButton(
               key: buttonKey,
               style: style,
               onPressed: onPressed,
-              child: Text(label),
+              child: buttonLabel,
             ),
     );
   }
