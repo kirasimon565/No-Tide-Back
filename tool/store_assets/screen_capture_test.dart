@@ -55,7 +55,10 @@ import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_arrival_screen.dart';
+import 'package:no_tide_back/services/game_store.dart';
+import 'package:no_tide_back/ui/widgets/store_modal_sheet.dart';
 import 'package:no_tide_back/ui/widgets/localized_image_overlay.dart';
+import '../../test/stub_firebase.dart';
 import 'package:no_tide_back/ui/widgets/subtitle_overlay.dart';
 import 'package:no_tide_back/ui/widgets/media_viewer_overlay.dart'
     show AudioWaveformBubble;
@@ -166,6 +169,65 @@ class _SignedInEconomyState extends PlayerEconomyState {
 
   @override
   bool get isSignedIn => true;
+}
+
+/// Signed-in but package-locked economy for the store-sheet captures:
+/// the sheet then shows the featured panel's buy state over a real
+/// balance, as a player without the pack meets it.
+class _StoreSheetEconomyState extends PlayerEconomyState {
+  const _StoreSheetEconomyState()
+      : super(coins: 120, multimediaUnlocked: false);
+
+  @override
+  bool get isSignedIn => true;
+}
+
+class _StoreSheetEconomyNotifier extends EconomyNotifier {
+  @override
+  PlayerEconomyState build() => const _StoreSheetEconomyState();
+}
+
+/// Offline GameStore for the store-sheet captures: the sheet watches
+/// gameStoreProvider in build, and the real one's constructor touches
+/// Firebase, which a widget test cannot provide (same workaround as
+/// test/widget_smoke_test.dart's _OfflineGameStore).
+class _CaptureGameStore extends GameStore {
+  _CaptureGameStore()
+      : super(auth: StubFirebaseAuth(), firestore: StubFirestore());
+
+  @override
+  Stream<Map<String, dynamic>?> watchPlayer() =>
+      Stream<Map<String, dynamic>?>.value(<String, dynamic>{
+        'coins': 120,
+        'multimediaUnlocked': false,
+      });
+
+  @override
+  Future<Map<String, dynamic>?> fetchPlayer() async => <String, dynamic>{
+        'coins': 120,
+        'multimediaUnlocked': false,
+      };
+}
+
+/// The modal store sheet over a dark backdrop, signed in with coins
+/// and the package locked. Locale pinned per capture.
+Widget Function(Widget) _storeSheetHost(Locale locale) {
+  return (Widget child) => ProviderScope(
+        overrides: [
+          gameStoreProvider.overrideWithValue(_CaptureGameStore()),
+          economyProvider.overrideWith(() => _StoreSheetEconomyNotifier()),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildNoTideBackTheme(),
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            ...AppLocalizations.delegates,
+          ],
+          home: ColoredBox(color: const Color(0xFF0B0F12), child: child),
+        ),
+      );
 }
 
 /// [_host] with the economy pinned locked (see [_LockedEconomyNotifier]).
@@ -2293,6 +2355,77 @@ Future<void> main() async {
       prepare: () async {
         await tester.drag(find.byType(ListView), const Offset(0, -80));
       },
+    );
+    await _capture(
+      tester,
+      'review-store-de',
+      const StoreScreen(),
+      hostWrapper: _hostGerman,
+      prepare: () async {
+        await tester.drag(find.byType(ListView), const Offset(0, -80));
+      },
+    );
+    await _capture(
+      tester,
+      'review-store-fr',
+      const StoreScreen(),
+      hostWrapper: _hostFrench,
+      prepare: () async {
+        await tester.drag(find.byType(ListView), const Offset(0, -80));
+      },
+    );
+
+    // The modal sheet the coin-shortage path opens: headline, premium
+    // package panel and coin packs, then the needs-coins notice —
+    // every locale, so the keyed copy is proven on glass.
+    await _capture(
+      tester,
+      'review-store-sheet',
+      const StoreModalSheet(focusMultimedia: true),
+      hostWrapper: _storeSheetHost(const Locale('en')),
+    );
+    await _capture(
+      tester,
+      'review-store-sheet-de',
+      const StoreModalSheet(focusMultimedia: true),
+      hostWrapper: _storeSheetHost(const Locale('de')),
+    );
+    await _capture(
+      tester,
+      'review-store-sheet-fr',
+      const StoreModalSheet(focusMultimedia: true),
+      hostWrapper: _storeSheetHost(const Locale('fr')),
+    );
+    await _capture(
+      tester,
+      'review-store-sheet-packs',
+      const StoreModalSheet(focusMultimedia: true),
+      hostWrapper: _storeSheetHost(const Locale('en')),
+      prepare: () async {
+        await tester.drag(
+          find.byType(ListView).first,
+          const Offset(0, -320),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      },
+    );
+    await _capture(
+      tester,
+      'review-store-error',
+      const StoreModalSheet(focusMultimedia: true, missingCoins: 15),
+      hostWrapper: _storeSheetHost(const Locale('en')),
+    );
+    await _capture(
+      tester,
+      'review-store-error-de',
+      const StoreModalSheet(focusMultimedia: true, missingCoins: 15),
+      hostWrapper: _storeSheetHost(const Locale('de')),
+    );
+    await _capture(
+      tester,
+      'review-store-error-fr',
+      const StoreModalSheet(focusMultimedia: true, missingCoins: 15),
+      hostWrapper: _storeSheetHost(const Locale('fr')),
     );
 
     // The release form as a physical B.H. Holdings document: paper grain
