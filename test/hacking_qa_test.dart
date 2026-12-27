@@ -201,13 +201,10 @@ void main() {
       // same way for the abort action).
       final Finder lookAtFrame =
           find.text('Look at the frame', skipOffstage: false);
-      bool frameBuilt = lookAtFrame.evaluate().isNotEmpty;
-      for (int i = 0; i < 12 && !frameBuilt; i++) {
-        await tester.drag(
-            find.byType(ListView).first, const Offset(0, -260));
-        await tester.pump(const Duration(milliseconds: 120));
-        frameBuilt = lookAtFrame.evaluate().isNotEmpty;
-      }
+      final ScrollableState scrollable =
+          tester.state<ScrollableState>(find.byType(Scrollable).first);
+      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      await tester.pump();
       await tester.ensureVisible(lookAtFrame);
       await tester.pump();
       expect(find.text('Look at the frame'), findsOneWidget);
@@ -239,13 +236,10 @@ void main() {
       expect(_readout(tester), isNull);
       final Finder packetLoss =
           find.textContaining('packet loss', skipOffstage: false);
-      bool lossBuilt = packetLoss.evaluate().isNotEmpty;
-      for (int i = 0; i < 12 && !lossBuilt; i++) {
-        await tester.drag(
-            find.byType(ListView).first, const Offset(0, -260));
-        await tester.pump(const Duration(milliseconds: 120));
-        lossBuilt = packetLoss.evaluate().isNotEmpty;
-      }
+      final ScrollableState scrollable =
+          tester.state<ScrollableState>(find.byType(Scrollable).first);
+      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      await tester.pump();
       await tester.ensureVisible(packetLoss);
       await tester.pump();
       expect(find.textContaining('packet loss'), findsOneWidget);

@@ -2878,15 +2878,15 @@ void main() {
       final Finder abortAction =
           find.text('abort · leave it scrambled', skipOffstage: false);
       // The full puzzle controls can scroll on a phone-sized viewport, and
-      // the abort action can start below the list's build fold. Walk the
-      // list until it is built (the restore-action pattern above), then
-      // bring it onstage: a direct tap would miss it below the fold.
-      bool abortBuilt = abortAction.evaluate().isNotEmpty;
-      for (int i = 0; i < 12 && !abortBuilt; i++) {
-        await tester.drag(find.byType(ListView).first, const Offset(0, -260));
-        await tester.pump(const Duration(milliseconds: 120));
-        abortBuilt = abortAction.evaluate().isNotEmpty;
-      }
+      // the abort action can start below the list's build fold. Jump the
+      // list to its end so the action builds, then bring it onstage: a
+      // direct tap would miss it below the fold. (Dragging from the list
+      // centre lands on the waveform's own gesture detector and never
+      // scrolls, so the position jumps instead.)
+      final ScrollableState scrollable =
+          tester.state<ScrollableState>(find.byType(Scrollable).first);
+      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      await tester.pump();
       expect(abortAction, findsOneWidget,
           reason: 'the unresolved puzzle should expose its abort action');
       await tester.ensureVisible(abortAction);
