@@ -471,32 +471,27 @@ void main() {
       // The outside timestamp rides only the last bubble of the run
       // (one-minute gaps keep the cluster together).
       final Finder bubbles = find.byType(MessageBubble);
-      // TEMP DIAGNOSTIC (remove once green): dump the raw thread tail and
-      // every clock-like Text currently rendered under a bubble.
-      final List<ChatMessage> all = notifier.messagesFor('dm_maya');
-      final String tail = all
-          .skip(all.length > 5 ? all.length - 5 : 0)
-          .map((ChatMessage m) =>
-              '${m.senderId}|${m.inGameTimestamp}|'
-              '${m.bodyText.length > 16 ? m.bodyText.substring(0, 16) : m.bodyText}')
-          .join(' ;; ');
-      final List<String> times = tester
-          .widgetList<Text>(find.descendant(
-              of: bubbles, matching: find.byType(Text)))
-          .map((Text t) => t.data ?? '')
-          .where((String d) => d.contains(':'))
+      // onMessage stamps each line onto the story clock, so read the
+      // stamps back from state instead of trusting the injected literals.
+      final List<ChatMessage> mine = notifier
+          .messagesFor('dm_maya')
+          .where((ChatMessage m) => m.bodyText.contains('consecutive'))
           .toList();
-      fail('DIAG len=${all.length} TAIL=$tail TIMES=$times');
+      expect(mine.length, 3);
+      String stampOf(ChatMessage m) =>
+          AppLocalizations.formatStoryClock(const Locale('en'), m.inGameTimestamp);
+      final Finder bubbles = find.byType(MessageBubble);
       expect(
-        find.descendant(of: bubbles, matching: find.textContaining('1:02')),
+        find.descendant(of: bubbles, matching: find.text(stampOf(mine[2]))),
         findsOneWidget,
+        reason: 'timestamp on the last bubble of the run',
       );
       expect(
-        find.descendant(of: bubbles, matching: find.textContaining('1:01')),
+        find.descendant(of: bubbles, matching: find.text(stampOf(mine[1]))),
         findsNothing,
       );
       expect(
-        find.descendant(of: bubbles, matching: find.textContaining('1:00')),
+        find.descendant(of: bubbles, matching: find.text(stampOf(mine[0]))),
         findsNothing,
       );
       expect(tester.takeException(), isNull);
