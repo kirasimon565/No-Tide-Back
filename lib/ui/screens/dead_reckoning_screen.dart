@@ -9,14 +9,17 @@ import 'package:flutter/services.dart'
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/app_localizations.dart';
+import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
 
-/// These styles deliberately omit fontFamily: body copy takes the
-/// platform default face (Roboto on Android — the sanctioned fallback
-/// when a custom face can't be guaranteed). The capture harness
-/// aliases the bundled Inter faces under that default family name, so
-/// store captures render real glyphs instead of the test placeholder
-/// font's solid boxes.
+/// These styles deliberately omit fontFamily: the screen root wraps
+/// everything in a DefaultTextStyle carrying the app's prose face
+/// (see build), and inline styles inherit the family from it. Naming
+/// the family on each style instead made the capture harness fall
+/// back (placeholder boxes / fallback-underlined glyphs), and
+/// inheriting from the app theme's built-in default style alone
+/// rendered the placeholder font in captures — the explicit wrapper
+/// is the construction that resolves real faces everywhere.
 
 /// DEAD RECKONING — Kai's boat minigame, treated as a phone app (the OS
 /// catalogue entry lives in `phone_home_screen.dart`, behind
@@ -478,13 +481,16 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     return ColoredBox(
       color: const Color(0xFF0A141E),
       child: SafeArea(
-        child: switch (_mode) {
+        child: DefaultTextStyle(
+          style: AppTypography.body,
+          child: switch (_mode) {
           _DrMode.menu => _menu(l10n),
           _DrMode.sail => _sail(l10n),
           _DrMode.fishing => _fishing(l10n),
           _DrMode.chart => _chartView(l10n),
           _DrMode.settings => _settings(l10n),
-        },
+          },
+        ),
       ),
     );
   }
@@ -720,7 +726,9 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
       context: context,
       backgroundColor: const Color(0xFF0E1A24),
       builder: (BuildContext sheetContext) {
-        return SafeArea(
+        return DefaultTextStyle(
+          style: AppTypography.body,
+          child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             child: Column(
@@ -765,6 +773,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                   ),
               ],
             ),
+          ),
           ),
         );
       },
