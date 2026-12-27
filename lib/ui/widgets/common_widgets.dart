@@ -329,7 +329,7 @@ class _ConsoleButtonState extends State<ConsoleButton> {
     // A premium plate never fades to olive: even while disabled it
     // holds most of its gold, because it is the screen's primary
     // action and a muddy plate reads as broken, not unavailable.
-    final double plateAlpha = premium ? alpha.clamp(0.62, 1.0) : alpha;
+    final double plateAlpha = premium ? alpha.clamp(0.85, 1.0) : alpha;
 
     final Widget plate = AnimatedContainer(
       duration: const Duration(milliseconds: 110),
