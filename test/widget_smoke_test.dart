@@ -2883,12 +2883,15 @@ void main() {
       // direct tap would miss it below the fold. (Dragging from the list
       // centre lands on the waveform's own gesture detector and never
       // scrolls, so the position jumps instead.)
-      final ScrollableState scrollable =
-          tester.state<ScrollableState>(find.byType(Scrollable).first);
-      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      for (final ScrollableState s
+          in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+        s.position.jumpTo(s.position.maxScrollExtent);
+      }
       await tester.pump();
       expect(abortAction, findsOneWidget,
-          reason: 'the unresolved puzzle should expose its abort action');
+          reason: 'the unresolved puzzle should expose its abort action '
+              '(scrollables=${find.byType(Scrollable).evaluate().length} '
+              'abortBuilt=${abortAction.evaluate().length})');
       await tester.ensureVisible(abortAction);
       await tester.pump();
       await tester.tap(abortAction);
