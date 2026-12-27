@@ -1752,6 +1752,78 @@ void main() {
       await tester.pump();
     });
 
+    testWidgets('the notification banner holds for six seconds',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final ProviderContainer container = ProviderContainer(
+        overrides: [gameStoreProvider.overrideWithValue(offlineStore)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: rootNavigatorKey,
+            builder: (BuildContext context, Widget? child) =>
+                NotificationBannerHost(
+              child: child ?? const SizedBox.shrink(),
+            ),
+            home: const SizedBox.shrink(),
+          ),
+        ),
+      );
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      notifier.onUiOpen('group_island');
+
+      ChatMessage line(String id, String thread, String sender, int seq) =>
+          ChatMessage(
+            scriptMessageId: id,
+            threadId: thread,
+            senderId: sender,
+            messageType: MessageType.text,
+            bodyText: id,
+            sequenceOrder: seq,
+          );
+
+      notifier.onMessage(line('banner_hold_a', 'dm_kai', 'kai', 13579));
+      // One frame for the host to build and schedule the dismiss timer.
+      await tester.pump();
+      expect(container.read(gameStateProvider).pendingNotification, isNotNull);
+      await tester.pump(const Duration(seconds: 5));
+      expect(
+        container.read(gameStateProvider).pendingNotification,
+        isNotNull,
+        reason: 'the card dismissed before its six seconds were up',
+      );
+
+      // A second card queues behind the first. Dismissing the first four
+      // seconds in must not let the first card's schedule swallow the
+      // second: the new card gets its own full hold.
+      notifier.onMessage(line('banner_hold_b', 'dm_abigail', 'abigail', 24680));
+      notifier.dismissNotification();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(
+        container.read(gameStateProvider).pendingNotification?.threadId,
+        'dm_abigail',
+        reason: 'the queued card never took the screen',
+      );
+      await tester.pump(const Duration(seconds: 3));
+      expect(
+        container.read(gameStateProvider).pendingNotification,
+        isNotNull,
+        reason: 'the second card was swallowed by the first card\'s timer',
+      );
+      await tester.pump(const Duration(seconds: 4));
+      expect(
+        container.read(gameStateProvider).pendingNotification,
+        isNull,
+        reason: 'the second card never auto-dismissed',
+      );
+    });
+
     testWidgets('a visible notification stays above pushed chats and opens its thread',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
@@ -2933,6 +3005,81 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(ChatRoomScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a bubble arriving in the open thread raises the new-messages divider',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'group_island'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 600));
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(ChatRoomScreen)),
+        listen: false,
+      );
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+
+      ChatMessage probe(int i) => ChatMessage(
+            scriptMessageId: 'divider_probe_$i',
+            threadId: 'group_island',
+            senderId: 'maya',
+            messageType: MessageType.text,
+            bodyText: 'divider probe line $i',
+            sequenceOrder: 77000 + i,
+          );
+
+      // Enough live bubbles that the list really scrolls: the divider must
+      // sit above the first of them, counting the whole live run.
+      for (int i = 0; i < 25; i++) {
+        notifier.onMessage(probe(i));
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await tester.scrollUntilVisible(
+        find.textContaining('NEW MESSAGES ·'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('NEW MESSAGES ·'), findsOneWidget);
+      expect(
+        find.byIcon(Icons.chat_bubble_outline_rounded).evaluate().length,
+        greaterThanOrEqualTo(1),
+        reason: 'the divider lost its speech-bubble mark',
+      );
+
+      // Dragging back to the newest line reads the live run: the divider
+      // clears instead of camping in the transcript forever.
+      await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
+      await tester.pump(const Duration(seconds: 2));
+      expect(
+        find.textContaining('NEW MESSAGES ·'),
+        findsNothing,
+        reason: 'the divider stayed after the player caught up',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    test('the new-messages divider label exists in every language', () {
+      const Map<String, String> expected = <String, String>{
+        'en': 'NEW MESSAGES · 2',
+        'de': 'NEUE NACHRICHTEN · 2',
+        'fr': 'NOUVEAUX MESSAGES · 2',
+      };
+      for (final MapEntry<String, String> entry in expected.entries) {
+        final AppLocalizations l10n =
+            AppLocalizations.forLocale(Locale(entry.key));
+        expect(
+          l10n
+              .tf('chat.new_messages_count', <String, Object?>{'count': 2})
+              .toUpperCase(),
+          entry.value,
+          reason: entry.key,
+        );
+      }
     });
 
     testWidgets('medium puzzles render the Ep2 signal tuner', (WidgetTester tester) async {

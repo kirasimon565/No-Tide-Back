@@ -36,6 +36,8 @@ import 'package:no_tide_back/providers/app_providers.dart'
     show AuthUserInfo, NtbParserResult, authUserProvider, gameStoreProvider, ntbProgramProvider;
 import 'package:no_tide_back/providers/auth_store_provider.dart' show EconomyNotifier, PlayerEconomyState, economyProvider;
 import 'package:no_tide_back/providers/game_state_provider.dart';
+import 'package:no_tide_back/ui/widgets/notification_banner.dart'
+    show NotificationBannerHost;
 import 'package:no_tide_back/providers/interests_provider.dart';
 import 'package:no_tide_back/providers/episode_wait_provider.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
@@ -1734,6 +1736,96 @@ Future<void> main() async {
       const PhoneInboxScreen(),
       logicalHeight: 225,
     );
+
+    // Chat divider review pair: the same seeded thread one frame before a
+    // live bubble lands, and one frame after — the opened-at rule must sit
+    // above the new line, grey on grey, in group chat and DM alike.
+    Future<void> Function() dividerProbe(
+      String threadId,
+      String senderId,
+      String scriptId,
+      String body,
+      int sequenceOrder,
+    ) =>
+        () async {
+          final BuildContext context =
+              tester.element(find.byType(ChatRoomScreen));
+          final ProviderContainer container =
+              ProviderScope.containerOf(context, listen: false);
+          container.read(gameStateProvider.notifier).onMessage(
+                ChatMessage(
+                  scriptMessageId: scriptId,
+                  threadId: threadId,
+                  senderId: senderId,
+                  messageType: MessageType.text,
+                  bodyText: body,
+                  sequenceOrder: sequenceOrder,
+                ),
+              );
+        };
+    await _capture(
+      tester,
+      'review-chat-divider-before',
+      const ChatRoomScreen(threadId: 'group_island'),
+    );
+    await _capture(
+      tester,
+      'review-chat-divider-after',
+      const ChatRoomScreen(threadId: 'group_island'),
+      prepare: dividerProbe(
+        'group_island',
+        'maya',
+        'review_divider_group',
+        'the inlet light just changed — come to the rail now',
+        515001,
+      ),
+    );
+    await _capture(
+      tester,
+      'review-chat-divider-dm',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      prepare: dividerProbe(
+        'dm_kai',
+        'kai',
+        'review_divider_dm',
+        'kai, the light on the inlet just changed. look',
+        515002,
+      ),
+    );
+
+    // The banner at five seconds: still up, inside its six-second hold.
+    // Animation shots drive the scene with tester.pump in the fake zone so
+    // the dismiss timer runs on the test clock.
+    await _capture(
+      tester,
+      'review-banner-held',
+      const NotificationBannerHost(
+        child: ChatRoomScreen(threadId: 'group_island'),
+      ),
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        final GameStateNotifier notifier =
+            container.read(gameStateProvider.notifier);
+        notifier.onUiOpen('group_island');
+        notifier.onMessage(
+          ChatMessage(
+            scriptMessageId: 'review_banner_probe',
+            threadId: 'dm_kai',
+            senderId: 'kai',
+            messageType: MessageType.text,
+            bodyText: 'the inlet light just changed — come to the rail',
+            sequenceOrder: 515003,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
     await _seedHistory('de');
     // QA pass 2 (German): same seeded state, German host.
     await _capture(
@@ -1748,6 +1840,20 @@ Future<void> main() async {
       const PhoneInboxScreen(),
       hostWrapper: _hostGerman,
       logicalHeight: 225,
+    );
+    // The divider in German: same live-arrival shot, German host + seed.
+    await _capture(
+      tester,
+      'review-chat-divider-de',
+      const ChatRoomScreen(threadId: 'group_island'),
+      hostWrapper: _hostGerman,
+      prepare: dividerProbe(
+        'group_island',
+        'maya',
+        'review_divider_de',
+        'das Licht an der Bucht hat sich geändert — komm jetzt an die Reling',
+        515004,
+      ),
     );
     await _seedHistory('en');
     // Splash: the contained Continue plate over the cover art, in all
@@ -1814,6 +1920,23 @@ Future<void> main() async {
       hostWrapper: splashHost(const Locale('fr')),
     );
     await isar.saveActive(const GameSaveState());
+
+    // The divider in French: same live-arrival shot, French host + seed.
+    await _seedHistory('fr');
+    await _capture(
+      tester,
+      'review-chat-divider-fr',
+      const ChatRoomScreen(threadId: 'group_island'),
+      hostWrapper: _hostFrench,
+      prepare: dividerProbe(
+        'group_island',
+        'maya',
+        'review_divider_fr',
+        'la lumière de la passe vient de changer — viens à la rambarde',
+        515005,
+      ),
+    );
+    await _seedHistory('en');
 
     // 7. Dossiers — character profiles (round 15). phone-7 is not in the upload
     //    list (the listing is capped at six) but stays current for whenever
