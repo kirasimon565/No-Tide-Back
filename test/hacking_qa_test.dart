@@ -195,7 +195,19 @@ void main() {
       }
       expect(find.textContaining('locking carrier'), findsNothing);
       expect(find.textContaining('recovered'), findsOneWidget);
+      // The panel sits low in the tool's ListView; at phone size its
+      // actions can start below the viewport. Scroll them in rather than
+      // depending on where the fold falls (the smoke suite scrolls the
+      // same way for the abort action).
+      await tester.scrollUntilVisible(
+        find.text('Look at the frame', skipOffstage: false),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
       expect(find.text('Look at the frame'), findsOneWidget);
+      await tester.ensureVisible(find.text('Back to the conversation'));
+      await tester.pump();
       expect(find.text('Back to the conversation'), findsOneWidget);
       expect(_readout(tester), isNull, reason: 'the run has resolved');
 
@@ -219,9 +231,17 @@ void main() {
       }
       expect(_finished(tester), isTrue, reason: 'timeout must end the run');
       expect(_readout(tester), isNull);
+      await tester.scrollUntilVisible(
+        find.textContaining('packet loss', skipOffstage: false),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
       expect(find.textContaining('packet loss'), findsOneWidget);
       expect(find.textContaining('recovered'), findsNothing);
       // No soft-lock: the exit is right there.
+      await tester.ensureVisible(find.text('Back to the conversation'));
+      await tester.pump();
       expect(find.text('Back to the conversation'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _unmount(tester);
