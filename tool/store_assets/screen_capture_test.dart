@@ -1456,10 +1456,27 @@ Future<void> main() async {
       partNumber: 1,
       instructionPointerIndex: 40,
     ));
+    // The splash's Continue/Start Game choice reads partStartIndex off
+    // the parsed program. In the harness the localized parses do not
+    // land under fake-time pumps, so the splash hosts stub the provider
+    // with the real Episode 1 parse (File-backed loader, the harness
+    // doctrine): part 1 starts at instruction 0 in every locale, which
+    // is all this gate reads, and the seeded save is past it.
+    final NtbParser splashParser = NtbParser(
+      assetLoader: (String path) async => File(path).readAsStringSync(),
+    );
+    final NtbParserResult splashProgram = NtbParserResult(
+      program: await splashParser.parseEpisode(
+        files: AppConfig.episodeScripts[1],
+      ),
+      warnings: splashParser.warnings,
+      metadata: splashParser.metadata,
+    );
     Widget Function(Widget) splashHost(Locale locale) =>
         (Widget child) => ProviderScope(
           overrides: [
             economyProvider.overrideWith(() => _SignedInEconomyNotifier()),
+            ntbProgramProvider.overrideWith((Ref ref) async => splashProgram),
             if (locale.languageCode == 'de')
               languageProvider.overrideWith(() => _GermanLanguage()),
             if (locale.languageCode == 'fr')
@@ -1476,48 +1493,23 @@ Future<void> main() async {
             home: child,
           ),
         );
-    // The Continue/Start Game choice waits on the parsed program:
-    // asset loads complete across fake-zone pumps in this harness
-    // (awaiting the provider future under runAsync deadlocks it), so
-    // each capture pumps until the begun-save label flips — bounded,
-    // and graceful if a locale's parse ever failed outright.
-    Future<void> pumpUntilBegun(WidgetTester tester) async {
-      const List<String> startLabels = <String>[
-        'Start Game',
-        'Spiel starten',
-        'Commencer',
-      ];
-      for (int i = 0; i < 100; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        final bool stillStarting = startLabels.any(
-          (String label) => find.text(label).evaluate().isNotEmpty,
-        );
-        if (!stillStarting) break;
-      }
-    }
     await _capture(
       tester,
       'review-splash-en',
       const SplashAuthScreen(),
       hostWrapper: splashHost(const Locale('en')),
-      runPrepareAsync: false,
-      prepare: () => pumpUntilBegun(tester),
     );
     await _capture(
       tester,
       'review-splash-de',
       const SplashAuthScreen(),
       hostWrapper: splashHost(const Locale('de')),
-      runPrepareAsync: false,
-      prepare: () => pumpUntilBegun(tester),
     );
     await _capture(
       tester,
       'review-splash-fr',
       const SplashAuthScreen(),
       hostWrapper: splashHost(const Locale('fr')),
-      runPrepareAsync: false,
-      prepare: () => pumpUntilBegun(tester),
     );
     await isar.saveActive(const GameSaveState());
 
