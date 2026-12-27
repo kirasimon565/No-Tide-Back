@@ -2853,6 +2853,15 @@ void main() {
       expect(find.text('Fog', skipOffstage: false), findsOneWidget);
       expect(find.text('Cliff', skipOffstage: false), findsOneWidget);
       expect(find.text('Ocean', skipOffstage: false), findsOneWidget);
+      // Eight defaults now: the paid row (fog/neon) sits below the fold of
+      // the lazy grid, so scroll until a coin badge is built, then both
+      // badges in that row exist.
+      await tester.scrollUntilVisible(
+        find.text('25 Coins'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('25 Coins', skipOffstage: false), findsNWidgets(2));
 
       // Picking a default selects it in place.
