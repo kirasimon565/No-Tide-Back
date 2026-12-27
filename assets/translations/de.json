@@ -339,7 +339,6 @@
   "chat.waiting_answer": "sie wartet auf deine Antwort",
   "chat.waiting_other": "jemand wartet in einem anderen Gespräch auf dich",
   "chat.back_to_inbox": "zurück zum Postfach",
-  "chat.new_messages_count": "neue Nachrichten · {count}",
   "chat.multimedia_part": "Multimedia-Paket · Teil {part}",
   "chat.multimedia_rest": "drei weitere Funde und fünf private Gespräche aus diesem Teil sind noch in der Akte.",
   "chat.open_the_rest": "den Rest öffnen",

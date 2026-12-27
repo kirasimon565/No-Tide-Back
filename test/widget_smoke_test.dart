@@ -3062,12 +3062,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       bool dividerBuilt() =>
-          find.textContaining('NEW MESSAGES ·').evaluate().isNotEmpty;
+          find.textContaining('NEW MESSAGES').evaluate().isNotEmpty;
       for (int i = 0; i < 20 && !dividerBuilt(); i++) {
         await tester.drag(find.byType(ListView).first, const Offset(0, 600));
         await tester.pump(const Duration(milliseconds: 300));
       }
-      expect(find.textContaining('NEW MESSAGES ·'), findsOneWidget);
+      expect(find.textContaining('NEW MESSAGES'), findsOneWidget);
+      expect(
+        find.textContaining('NEW MESSAGES ·'),
+        findsNothing,
+        reason: 'the divider grew its count back',
+      );
       expect(
         find.byIcon(Icons.chat_bubble_outline_rounded).evaluate().length,
         greaterThanOrEqualTo(1),
@@ -3079,7 +3084,7 @@ void main() {
       await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
       await tester.pump(const Duration(seconds: 2));
       expect(
-        find.textContaining('NEW MESSAGES ·'),
+        find.textContaining('NEW MESSAGES'),
         findsNothing,
         reason: 'the divider stayed after the player caught up',
       );
@@ -3088,17 +3093,15 @@ void main() {
 
     test('the new-messages divider label exists in every language', () {
       const Map<String, String> expected = <String, String>{
-        'en': 'NEW MESSAGES · 2',
-        'de': 'NEUE NACHRICHTEN · 2',
-        'fr': 'NOUVEAUX MESSAGES · 2',
+        'en': 'NEW MESSAGES',
+        'de': 'NEUE NACHRICHTEN',
+        'fr': 'NOUVEAUX MESSAGES',
       };
       for (final MapEntry<String, String> entry in expected.entries) {
         final AppLocalizations l10n =
             AppLocalizations.forLocale(Locale(entry.key));
         expect(
-          l10n
-              .tf('chat.new_messages_count', <String, Object?>{'count': 2})
-              .toUpperCase(),
+          l10n.t('chat.new_messages').toUpperCase(),
           entry.value,
           reason: entry.key,
         );

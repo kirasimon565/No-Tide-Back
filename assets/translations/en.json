@@ -331,7 +331,6 @@
   "chat.waiting_answer": "she is waiting for your answer",
   "chat.waiting_other": "someone is waiting for you in another conversation",
   "chat.back_to_inbox": "back to the inbox",
-  "chat.new_messages_count": "new messages · {count}",
   "chat.multimedia_part": "multimedia package · part {part}",
   "chat.multimedia_rest": "three more finds and five private conversations from this part are still in the file.",
   "chat.open_the_rest": "open the rest",

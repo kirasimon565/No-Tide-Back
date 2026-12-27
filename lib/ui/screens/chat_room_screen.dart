@@ -322,10 +322,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                     (dividerAt >= 0 ? 1 : 0),
                                 itemBuilder: (BuildContext context, int index) {
                                   if (dividerAt >= 0 && index == dividerAt) {
-                                    return _NewMessagesRule(
-                                      key: _dividerKey,
-                                      count: messages.length - dividerAt,
-                                    );
+                                    return _NewMessagesRule(key: _dividerKey);
                                   }
                                   final int at = dividerAt >= 0 && index > dividerAt
                                       ? index - 1
@@ -823,22 +820,16 @@ class _WaitingOnThread extends StatelessWidget {
 /// Grey on grey by design — a 1px #3A3A3A hairline either side of a
 /// light-grey label in the console voice (the same geometric face the
 /// timestamps and the coin balance use), with a small speech-bubble mark
-/// carrying its notification dot. It fades in over 150 ms as the first
-/// live bubble lands below it.
+/// carrying its notification dot. Compact on purpose — a thin inline
+/// marker, not a section break — and it fades in over 150 ms as the
+/// first live bubble lands below it.
 class _NewMessagesRule extends StatelessWidget {
-  const _NewMessagesRule({super.key, required this.count});
-
-  final int count;
+  const _NewMessagesRule({super.key});
 
   @override
   Widget build(BuildContext context) {
     const Color grey = Color(0xFFC9CDD2);
-    final String label = context.l10n
-        .tf(
-          'chat.new_messages_count',
-          <String, Object?>{'count': count},
-        )
-        .toUpperCase();
+    final String label = context.l10n.t('chat.new_messages').toUpperCase();
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: MediaQuery.of(context).disableAnimations
@@ -847,7 +838,7 @@ class _NewMessagesRule extends StatelessWidget {
       builder: (BuildContext context, double opacity, Widget? child) =>
           Opacity(opacity: opacity, child: child),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
         child: Row(
           children: <Widget>[
             const Expanded(
@@ -866,7 +857,7 @@ class _NewMessagesRule extends StatelessWidget {
                     children: <Widget>[
                       Icon(
                         Icons.chat_bubble_outline_rounded,
-                        size: 16,
+                        size: 14,
                         color: grey,
                       ),
                       Positioned(
@@ -877,19 +868,19 @@ class _NewMessagesRule extends StatelessWidget {
                             color: grey,
                             shape: BoxShape.circle,
                           ),
-                          child: SizedBox(width: 5, height: 5),
+                          child: SizedBox(width: 4, height: 4),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   Text(
                     label,
                     style: AppTypography.label.copyWith(
                       color: grey,
-                      fontSize: 11.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 1.0,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ],
