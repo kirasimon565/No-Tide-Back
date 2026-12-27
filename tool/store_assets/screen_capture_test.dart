@@ -1959,8 +1959,12 @@ Future<void> main() async {
         await tester.drag(
           find.byWidgetPredicate((Widget w) =>
               w is ListView && w.scrollDirection == Axis.horizontal),
-          const Offset(-460, 0),
+          const Offset(-780, 0),
         );
+        // Thumbs built by the drag decode asynchronously; give them the
+        // same real-time settle before the shot or they render blank.
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        await tester.pump();
       },
     );
 
