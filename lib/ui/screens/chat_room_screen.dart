@@ -1100,8 +1100,10 @@ class _ReadOnlyFooter extends StatelessWidget {
 /// Only a direct message has one person behind it, and only a person who has a
 /// dossier entry can be opened — a system thread must not create a dead link.
 /// Name rule: only a cluster's first message carries the sender name —
-/// a cluster is one sender speaking with under five minutes between
-/// lines (system/thought lines always break).
+/// a cluster is one sender speaking with at most two minutes between
+/// lines (system/thought lines always break), the same cluster rule the
+/// timestamp uses, so a long story-time gap re-opens the name even when
+/// nobody else has spoken in between.
 bool _startsCluster(List<ChatMessage> messages, int index) {
   if (index <= 0) return true;
   final ChatMessage prev = messages[index - 1];
@@ -1116,7 +1118,7 @@ bool _startsCluster(List<ChatMessage> messages, int index) {
   if (a == null || b == null) return true;
   int gap = b.difference(a).inMinutes;
   if (gap < 0) gap += 24 * 60;
-  return gap >= 5;
+  return gap > 2;
 }
 
 /// Timestamp rule: only a cluster's LAST message carries the outside

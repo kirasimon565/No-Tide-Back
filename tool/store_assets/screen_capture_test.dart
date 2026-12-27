@@ -380,6 +380,45 @@ bool _cursorIsLit(WidgetTester tester) {
   return false;
 }
 
+/// Drives the live notifier into the UI-pass grouping shot: a three-line
+/// run from one sender, then two typists stacking over the waveform, and
+/// the list parked at its foot. Shared by the EN/DE/FR captures so the
+/// only difference between frames is the locale's grammar.
+Future<void> _driveGroupingShot(
+  WidgetTester tester, {
+  required List<String> lines,
+}) async {
+  final BuildContext context = tester.element(find.byType(ChatRoomScreen));
+  final GameStateNotifier notifier =
+      ProviderScope.containerOf(context, listen: false)
+          .read(gameStateProvider.notifier);
+  ChatMessage line(String id, String body, String stamp, int seq) =>
+      ChatMessage(
+        scriptMessageId: id,
+        threadId: 'group_island',
+        senderId: 'maya',
+        messageType: MessageType.text,
+        bodyText: body,
+        sequenceOrder: seq,
+        inGameTimestamp: stamp,
+      );
+  notifier.onMessage(line('rev1', lines[0], '2:41 AM', 9901));
+  notifier.onMessage(line('rev2', lines[1], '2:42 AM', 9902));
+  notifier.onMessage(line('rev3', lines[2], '2:43 AM', 9903));
+  notifier.onThreadUpdate('group_island',
+      status: ThreadStatus.typing, typingCharacter: 'maya');
+  notifier.onThreadUpdate('group_island',
+      status: ThreadStatus.typing, typingCharacter: 'abigail');
+  // The seeded scroll stops at the old newest line and the run lands
+  // below it: park the list at its (new) foot so the three injected
+  // bubbles are the ones in frame.
+  await tester.pump(const Duration(milliseconds: 120));
+  final ScrollableState scrollable =
+      tester.state(find.byType(Scrollable).first);
+  scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+  await tester.pump(const Duration(milliseconds: 120));
+}
+
 /// Diagnostic wrapper: a build exception deep in a capture otherwise
 /// surfaces only as the tail of a 600-frame rebuild stack in the CI log,
 /// which GitHub's annotations truncate. Naming the capture + headline
@@ -1284,6 +1323,21 @@ Future<void> main() async {
       },
     );
 
+    // UI-pass evidence (DE): the same two-typist shot under the German
+    // host — 'Maya und Abigail tippen …': plural verb, localized und.
+    await _capture(
+      tester,
+      'review-chat-grouping-de',
+      const ChatRoomScreen(threadId: 'group_island'),
+      hostWrapper: _hostGerman,
+      runPrepareAsync: false,
+      prepare: () => _driveGroupingShot(tester, lines: const <String>[
+        'Unten am Bootshaus. Taschenlampen aus.',
+        'Vom Westfels aus sehe ich die Einfahrt.',
+        'Sag Bescheid, dann komme ich runter.',
+      ]),
+    );
+
     await _seedHistory('fr');
     // QA pass 3 (French): the same drawer fed with episode 2 part 3's
     // own French choice texts (the wrap/grow stress test in FR).
@@ -1324,6 +1378,21 @@ Future<void> main() async {
       },
     );
 
+    // UI-pass evidence (FR): the same two-typist shot under the French
+    // host — 'Maya et Abigail sont en train d’écrire…' (sont, not est).
+    await _capture(
+      tester,
+      'review-chat-grouping-fr',
+      const ChatRoomScreen(threadId: 'group_island'),
+      hostWrapper: _hostFrench,
+      runPrepareAsync: false,
+      prepare: () => _driveGroupingShot(tester, lines: const <String>[
+        'En bas, près du hangar à bateaux. Lampes éteintes.',
+        'Depuis les rochers ouest, je vois l’entrée du havre.',
+        'Dis le mot et je descends.',
+      ]),
+    );
+
     await _seedHistory('en');
 
     // 2. The group relay mid-horror.
@@ -1342,41 +1411,11 @@ Future<void> main() async {
       tester,
       'review-chat-grouping',
       const ChatRoomScreen(threadId: 'group_island'),
-      prepare: () async {
-        final BuildContext context =
-            tester.element(find.byType(ChatRoomScreen));
-        final GameStateNotifier notifier =
-            ProviderScope.containerOf(context, listen: false)
-                .read(gameStateProvider.notifier);
-        ChatMessage line(String id, String body, String stamp, int seq) =>
-            ChatMessage(
-              scriptMessageId: id,
-              threadId: 'group_island',
-              senderId: 'maya',
-              messageType: MessageType.text,
-              bodyText: body,
-              sequenceOrder: seq,
-              inGameTimestamp: stamp,
-            );
-        notifier.onMessage(line(
-            'rev1', 'Down by the boathouse. Torches off.', '2:41 AM', 9901));
-        notifier.onMessage(line('rev2',
-            'I can see the inlet from the west rocks.', '2:42 AM', 9902));
-        notifier.onMessage(
-            line('rev3', 'Say the word and I come down.', '2:43 AM', 9903));
-        notifier.onThreadUpdate('group_island',
-            status: ThreadStatus.typing, typingCharacter: 'maya');
-        notifier.onThreadUpdate('group_island',
-            status: ThreadStatus.typing, typingCharacter: 'abigail');
-        // The seeded scroll stops at the old newest line and the run
-        // lands below it: park the list at its (new) foot so the three
-        // injected bubbles are the ones in frame.
-        await tester.pump(const Duration(milliseconds: 120));
-        final ScrollableState scrollable =
-            tester.state(find.byType(Scrollable).first);
-        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
-        await tester.pump(const Duration(milliseconds: 120));
-      },
+      prepare: () => _driveGroupingShot(tester, lines: const <String>[
+        'Down by the boathouse. Torches off.',
+        'I can see the inlet from the west rocks.',
+        'Say the word and I come down.',
+      ]),
       runPrepareAsync: false,
     );
 
@@ -2689,6 +2728,33 @@ Future<void> main() async {
         await tester.pump(const Duration(milliseconds: 150));
         await tester.tap(find.byKey(const ValueKey<String>('note-tag-red')));
         await tester.pump(const Duration(milliseconds: 300));
+      },
+    );
+
+    // UI-pass evidence: the dossier at game start — no @location ever
+    // emitted, no line exchanged. STATUS / LAST SEEN must read their
+    // unknown defaults (the empty state is by design, not a dead bind).
+    // Reset to a pristine save first: presence is runtime-only and dies
+    // with the container; Maya's table and the thread rows re-seed.
+    await isar.saveActive(const GameSaveState());
+    await isar.saveMessages('dm_maya', const <ChatMessage>[]);
+    await isar.saveThreads(ChatThreads.seed);
+    await _capture(
+      tester,
+      'review-dossier-start',
+      const CharacterProfileScreen(characterId: 'maya'),
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.pump(const Duration(milliseconds: 120));
+        for (int i = 0;
+            i < 10 && find.textContaining('no sighting').evaluate().isEmpty;
+            i++) {
+          await tester.drag(
+            find.byType(ListView).first,
+            const Offset(0, -300),
+          );
+          await tester.pump(const Duration(milliseconds: 120));
+        }
       },
     );
 

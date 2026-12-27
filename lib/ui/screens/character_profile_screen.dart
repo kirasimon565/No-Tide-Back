@@ -135,8 +135,18 @@ class _CharacterProfileScreenState
     // it (`@location` / offline under an `@environment`, §4). Until a
     // sighting lands, the dossier honestly has none on file.
     final CharacterPresence presence = game.presenceFor(member.id);
+    // "Known" needs more than a seeded thread row: until the story has
+    // placed this person (a presence stamp) or a line has actually been
+    // exchanged, the dossier honestly reads Location Unknown — the
+    // seeded rows sit offline and would otherwise cry Signal Lost for
+    // people the story has not touched yet.
+    final bool hasExchanged = ref
+        .read(gameStateProvider.notifier)
+        .messagesFor('dm_${member.id}')
+        .isNotEmpty;
 
-    final _ProfileStatus status = _statusFor(member, game, presence);
+    final _ProfileStatus status =
+        _statusFor(member, game, presence, hasExchanged: hasExchanged);
     // CONNECTION is the first sentence of the relation line: "your cousin.
     // The one who gets seated in the middle of the boat" files as a field
     // value, not a sentence.
@@ -420,8 +430,9 @@ class _CharacterProfileScreenState
   _ProfileStatus _statusFor(
     CastMember member,
     GameScreenState game,
-    CharacterPresence presence,
-  ) {
+    CharacterPresence presence, {
+    bool hasExchanged = false,
+  }) {
     const Color reachable = Color(0xFF30D158);
     const Color lost = Color(0xFFFF6961);
     const Color unknown = Color(0xFF8E8E93);
@@ -434,7 +445,7 @@ class _CharacterProfileScreenState
     final ChatThread? thread = game.thread('dm_${member.id}');
     final bool known = presence.online ||
         presence.lastSeenLabel.isNotEmpty ||
-        thread != null;
+        hasExchanged;
     if (!known) {
       return _ProfileStatus(
         context.tr('profile.dossier.location_unknown'),

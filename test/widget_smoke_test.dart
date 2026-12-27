@@ -496,6 +496,53 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a long story gap re-shows the sender name on the next bubble',
+        (WidgetTester tester) async {
+      // The name hides on follow-on bubbles only while the run is one
+      // cluster. Four story-hours later — nobody else speaking in
+      // between — the same sender opens a new cluster and the name
+      // rides again.
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'dm_maya'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      final GameStateNotifier notifier = ProviderScope.containerOf(
+        tester.element(find.byType(ChatRoomScreen)),
+        listen: false,
+      ).read(gameStateProvider.notifier);
+
+      ChatMessage line(String id, String body, int seq) => ChatMessage(
+            scriptMessageId: id,
+            threadId: 'dm_maya',
+            senderId: 'abigail',
+            messageType: MessageType.text,
+            bodyText: body,
+            sequenceOrder: seq,
+          );
+      notifier.onMessage(line('gap1', 'first line before the gap', 9301));
+      notifier.onEnvironment(time: '11:49 AM');
+      notifier.onMessage(line('gap2', 'second line after the gap', 9302));
+      for (int i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.scrollUntilVisible(
+        find.text('second line after the gap'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('first line before the gap'), findsOneWidget);
+      expect(find.text('second line after the gap'), findsOneWidget);
+      // One name per cluster head: the pre-gap bubble and the post-gap
+      // bubble, and no name anywhere else.
+      expect(find.text('Abigail'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('group header stacks current speakers only, reactively',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
