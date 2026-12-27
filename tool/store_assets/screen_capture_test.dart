@@ -30,7 +30,7 @@ import 'package:no_tide_back/models/chat_message.dart';
 import 'package:no_tide_back/models/chat_thread.dart';
 import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/models/evidence_item.dart';
-import 'package:no_tide_back/models/phone_os.dart' show HsvAccent;
+import 'package:no_tide_back/models/phone_os.dart' show HsvAccent, WallpaperDef;
 import 'package:no_tide_back/models/player_profile.dart';
 import 'package:no_tide_back/providers/app_providers.dart'
     show AuthUserInfo, NtbParserResult, authUserProvider, ntbProgramProvider;
@@ -1952,18 +1952,26 @@ Future<void> main() async {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pump(const Duration(milliseconds: 200));
-        // Real time for the strip's photos to decode, then scroll the
-        // strip so the two animated defaults (and their 25 Coins tags)
-        // are in frame for the review shot.
+        // Real time for the strip's photos to decode, then precache
+        // every default wallpaper: thumbs the drag builds later would
+        // otherwise still be decoding at the shot and render blank.
         await Future<void>.delayed(const Duration(milliseconds: 900));
+        final BuildContext pickerContext =
+            tester.element(find.byType(WallpaperPickerScreen));
+        for (final WallpaperDef def in WallpaperDef.catalogue) {
+          final String? asset = def.asset;
+          if (asset != null) {
+            await precacheImage(AssetImage(asset), pickerContext);
+          }
+        }
+        // Scroll the strip so the two animated defaults (and their
+        // 25 Coins tags) are in frame for the review shot.
         await tester.drag(
           find.byWidgetPredicate((Widget w) =>
               w is ListView && w.scrollDirection == Axis.horizontal),
           const Offset(-780, 0),
         );
-        // Thumbs built by the drag decode asynchronously; give them the
-        // same real-time settle before the shot or they render blank.
-        await Future<void>.delayed(const Duration(milliseconds: 900));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
         await tester.pump();
       },
     );
