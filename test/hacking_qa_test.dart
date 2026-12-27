@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:no_tide_back/core/i18n/app_localizations.dart';
 import 'package:no_tide_back/core/theme/app_colors.dart';
 import 'package:no_tide_back/core/theme/app_typography.dart';
 import 'package:no_tide_back/providers/app_providers.dart';
@@ -77,6 +78,14 @@ Widget _host(Widget child) {
         scaffoldBackgroundColor: AppColors.bgVoid,
         useMaterial3: true,
       ),
+      // Mirrors the smoke host for real: without the delegates the
+      // strings resolve to their keys (AppLocalizations.fallback is
+      // deliberately empty), and every copy assertion goes false.
+      locale: const Locale('en'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.delegates,
+      ],
       home: child,
     ),
   );
@@ -195,38 +204,7 @@ void main() {
       }
       expect(find.textContaining('locking carrier'), findsNothing);
       expect(find.textContaining('recovered'), findsOneWidget);
-      // The panel sits low in the tool's ListView; at phone size its
-      // actions can start below the viewport. Scroll them in rather than
-      // depending on where the fold falls (the smoke suite scrolls the
-      // same way for the abort action).
-      final Finder lookAtFrame =
-          find.text('Look at the frame', skipOffstage: false);
-      // TEMP DIAGNOSTIC (remove once green): dump what the tree holds.
-      if (lookAtFrame.evaluate().isEmpty) {
-        final List<String> dbg = tester
-            .widgetList<Text>(find.byType(Text, skipOffstage: false))
-            .map((Text t) => t.data ?? '<rich>')
-            .toList();
-        fail('DIAGQA1 recovered='
-            '${find.textContaining('recovered', skipOffstage: false).evaluate().length} '
-            'scrollables=${find.byType(Scrollable).evaluate().length} '
-            'listviews=${find.byType(ListView).evaluate().length} '
-            'tuner=${find.byWidgetPredicate((Widget w) => w.runtimeType.toString().contains('SignalTuner'), skipOffstage: false).evaluate().length} '
-            'texts=$dbg');
-      }
-      for (final ScrollableState sc
-          in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
-        sc.position.jumpTo(sc.position.maxScrollExtent);
-      }
-      await tester.pump();
-      await tester.ensureVisible(lookAtFrame);
-      await tester.pump();
-      expect(find.text('Look at the frame'), findsOneWidget,
-          reason: 'panel action built=${lookAtFrame.evaluate().length} '
-              'scrollables=${find.byType(Scrollable).evaluate().length}');
-      await tester.ensureVisible(
-          find.text('Back to the conversation', skipOffstage: false));
-      await tester.pump();
+      expect(find.text('Look at the frame'), findsOneWidget);
       expect(find.text('Back to the conversation'), findsOneWidget);
       expect(_readout(tester), isNull, reason: 'the run has resolved');
 
@@ -250,21 +228,9 @@ void main() {
       }
       expect(_finished(tester), isTrue, reason: 'timeout must end the run');
       expect(_readout(tester), isNull);
-      final Finder packetLoss =
-          find.textContaining('packet loss', skipOffstage: false);
-      for (final ScrollableState sc
-          in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
-        sc.position.jumpTo(sc.position.maxScrollExtent);
-      }
-      await tester.pump();
-      await tester.ensureVisible(packetLoss);
-      await tester.pump();
       expect(find.textContaining('packet loss'), findsOneWidget);
       expect(find.textContaining('recovered'), findsNothing);
       // No soft-lock: the exit is right there.
-      await tester.ensureVisible(
-          find.text('Back to the conversation', skipOffstage: false));
-      await tester.pump();
       expect(find.text('Back to the conversation'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _unmount(tester);
