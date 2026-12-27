@@ -326,6 +326,10 @@ class _ConsoleButtonState extends State<ConsoleButton> {
     // Dark ink on the filled amber plate; the accent elsewhere.
     final Color ink =
         premium ? const Color(0xFF241A02) : accent.withValues(alpha: alpha);
+    // A premium plate never fades to olive: even while disabled it
+    // holds most of its gold, because it is the screen's primary
+    // action and a muddy plate reads as broken, not unavailable.
+    final double plateAlpha = premium ? alpha.clamp(0.62, 1.0) : alpha;
 
     final Widget plate = AnimatedContainer(
       duration: const Duration(milliseconds: 110),
@@ -334,10 +338,10 @@ class _ConsoleButtonState extends State<ConsoleButton> {
         gradient: LinearGradient(
           colors: premium
               ? <Color>[
-                  AppColors.accentPremium
-                      .withValues(alpha: (_pressed ? 1 : 0.92) * alpha),
-                  const Color(0xFFD99A16)
-                      .withValues(alpha: (_pressed ? 0.95 : 0.88) * alpha),
+                  const Color(0xFFFFC84D)
+                      .withValues(alpha: (_pressed ? 1 : 0.96) * plateAlpha),
+                  const Color(0xFFFFB340)
+                      .withValues(alpha: (_pressed ? 1 : 0.92) * plateAlpha),
                 ]
               : <Color>[
                   accent.withValues(alpha: (_pressed ? 0.26 : 0.13) * alpha),
@@ -347,7 +351,7 @@ class _ConsoleButtonState extends State<ConsoleButton> {
           end: premium ? Alignment.bottomCenter : Alignment.centerRight,
         ),
         border: Border.all(
-          color: accent.withValues(alpha: (premium ? 0.95 : 0.55) * alpha),
+          color: accent.withValues(alpha: (premium ? 0.95 : 0.55) * plateAlpha),
           width: premium ? 0.9 : 0.8,
         ),
         borderRadius: BorderRadius.circular(3),

@@ -291,7 +291,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       builder: (BuildContext context, ScrollController controller) {
         return Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF000000),
+            color: AppColors.surfacePhone,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
             border: Border(
               top: BorderSide(color: AppColors.divider.withValues(alpha: 0.9), width: 0.8),
