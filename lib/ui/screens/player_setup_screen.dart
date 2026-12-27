@@ -116,7 +116,7 @@ class _PlayerSetupScreenState extends ConsumerState<PlayerSetupScreen> {
       });
       _goToPhone();
     } on TimeoutException {
-      _fail('The relay did not answer. Try again in a moment.');
+      _fail(context.tr('setup.relay_no_answer'));
     } catch (error) {
       // Was `_fail('$error')`: the registration plate printed the raw Dart
       // exception, stack type and all, in the middle of a horror game.
@@ -419,8 +419,8 @@ class ConsolePreview extends StatelessWidget {
 
     // The line that carries the name is the one in the accent colour — that is
     // the whole point of the sample: seeing the name arrive in someone's mouth.
-    const String named = 'hey {player_name}! did {they} get home ok? night {bro_sis}';
-    const String about = 'give {them} 5 min abi, not everyone wakes up at 6am';
+    final String named = context.tr('setup.sample_line_named');
+    final String about = context.tr('setup.sample_line_about');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

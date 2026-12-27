@@ -28,6 +28,8 @@ abstract final class MultimediaBonusArchive {
         unlockedAt: timestamp,
         imageAsset: 'doc_bh_contract_p4.jpg',
         isMultimediaBonus: true,
+        titleKey: 'bonus.contract.title',
+        descriptionKey: 'bonus.contract.description',
       ),
       EvidenceItem(
         evidenceId: 'bonus_ep1_registry_find',
@@ -40,6 +42,8 @@ abstract final class MultimediaBonusArchive {
         imageAsset: 'casefile_chloe_registry_find.jpg',
         sourceCharacter: 'sister',
         isMultimediaBonus: true,
+        titleKey: 'bonus.registry.title',
+        descriptionKey: 'bonus.registry.description',
       ),
       EvidenceItem(
         evidenceId: 'bonus_ep1_escrow_bh9941',
@@ -50,6 +54,8 @@ abstract final class MultimediaBonusArchive {
         unlockedAt: timestamp,
         imageAsset: 'casefile_escrow_bh9941.jpg',
         isMultimediaBonus: true,
+        titleKey: 'bonus.escrow.title',
+        descriptionKey: 'bonus.escrow.description',
       ),
       EvidenceItem(
         evidenceId: 'bonus_ep1_night_vision_gurney',
@@ -62,6 +68,8 @@ abstract final class MultimediaBonusArchive {
         imageAsset: 'img_hack1_decrypted_frame.jpg',
         sourceCharacter: 'system',
         isMultimediaBonus: true,
+        titleKey: 'bonus.nightvision.title',
+        descriptionKey: 'bonus.nightvision.description',
       ),
     ];
   }

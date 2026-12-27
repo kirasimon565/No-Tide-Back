@@ -103,10 +103,12 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
     _targetPhase = _random.nextDouble() * math.pi * 2;
     _playerPhase = _targetPhase + 1.8; // never start aligned
     _log.addAll(<String>[
-      '> target acquired: ${widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile}',
-      '> match frequency (left stick), height (right stick), then timing.',
-      '> nudge frequency to walk the phase. hold the lock for 3 seconds.',
-      '> three bad transmits and the relay locks you out for 10s.',
+      context.l10n.tf('tool.log_target', <String, Object?>{
+        'file': widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile,
+      }),
+      context.tr('sig.log_match'),
+      context.tr('sig.log_nudge'),
+      context.tr('sig.log_lockout'),
     ]);
     _audio = ref.read(audioServiceProvider);
     _ticker.addListener(_onTick);
@@ -136,7 +138,7 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
     if (_locked) {
       _lockoutLeft = math.max(0, _lockoutLeft - dt);
       if (_lockoutLeft == 0) {
-        setState(() => _log.add('> relay unlocked. sweep again.'));
+        setState(() => _log.add(context.tr('sig.log_unlocked')));
       }
     } else {
       _secondsLeft = SignalTunerMath.secondsFor(widget.difficulty) - _elapsed.floor();
@@ -193,7 +195,7 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
   void _transmit() {
     if (_finished || _locked) return;
     if (_error <= _tolerance) {
-      setState(() => _log.add('> carrier locked — hold it steady…'));
+      setState(() => _log.add(context.tr('sig.log_locked_hold')));
       unawaited(ref.read(hapticsServiceProvider).vibrate('double'));
       return;
     }
@@ -201,13 +203,15 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
     unawaited(ref.read(hapticsServiceProvider).vibrate('error'));
     setState(() {
       _fails++;
-      _log.add('> bad transmit (${_fails}/${SignalTunerMath.failsBeforeLockout}). '
-          'error ${(_error * 100).round()}%.');
+      // '>!' marks a warning line for the log's styling (see _Log).
+      _log.add(
+        '>!${context.l10n.tf('sig.log_bad_transmit', <String, Object?>{'a': _fails, 'b': SignalTunerMath.failsBeforeLockout, 'pct': (_error * 100).round()})}',
+      );
       if (_fails >= SignalTunerMath.failsBeforeLockout) {
         _fails = 0;
         _lockoutLeft = SignalTunerMath.lockoutSeconds;
         _holdSeconds = 0;
-        _log.add('> CONNECTION LOST — relay locked for 10s.');
+        _log.add('>!${context.tr('sig.log_connection_lost')}');
       }
     });
   }
@@ -259,8 +263,10 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
         return;
       }
       if (unlocked == null) {
-        final String message = ref.read(economyProvider).lastError ??
-            'Sign in and reconnect to confirm your coin balance, then try again.';
+        final PlayerEconomyState economy = ref.read(economyProvider);
+        final String message = economy.lastErrorKey != null
+            ? context.tr(economy.lastErrorKey!)
+            : (economy.lastError ?? context.tr('economy.signin_reconnect'));
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
         return;
       }
@@ -275,9 +281,9 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final String autoLabel = economy.multimediaUnlocked
         ? (StoreSkus.paidEconomyEnabled
-            ? 'Auto-decrypt · free with the pack'
-            : 'Auto-decrypt · included')
-        : 'Auto-decrypt · 10 coins';
+            ? context.tr('tool.auto_free')
+            : context.tr('tool.auto_included'))
+        : context.tr('tool.auto_coins');
     final Color waveColor = _waveColor();
 
     return PopScope(
@@ -325,10 +331,10 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
                                 _finish(success: false, abandoned: true);
                               },
                               behavior: HitTestBehavior.opaque,
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                 child: Text(
-                                  'ABANDON',
+                                  context.tr('sig.abandon'),
                                   style: TextStyle(
                                     fontFamily: 'JetBrainsMono',
                                     fontSize: 11,
@@ -457,8 +463,7 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'red is the target. yours sharpens as the match closes. '
-                            'nudge frequency to walk the phase.',
+                            context.tr('sig.hint_target'),
                             style: AppTypography.scriptCaption.copyWith(fontSize: 13),
                           ),
                           const SizedBox(height: 14),
@@ -466,7 +471,7 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
                             children: <Widget>[
                               Expanded(
                                 child: _StickPad(
-                                  label: 'FREQUENCY',
+                                  label: context.tr('sig.frequency'),
                                   value: _leftStick,
                                   enabled: !_locked,
                                   onChanged: (Offset v) =>
@@ -476,7 +481,7 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
                               const SizedBox(width: 18),
                               Expanded(
                                 child: _StickPad(
-                                  label: 'AMPLITUDE',
+                                  label: context.tr('sig.amplitude'),
                                   value: _rightStick,
                                   enabled: !_locked,
                                   onChanged: (Offset v) =>
@@ -504,7 +509,9 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
                                     : Colors.transparent,
                               ),
                               child: Text(
-                                _locked ? 'RELAY LOCKED' : 'TRANSMIT',
+                                _locked
+                                    ? context.tr('signal.relay_locked')
+                                    : context.tr('sig.transmit'),
                                 style: AppTypography.button.copyWith(
                                   color: _error <= _tolerance && !_locked
                                       ? AppColors.accentSuccess
@@ -525,7 +532,7 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 6),
                                 child: Text(
-                                  'abort · leave it scrambled',
+                                  context.tr('tool.abort'),
                                   style: AppTypography.scriptCaption.copyWith(fontSize: 15),
                                 ),
                               ),
@@ -540,8 +547,8 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
                                       context,
                                       fileName: widget.targetFile,
                                       imagePath: AssetCatalog.resolve(widget.targetFile),
-                                      title: 'decrypted packet',
-                                      tag: 'EVIDENCE',
+                                      title: context.tr('sig.decrypted_packet'),
+                                      tag: context.tr('hack.evidence'),
                                     )
                                 : null,
                             onReturn: () {
@@ -804,11 +811,11 @@ class _Log extends StatelessWidget {
         itemCount: lines.length,
         itemBuilder: (BuildContext context, int index) {
           final String line = lines[lines.length - 1 - index];
-          final bool warn = line.contains('bad transmit') || line.contains('LOST');
+          final bool warn = line.startsWith('>!');
           return Padding(
             padding: const EdgeInsets.only(bottom: 3),
             child: Text(
-              line.replaceFirst(RegExp(r'^>\s*'), '').trim(),
+              line.replaceFirst(RegExp(r'^>!?\s*>?\s*'), '').trim(),
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 14,
                 height: 1.3,
@@ -883,27 +890,25 @@ class _ResultBlock extends StatelessWidget {
       children: <Widget>[
         Text(
           bypassed
-              ? 'packet forced open · no lock held'
+              ? context.tr('sig.forced_open')
               : success
-                  ? 'phase locked · packet recovered'
-                  : 'signal lost · packet degraded',
+                  ? context.tr('sig.outcome_locked')
+                  : context.tr('sig.outcome_degraded'),
           style: AppTypography.scriptHeading.copyWith(fontSize: 22, color: accent),
         ),
         const SizedBox(height: 6),
         Text(
           bypassed
-              ? 'The tool brute-forced the block for you.'
+              ? context.tr('sig.prose_forced')
               : success
-                  ? 'Three seconds inside the tolerance while both waves were '
-                      'moving. The packet came through clean.'
-                  : 'The window closed before the waves ever agreed. Whatever '
-                      'was in the packet is mostly gone.',
+                  ? context.tr('sig.prose_success')
+                  : context.tr('sig.prose_failed'),
           style: AppTypography.scriptBody.copyWith(fontSize: 17, height: 1.4),
         ),
         const SizedBox(height: 14),
         if (onReveal != null)
-          _BypassLine(label: 'Look at the packet', onTap: onReveal!),
-        _BypassLine(label: 'Back to the conversation', onTap: onReturn),
+          _BypassLine(label: context.tr('sig.look_at_packet'), onTap: onReveal!),
+        _BypassLine(label: context.tr('common.back_to_conversation'), onTap: onReturn),
       ],
     );
   }

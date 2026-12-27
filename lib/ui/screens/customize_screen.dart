@@ -152,7 +152,7 @@ class _CustomizeScreenState extends ConsumerState<CustomizeScreen> {
                         IconButton(
                           onPressed: () =>
                               Navigator.of(context).maybePop(),
-                          tooltip: 'Back',
+                          tooltip: context.tr('common.back'),
                           icon: const Icon(
                             Icons.chevron_left,
                             size: 28,

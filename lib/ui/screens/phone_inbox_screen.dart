@@ -561,13 +561,15 @@ class _ChatRow extends StatelessWidget {
         : (lastMessage?.inGameTimestamp ?? '');
     final String stamp = _inboxStamp(rawStamp, nowTime, context.l10n);
     final String name =
-        thread.isGroup ? 'Island Group' : thread.displayName;
+        ChatThreads.displayNameFor(thread.threadId, context.l10n);
     final String lastText = lastMessage?.bodyText ?? '';
     final String preview = lastText.isNotEmpty
         ? lastText
         : thread.lastMessagePreview.isNotEmpty
             ? thread.lastMessagePreview
-            : (lastMessage != null && lastMessage.isImage ? 'Photo' : '');
+            : (lastMessage != null && lastMessage.isImage
+                    ? context.tr('inbox.photo_preview')
+                    : '');
 
     return Material(
       color: Colors.transparent,

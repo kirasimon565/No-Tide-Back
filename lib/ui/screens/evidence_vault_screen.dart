@@ -201,9 +201,9 @@ class _EvidenceVaultScreenState extends ConsumerState<EvidenceVaultScreen> {
                                 context,
                                 imagePath: item.imagePath,
                                 fileName: item.imageAsset,
-                                title: item.title,
-                                description: item.description,
-                                tag: item.tagLabel,
+                                title: item.displayTitle(context.l10n),
+                                description: item.displayDescription(context.l10n),
+                                tag: item.tagLabelFor(context.l10n),
                               ),
                             ),
                         ],
@@ -378,7 +378,7 @@ class _Exhibit extends StatelessWidget {
                 Flexible(
                   fit: FlexFit.loose,
                   child: Text(
-                    item.tagLabel.toUpperCase(),
+                    item.tagLabelFor(context.l10n).toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -399,7 +399,7 @@ class _Exhibit extends StatelessWidget {
             if (!_titleRepeatsDescription(item)) ...<Widget>[
               const SizedBox(height: 12),
               Text(
-                item.title,
+                item.displayTitle(context.l10n),
                 style: const TextStyle(
                   fontFamily: AppTypography.inter,
                   fontSize: 20,
@@ -410,7 +410,7 @@ class _Exhibit extends StatelessWidget {
             ],
             const SizedBox(height: 6),
             Text(
-              item.description,
+              item.displayDescription(context.l10n),
               style: const TextStyle(
                 fontFamily: AppTypography.inter,
                 fontSize: 15,

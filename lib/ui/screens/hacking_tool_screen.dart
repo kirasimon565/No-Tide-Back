@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/asset_catalog.dart';
 import '../../core/constants/store_skus.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
@@ -153,10 +154,14 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
 
   void _seedLog() {
     _log.addAll(<String>[
-      '> target acquired: ${widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile}',
-      '> channel noise: ${70 + _random.nextInt(20)}% · band is narrow',
-      '> frame 02 is toast. frame 03 looks fixable.',
-      '> carrier reads clearest inside the lit band. lock it there.',
+      context.l10n.tf('tool.log_target', <String, Object?>{
+        'file': widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile,
+      }),
+      context.l10n.tf('hack.log_noise', <String, Object?>{
+        'pct': 70 + _random.nextInt(20),
+      }),
+      context.tr('hack.log_frame02'),
+      context.tr('hack.log_carrier_clear'),
     ]);
   }
 
@@ -306,8 +311,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
         _matched++;
         _progress = _matched / _nodes;
         _attemptsLeft = _attemptAllowance;
-        _log.add('> frame ${_frameFor(_matched)} locked · '
-            '${(_progress * 100).round()}% reconstructed');
+        _log.add(context.l10n.tf('hack.log_locked', <String, Object?>{
+          'n': _frameFor(_matched),
+          'pct': (_progress * 100).round(),
+        }));
         if (_matched >= _nodes) {
           won = true;
         } else {
@@ -316,10 +323,9 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
           // puzzle should be precise, not a lottery.
           final double carrierAt = _offset;
           _moveCarrier();
-          _log.add(
-            '> carrier jumped ${_target < carrierAt ? 'left' : 'right'}. '
-            'sweep again.',
-          );
+          _log.add(context.tr(
+            _target < carrierAt ? 'hack.log_jumped_left' : 'hack.log_jumped_right',
+          ));
         }
       });
       // Outside the setState, for the same reason as the timer: _finish
@@ -337,9 +343,11 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
       _attemptsLeft = math.max(0, _attemptsLeft - 1);
       _secondsLeft = math.max(1, _secondsLeft - 2);
       final int off = (delta.round()).clamp(1, 100);
+      // '>!' marks a warning line: the terminal styles it by the marker,
+      // not by matching English words that change with the language.
       _log.add(off > 30
-          ? '> no carrier here. the wave is flat on this side.'
-          : '> close — off by $off. drift -2s.');
+          ? '>!${context.tr('hack.log_no_carrier')}'
+          : '>!${context.l10n.tf('hack.log_close', <String, Object?>{'off': off})}');
       exhausted = _attemptsLeft == 0;
     });
     if (exhausted) {
@@ -368,8 +376,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
         return;
       }
       if (unlocked == null) {
-        final String message = ref.read(economyProvider).lastError ??
-            'Sign in and reconnect to confirm your coin balance, then try again.';
+        final PlayerEconomyState economy = ref.read(economyProvider);
+        final String message = economy.lastErrorKey != null
+            ? context.tr(economy.lastErrorKey!)
+            : (economy.lastError ?? context.tr('economy.signin_reconnect'));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message)),
         );
@@ -381,8 +391,8 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
       // player taps again and this runs from the top, charging exactly once.
       if (ref.read(economyProvider).coins >= 10) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('balance topped up · tap auto-decrypt again'),
+          SnackBar(
+            content: Text(context.tr('tool.topped_up')),
           ),
         );
       }
@@ -404,9 +414,9 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final String autoBypassLabel = economy.multimediaUnlocked
         ? (StoreSkus.paidEconomyEnabled
-            ? 'Auto-decrypt · free with the pack'
-            : 'Auto-decrypt · included')
-        : 'Auto-decrypt · 10 coins';
+            ? context.tr('tool.auto_free')
+            : context.tr('tool.auto_included'))
+        : context.tr('tool.auto_coins');
 
     return PopScope(
       // While the puzzle is open, leaving by any route — system back, a nav
@@ -443,9 +453,9 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
                 SizedBox(
                   width: double.infinity,
                   child: DossierHeader(
-                    name: 'Decryption',
+                    name: context.tr('hack.title'),
                     pronouns: widget.targetFile.isEmpty
-                        ? 'unknown file'
+                        ? context.tr('hack.unknown_file')
                         : widget.targetFile,
                     initials: 'BH',
                     avatarSize: 68,
@@ -516,7 +526,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
                           // row was 46px over.
                           Expanded(
                             child: Text(
-                              'frame reconstruction',
+                              context.tr('hack.frame_reconstruction'),
                               style: AppTypography.scriptBody.copyWith(
                                 fontSize: 18,
                               ),
@@ -560,16 +570,14 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
                       const SizedBox(height: 14),
                       if (!_finished) ...<Widget>[
                         Text(
-                          'relay alignment',
+                          context.tr('hack.relay_alignment'),
                           style: AppTypography.scriptHeading.copyWith(
                             fontSize: 24,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'drag the carrier into the lit band and lock. a miss '
-                          'takes two seconds and an attempt; the band narrows '
-                          'with every frame.',
+                          context.tr('hack.instructions'),
                           style: AppTypography.scriptCaption.copyWith(
                             fontSize: 15,
                           ),
@@ -587,7 +595,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '$_attemptsLeft attempts left · $_secondsLeft s',
+                          context.l10n.tf('hack.attempts_left', <String, Object?>{
+                            'a': _attemptsLeft,
+                            's': _secondsLeft,
+                          }),
                           style: AppTypography.scriptCaption.copyWith(
                             fontSize: 14,
                             color: _attemptsLeft <= 3
@@ -619,7 +630,7 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 6),
                               child: Text(
-                                'abort · leave it scrambled',
+                                context.tr('tool.abort'),
                                 style: AppTypography.scriptCaption.copyWith(
                                   fontSize: 15,
                                   color: AppColors.textMuted,
@@ -640,11 +651,10 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
                                     imagePath: AssetCatalog.resolve(
                                       'img_hack1_decrypted_frame.jpg',
                                     ),
-                                    title: 'decrypted frame 03',
+                                    title: context.tr('hack.decrypted_frame'),
                                     description:
-                                        'Night vision frame: biohazard crate, someone strapped '
-                                        'to a gurney, and a woman in a black jacket at the keypad.',
-                                    tag: 'EVIDENCE',
+                                        context.tr('hack.frame_caption'),
+                                    tag: context.tr('hack.evidence'),
                                   )
                               : null,
                           onReturn: () {
@@ -741,11 +751,8 @@ class _TerminalLog extends StatelessWidget {
         itemBuilder: (BuildContext context, int index) {
           final String line = lines[lines.length - 1 - index];
           final String text =
-              line.replaceFirst(RegExp(r'^>\s*'), '').trim();
-          final bool warning = line.contains('⚠') ||
-              line.contains('no carrier') ||
-              line.contains('drift ') ||
-              line.contains('off by');
+              line.replaceFirst(RegExp(r'^>!?\s*>?\s*'), '').trim();
+          final bool warning = line.startsWith('>!') || line.contains('⚠');
           return Padding(
             padding: const EdgeInsets.only(bottom: 3),
             child: Text(
@@ -871,8 +878,8 @@ class _AlignmentGridState extends State<_AlignmentGrid> {
             Expanded(
               child: Text(
                 aligned
-                    ? 'carrier found — lock it before it drifts'
-                    : 'drag the carrier across the wave',
+                    ? context.tr('hack.carrier_found')
+                    : context.tr('hack.drag_carrier'),
                 style: AppTypography.scriptCaption.copyWith(
                   fontSize: 15,
                   color: aligned ? AppColors.accentSuccess : AppColors.textMuted,
@@ -1073,10 +1080,12 @@ class _ResultPanel extends StatelessWidget {
             Expanded(
               child: Text(
                 bypassed
-                    ? 'packet forced open · no frames won'
+                    ? context.tr('hack.forced_open')
                     : success
-                        ? 'frame 03 of ${frames.toString().padLeft(2, '0')} recovered'
-                        : 'partial fix · packet loss',
+                        ? context.l10n.tf('hack.frame_recovered', <String, Object?>{
+                            'n': frames.toString().padLeft(2, '0'),
+                          })
+                        : context.tr('hack.partial_fix'),
                 style: AppTypography.scriptHeading.copyWith(
                   fontSize: 22,
                   color: accent,
@@ -1088,13 +1097,10 @@ class _ResultPanel extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           bypassed
-              ? 'The tool brute-forced the block for you. The file is clean, '
-                  'and Chloe will never know how close that was.'
+              ? context.tr('hack.outcome_forced')
               : success
-                  ? 'One frame survived the jammer. It is in your case file, and '
-                      'Chloe can stop thinking she imagined it.'
-                  : 'The signal was too degraded. You caught a shape and a '
-                      'doorway — nothing you could show anyone.',
+                  ? context.tr('hack.outcome_partial')
+                  : context.tr('hack.outcome_failed'),
           style: AppTypography.scriptBody.copyWith(
             fontSize: 17,
             height: 1.4,
@@ -1104,13 +1110,13 @@ class _ResultPanel extends StatelessWidget {
         const SizedBox(height: 14),
         if (onReveal != null)
           _InkAction(
-            label: 'Look at the frame',
+            label: context.tr('hack.look_at_frame'),
             icon: Icons.image_outlined,
             accent: AppColors.accentSuccess,
             onTap: onReveal!,
           ),
         _InkAction(
-          label: 'Back to the conversation',
+          label: context.tr('common.back_to_conversation'),
           icon: Icons.arrow_back_rounded,
           accent: AppColors.accentTide,
           onTap: onReturn,

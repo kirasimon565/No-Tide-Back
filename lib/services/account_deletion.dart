@@ -4,9 +4,14 @@ import 'package:flutter/foundation.dart';
 
 /// An account deletion that did not finish, with a sentence for the player.
 class AccountDeletionException implements Exception {
-  const AccountDeletionException(this.message);
+  const AccountDeletionException(this.message, {this.key, this.args});
 
   final String message;
+
+  /// Localization key for the sentence, resolved by the screen that
+  /// shows it; [message] remains the English fallback.
+  final String? key;
+  final Map<String, String>? args;
 
   @override
   String toString() => message;
@@ -100,11 +105,16 @@ class AccountDeletion {
   /// server and the login.
   Future<void> deleteAccount({required String expectedUid}) async {
     final User? user = _authClient.currentUser;
-    if (user == null) throw const AccountDeletionException(_notSignedIn);
+    if (user == null)
+      throw const AccountDeletionException(
+        _notSignedIn,
+        key: 'delete.not_signed_in',
+      );
     if (user.uid != expectedUid) {
       throw const AccountDeletionException(
         'The signed-in account changed before deletion began. No remote '
         'deletion was sent; choose the intended account and try again.',
+        key: 'delete.session_changed',
       );
     }
     final String uid = user.uid;
@@ -131,7 +141,13 @@ class AccountDeletion {
       // Firestore work spans several requests, so a later failure can leave
       // cloud data partly removed. The local copy is deliberately kept until
       // all remote steps finish, and the message must not promise otherwise.
-      throw AccountDeletionException(readableFirestoreError(error));
+      final ({String key, Map<String, String>? args}) localized =
+          firestoreErrorKey(error);
+      throw AccountDeletionException(
+        readableFirestoreError(error),
+        key: localized.key,
+        args: localized.args,
+      );
     }
 
     // 4. The login. Last, because it is the one step that can demand a fresh
@@ -144,7 +160,13 @@ class AccountDeletion {
       // `requires-recent-login`: one place to look, one place to test.
       final String message = readableAuthError(error);
       if (message.isEmpty) return; // already deleted: that was the goal
-      throw AccountDeletionException(message);
+      final ({String? key, Map<String, String>? args}) localized =
+          authErrorKey(error);
+      throw AccountDeletionException(
+        message,
+        key: localized.key,
+        args: localized.args,
+      );
     }
   }
 
@@ -175,6 +197,47 @@ class AccountDeletion {
   ///
   /// Visible for testing because these sentences are the whole of what a player
   /// sees when a deletion fails, and "permission-denied" helps nobody.
+  /// The localization key (and args) for [readableFirestoreError]'s
+  /// sentence, branch for branch.
+  static ({String key, Map<String, String>? args}) firestoreErrorKey(
+    FirebaseException error,
+  ) {
+    switch (error.code) {
+      case 'permission-denied':
+        return (key: 'delete.server_refused', args: null);
+      case 'unavailable':
+      case 'network-request-failed':
+        return (key: 'delete.connection_failed', args: null);
+      case 'unauthenticated':
+        return (key: 'delete.signin_expired', args: null);
+      default:
+        return (
+          key: 'delete.server_error',
+          args: <String, String>{'code': error.code},
+        );
+    }
+  }
+
+  /// The localization key (and args) for [readableAuthError]'s sentence.
+  /// A null key means the empty message: already deleted, nothing to say.
+  static ({String? key, Map<String, String>? args}) authErrorKey(
+    FirebaseAuthException error,
+  ) {
+    switch (error.code) {
+      case 'requires-recent-login':
+        return (key: 'delete.stale_login', args: null);
+      case 'network-request-failed':
+        return (key: 'delete.login_unconfirmed', args: null);
+      case 'user-not-found':
+        return (key: null, args: null);
+      default:
+        return (
+          key: 'delete.login_removal_failed',
+          args: <String, String>{'code': error.code},
+        );
+    }
+  }
+
   @visibleForTesting
   static String readableFirestoreError(FirebaseException error) {
     switch (error.code) {

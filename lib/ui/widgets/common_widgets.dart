@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_typography.dart';
 
 /// ---------------------------------------------------------------------------
@@ -192,7 +193,7 @@ class ConsoleHeader extends StatelessWidget {
                 _ChromeIcon(
                   icon: Icons.close_rounded,
                   onTap: onBack ?? () => Navigator.of(context).maybePop(),
-                  tooltip: 'Close',
+                  tooltip: context.tr('common.close'),
                 )
               else
                 const SizedBox(width: 14),

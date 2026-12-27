@@ -113,7 +113,8 @@ class _CharacterProfileScreenState
   @override
   Widget build(BuildContext context) {
     final GameScreenState game = ref.watch(gameStateProvider);
-    final CastMember? member = CastDirectory.byId(widget.characterId);
+    final CastMember? member =
+        CastDirectory.byIdFor(widget.characterId, context.l10n);
     if (member == null) {
       return _NoFile(characterId: widget.characterId, game: game);
     }
@@ -124,6 +125,7 @@ class _CharacterProfileScreenState
       // the story has raised so far. Nothing is guessed from the profile.
       flags: game.save?.variables ?? const <String, dynamic>{},
       evidence: game.evidence,
+      l10n: context.l10n,
     );
 
     final Color accent = AppColors.forCharacter(member.id);
@@ -421,14 +423,14 @@ class _CharacterProfileScreenState
   ) {
     if (member.id == 'jessica' &&
         (game.save?.variables['jessica_framed_public'] as bool? ?? false)) {
-      return 'Offline';
+      return context.tr('profile.dossier.offline');
     }
-    if (presence.online) return 'Reachable';
+    if (presence.online) return context.tr('profile.dossier.reachable');
     final ChatThread? thread = game.thread('dm_${member.id}');
-    if (thread == null) return 'Offline';
+    if (thread == null) return context.tr('profile.dossier.offline');
     return switch (thread.onlineStatus) {
-      ThreadStatus.online || ThreadStatus.typing => 'Reachable',
-      ThreadStatus.offline => 'Offline',
+      ThreadStatus.online || ThreadStatus.typing => context.tr('profile.dossier.reachable'),
+      ThreadStatus.offline => context.tr('profile.dossier.offline'),
     };
   }
 }

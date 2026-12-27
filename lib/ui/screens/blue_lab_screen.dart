@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/phone_os_provider.dart';
 import '../../services/audio_service.dart';
@@ -468,7 +469,12 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
 
     if (!_discovered.contains(def.id)) {
       unawaited(_recordDiscovery(def.id));
-      setState(() => _logLine = 'Synthesized: ${def.id} · ${def.name}');
+      setState(
+        () => _logLine = context.l10n.tf(
+          'blue.synthesized_log',
+          <String, Object?>{'id': def.id, 'name': def.name},
+        ),
+      );
       _logTimer?.cancel();
       _logTimer = Timer(const Duration(seconds: 4), () {
         if (mounted) setState(() => _logLine = null);
@@ -566,16 +572,28 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
     });
   }
 
-  String get _displayState {
+  /// The readout word in the reader's language. The internal state
+  /// names stay English constants (the colour logic compares them);
+  /// only the display maps through the strings.
+  String _stateLabel(BuildContext context) => switch (_stateText) {
+        'MIXING' => context.tr('blue.state_mixing'),
+        'REACTING' => context.tr('blue.state_reacting'),
+        'UNSTABLE' => context.tr('blue.state_unstable'),
+        'STABLE' => context.tr('blue.state_stable'),
+        _ => context.tr('blue.state_idle'),
+      };
+
+  String _displayStateFor(BuildContext context) {
+    final String label = _stateLabel(context);
     if (_anomaly) {
       // Scrambled readout: same length, vowels swapped for digits.
-      return _stateText
+      return label
           .replaceAll('A', '4')
           .replaceAll('E', '3')
           .replaceAll('I', '1')
           .replaceAll('O', '0');
     }
-    return _stateText;
+    return label;
   }
 
   @override
@@ -628,7 +646,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
                     children: <Widget>[
                       const SizedBox(height: 8),
                       Text(
-                        _displayState,
+                        _displayStateFor(context),
                         style: TextStyle(
                           fontFamily: 'JetBrainsMono',
                           fontSize: 13,
@@ -644,7 +662,7 @@ class _BlueLabScreenState extends ConsumerState<BlueLabScreen>
                       ),
                       if (_reactionPlate)
                         Text(
-                          'Reaction Complete.',
+                          context.tr('blue.reaction_complete'),
                           style: TextStyle(
                             fontFamily: 'JetBrainsMono',
                             fontSize: 11,
@@ -860,10 +878,10 @@ class _BlueStatusBar extends ConsumerWidget {
           child: GestureDetector(
             onTap: onRinse,
             behavior: HitTestBehavior.opaque,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: Text(
-                'rinse',
+                context.tr('blue.rinse'),
                 style: TextStyle(
                   fontFamily: 'JetBrainsMono',
                   fontSize: 11,
@@ -1360,8 +1378,8 @@ class _CodexPanel extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Text(
-                'FIELD NOTES',
+              Text(
+                context.tr('blue.field_notes'),
                 style: TextStyle(
                   fontFamily: 'JetBrainsMono',
                   fontSize: 11,
@@ -1372,7 +1390,13 @@ class _CodexPanel extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '${discovered.length} of ${reactionTable.length} synthesized',
+                  context.l10n.tf(
+                    'blue.synthesized_count',
+                    <String, Object?>{
+                      'n': discovered.length,
+                      'total': reactionTable.length,
+                    },
+                  ),
                   textAlign: TextAlign.right,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1422,7 +1446,7 @@ class _CodexPanel extends StatelessWidget {
                   Text(
                     discovered.contains(def.id)
                         ? '${def.id} · ${def.name}'
-                        : '??? · unknown compound',
+                        : context.tr('blue.unknown_compound'),
                     style: TextStyle(
                       fontFamily: 'JetBrainsMono',
                       fontSize: 11,

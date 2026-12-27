@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_config.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 
@@ -35,13 +36,18 @@ class StingerCard {
 /// naming Episode 2, which meant the stinger for Episode 2 would still have
 /// promised Episode 2 — and the player would be told the chapter they had just
 /// finished was on its way. It now names whatever follows, or the finale.
-List<StingerCard> get defaultStingerCards {
+List<StingerCard> stingerCardsFor(AppLocalizations l10n) {
   final EpisodeInfo? next = AppConfig.nextEpisode;
   return <StingerCard>[
     StingerCard(text: AppConfig.appName.toUpperCase(), duration: 3),
     StingerCard(text: (next == null
             ? AppConfig.episodeTitle.toUpperCase()
-            : 'EPISODE ${next.number}: ${next.title}'.toUpperCase()),
+            : l10n
+                .tf(
+                  'stinger.episode_card',
+                  <String, Object?>{'n': next.number, 'title': next.title},
+                )
+                .toUpperCase()),
         duration: 3),
     // "IN DEVELOPMENT" used to sit here. The next episode genuinely is in
     // development, which is the honest thing to say for an episodic game - but it
@@ -51,14 +57,22 @@ List<StingerCard> get defaultStingerCards {
     // it says so rather than promising a sixth chapter.
     StingerCard(
       text: next == null
-          ? 'That was the end of the season.'
-          : 'Episode ${next.number} is on its way.',
+          ? l10n.t('stinger.season_end')
+          : l10n.tf(
+              'stinger.next_on_way',
+              <String, Object?>{'n': next.number},
+            ),
       duration: 4,
       isItalic: true,
       color: AppColors.textSecondary,
     ),
   ];
 }
+
+/// The English cards: the fallback for headless/test callers. The
+/// episode-end screen passes its own locale's strings instead.
+List<StingerCard> get defaultStingerCards =>
+    stingerCardsFor(AppLocalizations.forLocale(const Locale('en')));
 
 /// Executes the end-of-episode stinger on a pure-black canvas.
 ///
@@ -395,7 +409,7 @@ class _AchievementToast extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'ACHIEVEMENT EARNED',
+                  context.tr('stinger.achievement'),
                   style: const TextStyle(
                     fontFamily: AppTypography.inter,
                     fontSize: 11,

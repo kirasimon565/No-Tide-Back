@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/store_skus.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
@@ -90,13 +91,12 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
     if (!StoreSkus.paidEconomyEnabled) return;
     if (sku == StoreSkus.multimediaPack &&
         ref.read(economyProvider).multimediaUnlocked) {
-      _say('You already own the Multimedia Package. Nothing was charged.');
+      _say(context.tr('store.msg_already_own'));
       return;
     }
     final EconomyNotifier notifier = ref.read(economyProvider.notifier);
     if (!ref.read(economyProvider).isSignedIn) {
-      _say('Sign in with Google first — coins and the package are stored '
-          'on your uid so they survive a reinstall.');
+      _say(context.tr('store.msg_signin_first'));
       return;
     }
 
@@ -105,27 +105,34 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
     if (!mounted) return;
     setState(() => _busySku = null);
 
+    String resolvedMessage(String fallbackKey) {
+      if (result.messageKey != null) {
+        return context.l10n.tf(
+          result.messageKey!,
+          <String, Object?>{...?result.messageArgs},
+        );
+      }
+      return result.message ?? context.tr(fallbackKey);
+    }
+
     if (result.pending) {
-      _say('Payment is pending — it will settle by itself. '
-          'Nothing was granted yet.');
+      _say(context.tr('store.msg_pending_settle'));
       return;
     }
     if (result.cancelled) {
-      _say('Purchase cancelled. Nothing was charged.');
+      _say(context.tr('store.msg_cancelled'));
       return;
     }
     if (result.success) {
       _say(!result.cloudSynced
-          ? (result.message ??
-              'Payment cleared, but the cloud save failed. '
-                  'Reopen the store to sync it.')
+          ? resolvedMessage('store.msg_cloud_failed_reopen')
           : result.simulated
-              ? 'Sandbox purchase applied (no live billing rail in this build).'
-              : 'Payment confirmed — coins and entitlements are on your account.');
+              ? context.tr('store.msg_sandbox')
+              : context.tr('store.msg_confirmed_account'));
       await notifier.refresh();
       return;
     }
-    _say(result.message ?? 'Purchase failed. Try again.');
+    _say(resolvedMessage('store.msg_failed_retry'));
   }
 
   @override
@@ -151,10 +158,10 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                     child: ListView(
                       padding: const EdgeInsets.only(bottom: 32),
                       children: <Widget>[
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(24, 10, 24, 4),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 10, 24, 4),
                           child: Text(
-                            'Store',
+                            context.tr('store.screen_title'),
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 18,
@@ -170,7 +177,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                const _CardLabel('COIN BALANCE'),
+                                _CardLabel(context.tr('store.coin_balance')),
                                 const SizedBox(height: 8),
                                 Row(
                                   children: <Widget>[
@@ -192,8 +199,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                const Text(
-                                  'coins',
+                                Text(
+                                  context.tr('store.coins_label'),
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 13,
@@ -212,11 +219,10 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                const _CardLabel('MULTIMEDIA PACKAGE'),
+                                _CardLabel(context.tr('store.multimedia_package')),
                                 const SizedBox(height: 8),
-                                const Text(
-                                  'Every premium choice and multimedia scene '
-                                  'in the season, unlocked on this account.',
+                                Text(
+                                  context.tr('store.package_line'),
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 14,
@@ -234,7 +240,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        'Owned',
+                                        context.tr('store.owned_title'),
                                         style: TextStyle(
                                           fontFamily: 'Inter',
                                           fontSize: 14,
@@ -245,8 +251,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                                     ],
                                   )
                                 else if (!StoreSkus.paidEconomyEnabled)
-                                  const Text(
-                                    'Included',
+                                  Text(
+                                    context.tr('store.included_title'),
                                     style: TextStyle(
                                       fontFamily: 'Inter',
                                       fontSize: 14,
@@ -259,7 +265,8 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                                     accent: accent,
                                     busy: _busySku == StoreSkus.multimediaPack,
                                     enabled: _busySku == null && _catalogueChecked,
-                                    label: _prices[StoreSkus.multimediaPack]?.price ?? 'Buy',
+                                    label: _prices[StoreSkus.multimediaPack]?.price ??
+                                        context.tr('store.buy_title'),
                                     onPressed: () => _buy(StoreSkus.multimediaPack),
                                   ),
                               ],
@@ -267,10 +274,10 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                           ),
                         ),
                         const SizedBox(height: 28),
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
                           child: Text(
-                            'COIN PACKS',
+                            context.tr('store.coin_packs'),
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 13,
@@ -292,7 +299,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                                           CrossAxisAlignment.start,
                                       children: <Widget>[
                                         Text(
-                                          pack.title,
+                                          context.tr('sku.${pack.sku}.title'),
                                           style: const TextStyle(
                                             fontFamily: 'Inter',
                                             fontSize: 16,
@@ -302,7 +309,15 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${pack.coins} coins · ${pack.tag}',
+                                          context.l10n.tf(
+                                            'store.pack_line',
+                                            <String, Object?>{
+                                              'n': pack.coins,
+                                              'tag': context.tr(
+                                                'sku.${pack.sku}.tag',
+                                              ),
+                                            },
+                                          ),
                                           style: const TextStyle(
                                             fontFamily: 'Inter',
                                             fontSize: 13,
@@ -311,7 +326,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          pack.blurb,
+                                          context.tr('sku.${pack.sku}.blurb'),
                                           style: const TextStyle(
                                             fontFamily: 'Inter',
                                             fontSize: 12,
@@ -327,7 +342,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                                     accent: accent,
                                     busy: _busySku == pack.sku,
                                     enabled: _busySku == null && _catalogueChecked,
-                                    label: _prices[pack.sku]?.price ?? 'Buy',
+                                    label: _prices[pack.sku]?.price ?? context.tr('store.buy_title'),
                                     onPressed: () => _buy(pack.sku),
                                   ),
                                 ],

@@ -1,3 +1,4 @@
+import '../../core/i18n/app_localizations.dart';
 import '../../models/cast_member.dart';
 import '../../models/evidence_item.dart';
 
@@ -84,6 +85,7 @@ class CharacterDossier {
     CastMember member, {
     required Map<String, dynamic> flags,
     required List<EvidenceItem> evidence,
+    AppLocalizations? l10n,
   }) {
     final String key = member.id;
     final Object? rawTrust = flags['trust_$key'];
@@ -118,7 +120,7 @@ class CharacterDossier {
       moreBio: more,
       trust: trust,
       trustWord: trustWordFor(trust),
-      known: cluesFor(key, evidence: evidence),
+      known: cluesFor(key, evidence: evidence, l10n: l10n),
       secretRevealed:
           member.secretFlag.isNotEmpty && raised.contains(member.secretFlag),
       secretPrompt: member.secretPrompt,
@@ -156,6 +158,7 @@ class CharacterDossier {
   static List<KnownClue> cluesFor(
     String characterId, {
     required List<EvidenceItem> evidence,
+    AppLocalizations? l10n,
   }) {
     if (characterId.isEmpty) return const <KnownClue>[];
     final String needle = characterId.toLowerCase();
@@ -163,8 +166,10 @@ class CharacterDossier {
       for (final EvidenceItem item in evidence)
         if (pointsAt(item, needle))
           KnownClue(
-            title: item.title,
-            detail: item.description,
+            title: l10n == null ? item.title : item.displayTitle(l10n),
+            detail: l10n == null
+                ? item.description
+                : item.displayDescription(l10n),
             evidenceId: item.evidenceId,
             caseNumber: item.caseNumber > 0 ? item.caseNumber : null,
           ),

@@ -144,8 +144,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       }
       if (unlocked == null) {
         if (!mounted) return;
-        final String message = ref.read(economyProvider).lastError ??
-            'Sign in and reconnect to confirm your coin balance, then try again.';
+        final PlayerEconomyState economy = ref.read(economyProvider);
+        final String message = economy.lastErrorKey != null
+            ? context.tr(economy.lastErrorKey!)
+            : (economy.lastError ?? context.tr('economy.signin_reconnect'));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message)),
         );
@@ -434,7 +436,7 @@ class _JumpToLatest extends StatelessWidget {
             const Icon(Icons.arrow_downward_rounded, size: 12, color: AppColors.accentTide),
             const SizedBox(width: 7),
             Text(
-              'new messages',
+              context.tr('chat.new_messages'),
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 13,
                 color: AppColors.accentTide,
@@ -486,10 +488,12 @@ class _ChatHeader extends ConsumerWidget {
       fontWeight: FontWeight.w700,
       color: Colors.white,
     );
+    final String threadName =
+        ChatThreads.displayNameFor(thread.threadId, context.l10n);
     final Widget title = glitching
-        ? ChromaticText(thread.displayName, style: titleStyle)
+        ? ChromaticText(threadName, style: titleStyle)
         : Text(
-            thread.displayName,
+            threadName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
@@ -703,8 +707,8 @@ class _WaitingOnThread extends StatelessWidget {
           children: <Widget>[
             Text(
               waitingOnThisThread
-                  ? 'she is waiting for your answer'
-                  : 'someone is waiting for you in another conversation',
+                  ? context.tr('chat.waiting_answer')
+                  : context.tr('chat.waiting_other'),
               textAlign: TextAlign.center,
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 16,
@@ -716,7 +720,7 @@ class _WaitingOnThread extends StatelessWidget {
               TextButton(
                 onPressed: onOpen,
                 child: Text(
-                  'back to the inbox',
+                  context.tr('chat.back_to_inbox'),
                   style: AppTypography.labelDim.copyWith(fontSize: 10),
                 ),
               ),
@@ -750,7 +754,10 @@ class _NewMessagesRule extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Text(
-              'new messages · $count',
+              context.l10n.tf(
+                'chat.new_messages_count',
+                <String, Object?>{'count': count},
+              ),
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 13,
                 color: AppColors.accentTide,
@@ -805,7 +812,10 @@ class _PackageOffer extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'multimedia package · part $part',
+                  context.l10n.tf(
+                    'chat.multimedia_part',
+                    <String, Object?>{'part': part},
+                  ),
                   style: AppTypography.scriptCaption.copyWith(
                     fontSize: 13,
                     color: AppColors.accentPremium,
@@ -813,8 +823,7 @@ class _PackageOffer extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'three more finds and five private conversations from this '
-                  'part are still in the file.',
+                  context.tr('chat.multimedia_rest'),
                   style: AppTypography.scriptBody.copyWith(
                     fontSize: 15,
                     height: 1.3,
@@ -827,7 +836,7 @@ class _PackageOffer extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'open the rest',
+                      context.tr('chat.open_the_rest'),
                       style: AppTypography.scriptCaption.copyWith(
                         fontSize: 15,
                         color: AppColors.accentTide,
@@ -970,7 +979,7 @@ class _ToolNotOnScreen extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'The decryption tool is waiting to open',
+                context.tr('chat.tool_waiting'),
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 12,
                   color: AppColors.textSecondary,
@@ -978,7 +987,7 @@ class _ToolNotOnScreen extends StatelessWidget {
               ),
             ),
             Text(
-              'open it',
+              context.tr('chat.open_it'),
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 15,
                 color: AppColors.accentTide,
@@ -1017,7 +1026,7 @@ class _ChoiceElsewhere extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'A choice is waiting in another conversation',
+                context.tr('chat.choice_waiting'),
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 12,
                   color: AppColors.textSecondary,
@@ -1025,7 +1034,7 @@ class _ChoiceElsewhere extends StatelessWidget {
               ),
             ),
             Text(
-              'back to the inbox',
+              context.tr('chat.back_to_inbox'),
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 15,
                 color: AppColors.accentTide,
@@ -1059,7 +1068,10 @@ class _ReadOnlyFooter extends StatelessWidget {
           const SizedBox(width: 7),
           Flexible(
             child: Text(
-              'read-only archive · no signal to ${thread.displayName}',
+              context.l10n.tf(
+                'chat.readonly_archive',
+                <String, Object?>{'name': ChatThreads.displayNameFor(thread.threadId, context.l10n)},
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.scriptCaption.copyWith(fontSize: 14),
@@ -1135,7 +1147,7 @@ class _FaultPlate extends StatelessWidget {
                 Container(width: 12, height: 1, color: AppColors.accentCrimson),
                 const SizedBox(width: 8),
                 Text(
-                  'the relay dropped',
+                  context.tr('chat.relay_dropped'),
                   style: AppTypography.scriptCaption.copyWith(
                     fontSize: 14,
                     color: AppColors.accentCrimson,
@@ -1156,7 +1168,7 @@ class _FaultPlate extends StatelessWidget {
                   border: Border.all(color: AppColors.accentTide, width: 0.9),
                 ),
                 child: Text(
-                  'TRY AGAIN',
+                  context.tr('chat.try_again'),
                   style: AppTypography.label.copyWith(
                     fontSize: 11,
                     color: AppColors.accentTide,

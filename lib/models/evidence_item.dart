@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/constants/asset_catalog.dart';
+import '../core/i18n/app_localizations.dart';
 
 /// A clue from `@add_evidence` (or a Multimedia Package file note).
 @immutable
@@ -17,6 +18,9 @@ class EvidenceItem {
     this.fromSample = false,
     this.caseNumber = 0,
     this.howItWasLearned,
+    this.titleKey,
+    this.descriptionKey,
+    this.descriptionArg,
   });
 
   final String evidenceId;
@@ -24,6 +28,21 @@ class EvidenceItem {
   final String title;
   final String description;
   final DateTime unlockedAt;
+
+  /// Localization keys for exhibits whose text is generated in Dart
+  /// rather than written in a script (the recovered decryption frame,
+  /// the bundled bonus archive). Script exhibits already carry their
+  /// locale in [title]/[description]; these resolve at display time
+  /// through [displayTitle]/[displayDescription] so a language switch
+  /// re-renders them, and a save filed under one language still reads
+  /// correctly under another. The baked English stays as the fallback
+  /// for saves written before the keys existed.
+  final String? titleKey;
+  final String? descriptionKey;
+
+  /// The one substitution a keyed description can carry today: the
+  /// `{file}` placeholder in the recovered-frame caption.
+  final String? descriptionArg;
 
   /// Bare script file name; resolved through [AssetCatalog].
   final String? imageAsset;
@@ -66,6 +85,10 @@ class EvidenceItem {
                 isMultimediaBonus: items[i].isMultimediaBonus,
                 fromSample: items[i].fromSample,
                 caseNumber: i + 1,
+                howItWasLearned: items[i].howItWasLearned,
+                titleKey: items[i].titleKey,
+                descriptionKey: items[i].descriptionKey,
+                descriptionArg: items[i].descriptionArg,
               ),
     ];
   }
@@ -82,6 +105,27 @@ class EvidenceItem {
   String get tagLabel =>
       isMultimediaBonus ? 'FILE NOTE' : 'EVIDENCE #${caseNumber.toString().padLeft(2, '0')}';
 
+  /// The exhibit's title in the reader's language: the localization
+  /// key when the exhibit carries one, else the baked [title].
+  String displayTitle(AppLocalizations l10n) =>
+      titleKey == null ? title : l10n.t(titleKey!);
+
+  /// The exhibit's description in the reader's language (see
+  /// [displayTitle]); a keyed description substitutes its `{file}`.
+  String displayDescription(AppLocalizations l10n) {
+    if (descriptionKey == null) return description;
+    return l10n.tf(descriptionKey!, <String, Object?>{
+      'file': descriptionArg ?? '',
+    });
+  }
+
+  /// [tagLabel] in the reader's language.
+  String tagLabelFor(AppLocalizations l10n) => isMultimediaBonus
+      ? l10n.t('evidence.tag_file_note')
+      : l10n.tf('evidence.tag_numbered', <String, Object?>{
+          'n': caseNumber.toString().padLeft(2, '0'),
+        });
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'evidenceId': evidenceId,
         'episodeNumber': episodeNumber,
@@ -94,6 +138,9 @@ class EvidenceItem {
         'fromSample': fromSample,
         'caseNumber': caseNumber,
         if (howItWasLearned != null) 'howItWasLearned': howItWasLearned,
+        if (titleKey != null) 'titleKey': titleKey,
+        if (descriptionKey != null) 'descriptionKey': descriptionKey,
+        if (descriptionArg != null) 'descriptionArg': descriptionArg,
       };
 
   factory EvidenceItem.fromJson(Map<String, dynamic> json) => EvidenceItem(
@@ -108,5 +155,8 @@ class EvidenceItem {
         fromSample: (json['fromSample'] as bool?) ?? false,
         caseNumber: (json['caseNumber'] as num?)?.toInt() ?? 0,
         howItWasLearned: json['howItWasLearned'] as String?,
+        titleKey: json['titleKey'] as String?,
+        descriptionKey: json['descriptionKey'] as String?,
+        descriptionArg: json['descriptionArg'] as String?,
       );
 }

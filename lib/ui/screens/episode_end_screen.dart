@@ -233,7 +233,7 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     final GameScreenState game = ref.watch(gameStateProvider);
 
     final List<StingerCard> cards = game.showTextCards.isEmpty
-        ? defaultStingerCards
+        ? stingerCardsFor(context.l10n)
         : game.showTextCards
             .map(
               (ShowTextLine line) => StingerCard(

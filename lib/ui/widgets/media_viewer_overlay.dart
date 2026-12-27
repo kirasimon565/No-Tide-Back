@@ -177,8 +177,7 @@ class _ViewerArtifact extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                'this find came as a written note. there was no photograph '
-                'with it.',
+                context.tr('media.note_only'),
                 textAlign: TextAlign.center,
                 style: AppTypography.scriptBody.copyWith(
                   fontSize: 17,
@@ -335,7 +334,7 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
           borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
-          'this video will not play',
+          context.tr('media.video_wont_play'),
           style: AppTypography.scriptCaption.copyWith(fontSize: 15),
         ),
       );
@@ -839,7 +838,7 @@ class _AudioWaveformBubbleState extends ConsumerState<AudioWaveformBubble> {
         if (_failed) ...<Widget>[
           const SizedBox(height: 6),
           Text(
-            'This recording would not play.',
+            context.tr('media.recording_wont_play'),
             style: AppTypography.scriptCaption.copyWith(
               fontSize: 13,
               color: AppColors.accentCrimson,

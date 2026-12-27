@@ -616,13 +616,17 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (note == null) return;
     _save();
     final PlayerNote current = _note ?? note;
+    final String exportText = current.toExportText(
+      untitledHeading: context.tr('notes.untitled_note'),
+    );
     final bool ok = await DeviceShare.shareTextFile(
       '${_safeName(current)} .txt'.replaceAll(' ', ''),
-      current.toExportText(),
+      exportText,
+      chooserTitle: context.tr('share.export_device'),
     );
     if (!mounted) return;
     if (!ok) {
-      await DeviceShare.copyTextFallback(current.toExportText());
+      await DeviceShare.copyTextFallback(exportText);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.tr('notes.copied_snackbar'))),
@@ -672,6 +676,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     final bool ok = await DeviceShare.shareBytes(
       '${_safeName(note)}.png',
       bytes,
+      chooserTitle: context.tr('share.export_device'),
     );
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

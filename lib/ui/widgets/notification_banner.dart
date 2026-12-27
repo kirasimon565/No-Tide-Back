@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../providers/game_state_provider.dart';
 import '../../core/constants/asset_catalog.dart';
 import '../../models/chat_thread.dart';
@@ -218,8 +219,7 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                                                 // ChatThreads.seed.
                                                 notification.threadId
                                                         .startsWith('group')
-                                                    ? ChatThreads.displayNameFor(
-                                                        notification.threadId)
+                                                    ? ChatThreads.displayNameFor(notification.threadId, context.l10n)
                                                     : notification.senderName,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,

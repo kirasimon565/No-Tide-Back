@@ -121,6 +121,8 @@ class PurchaseResult {
     this.cancelled = false,
     this.pending = false,
     this.message,
+    this.messageKey,
+    this.messageArgs,
     this.simulated = false,
     this.cloudSynced = false,
     this.accountUid,
@@ -136,6 +138,13 @@ class PurchaseResult {
   /// failure so the store does not invite a second purchase while it is open.
   final bool pending;
   final String? message;
+
+  /// Localization key for [message]'s sentence, with [messageArgs] for
+  /// its `{placeholders}`. The billing layer has no BuildContext, so it
+  /// hands the store sheet the key and the sheet resolves it in the
+  /// reader's language; [message] stays as the English/log fallback.
+  final String? messageKey;
+  final Map<String, String>? messageArgs;
 
   /// True when the entitlement came from a simulated purchase (debug builds
   /// without a billing rail available). Never trusted in release.
@@ -160,13 +169,20 @@ class PurchaseResult {
   final String? diagnostic;
 
   static PurchaseResult cancelledByUser() =>
-      const PurchaseResult(success: false, cancelled: true, message: 'Purchase cancelled');
+      const PurchaseResult(
+        success: false,
+        cancelled: true,
+        message: 'Purchase cancelled',
+        messageKey: 'purchase.cancelled_simple',
+      );
 
   static PurchaseResult failure(
     String message, {
     String? sku,
     String? accountUid,
     String? diagnostic,
+    String? messageKey,
+    Map<String, String>? messageArgs,
   }) =>
       PurchaseResult(
         success: false,
@@ -174,6 +190,8 @@ class PurchaseResult {
         sku: sku,
         accountUid: accountUid,
         diagnostic: diagnostic,
+        messageKey: messageKey,
+        messageArgs: messageArgs,
       );
 }
 
@@ -1311,12 +1329,14 @@ class GameStore {
         accountUid: accountUid,
         message: 'This account already owns the Multimedia Package. Nothing was '
             'charged.',
+        messageKey: 'purchase.already_owns',
       );
     }
     if (uid != accountUid) {
       return PurchaseResult.failure(
         'The signed-in account changed. Choose the account to use and try again.',
         sku: sku,
+        messageKey: 'purchase.account_changed',
       );
     }
 
@@ -1356,6 +1376,7 @@ class GameStore {
         simulated: true,
         accountUid: accountUid,
         message: 'Sandbox grant (no Play catalogue in this build)',
+        messageKey: 'purchase.sandbox_grant',
       );
     }
 
@@ -1363,12 +1384,19 @@ class GameStore {
       _lastPurchaseError ??
           'Google Play could not start this purchase. Try again, or check that '
               'this copy was installed from Play.',
+      messageKey: _lastPurchaseErrorKey ?? 'purchase.start_failed',
+      messageArgs: _lastPurchaseErrorArgs,
     );
   }
 
   /// The last Play complaint, surfaced in the sheet so a failed purchase names
   /// its cause instead of showing a generic message.
   String? _lastPurchaseError;
+
+  /// The localization key (and args) for [_lastPurchaseError]'s sentence,
+  /// set everywhere the string is, so the sheet can resolve it.
+  String? _lastPurchaseErrorKey;
+  Map<String, String>? _lastPurchaseErrorArgs;
 
   /// The purchase path's own account of what happened, in order.
   ///
@@ -1427,6 +1455,8 @@ class GameStore {
     if (product == null) {
       _lastPurchaseError = 'Google Play does not offer "$sku" for this build '
           'yet. Add it in Play Console → Monetise → Products.';
+      _lastPurchaseErrorKey = 'purchase.not_offered';
+      _lastPurchaseErrorArgs = <String, String>{'sku': sku};
       return null;
     }
 
@@ -1438,6 +1468,7 @@ class GameStore {
       return PurchaseResult.failure(
         outcome.message ?? 'Play did not complete the purchase.',
         sku: sku,
+        messageKey: outcome.message == null ? 'purchase.play_incomplete' : null,
       );
     }
 
@@ -1464,6 +1495,7 @@ class GameStore {
         message: 'Google Play is still processing this order. Nothing has been '
             'unlocked yet. Check back after the order updates, and do not start '
             'another purchase while it is pending.',
+        messageKey: 'purchase.processing_order',
       );
     }
     if (!purchase.isPurchased) {
@@ -1482,6 +1514,10 @@ class GameStore {
         sku: sku,
         accountUid: accountUid,
         diagnostic: 'purchase state ${purchase.purchaseState} is not purchased',
+        messageKey: purchase.isUnspecified
+            ? 'purchase.unconfirmed_order'
+            : 'purchase.unreadable_order',
+        messageArgs: <String, String>{'order': orderReference},
       );
     }
     if (!purchase.productIds.contains(sku)) {
@@ -1490,6 +1526,8 @@ class GameStore {
         'order was not applied; contact support with order ${purchase.orderId}.',
         sku: sku,
         accountUid: accountUid,
+        messageKey: 'purchase.wrong_product',
+        messageArgs: <String, String>{'order': purchase.orderId},
         diagnostic: 'checkout requested $sku but Play returned '
             '${purchase.productIds.join(', ')}',
       );
@@ -1509,10 +1547,14 @@ class GameStore {
       _lastPurchaseError = 'Play accepted the payment but it could not be '
           'verified, so nothing was unlocked. It will re-check next launch — '
           'contact support with order ${purchase.orderId}.';
+      _lastPurchaseErrorKey = 'purchase.unverified_order';
+      _lastPurchaseErrorArgs = <String, String>{'order': purchase.orderId};
       return PurchaseResult.failure(
         _lastPurchaseError!,
         sku: sku,
         accountUid: accountUid,
+        messageKey: _lastPurchaseErrorKey,
+        messageArgs: _lastPurchaseErrorArgs,
         diagnostic: 'receipt refused by the signature check for $sku '
             '(order ${purchase.orderId}, token ${purchase.purchaseToken})',
       );
@@ -1526,6 +1568,8 @@ class GameStore {
           ? purchase.orderId
           : purchase.purchaseToken,
       message: 'Paid with Google Play (${product.price}).',
+      messageKey: 'purchase.paid_play',
+      messageArgs: <String, String>{'price': product.price},
     );
 
     // Journal first, attempt the cloud mirror, then finish. `applyPurchase` is
@@ -1569,6 +1613,8 @@ class GameStore {
         message: 'Google Play reports a completed order, but the app could not '
             'save the grant to your account. Do not buy it again. Contact support '
             'with order ${purchase.orderId}.',
+        messageKey: 'purchase.order_unconfirmed',
+        messageArgs: <String, String>{'order': purchase.orderId},
         diagnostic: 'grant failed after payment: $error',
       );
     }
@@ -1602,6 +1648,8 @@ class GameStore {
       accountUid: result.accountUid,
       transactionId: result.transactionId,
       message: result.message,
+      messageKey: result.messageKey,
+      messageArgs: result.messageArgs,
       cloudSynced: cloudSynced,
     );
   }
@@ -1635,6 +1683,7 @@ class GameStore {
                   ? purchase.orderId
                   : purchase.purchaseToken,
               message: 'Recovered a purchase Play re-delivered.',
+              messageKey: 'purchase.recovered_redelivered',
             ),
           );
         } catch (error) {
@@ -1790,6 +1839,7 @@ class GameStore {
                     ? purchase.orderId
                     : purchase.purchaseToken,
                 message: 'Restored from Google Play.',
+                messageKey: 'purchase.restored_play',
               ),
             );
           } catch (error) {

@@ -168,6 +168,7 @@ class NtbInterpreter {
   NtbInterpreter({
     required this.program,
     required this.runtime,
+    this.localize,
     Map<String, dynamic>? initialVariables,
     int startIndex = 0,
     this.paceMultiplier = 1.0,
@@ -202,6 +203,31 @@ class NtbInterpreter {
 
   final NtbProgram program;
   final NtbRuntime runtime;
+
+  /// Resolves the interpreter's own sentences (presence announcements,
+  /// the fallback end title) in the reader's language. The provider
+  /// passes its current locale's formatter; null keeps the English
+  /// originals for headless runs.
+  final String Function(String key, Map<String, Object?> args)? localize;
+
+  String _presence(String key, Map<String, Object?> args) {
+    final String Function(String, Map<String, Object?>)? localizer = localize;
+    if (localizer != null) return localizer(key, args);
+    String out = switch (key) {
+      'presence.offline_one' => '{name} went offline.',
+      'presence.offline_two' => '{a} and {b} went offline.',
+      'presence.offline_many' =>
+        'the relay went quiet. {n} of them are offline.',
+      'presence.offline_dm' =>
+        '{name} went offline. Your chat with {name} is quiet.',
+      'episode.end_title_fallback' => 'END OF EPISODE',
+      _ => key,
+    };
+    args.forEach((String name, Object? value) {
+      out = out.replaceAll('{$name}', '$value');
+    });
+    return out;
+  }
 
   /// 1.0 = authored pacing. The reader offers 1x / 2x / instant.
   double paceMultiplier;
@@ -606,7 +632,10 @@ class NtbInterpreter {
           force: true,
         );
         runtime.onEndScene(
-          node.param('title', 'END OF EPISODE'),
+          node.param(
+            'title',
+            _presence('episode.end_title_fallback', const <String, Object?>{}),
+          ),
           node.has('next_episode') ? node.param('next_episode') : null,
         );
         return null;
@@ -1156,19 +1185,26 @@ class NtbInterpreter {
 
     if (here.length == 1) {
       await _announce(
-        text: '${_nameOf(here.single)} went offline.',
+        text: _presence('presence.offline_one', <String, Object?>{
+          'name': _nameOf(here.single),
+        }),
         idPrefix: 'presence_off',
         node: node,
       );
     } else if (here.length == 2) {
       await _announce(
-        text: '${_nameOf(here[0])} and ${_nameOf(here[1])} went offline.',
+        text: _presence('presence.offline_two', <String, Object?>{
+          'a': _nameOf(here[0]),
+          'b': _nameOf(here[1]),
+        }),
         idPrefix: 'presence_off',
         node: node,
       );
     } else if (here.length > 2) {
       await _announce(
-        text: 'the relay went quiet. ${here.length} of them are offline.',
+        text: _presence('presence.offline_many', <String, Object?>{
+          'n': here.length,
+        }),
         idPrefix: 'presence_off',
         node: node,
       );
@@ -1180,7 +1216,7 @@ class NtbInterpreter {
       final List<String> parts = entry.split('\u0000');
       final String name = parts.last;
       await _announce(
-        text: '$name went offline. Your chat with $name is quiet.',
+        text: _presence('presence.offline_dm', <String, Object?>{'name': name}),
         idPrefix: 'presence_off',
         node: node,
         chat: parts.first,

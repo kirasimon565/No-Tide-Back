@@ -1,3 +1,5 @@
+import '../i18n/app_localizations.dart';
+
 /// Store identifiers. These strings are load-bearing: they are the product ids
 /// in Play Console, the strings `PlayBilling.kt` asks Play for, and the keys the
 /// purchase ledger is written under. Change one and it must change in all three
@@ -46,12 +48,11 @@ abstract final class StoreSkus {
   ///
   /// Used by the store's pending-payment notice, which has to name what is still
   /// clearing — an order id means nothing to a player who just paid.
-  static String displayName(String sku) => switch (sku) {
-        coins100 => 'The 100-coin Starter Pack',
-        coins500 => 'The 500-coin Relay Pack',
-        coins1500 => 'The 1,500-coin Deep Water Pack',
-        multimediaPack => 'The Multimedia Package',
-        _ => 'A purchase',
+  static String displayName(String sku, AppLocalizations l10n) =>
+      switch (sku) {
+        coins100 || coins500 || coins1500 || multimediaPack =>
+          l10n.t('sku.$sku.display'),
+        _ => l10n.t('sku.fallback'),
       };
 
   static int? coinsForSku(String sku) => switch (sku) {

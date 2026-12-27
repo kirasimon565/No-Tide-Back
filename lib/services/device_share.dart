@@ -52,9 +52,17 @@ abstract final class DeviceShare {
   }
 
   /// Writes [contents] as a `.txt` export and opens the share sheet.
-  static Future<bool> shareTextFile(String fileName, String contents) async {
+  static Future<bool> shareTextFile(
+    String fileName,
+    String contents, {
+    String? chooserTitle,
+  }) async {
     final File file = await _exportFile(fileName, utf8Bytes(contents));
-    return shareFile(file.path, mimeType: 'text/plain');
+    return shareFile(
+      file.path,
+      mimeType: 'text/plain',
+      chooserTitle: chooserTitle ?? 'Export to device',
+    );
   }
 
   /// Writes raw [bytes] (a clue photograph copied out of the asset bundle, or
@@ -63,9 +71,14 @@ abstract final class DeviceShare {
     String fileName,
     Uint8List bytes, {
     String mimeType = 'image/png',
+    String? chooserTitle,
   }) async {
     final File file = await _exportFile(fileName, bytes);
-    return shareFile(file.path, mimeType: mimeType);
+    return shareFile(
+      file.path,
+      mimeType: mimeType,
+      chooserTitle: chooserTitle ?? 'Export to device',
+    );
   }
 
   /// Copies a bundled asset out to a real file so the OS sheet can take it.

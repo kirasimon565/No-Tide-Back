@@ -119,7 +119,9 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
       setState(() {
         _busy = false;
         _noteIsError = true;
-        _note = economy.lastError ?? 'Sign-in did not complete. Try again.';
+        _note = economy.lastErrorKey != null
+            ? context.tr(economy.lastErrorKey!)
+            : (economy.lastError ?? context.tr('auth.signin_incomplete'));
       });
       return;
     }
@@ -160,8 +162,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     if (!ref.read(economyProvider).isSignedIn) {
       setState(() {
         _noteIsError = true;
-        _note = 'Connect your Google account first — after that you are never '
-            'asked on this screen again.';
+        _note = context.tr('auth.connect_first');
       });
       return;
     }
@@ -195,8 +196,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
     if (!ref.read(economyProvider).isSignedIn) {
       setState(() {
         _noteIsError = true;
-        _note = 'Connect your Google account first — after that you are never '
-            'asked on this screen again.';
+        _note = context.tr('auth.connect_first');
       });
       return;
     }
@@ -475,7 +475,7 @@ class _GoogleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Sign in with Google',
+      label: context.tr('auth.sign_in_google'),
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
@@ -509,10 +509,10 @@ class _GoogleButton extends StatelessWidget {
                     child: CustomPaint(painter: _GooglePainter()),
                   ),
                 const SizedBox(width: 10),
-                const Flexible(
+                Flexible(
                   fit: FlexFit.loose,
                   child: Text(
-                    'Sign in with Google',
+                    context.tr('auth.sign_in_google'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

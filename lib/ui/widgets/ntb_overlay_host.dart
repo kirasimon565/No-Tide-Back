@@ -49,7 +49,9 @@ class NtbOverlayHost extends ConsumerStatefulWidget {
 /// Whether a title card is naming a chapter, so it gets the title-card colour.
 bool _namesAnEpisode(String text) {
   final String upper = text.toUpperCase();
-  return upper.contains('EPISODE') || upper.contains('SEASON FINALE');
+  return upper.contains('EPISODE') ||
+      upper.contains('ÉPISODE') ||
+      upper.contains('SEASON FINALE');
 }
 
 class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {

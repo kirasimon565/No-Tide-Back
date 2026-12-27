@@ -9,6 +9,7 @@ import '../core/constants/app_config.dart';
 import '../core/constants/episode_arrival.dart';
 import '../core/constants/asset_catalog.dart';
 import '../core/util/story_clock.dart';
+import '../core/i18n/app_localizations.dart';
 import '../models/chat_message.dart';
 import '../models/chat_thread.dart';
 import '../models/evidence_item.dart';
@@ -22,6 +23,7 @@ import '../services/isar_service.dart';
 import '../services/local_store.dart';
 import '../services/profile_photo.dart';
 import 'app_providers.dart';
+import 'language_provider.dart';
 import 'auth_store_provider.dart';
 import '../core/util/crash.dart';
 import '../core/util/report.dart';
@@ -457,6 +459,12 @@ class EpisodeEnding {
 /// Owns the interpreter, the local mirror and every directive side effect.
 class GameStateNotifier extends Notifier<GameScreenState>
     implements NtbRuntime, ThreadEntryAware {
+  /// The reader's strings, resolved fresh on every use: a sentence
+  /// composed here (a boot failure, a package gate, a presence line)
+  /// follows the current language instead of the one at boot.
+  AppLocalizations get _l10n =>
+      AppLocalizations.forLocale(ref.read(languageProvider));
+
   IsarService? _db;
   NtbInterpreter? _interpreter;
   NtbProgram? _program;
@@ -930,6 +938,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter = NtbInterpreter(
       program: resolved,
       runtime: this,
+      localize: (String key, Map<String, Object?> args) =>
+          _l10n.tf(key, args),
       initialVariables: fresh.variables,
       paceMultiplier: state.paceMultiplier,
       startIndex: startPart > 1 ? (resolved.partStartIndex[startPart] ?? 0) : 0,
@@ -995,8 +1005,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         bootError: Report.fault(
           'GameStateNotifier._drive',
           error,
-          playerMessage: 'The relay dropped. Your progress is saved - try '
-              'again from the last message.',
+          playerMessage: _l10n.t('notify.relay_dropped_save'),
         ),
         bootStatus: null,
         interpreterStatus: InterpreterStatus.paused,
@@ -1058,8 +1067,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         // say so rather than silently replaying the episode.
         state = state.copyWith(
           isRunning: false,
-          bootError: 'This episode could not open. Your save is untouched - '
-            'you can retry, or close and reopen the app.',
+          bootError: _l10n.t('notify.episode_open_failed'),
         );
         return;
       }
@@ -1092,6 +1100,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter = NtbInterpreter(
       program: resolved,
       runtime: this,
+      localize: (String key, Map<String, Object?> args) =>
+          _l10n.tf(key, args),
       initialVariables: <String, dynamic>{
         ...save.variables,
         // The save's copy of this flag is whatever it was at boot, and the
@@ -1245,6 +1255,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter = NtbInterpreter(
       program: program,
       runtime: this,
+      localize: (String key, Map<String, Object?> args) =>
+          _l10n.tf(key, args),
       initialVariables: carried,
       startIndex: program.partStartIndex[episodeStartPart] ?? 0,
       paceMultiplier: state.paceMultiplier,
@@ -2159,6 +2171,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
         description: 'Night vision frame pulled out of $targetFile: a biohazard '
             'crate, someone strapped to a gurney, and a woman in a black jacket '
             'at the keypad.',
+        // Display resolves through the keys, so the caption follows the
+        // reader's language instead of the language it was filed under.
+        titleKey: 'evidence.recovered_frame.title',
+        descriptionKey: 'evidence.recovered_frame.description',
+        descriptionArg: targetFile,
         unlockedAt: DateTime.now(),
         imageAsset: frame,
         sourceCharacter: 'system',
@@ -3079,8 +3096,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       threadId: threadId,
       senderId: 'system',
       messageType: MessageType.system,
-      bodyText: 'MULTIMEDIA PACKAGE — the rest of this find is behind the pack. '
-          'Every file note, every private DM, for this episode.',
+      bodyText: _l10n.t('gate.multimedia'),
       // The interpreter's pointer is the same order space as scripted lines.
       // A bucket length is not: using it put the notice near the start of a long
       // DM when the player sorted the conversation by sequenceOrder.
@@ -3148,7 +3164,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // the player a debug readout in the middle of a horror episode. The detail
     // goes to the log; the screen says what happened in the game's voice.
     state = state.copyWith(
-      showTextBanner: 'the relay dropped. your progress is saved.',
+      showTextBanner: _l10n.t('notify.relay_dropped_short'),
     );
   }
 

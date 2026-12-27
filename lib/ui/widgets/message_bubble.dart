@@ -393,10 +393,17 @@ class _SystemBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool danger = text.contains('WARNING') ||
+    // The stamps arrive from the scripts in the reader's language, so
+    // the danger check reads the localized words as well as the emoji
+    // and the English originals.
+    final bool danger = text.contains('⚠') ||
         text.contains('❌') ||
+        text.contains('WARNING') ||
+        text.contains(context.tr('bubble.warning')) ||
         text.contains('CONNECTION LOST') ||
-        text.contains('INTERFERENCE');
+        text.contains(context.tr('bubble.connection_lost')) ||
+        text.contains('INTERFERENCE') ||
+        text.contains(context.tr('bubble.interference'));
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
       child: Center(
@@ -490,9 +497,10 @@ class _ImageAttachment extends StatelessWidget {
                     context,
                     imagePath: message.mediaPath ?? '',
                     fileName: message.mediaFile,
-                    title: message.mediaCaption ?? 'Attachment',
+                    title: message.mediaCaption ??
+                        context.tr('bubble.attachment'),
                     description: message.mediaCaption,
-                    tag: 'FILE',
+                    tag: context.tr('bubble.file'),
                   ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(2),
@@ -515,7 +523,7 @@ class _ImageAttachment extends StatelessWidget {
                             alignment: Alignment.center,
                             color: AppColors.surfaceElevated,
                             child: Text(
-                              'not on the phone',
+                              context.tr('bubble.not_on_phone'),
                               style: AppTypography.scriptCaption.copyWith(fontSize: 13),
                             ),
                           ),
@@ -536,7 +544,7 @@ class _ImageAttachment extends StatelessWidget {
                         const Icon(Icons.lock_rounded, color: AppColors.accentTide, size: 20),
                         const SizedBox(height: 8),
                         Text(
-                          'signal corrupted',
+                          context.tr('bubble.signal_corrupted'),
                           textAlign: TextAlign.center,
                           style: AppTypography.scriptCaption.copyWith(
                             fontSize: 13,
@@ -570,7 +578,7 @@ class _ImageAttachment extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    'try to decrypt it',
+                    context.tr('bubble.try_decrypt'),
                     style: AppTypography.scriptBody.copyWith(
                       fontSize: 18,
                       color: AppColors.accentTide,

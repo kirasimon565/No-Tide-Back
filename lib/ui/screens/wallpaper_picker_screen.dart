@@ -5,6 +5,7 @@ import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_localizations.dart';
 import '../../models/phone_os.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
@@ -58,8 +59,10 @@ class WallpaperPickerScreen extends ConsumerWidget {
         await showStoreModalSheet(context, missingCoins: def.coinCost);
         return;
       }
-      final String message = ref.read(economyProvider).lastError ??
-          'Sign in and reconnect to confirm your coin balance, then try again.';
+      final PlayerEconomyState economy = ref.read(economyProvider);
+      final String message = economy.lastErrorKey != null
+          ? context.tr(economy.lastErrorKey!)
+          : (economy.lastError ?? context.tr('economy.signin_reconnect'));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
     }
@@ -93,8 +96,8 @@ class WallpaperPickerScreen extends ConsumerWidget {
                       color: Color(0xFFE1E4E7),
                     ),
                   ),
-                  const Text(
-                    'Wallpaper',
+                  Text(
+                    context.tr('wallpaper_picker.title'),
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 17,
@@ -109,7 +112,7 @@ class WallpaperPickerScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 children: <Widget>[
-                  const _SectionLabel('MY PHOTOS'),
+                  _SectionLabel(context.tr('wallpaper_picker.my_photos')),
                   const SizedBox(height: 12),
                   _GalleryCard(onTap: chooseCustom),
                   if (os.hasCustomWallpaper) ...<Widget>[
@@ -122,9 +125,8 @@ class WallpaperPickerScreen extends ConsumerWidget {
                           .clearCustomWallpaper(),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Your photo sits under a 25% black overlay so the '
-                      'apps stay readable.',
+                    Text(
+                      context.tr('wallpaper_picker.overlay_note'),
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 12,
@@ -133,7 +135,7 @@ class WallpaperPickerScreen extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: 30),
-                  const _SectionLabel('DEFAULT WALLPAPERS'),
+                  _SectionLabel(context.tr('wallpaper_picker.defaults')),
                   const SizedBox(height: 14),
                   SizedBox(
                     height: 198,
@@ -210,14 +212,14 @@ class _GalleryCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         ),
-        child: const Row(
+        child: Row(
           children: <Widget>[
             Icon(Icons.photo_library_outlined,
                 size: 22, color: Color(0xFFE1E4E7)),
             SizedBox(width: 14),
             Expanded(
               child: Text(
-                'Choose from gallery',
+                context.tr('wallpaper_picker.choose_gallery'),
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 15,
@@ -275,7 +277,7 @@ class _CurrentPhotoRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                'Your photo',
+                context.tr('wallpaper_picker.your_photo'),
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 15,
@@ -285,7 +287,7 @@ class _CurrentPhotoRow extends StatelessWidget {
               ),
               SizedBox(height: 2),
               Text(
-                'current wallpaper',
+                context.tr('wallpaper_picker.current'),
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 12,
@@ -393,7 +395,7 @@ class _WallpaperThumb extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              def.label,
+              context.tr('wallpaper.${def.id}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -406,8 +408,10 @@ class _WallpaperThumb extends StatelessWidget {
             if (def.isPaid)
               Text(
                 owned
-                    ? (ownedFree ? 'free with the pack' : 'owned')
-                    : 'animated',
+                    ? (ownedFree
+                        ? context.tr('choice.unlocked.free_pack')
+                        : context.tr('wallpaper_picker.owned'))
+                    : context.tr('wallpaper_picker.animated'),
                 style: const TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 11,

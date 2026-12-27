@@ -1,3 +1,4 @@
+import '../../core/i18n/app_localizations.dart';
 import '../../models/cast_member.dart';
 
 /// The cast dossier: who these people are when they are not being interrogated
@@ -258,4 +259,10 @@ abstract final class CastDirectory {
     }
     return null;
   }
+
+  /// [byId] in the reader's language: the dossier copy (role, bio, voice,
+  /// relation, secrets) resolved through the strings, English underneath
+  /// for anything missing.
+  static CastMember? byIdFor(String id, AppLocalizations l10n) =>
+      byId(id)?.localized(l10n);
 }

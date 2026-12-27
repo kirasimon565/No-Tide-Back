@@ -168,8 +168,9 @@ class PlayerNote {
       );
 
   /// The `.txt` a note exports as: title, rule, body verbatim.
-  String toExportText() {
-    final String heading = title.trim().isEmpty ? 'Untitled note' : title.trim();
+  String toExportText({String untitledHeading = 'Untitled note'}) {
+    final String heading =
+        title.trim().isEmpty ? untitledHeading : title.trim();
     return '$heading\n${'-' * heading.length}\n\n$body\n';
   }
 }
