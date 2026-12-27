@@ -1368,7 +1368,16 @@ Future<void> main() async {
             status: ThreadStatus.typing, typingCharacter: 'maya');
         notifier.onThreadUpdate('group_island',
             status: ThreadStatus.typing, typingCharacter: 'abigail');
+        // The seeded scroll stops at the old newest line and the run
+        // lands below it: park the list at its (new) foot so the three
+        // injected bubbles are the ones in frame.
+        await tester.pump(const Duration(milliseconds: 120));
+        final ScrollableState scrollable =
+            tester.state(find.byType(Scrollable).first);
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await tester.pump(const Duration(milliseconds: 120));
       },
+      runPrepareAsync: false,
     );
 
     // UI-pass evidence: the dossier reading live presence — relay dark
@@ -1385,7 +1394,20 @@ Future<void> main() async {
                 .read(gameStateProvider.notifier);
         notifier.onThreadUpdate('dm_maya', status: ThreadStatus.offline);
         notifier.onCharacterLocation('maya', 'Suite A-2', '1:03 AM');
+        // Maya's summary fills the first screen: walk the dossier up
+        // until the Data Points status line is actually in frame.
+        await tester.pump(const Duration(milliseconds: 120));
+        for (int i = 0;
+            i < 10 && find.text('Signal Lost').evaluate().isEmpty;
+            i++) {
+          await tester.drag(
+            find.byType(ListView).first,
+            const Offset(0, -300),
+          );
+          await tester.pump(const Duration(milliseconds: 120));
+        }
       },
+      runPrepareAsync: false,
     );
 
     // 3. The evidence board.
