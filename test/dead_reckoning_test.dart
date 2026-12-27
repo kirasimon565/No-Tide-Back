@@ -7,7 +7,6 @@
 // in this suite: the bare-English fallback map is empty by design, so a
 // delegate-less host renders raw keys ('dr.start') instead of 'Set sail'.
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show HitTestEntry, HitTestResult;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/i18n/app_localizations.dart';
