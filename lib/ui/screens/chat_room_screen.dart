@@ -301,7 +301,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                       // Typing bars float directly above the reply/input
                       // area: no bubble, no background (master prompt §3).
                       if (typing)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.fromLTRB(16, 2, 16, 12),
                           child: Align(
                             alignment: Alignment.centerLeft,
