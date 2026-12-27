@@ -118,12 +118,14 @@ void main() {
     }
     expect(dipped, isTrue, reason: 'the bobber never dipped');
 
-    await tester.tap(find.text('Hook!'));
+    // 'Hook!'/'Reel!' appear both as the prompt text and the button
+    // label, so drive the action by key.
+    await tester.tap(find.byKey(const Key('dr_fishing_action')));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Reel!'), findsOneWidget);
+    expect(find.text('Reel!'), findsWidgets);
 
     for (int i = 0; i < 5; i++) {
-      await tester.tap(find.text('Reel!'));
+      await tester.tap(find.byKey(const Key('dr_fishing_action')));
       await tester.pump(const Duration(milliseconds: 60));
     }
     await tester.pump(const Duration(milliseconds: 300));

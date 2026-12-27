@@ -705,6 +705,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     String label, {
     required VoidCallback onPressed,
     bool primary = false,
+    Key? buttonKey,
   }) {
     final ButtonStyle style = primary
         ? ElevatedButton.styleFrom(
@@ -737,11 +738,13 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: primary
           ? ElevatedButton(
+              key: buttonKey,
               style: style,
               onPressed: onPressed,
               child: Text(label),
             )
           : OutlinedButton(
+              key: buttonKey,
               style: style,
               onPressed: onPressed,
               child: Text(label),
@@ -984,6 +987,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                         ? l10n.t('dr.fishing.reel')
                         : l10n.t('dr.fishing.wait'),
                 primary: dipped || reeling,
+                buttonKey: const Key('dr_fishing_action'),
                 onPressed:
                     _fishPhase == _FishPhase.waiting ? () {} : _onFishingTap,
               ),
