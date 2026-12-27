@@ -87,10 +87,21 @@ void main() {
       final List<WallpaperDef> paid = WallpaperDef.catalogue
           .where((WallpaperDef w) => w.isPaid)
           .toList();
-      expect(free.map((WallpaperDef w) => w.id), <String>['cliff', 'boat', 'window']);
+      expect(free.map((WallpaperDef w) => w.id), <String>[
+        'cliff',
+        'boat',
+        'window',
+        'far_light',
+        'rain_harbor',
+        'deep_chart',
+      ]);
       expect(free.every((WallpaperDef w) => w.asset != null && !w.isAnimated), isTrue);
       expect(paid.map((WallpaperDef w) => w.id), <String>['fog', 'neon']);
       expect(paid.every((WallpaperDef w) => w.coinCost == 25 && w.isAnimated), isTrue);
+      expect(
+        paid.every((WallpaperDef w) => w.asset != null && w.asset!.endsWith('.gif')),
+        isTrue,
+      );
     });
 
     test('an unknown id falls back to the cliff', () {

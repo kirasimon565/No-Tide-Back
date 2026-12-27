@@ -50,7 +50,8 @@ class _PhoneWallpaperState extends State<PhoneWallpaper>
   }
 
   void _maybeStartTicker() {
-    final bool animated = widget.customPath == null && widget.def.isAnimated;
+    final bool animated =
+        widget.customPath == null && widget.def.animatedKind != null;
     if (animated && _ticker == null) {
       _ticker = AnimationController(
         vsync: this,
@@ -95,7 +96,7 @@ class _PhoneWallpaperState extends State<PhoneWallpaper>
               errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
                   const ColoredBox(color: Color(0xFF161C21)),
             );
-    } else if (widget.def.isAnimated && _ticker != null) {
+    } else if (widget.def.animatedKind != null && _ticker != null) {
       base = AnimatedBuilder(
         animation: _ticker!,
         builder: (BuildContext context, Widget? child) => CustomPaint(

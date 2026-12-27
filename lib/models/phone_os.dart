@@ -72,7 +72,9 @@ class WallpaperDef {
   final int coinCost;
 
   bool get isPaid => coinCost > 0;
-  bool get isAnimated => animatedKind != null;
+  bool get isAnimated =>
+      animatedKind != null ||
+      (asset != null && asset!.endsWith('.gif'));
 
   static const List<WallpaperDef> catalogue = <WallpaperDef>[
     WallpaperDef(
@@ -91,15 +93,30 @@ class WallpaperDef {
       asset: 'assets/images/photo_window_abigail_back.jpg',
     ),
     WallpaperDef(
+      id: 'far_light',
+      label: 'Far Light',
+      asset: 'assets/images/wallpaper_far_light.jpg',
+    ),
+    WallpaperDef(
+      id: 'rain_harbor',
+      label: 'Rain Harbor',
+      asset: 'assets/images/wallpaper_rain_harbor.jpg',
+    ),
+    WallpaperDef(
+      id: 'deep_chart',
+      label: 'Deep Chart',
+      asset: 'assets/images/wallpaper_deep_chart.jpg',
+    ),
+    WallpaperDef(
       id: 'fog',
       label: 'Moving fog',
-      animatedKind: 'fog',
+      asset: 'assets/images/wallpaper_moving_fog.gif',
       coinCost: 25,
     ),
     WallpaperDef(
       id: 'neon',
       label: 'Tide neon',
-      animatedKind: 'neon',
+      asset: 'assets/images/wallpaper_tide_neon.gif',
       coinCost: 25,
     ),
   ];

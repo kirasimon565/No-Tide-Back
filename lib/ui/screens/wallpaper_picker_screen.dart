@@ -352,7 +352,7 @@ class _WallpaperThumb extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
-                    if (def.isAnimated)
+                    if (def.animatedKind != null)
                       _AnimatedThumb(kind: def.animatedKind ?? 'fog')
                     else if (def.asset != null)
                       Image.asset(def.asset!, fit: BoxFit.cover)
