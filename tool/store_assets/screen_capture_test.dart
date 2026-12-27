@@ -9,7 +9,9 @@
 // work never completes inside testWidgets. Fonts, image art and rasterisation
 // therefore all run through tester.runAsync.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -46,6 +48,7 @@ import 'package:no_tide_back/ui/screens/notes_screen.dart';
 import 'package:no_tide_back/ui/screens/splash_auth_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
+import 'package:no_tide_back/ui/screens/dead_reckoning_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
 import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
@@ -378,6 +381,67 @@ bool _cursorIsLit(WidgetTester tester) {
     }
   }
   return false;
+}
+
+/// Seeds four logged crossings + wake routes into Dead Reckoning's
+/// walled prefs, so captures show a lived-in chart book (wakes fading
+/// by age) instead of a first-morning chart.
+class _DrSeededHost extends StatefulWidget {
+  const _DrSeededHost({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_DrSeededHost> createState() => _DrSeededHostState();
+}
+
+class _DrSeededHostState extends State<_DrSeededHost> {
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_seed());
+  }
+
+  Future<void> _seed() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('ntb.dead_reckoning.crossings.v1', 4);
+    await prefs.setString(
+      'ntb.dead_reckoning.wakes.v1',
+      _drSeedWakesJson(),
+    );
+    if (mounted) setState(() => _ready = true);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _ready ? widget.child : const SizedBox.shrink();
+}
+
+/// Four sailable routes from the cove to the light, bowed differently —
+/// the same JSON shape the chart book persists.
+String _drSeedWakesJson() {
+  double r4(double v) => double.parse(v.toStringAsFixed(4));
+  final List<List<List<double>>> runs = <List<List<double>>>[];
+  for (int k = 0; k < 4; k++) {
+    final List<List<double>> pts = <List<double>>[];
+    for (int i = 0; i <= 24; i++) {
+      final double t = i / 24;
+      double x = 0.08 + (0.90 - 0.08) * t;
+      double y = 0.86 + (0.14 - 0.86) * t;
+      y += math.sin(t * math.pi * (1.0 + k * 0.6) + k * 1.7) *
+          0.07 *
+          (1 - t * 0.5);
+      x += math.cos(t * math.pi + k * 2.1) * 0.03 * math.sin(t * math.pi);
+      pts.add(<double>[
+        r4(x.clamp(0.02, 0.98).toDouble()),
+        r4(y.clamp(0.02, 0.98).toDouble()),
+      ]);
+    }
+    runs.add(pts);
+  }
+  return jsonEncode(runs);
 }
 
 /// Drives the live notifier into the UI-pass grouping shot: a three-line
@@ -1448,6 +1512,55 @@ Future<void> main() async {
       },
       runPrepareAsync: false,
     );
+
+    // DEAD RECKONING polish: the main menu over dark water with the
+    // slow radar sweep, then the fishing bobber at slack water, then
+    // the chart book after four logged crossings (wakes fading by age,
+    // tide field, jagged rocks) in EN/DE/FR.
+    await _capture(
+      tester,
+      'review-dr-menu',
+      const DeadReckoningScreen(),
+    );
+    await _capture(
+      tester,
+      'review-dr-fishing',
+      const DeadReckoningScreen(),
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.tap(find.text('FISHING'));
+        await tester.pump(const Duration(milliseconds: 200));
+        for (int i = 0;
+            i < 60 && find.text('Hook!').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+        }
+        await tester.pump(const Duration(milliseconds: 150));
+      },
+    );
+
+    Future<void> drChart(
+        String name, Widget Function(Widget)? wrap, String chartLabel) {
+      return _capture(
+        tester,
+        name,
+        const DeadReckoningScreen(),
+        hostWrapper: wrap == null
+            ? (Widget c) => _host(_DrSeededHost(child: c))
+            : (Widget c) => wrap(_DrSeededHost(child: c)),
+        runPrepareAsync: false,
+        prepare: () async {
+          await tester.tap(find.text(chartLabel));
+          for (int i = 0; i < 6; i++) {
+            await tester.pump(const Duration(milliseconds: 150));
+          }
+        },
+      );
+    }
+
+    await drChart('review-dr-chart', null, 'CHART');
+    await drChart('review-dr-chart-de', _hostGerman, 'KARTE');
+    await drChart('review-dr-chart-fr', _hostFrench, 'CARTE');
 
     // 3. The evidence board.
     await _capture(tester, 'phone-3', const EvidenceVaultScreen());

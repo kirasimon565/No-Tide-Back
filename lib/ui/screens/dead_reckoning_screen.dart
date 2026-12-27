@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart'
+    show HapticFeedback, SystemSound, SystemSoundType;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/app_localizations.dart';
@@ -41,6 +43,27 @@ const Color _muted = Color(0xFF9DB4C0);
 
 enum _Phase { idle, sailing, aground, complete }
 
+/// Top-level modes: the menu first, the crossing ("Set Sail") inside it.
+enum _DrMode { menu, sail, fishing, chart, settings }
+
+enum _FishPhase { waiting, dipped, reeling }
+
+/// Fishing catch table: item key -> localized name key.
+const Map<String, String> _kFishNameKeys = <String, String>{
+  'boot': 'dr.fish_boot',
+  'key': 'dr.fish_key',
+  'fish': 'dr.fish_small',
+  'shiny': 'dr.fish_shiny',
+};
+
+/// Tackle-box dot colours per catch.
+const Map<String, Color> _kFishDots = <String, Color>{
+  'boot': Color(0xFF8A6D4B),
+  'key': Color(0xFFC7A33B),
+  'fish': Color(0xFF7FB4C7),
+  'shiny': Color(0xFFFFE9B0),
+};
+
 class _FogBank {
   const _FogBank(this.center, this.radius);
   final Offset center;
@@ -77,6 +100,10 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     with SingleTickerProviderStateMixin {
   static const String _kCrossings = 'ntb.dead_reckoning.crossings.v1';
   static const String _kWakes = 'ntb.dead_reckoning.wakes.v1';
+  static const String _kFish = 'ntb.dead_reckoning.fishing.v1';
+  static const String _kSound = 'ntb.dead_reckoning.sound.v1';
+  static const String _kHaptics = 'ntb.dead_reckoning.haptics.v1';
+  static const int _kReelTaps = 5;
 
   /// Chart widths per second at full sail (fog banks apply their factor).
   static const double _kBoatSpeed = 0.10;
@@ -89,6 +116,23 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     duration: const Duration(days: 1),
   );
   Duration _lastTick = Duration.zero;
+
+  _DrMode _mode = _DrMode.menu;
+  bool _soundOn = true;
+  bool _hapticsOn = true;
+
+  _FishPhase _fishPhase = _FishPhase.waiting;
+  int _reelDone = 0;
+  String? _caughtItemKey;
+  final Map<String, int> _fishCounts = <String, int>{
+    'boot': 0,
+    'key': 0,
+    'fish': 0,
+    'shiny': 0,
+  };
+  Timer? _dipTimer;
+  Timer? _caughtTimer;
+  final math.Random _fishRandom = math.Random();
 
   _Phase _phase = _Phase.idle;
   _Crossing _crossing = _layoutFor(0);
@@ -192,14 +236,57 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
           ];
         }
       }
+      final Map<String, int> counts = <String, int>{
+        'boot': 0,
+        'key': 0,
+        'fish': 0,
+        'shiny': 0,
+      };
+      final String? fishRaw = prefs.getString(_kFish);
+      if (fishRaw != null) {
+        final dynamic decodedFish = jsonDecode(fishRaw);
+        if (decodedFish is Map) {
+          for (final String key in counts.keys) {
+            final dynamic v = decodedFish[key];
+            if (v is num) counts[key] = v.toInt();
+          }
+        }
+      }
       if (!mounted) return;
       setState(() {
         _crossingsDone = done;
         _storedWakes = wakes;
         _crossing = _layoutFor(done);
+        _fishCounts.addAll(counts);
+        _soundOn = prefs.getBool(_kSound) ?? true;
+        _hapticsOn = prefs.getBool(_kHaptics) ?? true;
       });
     } catch (_) {
       // Unreadable prefs: sail with an empty chart book.
+    }
+  }
+
+  /// kind: 0 light, 1 medium, 2 heavy. Gated by the settings toggle.
+  void _buzz(int kind) {
+    if (!_hapticsOn) return;
+    unawaited(switch (kind) {
+      2 => HapticFeedback.heavyImpact(),
+      1 => HapticFeedback.mediumImpact(),
+      _ => HapticFeedback.lightImpact(),
+    });
+  }
+
+  void _tickSound() {
+    if (!_soundOn) return;
+    unawaited(SystemSound.play(SystemSoundType.click));
+  }
+
+  Future<void> _persistFish() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kFish, jsonEncode(_fishCounts));
+    } catch (_) {
+      // The catch still counts in memory; the box just gaps.
     }
   }
 
@@ -227,6 +314,8 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
 
   @override
   void dispose() {
+    _dipTimer?.cancel();
+    _caughtTimer?.cancel();
     _ticker.dispose();
     super.dispose();
   }
@@ -271,6 +360,8 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     for (final _Rock rock in _crossing.rocks) {
       if ((_boat - rock.center).distance < rock.radius + 0.010) {
         _phase = _Phase.aground;
+        _buzz(2);
+        _tickSound();
         return;
       }
     }
@@ -281,6 +372,8 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
 
   void _completeCrossing() {
     _phase = _Phase.complete;
+    _buzz(1);
+    _tickSound();
     _crossingsDone += 1;
     _storedWakes = <List<Offset>>[
       ..._storedWakes,
@@ -330,7 +423,19 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
     return ColoredBox(
       color: const Color(0xFF0A141E),
       child: SafeArea(
-        child: Column(
+        child: switch (_mode) {
+          _DrMode.menu => _menu(l10n),
+          _DrMode.sail => _sail(l10n),
+          _DrMode.fishing => _fishing(l10n),
+          _DrMode.chart => _chartView(l10n),
+          _DrMode.settings => _settings(l10n),
+        },
+      ),
+    );
+  }
+
+  Widget _sail(AppLocalizations l10n) {
+    return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
@@ -339,7 +444,7 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
                 children: <Widget>[
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: _amber),
-                    onPressed: () => Navigator.of(context).maybePop(),
+                    onPressed: () => setState(() => _mode = _DrMode.menu),
                   ),
                   Expanded(
                     child: Text(
@@ -430,8 +535,528 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
             ),
             _panel(l10n),
           ],
-        ),
+    );
+  }
+
+  // ---------------------------------------------------------------- modes
+
+  void _enterSail() {
+    setState(() => _mode = _DrMode.sail);
+    if (_phase == _Phase.idle) _startSailing();
+  }
+
+  void _leaveToMenu() {
+    _dipTimer?.cancel();
+    _caughtTimer?.cancel();
+    setState(() => _mode = _DrMode.menu);
+  }
+
+  void _enterFishing() {
+    _caughtTimer?.cancel();
+    setState(() {
+      _mode = _DrMode.fishing;
+      _fishPhase = _FishPhase.waiting;
+      _reelDone = 0;
+      _caughtItemKey = null;
+    });
+    _scheduleDip();
+  }
+
+  void _scheduleDip() {
+    _dipTimer?.cancel();
+    final int delayMs = 2200 + _fishRandom.nextInt(2800);
+    _dipTimer = Timer(Duration(milliseconds: delayMs), () {
+      if (!mounted || _mode != _DrMode.fishing) return;
+      if (_fishPhase != _FishPhase.waiting) return;
+      setState(() {
+        _fishPhase = _FishPhase.dipped;
+        _caughtItemKey = null;
+      });
+      _buzz(0);
+      _tickSound();
+    });
+  }
+
+  void _onFishingTap() {
+    if (_fishPhase == _FishPhase.dipped) {
+      setState(() {
+        _fishPhase = _FishPhase.reeling;
+        _reelDone = 0;
+      });
+      _buzz(1);
+      _tickSound();
+    } else if (_fishPhase == _FishPhase.reeling) {
+      setState(() => _reelDone += 1);
+      _buzz(0);
+      _tickSound();
+      if (_reelDone >= _kReelTaps) _landCatch();
+    }
+  }
+
+  void _landCatch() {
+    final double roll = _fishRandom.nextDouble();
+    final String item =
+        roll < 0.45 ? 'fish' : roll < 0.70 ? 'boot' : roll < 0.90 ? 'key' : 'shiny';
+    setState(() {
+      _fishCounts[item] = (_fishCounts[item] ?? 0) + 1;
+      _caughtItemKey = item;
+      _fishPhase = _FishPhase.waiting;
+      _reelDone = 0;
+    });
+    unawaited(_persistFish());
+    _buzz(1);
+    _tickSound();
+    _scheduleDip();
+    _caughtTimer?.cancel();
+    _caughtTimer = Timer(const Duration(milliseconds: 2800), () {
+      if (!mounted) return;
+      setState(() => _caughtItemKey = null);
+    });
+  }
+
+  void _showTackleBox(AppLocalizations l10n) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0E1A24),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  l10n.t('dr.tackle_box'),
+                  style: const TextStyle(
+                    color: _amber,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final String key in _kFishNameKeys.keys)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: _kFishDots[key],
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            l10n.t(_kFishNameKeys[key]!),
+                            style: const TextStyle(color: _paper, fontSize: 15),
+                          ),
+                        ),
+                        Text(
+                          '×${_fishCounts[key] ?? 0}',
+                          style: const TextStyle(color: _muted, fontSize: 15),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _modeHeader(
+    AppLocalizations l10n,
+    String title,
+    VoidCallback onBack, {
+    Widget? trailing,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 10, 16, 0),
+      child: Row(
+        children: <Widget>[
+          IconButton(
+            icon: const Icon(Icons.arrow_back, color: _amber),
+            onPressed: onBack,
+          ),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: _amber,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
+            ),
+          ),
+          if (trailing != null) trailing,
+        ],
       ),
+    );
+  }
+
+  Widget _menuButton(
+    String label, {
+    required VoidCallback onPressed,
+    bool primary = false,
+  }) {
+    final ButtonStyle style = primary
+        ? ElevatedButton.styleFrom(
+            backgroundColor: _amber,
+            foregroundColor: const Color(0xFF14100A),
+            minimumSize: const Size(228, 52),
+            textStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          )
+        : OutlinedButton.styleFrom(
+            foregroundColor: _amber,
+            side: BorderSide(color: _amber.withValues(alpha: 0.55)),
+            minimumSize: const Size(228, 52),
+            textStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: primary
+          ? ElevatedButton(
+              style: style,
+              onPressed: onPressed,
+              child: Text(label),
+            )
+          : OutlinedButton(
+              style: style,
+              onPressed: onPressed,
+              child: Text(label),
+            ),
+    );
+  }
+
+  Widget _menu(AppLocalizations l10n) {
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: CustomPaint(painter: _MenuWaterPainter(elapsed: _elapsed)),
+        ),
+        Column(
+          children: <Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: _amber),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const Text(
+                      'DEAD RECKONING',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _amber,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 3,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.t('dr.subtitle'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                        letterSpacing: 2.5,
+                      ),
+                    ),
+                    if (_crossingsDone > 0) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Text(
+                        _crossingsDone == 1
+                            ? l10n.t('dr.crossing_one')
+                            : l10n.tf(
+                                'dr.crossings_done',
+                                <String, Object?>{'count': _crossingsDone},
+                              ),
+                        style: TextStyle(
+                          color: _amber.withValues(alpha: 0.75),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 36),
+                    _menuButton(
+                      l10n.t('dr.start').toUpperCase(),
+                      primary: true,
+                      onPressed: _enterSail,
+                    ),
+                    _menuButton(
+                      l10n.t('dr.menu_fishing').toUpperCase(),
+                      onPressed: _enterFishing,
+                    ),
+                    _menuButton(
+                      l10n.t('dr.menu_chart').toUpperCase(),
+                      onPressed: () =>
+                          setState(() => _mode = _DrMode.chart),
+                    ),
+                    _menuButton(
+                      l10n.t('app.settings').toUpperCase(),
+                      onPressed: () =>
+                          setState(() => _mode = _DrMode.settings),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _chartView(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _modeHeader(
+          l10n,
+          l10n.t('dr.menu_chart'),
+          _leaveToMenu,
+          trailing: _crossingsDone == 0
+              ? null
+              : Text(
+                  _crossingsDone == 1
+                      ? l10n.t('dr.crossing_one')
+                      : l10n.tf(
+                          'dr.crossings_done',
+                          <String, Object?>{'count': _crossingsDone},
+                        ),
+                  style: const TextStyle(color: _muted, fontSize: 12),
+                ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _amber.withValues(alpha: 0.45)),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: CustomPaint(
+                  key: const Key('dr_chart_view'),
+                  painter: _ChartPainter(
+                    crossing: _crossing,
+                    storedWakes: _storedWakes,
+                    wake: const <Offset>[_kStart],
+                    boat: _kStart,
+                    heading: _angleToward(_kStart, _kGoal),
+                    targetPoint: null,
+                    elapsed: _elapsed,
+                    chartOnly: true,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+          child: Wrap(
+            spacing: 16,
+            children: <Widget>[
+              _legend(l10n.t('dr.legend_tide'), const Color(0xFF7FB4C7)),
+              _legend(l10n.t('dr.legend_fog'), const Color(0xFFB9C4CC)),
+              _legend(l10n.t('dr.legend_rock'), const Color(0xFF5B6B78)),
+              _legend(l10n.t('dr.legend_goal'), _amber),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _fishing(AppLocalizations l10n) {
+    final bool dipped = _fishPhase == _FishPhase.dipped;
+    final bool reeling = _fishPhase == _FishPhase.reeling;
+    final String? caught = _caughtItemKey;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _modeHeader(
+          l10n,
+          l10n.t('dr.menu_fishing'),
+          _leaveToMenu,
+          trailing: TextButton(
+            onPressed: () => _showTackleBox(l10n),
+            child: Text(
+              l10n.t('dr.tackle_box'),
+              style: const TextStyle(color: _amber, fontSize: 14),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _amber.withValues(alpha: 0.45)),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: GestureDetector(
+                  key: const Key('dr_fishing_water'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _onFishingTap,
+                  child: CustomPaint(
+                    painter: _FishingPainter(
+                      elapsed: _elapsed,
+                      phase: _fishPhase,
+                      reelDone: _reelDone,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            children: <Widget>[
+              if (caught != null)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    const Icon(Icons.check_circle_outline,
+                        color: _amber, size: 17),
+                    const SizedBox(width: 7),
+                    Text(
+                      l10n.tf(
+                        'dr.fishing.caught',
+                        <String, Object?>{
+                          'item': l10n.t(_kFishNameKeys[caught]!),
+                        },
+                      ),
+                      style: const TextStyle(color: _paper, fontSize: 15),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  dipped
+                      ? l10n.t('dr.fishing.hook')
+                      : reeling
+                          ? l10n.t('dr.fishing.reel')
+                          : l10n.t('dr.fishing.idle'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: _muted, fontSize: 13.5),
+                ),
+              const SizedBox(height: 12),
+              _menuButton(
+                dipped
+                    ? l10n.t('dr.fishing.hook')
+                    : reeling
+                        ? l10n.t('dr.fishing.reel')
+                        : l10n.t('dr.fishing.wait'),
+                primary: dipped || reeling,
+                onPressed:
+                    _fishPhase == _FishPhase.waiting ? () {} : _onFishingTap,
+              ),
+              if (reeling) ...<Widget>[
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    for (int i = 0; i < _kReelTaps; i++)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: i < _reelDone
+                              ? _amber
+                              : _amber.withValues(alpha: 0.25),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _settings(AppLocalizations l10n) {
+    Widget row(String label, bool value, ValueChanged<bool> onChanged) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(color: _paper, fontSize: 16),
+              ),
+            ),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _modeHeader(l10n, l10n.t('app.settings'), _leaveToMenu),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Column(
+            children: <Widget>[
+              row(l10n.t('dr.sound'), _soundOn, (bool v) async {
+                setState(() => _soundOn = v);
+                final SharedPreferences prefs =
+                    await SharedPreferences.getInstance();
+                await prefs.setBool(_kSound, v);
+              }),
+              row(l10n.t('dr.haptics'), _hapticsOn, (bool v) async {
+                setState(() => _hapticsOn = v);
+                final SharedPreferences prefs =
+                    await SharedPreferences.getInstance();
+                await prefs.setBool(_kHaptics, v);
+                if (v) _buzz(1);
+              }),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -554,8 +1179,11 @@ class _DeadReckoningScreenState extends ConsumerState<DeadReckoningScreen>
   }
 }
 
-/// The chart: dark water, graticule, tide chevrons, fog banks, rocks, the
-/// chart-book wakes, the lighthouse with its turning beam, and Kai's boat.
+/// The chart: a tactical radar plot — dark water, graticule with corner
+/// coordinates, a teal tide-vector field (direction rotates and strength
+/// scales per region), fog banks, jagged rock hazards, the chart-book
+/// wakes fading by age, a 4-second radar sweep that lights whatever it
+/// passes, the lighthouse with its turning beam, and Kai's boat.
 class _ChartPainter extends CustomPainter {
   const _ChartPainter({
     required this.crossing,
@@ -565,6 +1193,8 @@ class _ChartPainter extends CustomPainter {
     required this.heading,
     required this.targetPoint,
     required this.elapsed,
+    this.sweepPeriod = 4.0,
+    this.chartOnly = false,
   });
 
   final _Crossing crossing;
@@ -575,8 +1205,29 @@ class _ChartPainter extends CustomPainter {
   final Offset? targetPoint;
   final double elapsed;
 
+  /// Seconds per sweep revolution: a full turn every four seconds.
+  final double sweepPeriod;
+
+  /// Chart-book view: wakes and water only — no boat, no live wake.
+  final bool chartOnly;
+
   Offset _px(Offset normalized, Size size) =>
       Offset(normalized.dx * size.width, normalized.dy * size.height);
+
+  double get _sweepAngle =>
+      (elapsed % sweepPeriod) / sweepPeriod * math.pi * 2 - math.pi / 2;
+
+  /// 0..1: how strongly the sweep's trailing wedge has just passed [px]
+  /// (1 = right on the leading edge, 0 = not lit).
+  double _sweepGlow(Offset px, Size size) {
+    final Offset c = size.center(Offset.zero);
+    final double bearing = math.atan2(px.dy - c.dy, px.dx - c.dx);
+    double diff = (bearing - _sweepAngle) % (math.pi * 2);
+    if (diff > math.pi) diff -= math.pi * 2;
+    if (diff < -math.pi) diff += math.pi * 2;
+    if (diff > 0 || diff < -0.6) return 0;
+    return 1 + diff / 0.6;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -591,7 +1242,22 @@ class _ChartPainter extends CustomPainter {
           colors: <Color>[Color(0xFF10222F), Color(0xFF070F16)],
         ).createShader(rect),
     );
-    // Graticule.
+    _drawGrid(canvas, size);
+    _drawTide(canvas, size);
+    _drawFog(canvas, size);
+    _drawRocks(canvas, size);
+    _drawStoredWakes(canvas, size);
+    _drawSweep(canvas, size);
+    if (!chartOnly) {
+      if (targetPoint != null) _drawHeadingGuide(canvas, size);
+      _drawWake(canvas, size);
+    }
+    _drawHarbor(canvas, size);
+    _drawLighthouse(canvas, size);
+    if (!chartOnly) _drawBoat(canvas, size);
+  }
+
+  void _drawGrid(Canvas canvas, Size size) {
     final Paint grid = Paint()
       ..color = Colors.white.withValues(alpha: 0.06)
       ..strokeWidth = 1;
@@ -601,30 +1267,61 @@ class _ChartPainter extends CustomPainter {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
       canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
     }
-    _drawTide(canvas, size);
-    _drawFog(canvas, size);
-    _drawRocks(canvas, size);
-    _drawStoredWakes(canvas, size);
-    if (targetPoint != null) _drawHeadingGuide(canvas, size);
-    _drawWake(canvas, size);
-    _drawHarbor(canvas, size);
-    _drawLighthouse(canvas, size);
-    _drawBoat(canvas, size);
+    // Chart frame + corner coordinates, the way a plotted sheet carries them.
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.10)
+        ..style = PaintingStyle.stroke,
+    );
+    void corner(String text, Offset pos, {bool rightAligned = false}) {
+      final TextPainter tp = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.5),
+            fontSize: 9,
+            fontFamily: 'monospace',
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, rightAligned ? pos - Offset(tp.width, 0) : pos);
+    }
+
+    corner("54°41'N", const Offset(6, 5));
+    corner("18°22'E", Offset(size.width - 6, 5), rightAligned: true);
+    corner("54°38'N", Offset(6, size.height - 15));
+    corner("18°26'E", Offset(size.width - 6, size.height - 15),
+        rightAligned: true);
   }
 
+  /// Tide as a field, not wallpaper: each chevron rotates with the local
+  /// current (the crossing's tide deflected by a smooth regional swirl)
+  /// and stretches/brightens with local strength. The mean vector still
+  /// agrees with the push the boat actually feels.
   void _drawTide(Canvas canvas, Size size) {
-    final Paint chevron = Paint()
-      ..color = const Color(0xFF7FB4C7).withValues(alpha: 0.45)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    final double arm = size.width * 0.016;
-    for (double gx = 0.07; gx < 1; gx += 0.14) {
-      for (double gy = 0.07; gy < 1; gy += 0.14) {
-        final Offset c = _px(Offset(gx, gy), size);
+    final double phase = crossing.tideAngle * 2.7;
+    for (double gx = 0.055; gx < 1; gx += 0.11) {
+      for (double gy = 0.055; gy < 1; gy += 0.11) {
+        final Offset n = Offset(gx, gy);
+        final double rot =
+            0.45 * math.sin(n.dx * 5.0 - n.dy * 3.5 + phase) +
+                0.22 * math.sin(n.dy * 7.0 + n.dx * 2.0 - phase);
+        final double scale =
+            0.9 + 0.45 * math.sin(n.dx * 9.0 + n.dy * 6.0 + phase * 1.7);
+        final double t = ((scale - 0.45) / 0.9).clamp(0.0, 1.0);
+        final Paint chevron = Paint()
+          ..color =
+              const Color(0xFF7FB4C7).withValues(alpha: 0.16 + 0.52 * t)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.3 + 0.8 * t
+          ..strokeCap = StrokeCap.round;
+        final double arm = size.width * 0.016 * (0.55 + 0.65 * t);
+        final Offset c = _px(n, size);
         canvas.save();
         canvas.translate(c.dx, c.dy);
-        canvas.rotate(crossing.tideAngle);
+        canvas.rotate(crossing.tideAngle + rot);
         final Path p = Path()
           ..moveTo(-arm * 0.6, -arm)
           ..lineTo(arm * 0.7, 0)
@@ -653,10 +1350,26 @@ class _ChartPainter extends CustomPainter {
     }
   }
 
+  /// Jagged rock silhouettes with a chart rim and danger ticks — a hazard
+  /// mark, never a dark hole. When the sweep passes, the rim flares amber.
   void _drawRocks(Canvas canvas, Size size) {
     for (final _Rock rock in crossing.rocks) {
       final Offset c = _px(rock.center, size);
       final double r = rock.radius * size.width;
+      final double glow = _sweepGlow(c, size);
+      if (glow > 0) {
+        canvas.drawCircle(
+          c,
+          r * 2.4,
+          Paint()
+            ..shader = RadialGradient(
+              colors: <Color>[
+                _amber.withValues(alpha: 0.30 * glow),
+                _amber.withValues(alpha: 0.0),
+              ],
+            ).createShader(Rect.fromCircle(center: c, radius: r * 2.4)),
+        );
+      }
       // Foam ring where the water breaks.
       canvas.drawCircle(
         c,
@@ -666,31 +1379,126 @@ class _ChartPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4,
       );
-      canvas.drawCircle(c, r, Paint()..color = const Color(0xFF2A3540));
-      canvas.drawCircle(
-        c + Offset(-r * 0.25, -r * 0.25),
-        r * 0.55,
-        Paint()..color = const Color(0xFF3A4756),
+      // Deterministic jagged outline from the rock's own position.
+      final math.Random rnd = math.Random(
+        (rock.center.dx * 10000).round() * 131 +
+            (rock.center.dy * 10000).round(),
       );
+      const int spikes = 8;
+      final List<Offset> verts = <Offset>[];
+      for (int i = 0; i < spikes; i++) {
+        final double a = (i / spikes) * math.pi * 2 + rnd.nextDouble() * 0.4;
+        final double rr = r * (0.62 + rnd.nextDouble() * 0.55);
+        verts.add(c + Offset(math.cos(a), math.sin(a)) * rr);
+      }
+      final Path rockPath = Path()..moveTo(verts.first.dx, verts.first.dy);
+      for (final Offset v in verts.skip(1)) {
+        rockPath.lineTo(v.dx, v.dy);
+      }
+      rockPath.close();
+      canvas.drawPath(rockPath, Paint()..color = const Color(0xFF232E38));
+      // Lit facet toward the light.
+      final Path facet = Path();
+      for (int i = 0; i < verts.length; i++) {
+        final Offset v = c + (verts[i] - c) * 0.52 + Offset(-r * 0.16, -r * 0.16);
+        if (i == 0) {
+          facet.moveTo(v.dx, v.dy);
+        } else {
+          facet.lineTo(v.dx, v.dy);
+        }
+      }
+      facet.close();
+      canvas.drawPath(
+        facet,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.07 + 0.10 * glow),
+      );
+      // Chart rim: pale normally, flaring amber under the sweep.
+      canvas.drawPath(
+        rockPath,
+        Paint()
+          ..color = glow > 0
+              ? _amber.withValues(alpha: 0.35 + 0.5 * glow)
+              : Colors.white.withValues(alpha: 0.26)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.3
+          ..strokeJoin = StrokeJoin.round,
+      );
+      // Danger ticks at the diagonals.
+      final Paint tick = Paint()
+        ..color = _paper.withValues(alpha: 0.35 + 0.4 * glow)
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round;
+      for (final double a in <double>[0.78, 2.36, 3.93, 5.50]) {
+        final Offset dir = Offset(math.cos(a), math.sin(a));
+        canvas.drawLine(c + dir * r * 1.35, c + dir * r * 1.72, tick);
+      }
     }
   }
 
+  /// Chart-book wakes fade by age: newest at full amber, each older run
+  /// stepping down, so the book reads as growing history, not one knot.
   void _drawStoredWakes(Canvas canvas, Size size) {
-    final Paint paint = Paint()
-      ..color = _amber.withValues(alpha: 0.30)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    for (final List<Offset> run in storedWakes) {
+    for (int i = 0; i < storedWakes.length; i++) {
+      final List<Offset> run = storedWakes[i];
       if (run.length < 2) continue;
-      final Path p = Path()..moveTo(_px(run.first, size).dx, _px(run.first, size).dy);
+      final int rank = storedWakes.length - 1 - i;
+      final double alpha =
+          rank == 0 ? 0.95 : rank == 1 ? 0.64 : rank == 2 ? 0.42 : 0.24;
+      final Paint paint = Paint()
+        ..color = _amber.withValues(alpha: alpha)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = rank == 0 ? 2.4 : 1.8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      final Offset first = _px(run.first, size);
+      final Path p = Path()..moveTo(first.dx, first.dy);
       for (final Offset pt in run) {
         final Offset q = _px(pt, size);
         p.lineTo(q.dx, q.dy);
       }
       canvas.drawPath(p, paint);
     }
+  }
+
+  /// The radar sweep: a translucent amber wedge trailing the leading
+  /// edge, drawn over fog and rock alike so the plot lights as it turns.
+  void _drawSweep(Canvas canvas, Size size) {
+    final Offset c = size.center(Offset.zero);
+    final double radius =
+        math.sqrt(size.width * size.width + size.height * size.height) / 2 *
+            1.05;
+    final double start = _sweepAngle - 0.6;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final Path wedge = Path()
+      ..moveTo(c.dx, c.dy)
+      ..arcTo(
+        Rect.fromCircle(center: c, radius: radius),
+        start,
+        0.6,
+        false,
+      )
+      ..close();
+    canvas.drawPath(
+      wedge,
+      Paint()
+        ..shader = SweepGradient(
+          colors: <Color>[
+            _amber.withValues(alpha: 0.0),
+            _amber.withValues(alpha: 0.13),
+          ],
+          transform: GradientRotation(start),
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawLine(
+      c,
+      c + Offset(math.cos(_sweepAngle), math.sin(_sweepAngle)) * radius,
+      Paint()
+        ..color = _amber.withValues(alpha: 0.45)
+        ..strokeWidth = 1.5,
+    );
+    canvas.restore();
   }
 
   void _drawHeadingGuide(Canvas canvas, Size size) {
@@ -813,6 +1621,20 @@ class _ChartPainter extends CustomPainter {
   void _drawBoat(Canvas canvas, Size size) {
     final Offset c = _px(boat, size);
     final double u = size.width * 0.020; // boat unit
+    final double glow = _sweepGlow(c, size);
+    if (glow > 0) {
+      canvas.drawCircle(
+        c,
+        u * 2.6,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              _amber.withValues(alpha: 0.35 * glow),
+              _amber.withValues(alpha: 0.0),
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: u * 2.6)),
+      );
+    }
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(heading);
@@ -842,5 +1664,230 @@ class _ChartPainter extends CustomPainter {
       old.boat != boat ||
       old.heading != heading ||
       old.targetPoint != targetPoint ||
-      old.elapsed != elapsed;
+      old.elapsed != elapsed ||
+      old.sweepPeriod != sweepPeriod ||
+      old.chartOnly != chartOnly;
+}
+
+/// The menu's backdrop: dark water, a faint graticule, drifting fog
+/// smudges and the radar sweep turning slowly behind the title.
+class _MenuWaterPainter extends CustomPainter {
+  const _MenuWaterPainter({required this.elapsed});
+
+  final double elapsed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFF0D1C28), Color(0xFF060D14)],
+        ).createShader(rect),
+    );
+    final Paint grid = Paint()
+      ..color = Colors.white.withValues(alpha: 0.05)
+      ..strokeWidth = 1;
+    for (int i = 1; i < 10; i++) {
+      final double x = size.width * i / 10;
+      final double y = size.height * i / 10;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+    for (final (double, double, double) fog in <(double, double, double)>[
+      (0.22, 0.30, 0.30),
+      (0.78, 0.62, 0.34),
+      (0.60, 0.18, 0.22),
+    ]) {
+      final Offset c = Offset(fog.$1 * size.width, fog.$2 * size.height);
+      final double r = fog.$3 * size.width;
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            colors: <Color>[
+              const Color(0xFFB9C4CC).withValues(alpha: 0.10),
+              const Color(0xFFB9C4CC).withValues(alpha: 0.0),
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: r)),
+      );
+    }
+    // Slow sweep (9s a revolution) under the title block.
+    final Offset center = size.center(Offset.zero);
+    final double radius =
+        math.sqrt(size.width * size.width + size.height * size.height) / 2 *
+            1.05;
+    final double sweep =
+        (elapsed % 9.0) / 9.0 * math.pi * 2 - math.pi / 2;
+    final double start = sweep - 0.6;
+    canvas.save();
+    canvas.clipRect(rect);
+    final Path wedge = Path()
+      ..moveTo(center.dx, center.dy)
+      ..arcTo(Rect.fromCircle(center: center, radius: radius), start, 0.6, false)
+      ..close();
+    canvas.drawPath(
+      wedge,
+      Paint()
+        ..shader = SweepGradient(
+          colors: <Color>[
+            _amber.withValues(alpha: 0.0),
+            _amber.withValues(alpha: 0.10),
+          ],
+          transform: GradientRotation(start),
+        ).createShader(rect),
+    );
+    canvas.drawLine(
+      center,
+      center + Offset(math.cos(sweep), math.sin(sweep)) * radius,
+      Paint()
+        ..color = _amber.withValues(alpha: 0.35)
+        ..strokeWidth = 1.5,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_MenuWaterPainter old) => old.elapsed != elapsed;
+}
+
+/// Slack water for fishing: the same dark chart water, a bobber riding
+/// the swell, its line running up out of frame, and ripples that widen
+/// while it waits — and flare when it dips.
+class _FishingPainter extends CustomPainter {
+  const _FishingPainter({
+    required this.elapsed,
+    required this.phase,
+    required this.reelDone,
+  });
+
+  final double elapsed;
+  final _FishPhase phase;
+  final int reelDone;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFF10222F), Color(0xFF070F16)],
+        ).createShader(rect),
+    );
+    final Paint grid = Paint()
+      ..color = Colors.white.withValues(alpha: 0.04)
+      ..strokeWidth = 1;
+    for (int i = 1; i < 10; i++) {
+      final double x = size.width * i / 10;
+      final double y = size.height * i / 10;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+
+    final bool dipped = phase != _FishPhase.waiting;
+    final double r = size.width * 0.026;
+    final double swell = math.sin(elapsed * 2) * 2.0;
+    double shake = 0;
+    if (phase == _FishPhase.reeling) {
+      shake = math.sin(elapsed * 26) * 1.6 * (1 - reelDone / 6);
+    }
+    final Offset bob = Offset(
+      size.width * 0.5 + shake,
+      size.height * 0.42 + swell + (dipped ? r * 0.55 : 0),
+    );
+
+    // Ripples widening from the bobber; stronger once it dips.
+    for (int k = 0; k < 2; k++) {
+      final double frac = (elapsed * 0.45 + k * 0.5) % 1;
+      final double rad = (r * (0.8 + frac * (dipped ? 4.2 : 2.6)));
+      canvas.drawCircle(
+        Offset(bob.dx, bob.dy + r * 0.35),
+        rad,
+        Paint()
+          ..color = Colors.white.withValues(
+              alpha: (1 - frac) * (dipped ? 0.38 : 0.20))
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+    }
+
+    // Line up out of frame toward the unseen rod.
+    final Offset rod = Offset(size.width * 0.88, -6);
+    final Path line = Path()
+      ..moveTo(bob.dx, bob.dy - r * 1.6)
+      ..quadraticBezierTo(
+        (bob.dx + rod.dx) / 2,
+        bob.dy * (dipped ? 0.62 : 0.42),
+        rod.dx,
+        rod.dy,
+      );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = _paper.withValues(alpha: 0.35)
+        ..strokeWidth = 1.2,
+    );
+
+    // Shadow under the float.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: bob + Offset(0, r * 0.75),
+        width: r * 2.6,
+        height: r * 0.9,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.35),
+    );
+
+    // The bobber: red over white, stem up, amber tip.
+    final Paint bodyPaint = Paint()..color = const Color(0xFFE2684B);
+    if (dipped) bodyPaint.color =
+        const Color(0xFFE2684B).withValues(alpha: 0.78);
+    canvas.drawCircle(bob, r, bodyPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: bob, radius: r),
+      0,
+      math.pi,
+      true,
+      Paint()..color = _paper.withValues(alpha: dipped ? 0.78 : 1.0),
+    );
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: bob + Offset(0, -r * 1.3),
+        width: 3,
+        height: r * 0.9,
+      ),
+      Paint()..color = const Color(0xFF14100A),
+    );
+    canvas.drawCircle(
+      bob + Offset(0, -r * 1.78),
+      r * 0.34,
+      Paint()..color = _amber,
+    );
+    canvas.drawCircle(
+      bob,
+      r,
+      Paint()
+        ..color = const Color(0xFF14100A).withValues(alpha: 0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    canvas.drawCircle(
+      bob + Offset(-r * 0.35, -r * 0.35),
+      r * 0.18,
+      Paint()..color = Colors.white.withValues(alpha: 0.5),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FishingPainter old) =>
+      old.elapsed != elapsed ||
+      old.phase != phase ||
+      old.reelDone != reelDone;
 }

@@ -33,8 +33,8 @@ void main() {
     await tester.pumpWidget(_host());
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Set sail'), findsOneWidget);
-    await tester.tap(find.text('Set sail'));
+    expect(find.text('SET SAIL'), findsOneWidget);
+    await tester.tap(find.text('SET SAIL'));
     await tester.pump(const Duration(milliseconds: 100));
 
     final Finder chart = find.byKey(const Key('dr_chart'));
@@ -72,7 +72,7 @@ void main() {
   testWidgets('the chart book survives a reopen', (WidgetTester tester) async {
     await tester.pumpWidget(_host());
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Set sail'), findsOneWidget);
+    expect(find.text('SET SAIL'), findsOneWidget);
 
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setInt('ntb.dead_reckoning.crossings.v1', 3);
@@ -82,5 +82,74 @@ void main() {
     await tester.pumpWidget(_host());
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('3 crossings logged'), findsOneWidget);
+  });
+
+  testWidgets('the menu routes to fishing, chart and settings', (tester) async {
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('DEAD RECKONING'), findsOneWidget);
+    expect(find.text('FISHING'), findsOneWidget);
+    expect(find.text('CHART'), findsOneWidget);
+    expect(find.text('SETTINGS'), findsOneWidget);
+
+    // Chart book view opens on the same chart key family.
+    await tester.tap(find.text('CHART'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('dr_chart_view')), findsOneWidget);
+    expect(find.text('Chart'), findsOneWidget);
+  });
+
+  testWidgets('fishing: dip, hook, reel, catch lands in the tackle box',
+      (tester) async {
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('FISHING'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('dr_fishing_water')), findsOneWidget);
+    expect(find.text('Waiting…'), findsOneWidget);
+
+    // Wait for the bobber to dip (random 2.2–5s): pump in fake time
+    // until the Hook! prompt appears, bounded well past the max delay.
+    bool dipped = false;
+    for (int i = 0; i < 60 && !dipped; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+      dipped = find.text('Hook!').evaluate().isNotEmpty;
+    }
+    expect(dipped, isTrue, reason: 'the bobber never dipped');
+
+    await tester.tap(find.text('Hook!'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Reel!'), findsOneWidget);
+
+    for (int i = 0; i < 5; i++) {
+      await tester.tap(find.text('Reel!'));
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('Caught:'), findsOneWidget);
+
+    await tester.tap(find.text('Tackle Box'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('×1'), findsOneWidget);
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('ntb.dead_reckoning.fishing.v1'), isNotNull);
+  });
+
+  testWidgets('settings toggles persist in the walled prefs', (tester) async {
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('SETTINGS'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(Switch), findsNWidgets(2));
+    await tester.tap(find.byType(Switch).first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byType(Switch).last);
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('ntb.dead_reckoning.sound.v1'), isFalse);
+    expect(prefs.getBool('ntb.dead_reckoning.haptics.v1'), isFalse);
   });
 }
