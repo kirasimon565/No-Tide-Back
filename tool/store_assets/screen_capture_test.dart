@@ -1398,7 +1398,7 @@ Future<void> main() async {
         // until the Data Points status line is actually in frame.
         await tester.pump(const Duration(milliseconds: 120));
         for (int i = 0;
-            i < 10 && find.text('Signal Lost').evaluate().isEmpty;
+            i < 10 && find.textContaining('Suite A-2').evaluate().isEmpty;
             i++) {
           await tester.drag(
             find.byType(ListView).first,
