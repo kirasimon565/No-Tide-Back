@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_config.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../models/phone_os.dart';
 import '../../providers/app_providers.dart';
@@ -19,6 +20,7 @@ import '../widgets/edge_swipe_back.dart';
 import '../widgets/phone_navigator.dart';
 import '../widgets/phone_wallpaper.dart';
 import 'blue_lab_screen.dart';
+import 'dead_reckoning_screen.dart';
 import 'wallpaper_picker_screen.dart';
 import 'evidence_vault_screen.dart';
 import 'hacking_tool_screen.dart';
@@ -115,6 +117,7 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         PhoneInboxScreen => 'inbox',
         NotesScreen => 'notes',
         BlueLabScreen => 'blue',
+        DeadReckoningScreen => 'dead_reckoning',
         EvidenceVaultScreen => 'evidence',
         PlayerProfileScreen => 'profile',
         SettingsScreen => 'settings',
@@ -169,8 +172,11 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
     // no filler — every tile opens a working screen. Messages, Notes,
     // Files and Terminal ride the dock; Blue, Profile and Settings sit
     // in the home grid (Store lives in the drawer); the drawer lists
-    // all eight alphabetically. Settings opens the Settings app, which
-    // reaches the wallpaper picker as one of its groups.
+    // them all alphabetically. Settings opens the Settings app, which
+    // reaches the wallpaper picker as one of its groups. Dead
+    // Reckoning (Kai's chart) joins the drawer as a ninth, bonus entry
+    // while AppConfig.deadReckoningEnabled holds; flag off and the
+    // catalogue is the original eight again.
     // (The retired titles "Signal Tuner" and "Evidence" never reach the
     // player: the tuner is Terminal, the vault is Files.)
     final List<_OsAppEntry> allApps = <_OsAppEntry>[
@@ -180,6 +186,13 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         painter: const FlaskPainter(),
         onTap: () => _openApp(const BlueLabScreen()),
       ),
+      if (AppConfig.deadReckoningEnabled)
+        _OsAppEntry(
+          id: 'dead_reckoning',
+          label: context.tr('app.dead_reckoning'),
+          painter: const ChartWakePainter(),
+          onTap: () => _openApp(const DeadReckoningScreen()),
+        ),
       _OsAppEntry(
         id: 'files',
         label: context.tr('app.files'),

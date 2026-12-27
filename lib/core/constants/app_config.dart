@@ -5,6 +5,13 @@ abstract final class AppConfig {
   static const String packageName = 'com.eyeswatchinggames.no_tide_back';
   static const String tagline = 'HORROR STORY';
 
+  /// DEAD RECKONING (Kai's boat minigame): the bonus chart app on the
+  /// phone home catalogue. Default ON; set false to remove the app from
+  /// the OS entirely (no drawer entry, no route). The minigame holds no
+  /// story flags and writes only its walled `ntb.dead_reckoning.*`
+  /// preferences, so hiding it can never strand a save.
+  static const bool deadReckoningEnabled = true;
+
   /// The one version string the UI displays.
   ///
   /// Baked in at build time from the repository-root `VERSION` file by

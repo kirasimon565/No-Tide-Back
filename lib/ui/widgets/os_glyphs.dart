@@ -213,6 +213,52 @@ class FlaskPainter extends CustomPainter {
   bool shouldRepaint(FlaskPainter old) => false;
 }
 
+/// Dead Reckoning (Kai's chart): an amber dashed course over silver
+/// water, the boat at the far end and the light beyond it.
+class ChartWakePainter extends CustomPainter {
+  const ChartWakePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Paint silver = Paint()
+      ..color = const Color(0xFFC9D2D9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    for (final double fy in <double>[0.72, 0.84]) {
+      final Path wave = Path()..moveTo(w * 0.12, h * fy);
+      wave.quadraticBezierTo(w * 0.30, h * (fy - 0.08), w * 0.48, h * fy);
+      wave.quadraticBezierTo(w * 0.66, h * (fy + 0.08), w * 0.88, h * fy);
+      canvas.drawPath(wave, silver);
+    }
+    final Paint amber = Paint()
+      ..color = const Color(0xFFF0A92E)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    final Offset a = Offset(w * 0.18, h * 0.62);
+    final Offset b = Offset(w * 0.78, h * 0.24);
+    final Offset dir = b - a;
+    final double len = dir.length;
+    final Offset unit = dir / len;
+    for (double d = 0; d < len; d += w * 0.09) {
+      final double end = math.min(d + w * 0.045, len);
+      canvas.drawLine(a + unit * d, a + unit * end, amber);
+    }
+    canvas.drawCircle(b, w * 0.045, Paint()..color = const Color(0xFFF0A92E));
+    canvas.drawCircle(
+      Offset(w * 0.86, h * 0.16),
+      w * 0.035,
+      Paint()..color = const Color(0xFFFFE9B0).withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(ChartWakePainter old) => false;
+}
+
 /// Settings (the wallpaper picker door): a gear in the same silver
 /// line-work as the flask — ring, eight teeth, hub.
 class GearPainter extends CustomPainter {
