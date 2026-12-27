@@ -13,6 +13,7 @@ import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
+import '../../providers/language_provider.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/dossier_header.dart';
 import 'signal_tuner_screen.dart';
@@ -153,15 +154,19 @@ class _HackingToolScreenState extends ConsumerState<HackingToolScreen>
   }
 
   void _seedLog() {
+    // initState cannot touch inherited widgets, so the seed lines resolve
+    // through the language provider rather than the context.
+    final AppLocalizations l10n =
+        AppLocalizations.forLocale(ref.read(languageProvider));
     _log.addAll(<String>[
-      context.l10n.tf('tool.log_target', <String, Object?>{
+      l10n.tf('tool.log_target', <String, Object?>{
         'file': widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile,
       }),
-      context.l10n.tf('hack.log_noise', <String, Object?>{
+      l10n.tf('hack.log_noise', <String, Object?>{
         'pct': 70 + _random.nextInt(20),
       }),
-      context.tr('hack.log_frame02'),
-      context.tr('hack.log_carrier_clear'),
+      l10n.t('hack.log_frame02'),
+      l10n.t('hack.log_carrier_clear'),
     ]);
   }
 

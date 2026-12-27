@@ -13,6 +13,7 @@ import '../../models/signal_tuner_math.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
+import '../../providers/language_provider.dart';
 import '../../services/audio_service.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/media_viewer_overlay.dart';
@@ -102,13 +103,17 @@ class _SignalTunerScreenState extends ConsumerState<SignalTunerScreen>
         SignalTunerMath.minAmplitude + _random.nextDouble() * 0.6;
     _targetPhase = _random.nextDouble() * math.pi * 2;
     _playerPhase = _targetPhase + 1.8; // never start aligned
+    // initState cannot touch inherited widgets, so the seed lines resolve
+    // through the language provider rather than the context.
+    final AppLocalizations l10n =
+        AppLocalizations.forLocale(ref.read(languageProvider));
     _log.addAll(<String>[
-      context.l10n.tf('tool.log_target', <String, Object?>{
+      l10n.tf('tool.log_target', <String, Object?>{
         'file': widget.targetFile.isEmpty ? 'unknown.bin' : widget.targetFile,
       }),
-      context.tr('sig.log_match'),
-      context.tr('sig.log_nudge'),
-      context.tr('sig.log_lockout'),
+      l10n.t('sig.log_match'),
+      l10n.t('sig.log_nudge'),
+      l10n.t('sig.log_lockout'),
     ]);
     _audio = ref.read(audioServiceProvider);
     _ticker.addListener(_onTick);
