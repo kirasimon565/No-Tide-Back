@@ -216,6 +216,34 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
+    testWidgets('the splash primary stays a contained centered plate',
+        (WidgetTester tester) async {
+      // The hero CTA hugs its label: 54px tall, at most 300px wide,
+      // centered on the surface — at phone and tablet widths alike,
+      // never a full-bleed band across the cover art.
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final Size surface in <Size>[
+        const Size(360, 640),
+        const Size(820, 1180),
+      ]) {
+        await tester.binding.setSurfaceSize(surface);
+        await tester.pumpWidget(
+          _host(const SplashAuthScreen(), store: offlineStore),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        final Finder plate = find.bySemanticsLabel('Start Game');
+        expect(plate, findsOneWidget, reason: '$surface');
+        final Size size = tester.getSize(plate);
+        expect(size.height, 54, reason: '$surface');
+        expect(size.width, lessThanOrEqualTo(300), reason: '$surface');
+        expect(tester.getCenter(plate).dx, closeTo(surface.width / 2, 1),
+            reason: '$surface');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('dossier masthead fits the narrowest phone without overflow',
         (WidgetTester tester) async {
       // 320dp is the floor for a phone; the name column must survive it with

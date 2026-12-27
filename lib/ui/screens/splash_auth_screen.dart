@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/app_localizations.dart';
@@ -11,7 +12,6 @@ import '../../core/theme/app_colors.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
-import '../../services/haptics_service.dart';
 import 'episode_waiting_screen.dart';
 import 'phone_home_screen.dart';
 import 'player_setup_screen.dart';
@@ -334,7 +334,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 48),
+                  const SizedBox(height: 56),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
                     child: Row(
@@ -367,10 +367,12 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
   }
 }
 
-/// The one hero action: a 280×64 outlined plate with a play triangle and a lid
-/// of clean sans-serif — "Start Game" on first arrival, "Continue" once the
-/// story has begun. Pressing it scales briefly to 0.97× with a medium haptic,
-/// then the splash's navigation takes over.
+/// The one hero action: a contained 54px outlined plate with a play glyph
+/// and a lid of clean sans-serif — "Start Game" on first arrival, "Continue"
+/// once the story has begun. The plate hugs its label (32px of padding a
+/// side, capped at 300px wide, never edge-to-edge) so it reads as a button
+/// on the art, not a band across it. Pressing it scales briefly to 0.96×
+/// with a medium haptic, then the splash's navigation takes over.
 class _PrimaryButton extends StatefulWidget {
   const _PrimaryButton({
     required this.label,
@@ -391,7 +393,7 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
 
   void _handleTap() {
     if (widget.onPressed == null || widget.busy) return;
-    unawaited(const HapticsService().closeThud());
+    unawaited(HapticFeedback.mediumImpact());
     widget.onPressed!();
   }
 
@@ -411,16 +413,21 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
         onTap: _handleTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedScale(
-          scale: _pressed && enabled ? 0.97 : 1,
+          scale: _pressed && enabled ? 0.96 : 1,
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
           child: Container(
-            constraints: const BoxConstraints(minWidth: 280, minHeight: 64),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            constraints: const BoxConstraints(
+              maxWidth: 300,
+              minHeight: 54,
+              maxHeight: 54,
+            ),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 32),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.10),
-              border: Border.all(color: border, width: 2),
-              borderRadius: BorderRadius.circular(16),
+              color: Colors.black.withValues(alpha: 0.55),
+              border: Border.all(color: border, width: 1),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: ExcludeSemantics(
               child: Row(
@@ -428,15 +435,15 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
                 children: <Widget>[
                   if (widget.busy)
                     SizedBox(
-                      width: 20,
-                      height: 20,
+                      width: 16,
+                      height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(ink),
                       ),
                     )
                   else
-                    Icon(Icons.play_arrow_rounded, size: 20, color: ink),
+                    Icon(Icons.play_arrow_rounded, size: 14, color: ink),
                   const SizedBox(width: 10),
                   // Loose flex: at real font metrics the label simply takes
                   // its width, but the row can never overflow its plate.
@@ -446,7 +453,7 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
                       widget.label,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: 17,
                         fontWeight: FontWeight.w500,
                         color: ink,
                       ),

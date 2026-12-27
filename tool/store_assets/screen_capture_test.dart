@@ -42,6 +42,7 @@ import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
 import 'package:no_tide_back/ui/screens/blue_lab_screen.dart';
 import 'package:no_tide_back/ui/screens/notes_screen.dart';
+import 'package:no_tide_back/ui/screens/splash_auth_screen.dart';
 import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
@@ -146,6 +147,21 @@ class _LockedEconomyNotifier extends EconomyNotifier {
   @override
   PlayerEconomyState build() =>
       const PlayerEconomyState(multimediaUnlocked: false);
+}
+
+/// Signed-in economy for the splash captures: the splash primary reads
+/// "Continue" only once a uid is known, the account has restored and the
+/// story has begun (see the splash capture block in main()).
+class _SignedInEconomyNotifier extends EconomyNotifier {
+  @override
+  PlayerEconomyState build() => const _SignedInEconomyState();
+}
+
+class _SignedInEconomyState extends PlayerEconomyState {
+  const _SignedInEconomyState() : super(multimediaUnlocked: true);
+
+  @override
+  bool get isSignedIn => true;
 }
 
 /// [_host] with the economy pinned locked (see [_LockedEconomyNotifier]).
@@ -1431,6 +1447,64 @@ Future<void> main() async {
       logicalHeight: 225,
     );
     await _seedHistory('en');
+    // Splash: the contained Continue plate over the cover art, in all
+    // three languages. Signed-in economy plus a begun save (past the
+    // part-1 opening checkpoint) so the primary reads "Continue"; the
+    // empty save is restored after, so no other capture sees it.
+    await isar.saveActive(const GameSaveState(
+      partNumber: 1,
+      instructionPointerIndex: 40,
+    ));
+    Widget splashHost(Locale locale) => (Widget child) => ProviderScope(
+          overrides: [
+            economyProvider.overrideWith(() => _SignedInEconomyNotifier()),
+            if (locale.languageCode == 'de')
+              languageProvider.overrideWith(() => _GermanLanguage()),
+            if (locale.languageCode == 'fr')
+              languageProvider.overrideWith(() => _FrenchLanguage()),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildNoTideBackTheme(),
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
+            home: child,
+          ),
+        );
+    Future<void> pumpLong(WidgetTester tester) async {
+      // The splash cross-fades in over 800ms and its Continue/Start Game
+      // choice waits on the parsed program; give both time to land.
+      for (int i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+    await _capture(
+      tester,
+      'review-splash-en',
+      const SplashAuthScreen(),
+      hostWrapper: splashHost(const Locale('en')),
+      runPrepareAsync: false,
+      prepare: () => pumpLong(tester),
+    );
+    await _capture(
+      tester,
+      'review-splash-de',
+      const SplashAuthScreen(),
+      hostWrapper: splashHost(const Locale('de')),
+      runPrepareAsync: false,
+      prepare: () => pumpLong(tester),
+    );
+    await _capture(
+      tester,
+      'review-splash-fr',
+      const SplashAuthScreen(),
+      hostWrapper: splashHost(const Locale('fr')),
+      runPrepareAsync: false,
+      prepare: () => pumpLong(tester),
+    );
     await isar.saveActive(const GameSaveState());
 
     // 7. Dossiers — character profiles (round 15). phone-7 is not in the upload
