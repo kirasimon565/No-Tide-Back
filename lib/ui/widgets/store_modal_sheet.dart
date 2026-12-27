@@ -843,7 +843,7 @@ class _CoinPackCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool featured = pack.tag == 'MOST POPULAR';
+    final bool featured = pack.sku == StoreSkus.coins500;
     final Color accent = featured ? AppColors.accentTide : AppColors.divider;
     return Container(
       decoration: BoxDecoration(
@@ -947,7 +947,7 @@ class _PaymentProgress extends StatelessWidget {
           const SizedBox(width: 11),
           Expanded(
             child: Text(
-              status.isEmpty ? 'OPENING STORE CHECKOUT...' : status,
+              status.isEmpty ? context.tr('store.status_opening') : status,
               style: AppTypography.labelDim.copyWith(
                 fontSize: 8,
                 color: AppColors.accentTide,
