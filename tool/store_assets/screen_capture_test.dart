@@ -1762,6 +1762,19 @@ Future<void> main() async {
                   sequenceOrder: sequenceOrder,
                 ),
               );
+          // Let the growth frame land (divider + fade), then jump — a
+          // programmatic jump, not a drag: dragging to the bottom would
+          // read the live run and clear the very rule being shot.
+          await tester.pump(const Duration(milliseconds: 400));
+          final ScrollableState scrollable =
+              tester.state<ScrollableState>(
+            find.descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            ),
+          );
+          scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+          await tester.pump(const Duration(milliseconds: 200));
         };
     await _capture(
       tester,
@@ -1771,6 +1784,7 @@ Future<void> main() async {
     await _capture(
       tester,
       'review-chat-divider-after',
+      runPrepareAsync: false,
       const ChatRoomScreen(threadId: 'group_island'),
       prepare: dividerProbe(
         'group_island',
@@ -1783,6 +1797,7 @@ Future<void> main() async {
     await _capture(
       tester,
       'review-chat-divider-dm',
+      runPrepareAsync: false,
       const ChatRoomScreen(threadId: 'dm_kai'),
       prepare: dividerProbe(
         'dm_kai',
@@ -1845,6 +1860,7 @@ Future<void> main() async {
     await _capture(
       tester,
       'review-chat-divider-de',
+      runPrepareAsync: false,
       const ChatRoomScreen(threadId: 'group_island'),
       hostWrapper: _hostGerman,
       prepare: dividerProbe(
@@ -1926,6 +1942,7 @@ Future<void> main() async {
     await _capture(
       tester,
       'review-chat-divider-fr',
+      runPrepareAsync: false,
       const ChatRoomScreen(threadId: 'group_island'),
       hostWrapper: _hostFrench,
       prepare: dividerProbe(
