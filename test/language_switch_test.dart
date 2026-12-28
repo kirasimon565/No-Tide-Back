@@ -76,7 +76,7 @@ void main() {
   test('switching language mid-run keeps the stream alive and re-maps history',
       () async {
     final ProviderContainer container = ProviderContainer(
-      overrides: <Override>[
+      overrides: [
         ntbProgramProvider.overrideWith(
           (Ref ref) async {
             final String code = ref.watch(languageProvider).languageCode;
