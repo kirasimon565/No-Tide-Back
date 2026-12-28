@@ -426,7 +426,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('bubbles: name on the run head only, timestamp on its last',
+    testWidgets('bubbles: name on the run head only, timestamp on every bubble',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -468,8 +468,9 @@ void main() {
       expect(find.text('second consecutive line'), findsOneWidget);
       // The sender name rides only the first bubble of the run.
       expect(find.text('Abigail'), findsOneWidget);
-      // The outside timestamp rides only the last bubble of the run
-      // (one-minute gaps keep the cluster together).
+      // The outside timestamp rides every bubble, tucked under its own
+      // (one-minute gaps keep the cluster together for the NAME, but the
+      // stamps are per-message now).
       final Finder bubbles = find.byType(MessageBubble);
       // onMessage stamps each line onto the story clock, so read the
       // stamps back from state instead of trusting the injected literals.
@@ -487,11 +488,13 @@ void main() {
       );
       expect(
         find.descendant(of: bubbles, matching: find.text(stampOf(mine[1]))),
-        findsNothing,
+        findsOneWidget,
+        reason: 'timestamp on the middle bubble of the run',
       );
       expect(
         find.descendant(of: bubbles, matching: find.text(stampOf(mine[0]))),
-        findsNothing,
+        findsOneWidget,
+        reason: 'timestamp on the first bubble of the run',
       );
       expect(tester.takeException(), isNull);
     });
