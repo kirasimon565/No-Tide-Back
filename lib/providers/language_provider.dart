@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,14 +16,22 @@ import '../core/i18n/app_localizations.dart';
 class LanguageNotifier extends Notifier<Locale> {
   static const String prefKey = 'ntb.language';
 
+  /// Test seam for the device-locale read: production leaves this null
+  /// and resolves through the platform dispatcher. Widget tests cannot
+  /// fake the platform dispatcher's locale portably across SDKs, so the
+  /// picker test installs a German "device" here instead.
+  @visibleForTesting
+  static Locale Function()? deviceLocaleForTest;
+
   @override
   Locale build() {
     unawaited(_load());
     // Until the preference answers, start from the device language when
     // it is one we ship; otherwise English.
-    final String device =
-        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    return _fromCode(device) ?? const Locale('en');
+    final Locale device =
+        deviceLocaleForTest?.call() ??
+            WidgetsBinding.instance.platformDispatcher.locale;
+    return _fromCode(device.languageCode) ?? const Locale('en');
   }
 
   Future<void> _load() async {

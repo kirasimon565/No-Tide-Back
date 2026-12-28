@@ -20,9 +20,7 @@ import 'package:no_tide_back/ui/screens/studio_intro_screen.dart';
 /// the real app wires it — so a picker confirm re-renders the tree in the
 /// chosen language the way a player's phone does.
 Widget _liveHost(Widget child, {ProviderContainer? container}) {
-  return ProviderScope(
-    container: container,
-    child: Consumer(
+  final Widget hosted = Consumer(
       builder: (BuildContext context, WidgetRef ref, Widget? _) {
         return MaterialApp(
           theme: buildNoTideBackTheme(),
@@ -34,6 +32,11 @@ Widget _liveHost(Widget child, {ProviderContainer? container}) {
       },
     ),
   );
+  // An existing container is re-hosted uncontrolled (Riverpod 3 removed
+  // ProviderScope's container parameter); a fresh one gets a plain scope.
+  return container == null
+      ? ProviderScope(child: hosted)
+      : UncontrolledProviderScope(container: container, child: hosted);
 }
 
 /// Taps the studio intro away (the real affordance: tap after one second)
@@ -165,12 +168,10 @@ void main() {
 
   testWidgets('a German device pre-selects Deutsch with the checkmark',
       (WidgetTester tester) async {
-    final Locale? original =
-        tester.binding.platformDispatcher.localeTestValue;
-    tester.binding.platformDispatcher.localeTestValue = const Locale('de');
-    addTearDown(
-      () => tester.binding.platformDispatcher.localeTestValue = original,
-    );
+    // The "device" is German: the provider's default must resolve to de,
+    // and the picker must pre-select Deutsch off the back of it.
+    LanguageNotifier.deviceLocaleForTest = () => const Locale('de');
+    addTearDown(() => LanguageNotifier.deviceLocaleForTest = null);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.binding.setSurfaceSize(const Size(400, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
