@@ -1925,9 +1925,13 @@ Future<void> main() async {
             sequenceOrder: 515020,
           ),
         );
-        await tester.pump(const Duration(milliseconds: 400));
+        // Two frames for the slide-in to run (one pump only mounts it,
+        // with the card still travelling in from above the screen).
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(find.byIcon(Icons.close_rounded));
-        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
       },
     );
     await _seedHistory('de');
