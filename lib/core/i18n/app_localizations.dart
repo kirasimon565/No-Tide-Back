@@ -305,6 +305,11 @@ class AppLocalizations {
     'picker.eyebrow': 'the relay terminal',
     'picker.confirm': 'Continue',
     'picker.footer': 'You can change this later in Settings.',
+    'save.incompatible.title': 'Save incompatible',
+    'save.incompatible.body':
+        'This save is not compatible with the new language. Please start a new game.',
+    'save.incompatible.reset': 'Start new game',
+    'save.incompatible.later': 'Not now',
     'settings.playback.master_mute': 'Master mute',
     'settings.playback.master_mute_detail': 'silences all story audio',
     'settings.playback.pace': 'Message pace',
@@ -1696,11 +1701,6 @@ class AppLocalizations {
     'picker.eyebrow': 'the relay terminal',
     'picker.confirm': 'Continuer',
     'picker.footer': 'Vous pourrez changer cela plus tard dans les paramètres.',
-    'save.incompatible.title': 'Sauvegarde incompatible',
-    'save.incompatible.body':
-        'Cette sauvegarde n\'est pas compatible avec la nouvelle langue. Veuillez commencer une nouvelle partie.',
-    'save.incompatible.reset': 'Nouvelle partie',
-    'save.incompatible.later': 'Plus tard',
     'save.incompatible.title': 'Sauvegarde incompatible',
     'save.incompatible.body':
         'Cette sauvegarde n\'est pas compatible avec la nouvelle langue. Veuillez commencer une nouvelle partie.',

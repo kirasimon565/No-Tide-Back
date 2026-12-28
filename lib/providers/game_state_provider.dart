@@ -333,6 +333,7 @@ class GameScreenState {
     GameSaveState? save,
     String? bootStatus,
     String? bootError,
+    bool? saveIncompatible,
     bool clearBoot = false,
     String? packageNoticePart,
     bool clearPackageNotice = false,
