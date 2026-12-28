@@ -198,7 +198,7 @@
 @image id="ep2_p4_m054_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_full_waveform.jpg" caption="eine längere audio-wellenform das muster ist stabil bis zum ende, wo eine scharfe, unnatürliche spitze den rhythmus mitten im satz bricht"
 :: ep2_p4_c03_next
 @typing character="kathy" duration="2"
-@message id="ep2_p4_m055" chat="dm_kathy" sender="kathy" text="noch eins, aufnahme ist mit 08:58 gestempelt, das war vor sieben minuten, sie hat sie heute morgen aufgenommen"
+@message id="ep2_p4_m055" chat="dm_kathy" sender="kathy" text="noch eins, aufnahme ist mit 09:04 gestempelt, das war vor sieben minuten, sie hat sie heute morgen aufgenommen"
 @typing character="kathy" duration="2"
 @message id="ep2_p4_m056" chat="dm_kathy" sender="kathy" text="sie lebt gerade jetzt, vor sieben minuten lebte sie, sie ist immer noch hier"
 @typing character="kathy" duration="2"

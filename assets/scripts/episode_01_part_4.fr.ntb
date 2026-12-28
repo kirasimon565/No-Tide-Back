@@ -7,7 +7,7 @@
 @comment HOOK: sender_number_saved -> episode_02
 
 :: ep1_part4_climax
-@environment time="Nuit"
+@environment time="11:48 PM"
 @ui open="group_island"
 @online character="beatrice"
 @online character="abigail"
@@ -545,7 +545,7 @@
 @offline character="kathy"
 @offline character="kai"
 @comment typing indicators freeze
-@environment time="Connexion perdue" network="OFFLINE"
+@environment time="01:18 AM" network="OFFLINE"
 
 @delay seconds="3"
 @autosave slot="ep1_complete"

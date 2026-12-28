@@ -258,15 +258,16 @@ void main() {
       expect(errors, isEmpty, reason: errors.take(5).join('\n'));
 
       // And explicitly: the last scene of a part is bounded by the *next part's*
-      // first anchor. Part 1's finale had no ceiling before this, and ran to
-      // 01:24 AM — ninety minutes past the 11:24 PM that opens part 2.
+      // first anchor. Part 1's finale had no ceiling before this, and ran past
+      // the 08:12 AM that opens part 2's morning (the hacking scene runs
+      // overnight into it; 11:24 PM is that evening).
       final int p1Finale = program.instructions.indexWhere(
         (NtbNode n) => n.name == 'environment' && n.param('time') == '10:48 PM',
       );
       expect(p1Finale, greaterThanOrEqualTo(0));
       final StoryClockWindow finale = windowForAt(program, p1Finale)!;
-      expect(finale.cap, StoryClock.parse('11:24 PM'),
-          reason: 'the ceiling is part 2\'s opening, not the end of part 1');
+      expect(finale.cap, StoryClock.parse('08:12 AM'),
+          reason: 'the ceiling is part 2\'s morning anchor, not the end of part 1');
     });
 
     test('the authored anchors move forward, part after part', () async {
@@ -289,27 +290,32 @@ void main() {
       for (final String time in times) {
         DateTime current = StoryClock.parse(time)!;
         if (previous != null) {
-          // The story runs through one night: after midnight the wall clock wraps, so a
-          // jump backwards by hours is a genuine roll-over, while a small one is a
-          // script that states its scenes out of order.
-          if (current.isBefore(previous)) {
+          // Episode 1 spans several days (arrival day, the next morning and night,
+          // the day after, then Episode 2's dawn): after midnight the wall clock
+          // wraps, so a jump backwards by hours is a genuine roll-over, while a
+          // small one is a script that states its scenes out of order. A morning
+          // anchor to the same day's late night is legitimately ~15 hours, so the
+          // bound is 18 hours rather than half a day.
+          // Roll until after the previous anchor: Episode 1 crosses midnight
+          // several times, so one roll is not enough by the third day.
+          while (!current.isAfter(previous)) {
             current = current.add(const Duration(days: 1));
           }
           final Duration step = current.difference(previous);
           expect(step.inMinutes, greaterThan(0),
               reason: '$time does not move forward from the anchor before it');
-          expect(step.inHours, lessThan(12),
-              reason: '$time is more than half a day after ${StoryClock.format(previous)} '
-                  '— one of the two is probably the wrong side of midnight');
+          expect(step.inHours, lessThan(18),
+              reason: '$time is more than 18 hours after ${StoryClock.format(previous)} '
+                  '— no two authored anchors sit near a full day apart; one of them '
+                  'is probably on the wrong side of midnight');
         }
         previous = current;
       }
     });
 
     test('a long real scene stays before its next clock anchor', () async {
-      // The script uses descriptive labels such as "Later" and "Morning" in
-      // `@environment time=` too. Only numeric clock values bound a scene; Part
-      // 1's 10:48 PM finale is bounded by the real 11:24 PM opening of Part 2.
+      // Every shipped `@environment time=` is a numeric anchor now, so Part 1's
+      // 10:48 PM finale is bounded by Part 2's 08:12 AM morning anchor.
       final NtbProgram program = await NtbParser().parseEpisode(
         files: AppConfig.allScripts,
       );
@@ -318,7 +324,7 @@ void main() {
       );
       expect(anchor, greaterThanOrEqualTo(0));
       final StoryClockWindow window = windowForAt(program, anchor)!;
-      expect(window.cap, StoryClock.parse('11:24 PM'));
+      expect(window.cap, StoryClock.parse('08:12 AM'));
 
       int bubbles = 0;
       for (int j = anchor + 1; j < program.instructions.length; j++) {
@@ -335,10 +341,74 @@ void main() {
       }
       expect(bubbles, greaterThan(20),
           reason: 'this is the long scene whose clock must be bounded');
-      final DateTime last = StoryClock.parse(window.stampAt(bubbles))!;
+      DateTime last = StoryClock.parse(window.stampAt(bubbles))!;
+      // The finale now runs overnight toward the morning anchor, past
+      // midnight, so its last stamp re-parses onto the previous day.
+      if (last.isBefore(StoryClock.parse('10:48 PM')!)) {
+        last = last.add(const Duration(days: 1));
+      }
       expect(last.isAfter(StoryClock.parse('10:48 PM')!), isTrue);
-      expect(last.isBefore(StoryClock.parse('11:24 PM')!), isTrue,
-          reason: 'a bubble must not reach the next part\'s authored time');
+      expect(last.isBefore(window.endsAt!), isTrue,
+          reason: 'a bubble must not reach the next part\'s authored morning');
+    });
+
+    test('every shipped environment time is a numeric clock anchor', () async {
+      // Prose labels ("Morning", "Later", "Night") are not clock anchors: the
+      // runtime clears its scene window for them and the fallback pace then
+      // restarts the clock at 08:00 AM whatever the label says — an Afternoon
+      // or Night scene opening on a morning clock while the dialogue talks
+      // about evening. The shipped scripts state actual times.
+      final NtbProgram program = await NtbParser().parseEpisode(
+        files: AppConfig.allScripts,
+      );
+      final List<String> prose = program.instructions
+          .where((NtbNode n) =>
+              n.name == 'environment' &&
+              n.param('time').isNotEmpty &&
+              StoryClock.parse(n.param('time')) == null)
+          .map((NtbNode n) =>
+              'part ${n.partNumber} line ${n.lineNumber}: "${n.param('time')}"')
+          .toList();
+      expect(prose, isEmpty,
+          reason: 'prose @environment times found:\n${prose.join('\n')}');
+    });
+
+    test('times spoken in dialogue match the stamp on that bubble', () async {
+      // A character who says "leave at seven" under an 08:xx stamp (or marks
+      // 04:44 on a bubble stamped 04:50) reads as a broken clock however good
+      // the interpolation is. These are the lines that state a time; the
+      // bubble carrying them must carry that time (or, for a departure, that
+      // hour).
+      final NtbProgram program = await NtbParser().parseEpisode(
+        files: AppConfig.allScripts,
+      );
+      final Map<String, String> stamps = stampsByMessageId(program);
+      NtbNode byId(String id) => program.instructions.firstWhere(
+            (NtbNode n) => n.param('id') == id,
+          );
+
+      // Departure hour: Jessica asks about the eight o'clock boat in the
+      // 07:42 AM -> 08:55 AM scene, stamped in the 08 hour.
+      expect(byId('m011a_8').param('text'), contains('eight'));
+      expect(stamps['m011a_8'], startsWith('08:'));
+      // Still in the future when spoken: lab at nine, curfew at ten.
+      expect(stamps['m085_5'], '08:37 AM');
+      expect(stamps['m075_dm_1'], startsWith('09:'));
+      // Beatrice's scratch marks, twelve minutes apart.
+      expect(byId('ep2_p1_m055').param('text'), startsWith('04:50'));
+      expect(stamps['ep2_p1_m055'], '04:50 AM');
+      expect(byId('ep2_p1_m108').param('text'), contains('05:02'));
+      expect(byId('ep2_p1_m108').param('text'), contains('twelve minutes'));
+      expect(stamps['ep2_p1_m108'], '05:02 AM');
+      expect(byId('ep2_p1_m195').param('text'), contains('05:30'));
+      expect(stamps['ep2_p1_m195'], '05:30 AM');
+      // The dock move, and the recording Kathy timestamps seven minutes
+      // before her 09:11 AM bubble.
+      expect(byId('ep2_p3_m135').param('text'), contains('08:46'));
+      expect(stamps['ep2_p3_m135'], '08:46 AM');
+      expect(byId('ep2_p4_m055').param('text'), contains('09:04'));
+      expect(byId('ep2_p4_m055').param('text'), contains('seven minutes'));
+      expect(stamps['ep2_p4_m055'], '09:11 AM');
     });
   });
 
@@ -520,6 +590,48 @@ void main() {
   });
 }
 
+/// The stamp the runtime would give each message id, walked in file order.
+///
+/// Mirrors the provider's stamping (a counter reset at every anchor, a
+/// conversation gap when the thread changes) over the interpreter's window
+/// for the enclosing anchor. Choice branches are all walked, so a line after
+/// a choice may count sibling-branch bubbles the player never saw; the
+/// assertions using this helper are on lines before any choice, behind
+/// equal-length branches, or clamped by the next anchor, where the count
+/// cannot move the stamp.
+Map<String, String> stampsByMessageId(NtbProgram program) {
+  final Map<String, String> stamps = <String, String>{};
+  const Set<String> bubbleTypes = <String>{
+    'message',
+    'image',
+    'audio',
+    'video',
+    'notification',
+  };
+  StoryClockWindow? window;
+  int sceneStamps = 0;
+  String? lastThread;
+  for (int i = 0; i < program.instructions.length; i++) {
+    final NtbNode node = program.instructions[i];
+    if (node.name == 'environment' && node.param('time').isNotEmpty) {
+      window = windowForAt(program, i);
+      sceneStamps = 0;
+      lastThread = null;
+      continue;
+    }
+    final StoryClockWindow? currentWindow = window;
+    if (currentWindow == null || !bubbleTypes.contains(node.name)) continue;
+    sceneStamps++;
+    final bool newConversation = lastThread != node.param('chat');
+    lastThread = node.param('chat');
+    final String stamp =
+        currentWindow.stampAt(sceneStamps, sceneChanged: newConversation);
+    final String id = node.param('id');
+    if (id.isNotEmpty) stamps.putIfAbsent(id, () => stamp);
+  }
+  return stamps;
+}
+
 /// The window the interpreter would build for the anchor at [anchorIndex].
 ///
 /// Duplicates the interpreter's three-line measurement rather than reaching into it:
@@ -536,8 +648,9 @@ StoryClockWindow? windowForAt(NtbProgram program, int anchorIndex) {
   for (int i = anchorIndex + 1; i < program.instructions.length; i++) {
     final NtbNode node = program.instructions[i];
     // The next anchor may be in the *next part*: part 1 ends at 10:48 PM and part 2
-    // opens at 11:24 PM, and a scene that stops looking at the file boundary has no
-    // ceiling — which is how part 1's finale used to run to 01:24 AM, past part 2's
+    // opens at 08:12 AM the next morning, and a scene that stops looking at the
+    // file boundary has no ceiling — which is how part 1's finale used to run
+    // to 01:24 AM, past part 2's
     // opening. Counting stops at the boundary (the next part counts its own
     // bubbles), but the ceiling does not.
     if (node.partNumber != anchor.partNumber) {

@@ -166,7 +166,7 @@
 @typing character="beatrice" duration="1"
 @message id="m011a_7" chat="group_island" sender="beatrice" text="trotzdem seltsam."
 @typing character="jessica" duration="1"
-@message id="m011a_8" chat="group_island" sender="jessica" text="Kai sagte, wir fahren um sieben los, richtig?"
+@message id="m011a_8" chat="group_island" sender="jessica" text="Kai sagte, wir fahren um acht los, richtig?"
 @typing character="jessica" duration="4"
 @message id="m011a_9" chat="group_island" sender="jessica" text="Ich will das Boot nicht verpassen."
 @typing character="maya" duration="2"

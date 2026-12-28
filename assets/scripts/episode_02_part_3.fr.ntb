@@ -479,7 +479,7 @@
 @message id="ep2_p3_m134_r2" chat="group_island" sender="maya" text="vivante, ok, vivante c’est tout"
 :: ep2_p3_c11_next
 @typing character="beatrice" duration="2"
-@message id="ep2_p3_m135" chat="group_island" sender="beatrice" text="départ à 08 h 45, direct au quai, pas de bavardage, pas de lampes"
+@message id="ep2_p3_m135" chat="group_island" sender="beatrice" text="départ à 08 h 46, direct au quai, pas de bavardage, pas de lampes"
 @typing character="maya" duration="2"
 @message id="ep2_p3_m136" chat="group_island" sender="maya" text="et si quelqu’un nous voit"
 @typing character="beatrice" duration="2"

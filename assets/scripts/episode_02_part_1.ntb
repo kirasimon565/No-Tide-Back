@@ -196,7 +196,7 @@
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m054" chat="group_island" sender="abigail" text="okay nvm it stopped wait no it didnt"
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m055" chat="group_island" sender="beatrice" text="04:44 marking the time if it comes back we mark that too"
+@message id="ep2_p1_m055" chat="group_island" sender="beatrice" text="04:50 marking the time if it comes back we mark that too"
 @choice id="ep2_p1_c05"
   @reply text="Maya, move to the floor. Away from the desk wall."
     @goto ep2_p1_c05_r1
@@ -214,7 +214,7 @@
 @message id="ep2_p1_m057_r2" chat="group_island" sender="beatrice" text="if it stops when were loud well know it hears us"
 @goto ep2_p1_c05_next
 :: ep2_p1_c05_r3
-@message id="ep2_p1_m056_r3" chat="group_island" sender="beatrice" text="marked 04:44 desk wall soft scratch lasted maybe twelve seconds"
+@message id="ep2_p1_m056_r3" chat="group_island" sender="beatrice" text="marked 04:50 desk wall soft scratch lasted maybe twelve seconds"
 @message id="ep2_p1_m057_r3" chat="group_island" sender="maya" text="twelve seconds feels way longer when youre counting"
 @goto ep2_p1_c05_next
 :: ep2_p1_c05_next
@@ -370,7 +370,7 @@
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m107" chat="group_island" sender="abigail" text="same spot recording dont talk over it"
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m108" chat="group_island" sender="beatrice" text="04:57 second mark thirteen minutes after the first"
+@message id="ep2_p1_m108" chat="group_island" sender="beatrice" text="05:02 second mark twelve minutes after the first"
 @choice id="ep2_p1_c07"
   @reply text="Abi, get a photo of the wall. I want to see the spot."
     @goto ep2_p1_c07_r1
@@ -385,8 +385,8 @@
 @message id="ep2_p1_m110_r1" chat="group_island" sender="beatrice" text="good no flash was smart dont give ourselves away"
 @goto ep2_p1_c07_next
 :: ep2_p1_c07_r2
-@message id="ep2_p1_m109_r2" chat="group_island" sender="beatrice" text="marked 04:57 desk wall thirteen minutes after 04:44"
-@message id="ep2_p1_m110_r2" chat="group_island" sender="maya" text="thirteen minutes feels like a pattern i hate that it feels like a pattern"
+@message id="ep2_p1_m109_r2" chat="group_island" sender="beatrice" text="marked 05:02 desk wall twelve minutes after 04:50"
+@message id="ep2_p1_m110_r2" chat="group_island" sender="maya" text="twelve minutes feels like a pattern i hate that it feels like a pattern"
 @goto ep2_p1_c07_next
 :: ep2_p1_c07_r3
 @message id="ep2_p1_m109_r3" chat="group_island" sender="maya" text="moving slowly blanket dragging sorry"
@@ -509,7 +509,7 @@
 @typing character="maya" duration="2"
 @message id="ep2_p1_m140" chat="group_island" sender="maya" text="thank u for being bossy i actually mean it"
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m141" chat="group_island" sender="beatrice" text="walls quiet nothing since 04:57"
+@message id="ep2_p1_m141" chat="group_island" sender="beatrice" text="walls quiet nothing since 05:02"
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m142" chat="group_island" sender="abigail" text="no scratch no shadow almost like a normal sleepover"
 @typing character="maya" duration="2"
@@ -533,7 +533,7 @@
 @environment location="Home - Bedroom" time="05:16 AM"
 @ui open="group_island"
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m151" chat="group_island" sender="beatrice" text="scratch times 04:44 and 04:57 desk wall both times"
+@message id="ep2_p1_m151" chat="group_island" sender="beatrice" text="scratch times 04:50 and 05:02 desk wall both times"
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m152" chat="group_island" sender="abigail" text="pattern or scheduled ghost"
 @typing character="beatrice" duration="2"
@@ -664,9 +664,9 @@
 @typing character="maya" duration="2"
 @message id="ep2_p1_m194" chat="group_island" sender="maya" text="scratching third time desk wall"
 @typing character="abigail" duration="2"
-@message id="ep2_p1_m195" chat="group_island" sender="abigail" text="recording time 05:24 mark it bea"
+@message id="ep2_p1_m195" chat="group_island" sender="abigail" text="recording time 05:30 mark it bea"
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m196" chat="group_island" sender="beatrice" text="05:24 gaps are getting shorter"
+@message id="ep2_p1_m196" chat="group_island" sender="beatrice" text="05:30 gaps are getting shorter"
 @typing character="maya" duration="2"
 @message id="ep2_p1_m197" chat="group_island" sender="maya" text="shorter is bad that feels really bad"
 @typing character="abigail" duration="2"

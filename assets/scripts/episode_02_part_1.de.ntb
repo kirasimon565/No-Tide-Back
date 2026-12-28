@@ -196,7 +196,7 @@
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m054" chat="group_island" sender="abigail" text="ok egal, es hat aufgehört warte, nein, doch nicht."
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m055" chat="group_island" sender="beatrice" text="04:44. ich notiere die zeit. wenns zurückkommt, auch."
+@message id="ep2_p1_m055" chat="group_island" sender="beatrice" text="04:50. ich notiere die zeit. wenns zurückkommt, auch."
 @choice id="ep2_p1_c05"
   @reply text="Maya, geh auf den Boden. Weg von der Schreibtischwand."
     @goto ep2_p1_c05_r1
@@ -214,7 +214,7 @@
 @message id="ep2_p1_m057_r2" chat="group_island" sender="beatrice" text="wenn es aufhört, sobald wir laut sind, wissen wir, dass es uns hört."
 @goto ep2_p1_c05_next
 :: ep2_p1_c05_r3
-@message id="ep2_p1_m056_r3" chat="group_island" sender="beatrice" text="notiert: 04:44, schreibtischwand, leises kratzen, vielleicht zwölf sekunden."
+@message id="ep2_p1_m056_r3" chat="group_island" sender="beatrice" text="notiert: 04:50, schreibtischwand, leises kratzen, vielleicht zwölf sekunden."
 @message id="ep2_p1_m057_r3" chat="group_island" sender="maya" text="zwölf sekunden fühlen sich viel länger an, wenn man zählt."
 @goto ep2_p1_c05_next
 :: ep2_p1_c05_next
@@ -370,7 +370,7 @@
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m107" chat="group_island" sender="abigail" text="gleiche stelle. aufnahme läuft. redet nicht drüber."
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m108" chat="group_island" sender="beatrice" text="04:57, zweite notiz. dreizehn minuten nach der ersten."
+@message id="ep2_p1_m108" chat="group_island" sender="beatrice" text="05:02, zweite notiz. zwölf minuten nach der ersten."
 @choice id="ep2_p1_c07"
   @reply text="Abi, mach ein Foto von der Wand. Ich will die Stelle sehen."
     @goto ep2_p1_c07_r1
@@ -385,8 +385,8 @@
 @message id="ep2_p1_m110_r1" chat="group_island" sender="beatrice" text="gut. kein blitz war klug. verraten wir uns nicht."
 @goto ep2_p1_c07_next
 :: ep2_p1_c07_r2
-@message id="ep2_p1_m109_r2" chat="group_island" sender="beatrice" text="notiert: 04:57, schreibtischwand, dreizehn minuten nach 04:44."
-@message id="ep2_p1_m110_r2" chat="group_island" sender="maya" text="dreizehn minuten fühlt sich an wie ein muster. ich hasse, dass es sich anfühlt wie ein muster."
+@message id="ep2_p1_m109_r2" chat="group_island" sender="beatrice" text="notiert: 05:02, schreibtischwand, zwölf minuten nach 04:50."
+@message id="ep2_p1_m110_r2" chat="group_island" sender="maya" text="zwölf minuten fühlt sich an wie ein muster. ich hasse, dass es sich anfühlt wie ein muster."
 @goto ep2_p1_c07_next
 :: ep2_p1_c07_r3
 @message id="ep2_p1_m109_r3" chat="group_island" sender="maya" text="bewege mich langsam, decke schleift. sorry."
@@ -509,7 +509,7 @@
 @typing character="maya" duration="2"
 @message id="ep2_p1_m140" chat="group_island" sender="maya" text="danke fürs bossy-sein. ich meine das wirklich."
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m141" chat="group_island" sender="beatrice" text="wände ruhig. nichts seit 04:57."
+@message id="ep2_p1_m141" chat="group_island" sender="beatrice" text="wände ruhig. nichts seit 05:02."
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m142" chat="group_island" sender="abigail" text="kein kratzen, kein schatten. fast wie eine normale pyjamaparty."
 @typing character="maya" duration="2"
@@ -533,7 +533,7 @@
 @environment location="Zuhause - Schlafzimmer" time="05:16 AM"
 @ui open="group_island"
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m151" chat="group_island" sender="beatrice" text="kratzzeiter 04:44 und 04:57. beide male schreibtischwand."
+@message id="ep2_p1_m151" chat="group_island" sender="beatrice" text="kratzzeiter 04:50 und 05:02. beide male schreibtischwand."
 @typing character="abigail" duration="2"
 @message id="ep2_p1_m152" chat="group_island" sender="abigail" text="muster oder geplanter geist?"
 @typing character="beatrice" duration="2"
@@ -664,9 +664,9 @@
 @typing character="maya" duration="2"
 @message id="ep2_p1_m194" chat="group_island" sender="maya" text="kratzen, drittes mal, schreibtischwand."
 @typing character="abigail" duration="2"
-@message id="ep2_p1_m195" chat="group_island" sender="abigail" text="aufnahme, uhrzeit 05:24. notier es, bea."
+@message id="ep2_p1_m195" chat="group_island" sender="abigail" text="aufnahme, uhrzeit 05:30. notier es, bea."
 @typing character="beatrice" duration="2"
-@message id="ep2_p1_m196" chat="group_island" sender="beatrice" text="05:24. die abstände werden kürzer."
+@message id="ep2_p1_m196" chat="group_island" sender="beatrice" text="05:30. die abstände werden kürzer."
 @typing character="maya" duration="2"
 @message id="ep2_p1_m197" chat="group_island" sender="maya" text="kürzer ist schlecht. das fühlt sich richtig schlecht an."
 @typing character="abigail" duration="2"

@@ -479,7 +479,7 @@
 @message id="ep2_p3_m134_r2" chat="group_island" sender="maya" text="lebt, okay, lebt ist alles"
 :: ep2_p3_c11_next
 @typing character="beatrice" duration="2"
-@message id="ep2_p3_m135" chat="group_island" sender="beatrice" text="bewegung um 08:45, geradewegs zum steg, kein reden, keine taschenlampen"
+@message id="ep2_p3_m135" chat="group_island" sender="beatrice" text="bewegung um 08:46, geradewegs zum steg, kein reden, keine taschenlampen"
 @typing character="maya" duration="2"
 @message id="ep2_p3_m136" chat="group_island" sender="maya" text="was, wenn uns jemand sieht"
 @typing character="beatrice" duration="2"

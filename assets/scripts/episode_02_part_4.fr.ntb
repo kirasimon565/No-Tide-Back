@@ -198,7 +198,7 @@
 @image id="ep2_p4_m054_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_full_waveform.jpg" caption="une onde audio plus longue le motif est stable jusqu’à la fin, où un pic net et anormal brise le rythme au milieu d’une phrase"
 :: ep2_p4_c03_next
 @typing character="kathy" duration="2"
-@message id="ep2_p4_m055" chat="dm_kathy" sender="kathy" text="encore un truc, l’enregistrement est daté de 08 h 58, c’était il y a sept minutes, elle l’a enregistré ce matin"
+@message id="ep2_p4_m055" chat="dm_kathy" sender="kathy" text="encore un truc, l’enregistrement est daté de 09 h 04, c’était il y a sept minutes, elle l’a enregistré ce matin"
 @typing character="kathy" duration="2"
 @message id="ep2_p4_m056" chat="dm_kathy" sender="kathy" text="elle est vivante là maintenant, il y a sept minutes elle était vivante, elle est toujours ici"
 @typing character="kathy" duration="2"

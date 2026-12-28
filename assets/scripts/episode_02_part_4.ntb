@@ -198,7 +198,7 @@
 @image id="ep2_p4_m054_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_full_waveform.jpg" caption="a longer audio waveform the pattern is steady until the end, where a sharp, unnatural spike breaks the rhythm mid-sentence"
 :: ep2_p4_c03_next
 @typing character="kathy" duration="2"
-@message id="ep2_p4_m055" chat="dm_kathy" sender="kathy" text="one more thing recording's timestamped 08:58 that was seven minutes ago she recorded it this morning"
+@message id="ep2_p4_m055" chat="dm_kathy" sender="kathy" text="one more thing recording's timestamped 09:04 that was seven minutes ago she recorded it this morning"
 @typing character="kathy" duration="2"
 @message id="ep2_p4_m056" chat="dm_kathy" sender="kathy" text="she's alive right now seven minutes ago she was alive she's still here"
 @typing character="kathy" duration="2"

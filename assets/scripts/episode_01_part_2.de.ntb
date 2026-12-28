@@ -74,7 +74,7 @@
 @offline character="abigail"
 
 @delay seconds="3"
-@environment time="Morgens"
+@environment time="08:12 AM"
 
 :: ep1_part2_morning
 @ui open="group_island"
@@ -435,7 +435,7 @@
 @message id="ack_p2_n_8" chat="group_island" sender="maya" text="ist es jetzt ruhig"
 @typing character="kathy" duration="2"
 @message id="ack_p2_n_9" chat="group_island" sender="kathy" text="ruhig bleibt in euren zimmern bitte ich versuche es weiter"
-@environment time="Später"
+@environment time="12:36 AM"
 @typing character="maya" duration="2"
 @message id="ack_p2_g_3" chat="group_island" sender="maya" text="immer noch wach decke über mir"
 @typing character="beatrice" duration="2"

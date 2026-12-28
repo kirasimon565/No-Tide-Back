@@ -3,7 +3,7 @@
 :: ep1_part3_chaos
 :: ep1_part3_morning
 @ui open="group_island"
-@environment time="Matin"
+@environment time="08:15 AM"
 @online character="maya"
 @online character="beatrice"
 @online character="abigail"
@@ -168,7 +168,7 @@
 @message id="c020r1_1" chat="group_island" sender="maya" text="jess est pas dessus"
 @typing character="kathy" duration="2"
 @message id="c020r1_2" chat="group_island" sender="kathy" text="je peux pas encore dire pardon"
-@environment time="Après-midi"
+@environment time="03:18 PM"
 @typing character="maya" duration="2"
 @message id="m120_1" chat="group_island" sender="maya" text="toujours dans ta chambre bea c’est calme ici"
 @typing character="beatrice" duration="2"
@@ -260,7 +260,7 @@
 @typing character="mom" duration="2"
 @message id="m121_9" chat="dm_mom" sender="mom" text="Oh non, Beatrice va bien ?"
 :: ep1_evening3_2
-@environment time="Soirée"
+@environment time="07:42 PM"
 @ui open="group_island"
 @typing character="maya" duration="2"
 @message id="m122_1" chat="group_island" sender="maya" text="toujours sous la couverture mes yeux sont tellement fatigués"
