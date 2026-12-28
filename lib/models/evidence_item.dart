@@ -126,6 +126,32 @@ class EvidenceItem {
           'n': caseNumber.toString().padLeft(2, '0'),
         });
 
+  /// Wording-only rewrite for a language switch: the exhibit keeps its id,
+  /// number and provenance, its lines are re-read off the new locale's
+  /// `@add_evidence` node. `howItWasLearned` follows the same rule —
+  /// passing null keeps the filed value.
+  EvidenceItem copyWith({
+    String? title,
+    String? description,
+    String? howItWasLearned,
+  }) =>
+      EvidenceItem(
+        evidenceId: evidenceId,
+        episodeNumber: episodeNumber,
+        title: title ?? this.title,
+        description: description ?? this.description,
+        unlockedAt: unlockedAt,
+        imageAsset: imageAsset,
+        sourceCharacter: sourceCharacter,
+        isMultimediaBonus: isMultimediaBonus,
+        fromSample: fromSample,
+        caseNumber: caseNumber,
+        howItWasLearned: howItWasLearned ?? this.howItWasLearned,
+        titleKey: titleKey,
+        descriptionKey: descriptionKey,
+        descriptionArg: descriptionArg,
+      );
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'evidenceId': evidenceId,
         'episodeNumber': episodeNumber,

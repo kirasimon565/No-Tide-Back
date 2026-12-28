@@ -214,6 +214,15 @@ class GameScreenState {
   /// spinning forever with no explanation.
   final String? bootError;
 
+  /// True when the save on file cannot be mapped onto the current program:
+  /// its pointer no longer names the line it was saved on (the script
+  /// changed under it since) and no anchored node identifies where it
+  /// belongs. No interpreter is created in this state — resuming onto a
+  /// guessed line replays answered choices and skips pending ones, which
+  /// reads as a scrambled chat. The overlay host offers a reset instead;
+  /// the history stays browsable until the player chooses.
+  final bool saveIncompatible;
+
   int get unreadTotal =>
       unreadByThread.values.fold<int>(0, (int sum, int v) => sum + v);
 
@@ -380,6 +389,7 @@ class GameScreenState {
         save: save ?? this.save,
         bootStatus: clearBoot ? null : (bootStatus ?? this.bootStatus),
         bootError: clearBoot ? null : (bootError ?? this.bootError),
+        saveIncompatible: saveIncompatible ?? this.saveIncompatible,
         packageNoticePart: clearPackageNotice
             ? null
             : (packageNoticePart ?? this.packageNoticePart),
@@ -1144,6 +1154,30 @@ class GameStateNotifier extends Notifier<GameScreenState>
       _remapHistoryToProgram(resolved);
     }
 
+    // The saved pointer must still name the line it was saved on in THIS
+    // program. Locale twins guarantee that across a language switch; a
+    // script edited since the save was written does not, and resuming
+    // onto a guessed line scrambles the chat. An unmappable save stops
+    // here — no interpreter, history intact — and the overlay host
+    // offers the reset (see `saveIncompatible`).
+    final int? startIndex = validatedPointer(resolved, save);
+    if (startIndex == null) {
+      debugPrint(
+        'GameStateNotifier.resume: save pointer '
+        '${save.instructionPointerIndex} does not map onto the '
+        '${resolved.length}-instruction program '
+        '(scene ${save.currentSceneLabel}); holding for reset',
+      );
+      _interpreter = null;
+      state = state.copyWith(
+        isRunning: false,
+        interpreterStatus: InterpreterStatus.idle,
+        saveIncompatible: true,
+        clearBoot: true,
+      );
+      return;
+    }
+
     // **A finished episode hands over to the next one, if it is installed.**
     //
     // Without this a player who reached `@end_scene` is resumed onto the very same
@@ -1239,12 +1273,100 @@ class GameStateNotifier extends Notifier<GameScreenState>
         return;
       }
       _interpreter?.requestStop();
+      // Release the parks the old interpreter is suspended on, so the new
+      // one starts from a clean slate. The choice completer completes null:
+      // the old `_executeChoice` reads that as a clean pause and stops at
+      // its stop-check. The input completer is dropped, not completed —
+      // completing it would let the stopped interpreter emit its held line
+      // before the re-map, and leaving it armed would make the NEW
+      // interpreter's first `waitForPlayerInput` await a future nobody owns
+      // (the delivery hold then never lifts, and the story freezes on
+      // entering the thread the run is holding for).
+      _choiceCompleter?.complete(null);
+      _choiceCompleter = null;
+      _inputCompleter = null;
+      state = state.copyWith(
+        clearChoice: true,
+        clearWaitingOnThread: true,
+        pendingChoiceCost: -1,
+        pendingChoiceId: '',
+      );
       _remapHistoryToProgram(resolved);
       await resume(program: resolved);
       _programLanguageCode = locale.languageCode;
     } catch (error, stack) {
       debugPrint('GameStateNotifier: language swap fault: $error\n$stack');
     }
+  }
+
+  /// The node id at [pointer] in [program], recorded into the save at
+  /// every checkpoint (see [validatedPointer]). Empty when the node
+  /// carries no id or the program is not to hand.
+  static String _pointerAnchor(NtbProgram? program, int pointer) {
+    if (program == null || pointer < 0 || pointer >= program.length) {
+      return '';
+    }
+    return program.instructions[pointer].param('id');
+  }
+
+  /// Resolves a saved pointer against [program] — possibly re-parsed in
+  /// another language, possibly parsed from scripts that were edited
+  /// after the save was written.
+  ///
+  /// Returns the index to resume at, or null when the save cannot be
+  /// mapped onto this program honestly. Locale twins make the common
+  /// path trivial (same index, same node id, same scene). Drift is the
+  /// hostile case: lines inserted or deleted above the pointer leave
+  /// the stored index naming a *different* instruction, and resuming
+  /// there replays answered choices, skips the pending one and delivers
+  /// branch bodies as if they were the story — the scrambled chat this
+  /// guard exists to prevent. When the stored `pointer_node_id` anchor
+  /// still identifies exactly one instruction, the resume adopts that
+  /// instruction's index and the drift heals silently; when it
+  /// identifies none (or several), the caller must not guess.
+  int? validatedPointer(NtbProgram program, GameSaveState save) {
+    final int length = program.length;
+    if (length == 0) return null;
+    int pointer = save.instructionPointerIndex;
+    if (pointer < 0) return null;
+    // One past the last instruction is a finished run persisted between
+    // the final node and the loop exit; the end node re-runs and hands
+    // off. Anything further was never a position in this program.
+    if (pointer >= length) {
+      if (pointer == length) {
+        pointer = length - 1;
+      } else {
+        return null;
+      }
+    }
+    final String recordedScene = save.currentSceneLabel;
+    final Object? rawAnchor = save.variables['pointer_node_id'];
+    final String anchor = rawAnchor is String ? rawAnchor : '';
+    final bool sceneKnown = program.sceneIndex.containsKey(recordedScene);
+    bool sceneOkAt(int index) =>
+        !sceneKnown ||
+        program.sceneForIndex(index) == recordedScene ||
+        // Before the first `::` the scene reads 'start'; a checkpoint in
+        // the preamble (or a fresh save's default label) is not drift.
+        program.sceneForIndex(index) == 'start';
+    final String idAtPointer = program.instructions[pointer].param('id');
+    final bool anchorOk = anchor.isEmpty || anchor == idAtPointer;
+    if (anchorOk && sceneOkAt(pointer)) return pointer;
+
+    // The stored pointer no longer names the line it was saved on.
+    // Relocate by the anchored node id when it is unambiguous.
+    if (anchor.isEmpty) return null;
+    final List<int> hits = <int>[];
+    final List<int> inScene = <int>[];
+    for (int i = 0; i < length; i++) {
+      if (program.instructions[i].param('id') != anchor) continue;
+      hits.add(i);
+      if (sceneKnown && program.sceneForIndex(i) == recordedScene) {
+        inScene.add(i);
+      }
+    }
+    final List<int> candidates = inScene.isNotEmpty ? inScene : hits;
+    return candidates.length == 1 ? candidates.single : null;
   }
 
   /// Rewrites every delivered line's text (and media caption) in the new
@@ -1327,12 +1449,58 @@ class GameStateNotifier extends Notifier<GameScreenState>
       }
     }
 
-    if (!changed) return;
+    // Exhibits filed their wording in the pickup language. Script exhibits
+    // carry a stable id, so re-read title/description/learned off the new
+    // program's `@add_evidence` node like any other line. Keyed exhibits
+    // (Dart-side finds) resolve through l10n keys at display time and
+    // already follow the language — leave those alone.
+    List<EvidenceItem>? remappedEvidence;
+    if (state.evidence.isNotEmpty) {
+      final Map<String, NtbNode> evidenceNodes = <String, NtbNode>{
+        for (final NtbNode node in instructions)
+          if (node.name == 'add_evidence' && node.param('id').isNotEmpty)
+            node.param('id'): node,
+      };
+      if (evidenceNodes.isNotEmpty) {
+        bool evidenceChanged = false;
+        final List<EvidenceItem> updated = <EvidenceItem>[];
+        for (final EvidenceItem item in state.evidence) {
+          final NtbNode? node =
+              item.titleKey == null ? evidenceNodes[item.evidenceId] : null;
+          if (node == null) {
+            updated.add(item);
+            continue;
+          }
+          final String title =
+              interpolate(node.param('title', item.evidenceId));
+          final String description = interpolate(node.param('description'));
+          final String? learned = node.has('learned')
+              ? interpolate(node.param('learned'))
+              : item.howItWasLearned;
+          if (title == item.title &&
+              description == item.description &&
+              learned == item.howItWasLearned) {
+            updated.add(item);
+            continue;
+          }
+          evidenceChanged = true;
+          updated.add(item.copyWith(
+            title: title,
+            description: description,
+            howItWasLearned: learned,
+          ));
+        }
+        if (evidenceChanged) remappedEvidence = updated;
+      }
+    }
+
+    if (!changed && remappedEvidence == null) return;
     state = state.copyWith(
       threads: <ChatThread>[
         for (final ChatThread thread in state.threads)
           _previewAfterRemap(thread),
       ],
+      evidence: remappedEvidence,
     );
     unawaited(_trackAccountScopedWrite(_persistThreadState()));
   }
@@ -1363,7 +1531,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// "Standing at the end" is decided by the program, not by a stored flag: the
   /// instruction the save points at is the `@end_scene` of the last part of an
   /// episode, and an episode after that one is installed.
-  int? _handOffPart(GameSaveState save, NtbProgram program) {
+  int? _handOffPart(int index, GameSaveState save, NtbProgram program) {
     // **A hand-off that already happened is not an ending any more.**
     //
     // `_startNextEpisode` advances the save as it parks the chapter, so a player who
@@ -1377,7 +1545,6 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final bool alreadyHandled = save.variables['hand_off_from_episode'] != null;
     if (alreadyHandled) return null;
 
-    final int index = save.instructionPointerIndex;
     if (index < 0 || index >= program.instructions.length) return null;
     final NtbNode node = program.instructions[index];
     // Not at an ending: an ordinary resume.
@@ -1445,6 +1612,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // chapter screen resumes instead of handing off again — to the chapter after
       // the next one. Cleared by the new episode's own `@end_scene`.
       'hand_off_from_episode': save.episodeNumber,
+      // The pointer just moved to the new episode's first line; the anchor
+      // describing the ending must not travel with it, or the next resume
+      // would relocate onto the ending it just handed off from.
+      'pointer_node_id': _pointerAnchor(
+        program,
+        program.partStartIndex[episodeStartPart] ??
+            save.instructionPointerIndex,
+      ),
     };
     final GameSaveState fresh = save.copyWith(
       slotId: 'active',
@@ -1978,6 +2153,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
     try {
       final NtbInterpreter? interpreter = _interpreter;
       final int part = partNumberOverride ?? playerPart;
+      final int pointerIndex = instructionPointerOverride ??
+          interpreter?.instructionPointer ??
+          state.save?.instructionPointerIndex ??
+          0;
       final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
         slotId: slotId ?? _saveSlot,
         episodeNumber: partNumberOverride == null
@@ -1987,10 +2166,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         currentSceneLabel: sceneLabelOverride ??
             interpreter?.sceneLabel ??
             state.save?.currentSceneLabel,
-        instructionPointerIndex: instructionPointerOverride ??
-            interpreter?.instructionPointer ??
-            state.save?.instructionPointerIndex ??
-            0,
+        instructionPointerIndex: pointerIndex,
         environmentTime: state.environmentTime,
         environmentLocation: state.environmentLocation,
         environmentWeather: state.environmentWeather,
@@ -1999,6 +2175,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
           'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
           'player_name': _profile.playerName,
           'started_threads': _startedThreads.toList(),
+          'pointer_node_id': _pointerAnchor(_program, pointerIndex),
         },
         unlockedEvidenceIds:
             state.evidence.map((EvidenceItem e) => e.evidenceId).toList(),
@@ -2246,6 +2423,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
           'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
           'player_name': _profile.playerName,
           'started_threads': _startedThreads.toList(),
+          'pointer_node_id': _pointerAnchor(
+            _program,
+            interpreter?.instructionPointer ??
+                state.save?.instructionPointerIndex ??
+                0,
+          ),
         },
         achievements: state.achievements,
         updatedAt: DateTime.now(),
@@ -3041,6 +3224,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
       instructionPointerIndex: instructionPointer,
       partNumber: part,
       episodeNumber: AppConfig.episodeForPartIn(seasonScripts, part),
+      variables: <String, dynamic>{
+        ...current.variables,
+        'pointer_node_id': _pointerAnchor(_program, instructionPointer),
+      },
     );
     state = state.copyWith(save: next);
     final IsarService? service = _db;

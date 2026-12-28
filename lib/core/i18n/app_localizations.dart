@@ -1691,6 +1691,11 @@ class AppLocalizations {
     'picker.eyebrow': 'the relay terminal',
     'picker.confirm': 'Continuer',
     'picker.footer': 'Vous pourrez changer cela plus tard dans les paramètres.',
+    'save.incompatible.title': 'Sauvegarde incompatible',
+    'save.incompatible.body':
+        'Cette sauvegarde n\'est pas compatible avec la nouvelle langue. Veuillez commencer une nouvelle partie.',
+    'save.incompatible.reset': 'Nouvelle partie',
+    'save.incompatible.later': 'Plus tard',
     'settings.playback.master_mute': 'Tout couper',
     'settings.playback.master_mute_detail': 'coupe tout le son de l’histoire',
     'settings.playback.pace': 'Rythme des messages',

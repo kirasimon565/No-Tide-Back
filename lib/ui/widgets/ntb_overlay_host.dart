@@ -12,6 +12,7 @@ import '../../providers/language_provider.dart';
 import '../screens/episode_arrival_screen.dart';
 import '../screens/episode_download_screen.dart';
 import '../screens/hacking_tool_screen.dart';
+import 'common_widgets.dart';
 import 'floating_thought_overlay.dart';
 import 'glitch_effects.dart';
 import 'subtitle_overlay.dart';
@@ -142,6 +143,18 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     // reading another screen could therefore wait for a rebuild that never
     // came: the tool only ever appeared after a restart, which re-issues the
     // request from the save checkpoint.
+    // The incompatible-save plate re-arms whenever the flag rises. (The
+    // flag is already up before this host mounts on a cold launch, hence
+    // fireImmediately.)
+    ref.listenManual<bool>(
+      gameStateProvider.select((GameScreenState s) => s.saveIncompatible),
+      (bool? previous, bool next) {
+        if (next && previous != true && mounted) {
+          setState(() => _incompatibleDismissed = false);
+        }
+      },
+      fireImmediately: true,
+    );
     ref.listenManual<int>(
       gameStateProvider.select((GameScreenState s) => s.puzzleRequestSeq),
       (int? previous, int next) {
@@ -302,6 +315,84 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
                       color: _namesAnEpisode(state.showTextBanner!)
                           ? AppColors.accentCrimson
                           : AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        // The save on file does not map onto this program (the script
+        // changed under it, or it was written against another structure).
+        // No interpreter was started — guessing a line would scramble the
+        // chat — so the only honest moves are a fresh game or leaving the
+        // history to be read as it stands. Above every route, like the
+        // puzzle push, because a broken save must not hide behind a screen.
+        if (state.saveIncompatible && !_incompatibleDismissed)
+          Positioned.fill(
+            child: Material(
+              color: Colors.black.withValues(alpha: 0.78),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceCard,
+                        border: Border.all(color: AppColors.slateBorder),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Text(
+                            context.tr('save.incompatible.title'),
+                            style: AppTypography.scriptHeading.copyWith(
+                              fontSize: 20,
+                              color: AppColors.accentCrimson,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            context.tr('save.incompatible.body'),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 15,
+                              height: 1.45,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          ConsoleButton(
+                            label: context.tr('save.incompatible.reset'),
+                            premium: true,
+                            height: 50,
+                            onPressed: () {
+                              unawaited(
+                                ref
+                                    .read(gameStateProvider.notifier)
+                                    .startNewGame(),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 4),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => _incompatibleDismissed = true);
+                            },
+                            child: Text(
+                              context.tr('save.incompatible.later'),
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

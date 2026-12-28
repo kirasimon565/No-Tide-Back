@@ -1,8 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/models/chat_message.dart';
+import 'package:no_tide_back/models/chat_thread.dart';
+import 'package:no_tide_back/models/game_save_state.dart';
 import 'package:no_tide_back/models/ntb_ast_node.dart';
 import 'package:no_tide_back/providers/app_providers.dart';
 import 'package:no_tide_back/providers/game_state_provider.dart';
@@ -297,6 +300,335 @@ void main() {
       notifier.resolvePuzzle('win');
       await _poll(() => _bodies(notifier).contains('dritte Zeile'));
       expect(_bodies(notifier), <String>['erste Zeile', 'dritte Zeile']);
+    },
+  );
+
+  test(
+    'live swap during a delivery hold: entering the held thread continues in DE',
+    timeout: const Timeout(Duration(minutes: 2)),
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        LanguageNotifier.prefKey: 'en',
+      });
+      final ProviderContainer container = _container(<String, String>{
+        'en': _gateEn,
+        'de': _gateDe,
+      });
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      await notifier.startNewGame();
+      notifier.onUiOpen('group_island');
+
+      // One line into the unread DM, then the run holds for the player.
+      await _poll(() => notifier.state.waitingOnThreadId == 'dm_kathy');
+      expect(notifier.state.waitingOnThreadId, 'dm_kathy',
+          reason: 'fixture never parked at the delivery hold');
+      expect(_bodies(notifier, 'dm_kathy'), <String>['dm one']);
+
+      await container
+          .read(languageProvider.notifier)
+          .setLanguage(const Locale('de'));
+      // The held line lands in German; walking in lifts the rest of the hold.
+      await _poll(() => _bodies(notifier, 'dm_kathy').contains('dm zwei'));
+      await notifier.openThread('dm_kathy');
+      await _poll(
+        () => _bodies(notifier, 'group_island').contains('Gruppe danach'),
+      );
+      expect(_bodies(notifier, 'dm_kathy'),
+          <String>['dm eins', 'dm zwei', 'dm drei']);
+      expect(_bodies(notifier, 'group_island'),
+          <String>['Gruppenzeile', 'Gruppe danach']);
+    },
+  );
+
+  test(
+    'live swap while parked at @wait_input: one tap continues (no stale completer)',
+    timeout: const Timeout(Duration(minutes: 2)),
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        LanguageNotifier.prefKey: 'en',
+      });
+      final ProviderContainer container = _container(<String, String>{
+        'en': _waitEn,
+        'de': _waitDe,
+      });
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      await notifier.startNewGame();
+      notifier.onUiOpen('group_island');
+      await _poll(
+        () =>
+            notifier.state.interpreterStatus ==
+                InterpreterStatus.awaitingInput &&
+            _bodies(notifier).contains('before the gate'),
+      );
+
+      await container
+          .read(languageProvider.notifier)
+          .setLanguage(const Locale('de'));
+      await _poll(
+        () =>
+            notifier.state.interpreterStatus ==
+            InterpreterStatus.awaitingInput,
+      );
+
+      // Pre-fix the new interpreter awaited the previous run's input
+      // completer, woke on this tap, then parked on a second completer
+      // nobody completed — the story froze at the gate.
+      notifier.tapToContinue();
+      await _poll(
+        () => _bodies(notifier).contains('nach dem Tor'),
+        seconds: 10,
+      );
+      expect(_bodies(notifier),
+          <String>['vor dem Tor', 'nach dem Tor'],
+          reason: 'the tap gate never lifted after the swap');
+    },
+  );
+
+  test('validatedPointer: twins pass, drift relocates or refuses', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      LanguageNotifier.prefKey: 'en',
+    });
+    final ProviderContainer container = _container(choiceSources);
+    addTearDown(container.dispose);
+    final GameStateNotifier notifier =
+        container.read(gameStateProvider.notifier);
+
+    final NtbProgram program = NtbParser().parseSource('''
+@set home_safe = true
+:: s1
+@message id="a1" chat="group_island" sender="maya" text="one"
+@message id="a2" chat="group_island" sender="maya" text="two"
+:: s2
+@message id="dup" chat="group_island" sender="maya" text="first dup"
+@choice id="c1"
+  @reply text="pick"
+@message id="dup" chat="group_island" sender="maya" text="second dup"
+@message id="a3" chat="group_island" sender="maya" text="three"
+''');
+    int idxOf(String id) => program.instructions
+        .indexWhere((NtbNode n) => n.param('id') == id);
+    GameSaveState saveAt(int pointer, String scene, String anchor) =>
+        GameSaveState(
+          instructionPointerIndex: pointer,
+          currentSceneLabel: scene,
+          variables: <String, dynamic>{'pointer_node_id': anchor},
+        );
+
+    final int choice = idxOf('c1');
+    // Clean twin: pointer, anchor and scene all agree.
+    expect(notifier.validatedPointer(program, saveAt(choice, 's2', 'c1')),
+        choice);
+    // Legacy save (no anchor key value): scene agreement is enough.
+    expect(notifier.validatedPointer(program, saveAt(choice, 's2', '')), choice);
+    // Preamble pointer: scene reads 'start' before the first label; a
+    // recorded label must not read as drift there.
+    expect(notifier.validatedPointer(program, saveAt(0, 's1', '')), 0);
+    // One past the end is a finished run: resumes on the last node.
+    expect(
+      notifier.validatedPointer(
+        program,
+        saveAt(program.length, 's2', idxOf('a3') >= 0 ? 'a3' : ''),
+      ),
+      program.length - 1,
+    );
+    // Out of bounds / negative: unmappable.
+    expect(
+        notifier.validatedPointer(
+            program, saveAt(program.length + 5, 's2', 'c1')),
+        isNull);
+    expect(notifier.validatedPointer(program, saveAt(-1, 's2', 'c1')),
+        isNull);
+    // Drifted within the scene: anchor identifies the choice uniquely.
+    final int dup2 = program.instructions.lastIndexWhere(
+        (NtbNode n) => n.param('id') == 'dup');
+    expect(notifier.validatedPointer(program, saveAt(dup2, 's2', 'c1')),
+        choice);
+    // Drifted across scenes: unique anchor relocates anywhere.
+    expect(
+        notifier.validatedPointer(
+            program, saveAt(idxOf('a3'), 's1', 'a1')),
+        idxOf('a1'));
+    // Ambiguous anchor (the id is reused inside the recorded scene):
+    // refuse rather than guess.
+    expect(
+        notifier.validatedPointer(
+            program, saveAt(idxOf('a1'), 's2', 'dup')),
+        isNull);
+    // Drifted with no anchor to relocate by: refuse.
+    expect(
+        notifier.validatedPointer(
+            program, saveAt(idxOf('a1'), 's2', '')),
+        isNull);
+  });
+
+  test(
+    'unmappable save: resume holds with saveIncompatible, reset starts clean',
+    timeout: const Timeout(Duration(minutes: 2)),
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        LanguageNotifier.prefKey: 'en',
+      });
+      final NtbProgram program = NtbParser().parseSource(_choiceEn);
+      final int m1Index = program.instructions
+          .indexWhere((NtbNode n) => n.param('id') == 'm1');
+      final IsarService db = IsarService.available!;
+
+      // A save written against a different structure: its pointer names
+      // nothing in the installed program.
+      await db.saveActive(GameSaveState(
+        slotId: 'active',
+        episodeNumber: 1,
+        partNumber: 1,
+        currentSceneLabel: 'ep1_start',
+        instructionPointerIndex: program.length + 500,
+        variables: <String, dynamic>{
+          ...GameSaveStateDefaults.variables,
+          'pointer_node_id': 'c1',
+        },
+        runId: 'run_crafted',
+      ));
+      await db.saveThreads(ChatThreads.seed);
+      await db.saveMessages('group_island', <ChatMessage>[
+        ChatMessage(
+          scriptMessageId: 'm1',
+          threadId: 'group_island',
+          senderId: 'abigail',
+          messageType: MessageType.text,
+          bodyText: 'first line',
+          sequenceOrder: m1Index,
+          runId: 'run_crafted',
+        ),
+      ]);
+
+      final ProviderContainer container = _container(choiceSources);
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      await notifier.resume();
+
+      expect(notifier.state.saveIncompatible, isTrue,
+          reason: 'an unmappable pointer must hold for reset, not resume');
+      expect(notifier.state.isRunning, isFalse);
+      // The history is untouched and still readable.
+      expect(_bodies(notifier), contains('first line'));
+
+      // The offered reset starts a clean run in the current language.
+      await notifier.startNewGame();
+      notifier.onUiOpen('group_island');
+      await _poll(() => _bodies(notifier).contains('first line'));
+      expect(notifier.state.saveIncompatible, isFalse);
+    },
+  );
+
+  test(
+    'drifted save with an anchor: cold DE resume relocates onto the choice',
+    timeout: const Timeout(Duration(minutes: 2)),
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        LanguageNotifier.prefKey: 'de',
+      });
+      final NtbProgram en = NtbParser().parseSource(_choiceEn);
+      int idxOf(NtbProgram p, String id) =>
+          p.instructions.indexWhere((NtbNode n) => n.param('id') == id);
+      final IsarService db = IsarService.available!;
+
+      // The script grew two lines above the choice after this save was
+      // written: the stored pointer now sits on m1, but the anchor still
+      // names the choice it was parked on.
+      await db.saveActive(GameSaveState(
+        slotId: 'active',
+        episodeNumber: 1,
+        partNumber: 1,
+        currentSceneLabel: 'ep1_start',
+        instructionPointerIndex: idxOf(en, 'm1'),
+        variables: <String, dynamic>{
+          ...GameSaveStateDefaults.variables,
+          'pointer_node_id': 'c1',
+        },
+        runId: 'run_crafted',
+      ));
+      await db.saveThreads(ChatThreads.seed);
+      await db.saveMessages('group_island', <ChatMessage>[
+        ChatMessage(
+          scriptMessageId: 'm1',
+          threadId: 'group_island',
+          senderId: 'abigail',
+          messageType: MessageType.text,
+          bodyText: 'first line',
+          sequenceOrder: idxOf(en, 'm1'),
+          runId: 'run_crafted',
+        ),
+        ChatMessage(
+          scriptMessageId: 'm2',
+          threadId: 'group_island',
+          senderId: 'maya',
+          messageType: MessageType.text,
+          bodyText: 'second line',
+          sequenceOrder: idxOf(en, 'm2'),
+          runId: 'run_crafted',
+        ),
+      ]);
+
+      final ProviderContainer container = _container(choiceSources);
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      await _poll(
+        () => container.read(languageProvider).languageCode == 'de',
+        seconds: 5,
+      );
+      await notifier.resume();
+
+      await _poll(() => notifier.state.activeChoice != null);
+      expect(notifier.state.saveIncompatible, isFalse);
+      expect(_optionTexts(notifier),
+          containsAll(<String>['bin unterwegs', 'gib mir eine Minute']),
+          reason: 'drifted pointer did not relocate onto the choice');
+      expect(_bodies(notifier),
+          <String>['erste Zeile', 'zweite Zeile']);
+
+      await notifier.chooseOption(notifier.state.activeChoice!.first);
+      await _poll(() => _bodies(notifier).contains('dritte Zeile'));
+      expect(_bodies(notifier).sublist(0, 3),
+          <String>['erste Zeile', 'zweite Zeile', 'bin unterwegs']);
+    },
+  );
+
+  test(
+    'evidence wording re-reads in the new language on swap',
+    timeout: const Timeout(Duration(minutes: 2)),
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        LanguageNotifier.prefKey: 'en',
+      });
+      final ProviderContainer container = _container(<String, String>{
+        'en': _evidenceEn,
+        'de': _evidenceDe,
+      });
+      addTearDown(container.dispose);
+      final GameStateNotifier notifier =
+          container.read(gameStateProvider.notifier);
+      await notifier.startNewGame();
+      notifier.onUiOpen('group_island');
+      await _poll(() => notifier.state.evidence.isNotEmpty);
+      expect(notifier.state.evidence.single.title, 'Old chart');
+      final int caseNumber = notifier.state.evidence.single.caseNumber;
+
+      await container
+          .read(languageProvider.notifier)
+          .setLanguage(const Locale('de'));
+      await _poll(
+        () => notifier.state.evidence.single.title == 'Alte Karte',
+      );
+      final item = notifier.state.evidence.single;
+      expect(item.description, 'Eine verblichene Karte.');
+      expect(item.howItWasLearned, 'Kai hat sie geschickt.');
+      expect(item.caseNumber, caseNumber,
+          reason: 'the exhibit keeps its number across the switch');
     },
   );
 }
