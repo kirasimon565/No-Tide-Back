@@ -65,6 +65,7 @@ import 'package:no_tide_back/ui/widgets/subtitle_overlay.dart';
 import 'package:no_tide_back/ui/widgets/media_viewer_overlay.dart'
     show AudioWaveformBubble;
 import 'package:no_tide_back/ui/screens/episode_download_screen.dart';
+import 'package:no_tide_back/ui/screens/language_picker_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_end_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_waiting_screen.dart';
 import 'package:no_tide_back/ui/screens/customize_screen.dart';
@@ -306,6 +307,28 @@ Widget _hostFrench(Widget child) {
         ...AppLocalizations.delegates,
       ],
       home: child,
+    ),
+  );
+}
+
+/// A host whose MaterialApp locale follows `languageProvider` in real
+/// time, mirroring app.dart — the pinned-locale hosts cannot show a
+/// mid-session switch, because their chrome was never going to move.
+Widget _hostLiveLocale(Widget child) {
+  return ProviderScope(
+    child: Consumer(
+      builder: (BuildContext context, WidgetRef ref, Widget? _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildNoTideBackTheme(),
+          locale: ref.watch(languageProvider),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            ...AppLocalizations.delegates,
+          ],
+          home: child,
+        );
+      },
     ),
   );
 }
@@ -2143,6 +2166,67 @@ Future<void> main() async {
       hostWrapper: splashHost(const Locale('fr')),
     );
     await isar.saveActive(const GameSaveState());
+
+    // First-launch language picker, in each shipped language. The host
+    // locale IS the device default here: the pre-selected row follows
+    // the language provider, which resolves EN/DE/FR devices to their
+    // own language — so each shot shows its own row checked, with the
+    // footer already localized.
+    await _capture(
+      tester,
+      'review-picker-en',
+      const LanguagePickerScreen(),
+    );
+    await _capture(
+      tester,
+      'review-picker-fr',
+      const LanguagePickerScreen(),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'review-picker-de',
+      const LanguagePickerScreen(),
+      hostWrapper: _hostGerman,
+    );
+
+    // Live language switch, driven for real: a fresh run starts in
+    // English, the player switches to Deutsch mid-scene (Settings), and
+    // the stream must keep landing — in Deutsch, with the lines already
+    // read re-mapped into Deutsch behind them. The interpreter paces
+    // in real time, so the prepare polls the notifier until lines land
+    // (bounded, so a stall fails the wait instead of hanging the run).
+    await _capture(
+      tester,
+      'review-language-switch-de',
+      const ChatRoomScreen(threadId: 'group_island'),
+      hostWrapper: _hostLiveLocale,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        final GameStateNotifier notifier =
+            container.read(gameStateProvider.notifier);
+        await notifier.startNewGame();
+        notifier.onUiOpen('group_island');
+        Future<void> untilLines(int target) async {
+          final Stopwatch watch = Stopwatch()..start();
+          while (watch.elapsed < const Duration(seconds: 45)) {
+            if (notifier.messagesFor('group_island').length >= target) {
+              return;
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+          }
+        }
+
+        await untilLines(2);
+        await container
+            .read(languageProvider.notifier)
+            .setLanguage(const Locale('de'));
+        await untilLines(4);
+      },
+    );
 
     // The divider in French: same live-arrival shot, French host + seed.
     await _seedHistory('fr');
