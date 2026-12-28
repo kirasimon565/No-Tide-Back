@@ -77,7 +77,10 @@ class _LanguagePickerScreenState extends ConsumerState<LanguagePickerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
+    // Material (not ColoredBox) as the root: the language rows are
+    // InkWells, and an InkWell without a Material ancestor throws on
+    // its first build — the picker has no Scaffold of its own.
+    return Material(
       color: AppColors.bootBlack,
       child: SafeArea(
         child: Padding(
