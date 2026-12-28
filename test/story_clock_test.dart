@@ -266,7 +266,8 @@ void main() {
       );
       expect(p1Finale, greaterThanOrEqualTo(0));
       final StoryClockWindow finale = windowForAt(program, p1Finale)!;
-      expect(finale.cap, StoryClock.parse('08:12 AM'),
+      // Compared as a clock face: the cap is day-rolled onto the next day.
+      expect(StoryClock.format(finale.cap!), '08:12 AM',
           reason: 'the ceiling is part 2\'s morning anchor, not the end of part 1');
     });
 
@@ -324,7 +325,8 @@ void main() {
       );
       expect(anchor, greaterThanOrEqualTo(0));
       final StoryClockWindow window = windowForAt(program, anchor)!;
-      expect(window.cap, StoryClock.parse('08:12 AM'));
+      // The cap is day-rolled onto the next day; compare clock faces.
+      expect(StoryClock.format(window.cap!), '08:12 AM');
 
       int bubbles = 0;
       for (int j = anchor + 1; j < program.instructions.length; j++) {
