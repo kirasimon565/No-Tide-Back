@@ -68,6 +68,7 @@ class GameScreenState {
     this.save,
     this.bootStatus,
     this.bootError,
+    this.saveIncompatible = false,
     this.packageNoticePart,
     this.openingEpisode,
     this.openingIsNew = false,
@@ -1185,7 +1186,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // on the waiting screen again, and REPLAY is the only way out. The
     // `next_episode` value in the script used to only key the stinger; here it
     // finally starts something.
-    final int? handOffPart = _handOffPart(save, resolved);
+    final int? handOffPart = _handOffPart(startIndex, save, resolved);
     if (handOffPart != null) {
       await _trackAccountScopedWrite(
         _startNextEpisode(
@@ -1212,7 +1213,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
         'started_threads': _startedThreads.toList(),
       },
-      startIndex: save.instructionPointerIndex.clamp(0, resolved.length - 1).toInt(),
+      startIndex: startIndex,
       paceMultiplier: state.paceMultiplier,
       // Where the script was writing when the run was saved. The player's own
       // thoughts and the choice that follows them belong there, not in the
@@ -1229,6 +1230,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       environmentWeather: save.environmentWeather,
       isRunning: true,
       bootStatus: 'RESUMING RELAY...',
+      saveIncompatible: false,
     );
 
     // Deliberately not awaited: `run()` parks on the first @choice, and awaiting
@@ -2397,10 +2399,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// exactly the failure this is here to prevent.
   Future<void> persistNow() async {
     if (_disposed || _accountDeleted || _accountSwitchInProgress) return;
-    final Completer<void>? inFlight = _persistCompletion;
-    if (inFlight != null) {
+    // A write already in flight must not swallow this one: the caller
+    // (the language swap above all) needs the pointer it persisted to be
+    // the live one, not the previous writer's. Wait for the in-flight
+    // write, then write ours.
+    Completer<void>? inFlight = _persistCompletion;
+    while (inFlight != null) {
       await inFlight.future;
-      return;
+      inFlight = _persistCompletion;
     }
     final IsarService? service = _db;
     if (service == null) return;

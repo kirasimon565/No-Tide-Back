@@ -998,6 +998,11 @@ class AppLocalizations {
     'picker.eyebrow': 'the relay terminal',
     'picker.confirm': 'Weiter',
     'picker.footer': 'Du kannst das später in den Einstellungen ändern.',
+    'save.incompatible.title': 'Spielstand inkompatibel',
+    'save.incompatible.body':
+        'Dieser Spielstand ist mit der neuen Sprache nicht kompatibel. Bitte starte ein neues Spiel.',
+    'save.incompatible.reset': 'Neues Spiel',
+    'save.incompatible.later': 'Später',
     'settings.playback.master_mute': 'Stumm schalten',
     'settings.playback.master_mute_detail': 'Schaltet allen Story-Ton stumm',
     'settings.playback.pace': 'Nachrichtentempo',
@@ -1691,6 +1696,11 @@ class AppLocalizations {
     'picker.eyebrow': 'the relay terminal',
     'picker.confirm': 'Continuer',
     'picker.footer': 'Vous pourrez changer cela plus tard dans les paramètres.',
+    'save.incompatible.title': 'Sauvegarde incompatible',
+    'save.incompatible.body':
+        'Cette sauvegarde n\'est pas compatible avec la nouvelle langue. Veuillez commencer une nouvelle partie.',
+    'save.incompatible.reset': 'Nouvelle partie',
+    'save.incompatible.later': 'Plus tard',
     'save.incompatible.title': 'Sauvegarde incompatible',
     'save.incompatible.body':
         'Cette sauvegarde n\'est pas compatible avec la nouvelle langue. Veuillez commencer une nouvelle partie.',

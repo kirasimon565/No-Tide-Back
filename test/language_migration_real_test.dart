@@ -163,16 +163,20 @@ void _expectBucketRemapped(
     }
     final NtbNode? node = byId[message.scriptMessageId];
     if (node == null) continue;
-    switch (message.messageType) {
-      case MessageType.image:
-      case MessageType.video:
-      case MessageType.audio:
+    switch (node.name) {
+      case 'image':
+      case 'video':
+      case 'audio':
         expect(message.mediaCaption,
             notifier.interpolate(node.param('caption')),
             reason: 'caption of ${message.scriptMessageId} not re-mapped');
-      default:
+      case 'message':
+      case 'thought':
+      case 'system_message':
         expect(message.bodyText, notifier.interpolate(node.param('text')),
             reason: 'body of ${message.scriptMessageId} not re-mapped');
+      default:
+        break;
     }
   }
 }

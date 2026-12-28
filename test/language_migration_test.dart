@@ -86,6 +86,62 @@ const String _puzzleDe = '''
 @message id="m3" chat="group_island" sender="abigail" text="dritte Zeile"
 ''';
 
+const String _gateEn = '''
+:: ep1_start
+@environment time="08:00 AM"
+@ui open="group_island"
+@message id="g1" chat="group_island" sender="maya" text="group line"
+@message id="x1" chat="dm_kathy" sender="kathy" text="dm one"
+@message id="x2" chat="dm_kathy" sender="kathy" text="dm two"
+@message id="x3" chat="dm_kathy" sender="kathy" text="dm three"
+@message id="g2" chat="group_island" sender="maya" text="group after"
+''';
+
+const String _gateDe = '''
+:: ep1_start
+@environment time="08:00 AM"
+@ui open="group_island"
+@message id="g1" chat="group_island" sender="maya" text="Gruppenzeile"
+@message id="x1" chat="dm_kathy" sender="kathy" text="dm eins"
+@message id="x2" chat="dm_kathy" sender="kathy" text="dm zwei"
+@message id="x3" chat="dm_kathy" sender="kathy" text="dm drei"
+@message id="g2" chat="group_island" sender="maya" text="Gruppe danach"
+''';
+
+const String _waitEn = '''
+:: ep1_start
+@environment time="08:00 AM"
+@ui open="group_island"
+@message id="m1" chat="group_island" sender="maya" text="before the gate"
+@wait_input prompt="tap"
+@message id="m2" chat="group_island" sender="maya" text="after the gate"
+''';
+
+const String _waitDe = '''
+:: ep1_start
+@environment time="08:00 AM"
+@ui open="group_island"
+@message id="m1" chat="group_island" sender="maya" text="vor dem Tor"
+@wait_input prompt="tap"
+@message id="m2" chat="group_island" sender="maya" text="nach dem Tor"
+''';
+
+const String _evidenceEn = '''
+:: ep1_start
+@environment time="08:00 AM"
+@ui open="group_island"
+@add_evidence id="ev1" title="Old chart" description="A faded chart." source="kai" learned="Kai sent it."
+@message id="m1" chat="group_island" sender="kai" text="chart attached"
+''';
+
+const String _evidenceDe = '''
+:: ep1_start
+@environment time="08:00 AM"
+@ui open="group_island"
+@add_evidence id="ev1" title="Alte Karte" description="Eine verblichene Karte." source="kai" learned="Kai hat sie geschickt."
+@message id="m1" chat="group_island" sender="kai" text="Karte angehängt"
+''';
+
 ProviderContainer _container(Map<String, String> sources) {
   return ProviderContainer(
     overrides: [

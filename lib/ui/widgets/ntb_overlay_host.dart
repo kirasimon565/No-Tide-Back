@@ -67,6 +67,10 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   bool _pushing = false;
   Timer? _watchdog;
 
+  /// The incompatible-save plate, dismissed for this host's lifetime. A
+  /// fresh rise of the flag (or a remount on the next launch) re-arms it.
+  bool _incompatibleDismissed = false;
+
   void _handlePuzzle(HackingRequest puzzle, int seq) {
     if (_pushing || _pushedSeq == seq) return;
     _pushedSeq = seq;
