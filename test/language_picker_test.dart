@@ -30,8 +30,7 @@ Widget _liveHost(Widget child, {ProviderContainer? container}) {
           home: child,
         );
       },
-    ),
-  );
+    );
   // An existing container is re-hosted uncontrolled (Riverpod 3 removed
   // ProviderScope's container parameter); a fresh one gets a plain scope.
   return container == null
