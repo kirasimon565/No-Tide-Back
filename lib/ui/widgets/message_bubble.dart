@@ -513,7 +513,9 @@ class _ImageAttachment extends StatelessWidget {
                     tag: context.tr('bubble.file'),
                   ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(2),
+            // Matches the plate's own 9px corners: a 2px clip left square
+            // corners showing inside the rounded plate.
+            borderRadius: BorderRadius.circular(9),
             child: Stack(
               alignment: Alignment.center,
               children: <Widget>[

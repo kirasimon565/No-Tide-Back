@@ -1899,6 +1899,120 @@ Future<void> main() async {
     );
     // The same card after the player taps the close button: dismissed in
     // place, still on the chat they were reading.
+    // Media sweep (repo-only review shots): every unique @image file the
+    // shipped EN scripts reference, rendered as a real chat bubble in
+    // group_island, plus the encrypted video plate and the two audio
+    // bubbles. Files are parsed out of the scripts rather than listed, so
+    // the sweep grows with the scripts and a newly referenced image gets
+    // its capture automatically. Each file is seeded decrypted with its
+    // script caption; the sea photo is the st_p1_014 regression case.
+    {
+      final Map<String, ({String sender, String caption, String id})> media =
+          <String, ({String sender, String caption, String id})>{};
+      final Map<String, ({String sender, String duration, String id})> audio =
+          <String, ({String sender, String duration, String id})>{};
+      for (final String path in <String>[
+        ...AppConfig.episodeScripts[1]!,
+        ...AppConfig.episodeScripts[2]!,
+      ]) {
+        for (final NtbNode node in NtbParser()
+            .parseSource(File(path).readAsStringSync())
+            .instructions) {
+          if (node.name == 'label') continue;
+          if (node.name == 'image' && !node.boolParam('encrypted')) {
+            media[node.param('file')] = (
+              sender: node.param('sender', 'abigail'),
+              caption: node.param('caption'),
+              id: node.param('id'),
+            );
+          } else if (node.name == 'audio') {
+            audio[node.param('file')] = (
+              sender: node.param('sender', 'abigail'),
+              duration: node.param('duration', '0:12'),
+              id: node.param('id'),
+            );
+          }
+        }
+      }
+      final List<String> files = media.keys.toList()..sort();
+      for (int start = 0; start < files.length; start += 3) {
+        final List<String> chunk = files.sublist(
+          start,
+          math.min(start + 3, files.length),
+        );
+        await isar.saveMessages('group_island', <ChatMessage>[
+          for (int i = 0; i < chunk.length; i++)
+            ChatMessage(
+              scriptMessageId: media[chunk[i]]!.id,
+              threadId: 'group_island',
+              senderId: media[chunk[i]]!.sender,
+              messageType: MessageType.image,
+              bodyText: '',
+              sequenceOrder: 700000 + start + i,
+              mediaFile: chunk[i],
+              mediaCaption: media[chunk[i]]!.caption,
+              inGameTimestamp: '08:0${i + 1} AM',
+              isDecrypted: true,
+            ),
+        ]);
+        await _capture(
+          tester,
+          'review-media-sweep-${start ~/ 3}',
+          const ChatRoomScreen(threadId: 'group_island'),
+        );
+      }
+      // Encrypted video: the VHS plate, never the player.
+      await isar.saveMessages('group_island', <ChatMessage>[
+        ChatMessage(
+          scriptMessageId: 'm084',
+          threadId: 'group_island',
+          senderId: 'abigail',
+          messageType: MessageType.video,
+          bodyText: '',
+          sequenceOrder: 700100,
+          mediaFile: 'vid_abigail_corrupted_01.mp4',
+          mediaCaption: 'short clip: two men pushing a gurney past',
+          inGameTimestamp: '08:10 AM',
+          isEncrypted: true,
+        ),
+        ChatMessage(
+          scriptMessageId: 'ep2_p1_media_check_1',
+          threadId: 'group_island',
+          senderId: 'abigail',
+          messageType: MessageType.text,
+          bodyText: 'a text-only bubble still renders as text',
+          sequenceOrder: 700101,
+          inGameTimestamp: '08:11 AM',
+        ),
+      ]);
+      await _capture(
+        tester,
+        'review-media-video',
+        const ChatRoomScreen(threadId: 'group_island'),
+      );
+      // Voice notes: the waveform bubble with its real duration.
+      final List<String> audioFiles = audio.keys.toList()..sort();
+      await isar.saveMessages('group_island', <ChatMessage>[
+        for (int i = 0; i < audioFiles.length; i++)
+          ChatMessage(
+            scriptMessageId: audio[audioFiles[i]]!.id,
+            threadId: 'group_island',
+            senderId: audio[audioFiles[i]]!.sender,
+            messageType: MessageType.audio,
+            bodyText: '',
+            sequenceOrder: 700200 + i,
+            mediaFile: audioFiles[i],
+            audioDuration: audio[audioFiles[i]]!.duration,
+            inGameTimestamp: '08:2${i + 1} AM',
+          ),
+      ]);
+      await _capture(
+        tester,
+        'review-media-audio',
+        const ChatRoomScreen(threadId: 'group_island'),
+      );
+    }
+
     await _capture(
       tester,
       'review-banner-dismissed',

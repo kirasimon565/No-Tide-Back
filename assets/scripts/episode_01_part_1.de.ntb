@@ -726,7 +726,7 @@
 @typing character="kai" duration="3"
 @message id="m060a_10" chat="group_island" sender="kai" text="wind wird stärker"
 @typing character="abigail" duration="2"
-@message id="st_p1_014" chat="group_island" sender="abigail" text="foto vom meer für dich {player_name}"
+@image id="st_p1_014" chat="group_island" sender="abigail" file="photo_abigail_sea.jpg" caption="foto vom meer für dich {player_name}"
 @typing character="maya" duration="2"
 @message id="m060a_12" chat="group_island" sender="maya" text="auf dem foto sieht es kalt aus ich spür das"
 @typing character="kai" duration="2"
