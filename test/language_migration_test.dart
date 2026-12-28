@@ -514,11 +514,16 @@ void main() {
         notifier.validatedPointer(
             program, saveAt(idxOf('a1'), 's2', 'dup')),
         isNull);
-    // Drifted with no anchor to relocate by: refuse.
+    // Legacy save (no anchor): bounds are the hard evidence, the scene
+    // label is advisory — a fresh-default label must not brick the save.
     expect(
         notifier.validatedPointer(
             program, saveAt(idxOf('a1'), 's2', '')),
-        isNull);
+        idxOf('a1'));
+    // Anchor matches under the pointer but the scene disagrees (a label
+    // moved): identity wins, the pointer stands.
+    expect(notifier.validatedPointer(program, saveAt(choice, 's1', 'c1')),
+        choice);
   });
 
   test(

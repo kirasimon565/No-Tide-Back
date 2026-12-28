@@ -1345,20 +1345,21 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final String recordedScene = save.currentSceneLabel;
     final Object? rawAnchor = save.variables['pointer_node_id'];
     final String anchor = rawAnchor is String ? rawAnchor : '';
-    final bool sceneKnown = program.sceneIndex.containsKey(recordedScene);
-    bool sceneOkAt(int index) =>
-        !sceneKnown ||
-        program.sceneForIndex(index) == recordedScene ||
-        // Before the first `::` the scene reads 'start'; a checkpoint in
-        // the preamble (or a fresh save's default label) is not drift.
-        program.sceneForIndex(index) == 'start';
     final String idAtPointer = program.instructions[pointer].param('id');
-    final bool anchorOk = anchor.isEmpty || anchor == idAtPointer;
-    if (anchorOk && sceneOkAt(pointer)) return pointer;
+    // Identity beats geography. An anchored save whose node id matches
+    // the one under the pointer is correctly placed even if a scene
+    // label moved above it. Saves written before anchors existed carry
+    // none — for them the bounds check above is the only hard evidence
+    // and the scene label is advisory: it can hold a template default
+    // (`ep1_start` on a fresh save) that was never observed at that
+    // pointer, and refusing on it would brick such a save outright.
+    if (anchor.isEmpty || anchor == idAtPointer) return pointer;
 
-    // The stored pointer no longer names the line it was saved on.
-    // Relocate by the anchored node id when it is unambiguous.
-    if (anchor.isEmpty) return null;
+    // The stored pointer no longer names the anchored line: the script
+    // changed under this save. Relocate by the anchored node id when it
+    // identifies exactly one instruction (preferring the recorded
+    // scene); anything else cannot be mapped honestly.
+    final bool sceneKnown = program.sceneIndex.containsKey(recordedScene);
     final List<int> hits = <int>[];
     final List<int> inScene = <int>[];
     for (int i = 0; i < length; i++) {
