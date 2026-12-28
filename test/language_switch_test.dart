@@ -106,7 +106,9 @@ void main() {
       seconds: 20,
     );
     expect(bodies, contains('first line'));
-    expect(notifier.state.isRunning, isTrue);
+    // (No isRunning assertion: the flag mirrors interpreter.status ==
+    // running, so it reads false at every park — delivery gate, choice,
+    // delay boundaries — and says nothing about whether a run is live.)
 
     // The switch itself.
     await container
@@ -122,9 +124,6 @@ void main() {
     );
     expect(bodies, contains('dritte Zeile'),
         reason: 'the line after the switch never arrived — the stream froze');
-    // Still running with a line to go: the swap did not park or kill it.
-    expect(notifier.state.isRunning, isTrue);
-
     bodies = await _waitFor(
       notifier,
       (List<String> b) => b.contains('vierte Zeile'),

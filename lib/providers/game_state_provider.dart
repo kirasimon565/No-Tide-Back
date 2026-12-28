@@ -633,7 +633,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
       if (before == null || before.languageCode == after.languageCode) {
         return;
       }
-      if (_interpreter == null || _program == null || !state.isRunning) {
+      // "A run is loaded", NOT state.isRunning: that flag mirrors
+      // interpreter.status == running, so it is false at every park —
+      // a choice on screen, a delivery gate, a puzzle. Those are
+      // exactly the moments a mid-scene switch must still swap (the
+      // parked node re-executes against the new program). Only a run
+      // at its end stands down; the next start/resume resolves the
+      // current language fresh.
+      if (_interpreter == null ||
+          _program == null ||
+          _interpreter!.status == InterpreterStatus.ended) {
         return;
       }
       unawaited(_swapLanguageProgram(after));
