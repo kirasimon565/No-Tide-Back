@@ -1,0 +1,471 @@
+# Episode 02 Part 2 — plain dialogue editing view
+# Edit only the words after "Speaker:" (and after ">" for choices).
+# The [bracketed ids] at line ends are plumbing — ignore them, never edit them.
+# Lines starting with "!" or "~" are context only. Full rules: dialogue/README.md
+
+:: ep2_p2_scene1
+
+(thought): The locker photo is still saved. That label. I keep coming back to it.
+(thought): The sender number I saved earlier if the keycard log has the same number, that's a match.
+System: Kathy is online
+Kathy: {player_name} i'm back don't panic [ep2_p2_m001]
+Kathy: the room was empty blood on the floor but no jessica no body [ep2_p2_m002]
+Kathy: found the desk terminal it's still logged in i'm pulling the keycard log [ep2_p2_m003]
+[choice ep2_p2_c01]
+  > Decrypt the log. I want to see who opened that door.  (goto ep2_p2_hack)
+  > Kathy, are you hurt? Talk to me first.  (goto ep2_p2_c01_r2)
+
+:: ep2_p2_c01_r2
+
+Kathy: scratched not bleeding adrenaline's doing most of the work [ep2_p2_m004_r2]
+Kathy: pulling the log now give me a second [ep2_p2_m005_r2]
+
+:: ep2_p2_hack
+
+Kathy: got it log decrypted there's a timestamp and a card id [ep2_p2_m006_ok]
+Kathy: forced the last bit manually it's messy but i got the timestamp and a card id [ep2_p2_m006_fail]
+Kathy: the card that opened the door at 22:03 was jessica's [ep2_p2_m007]
+Kathy: but the swipe log has a second entry same card four seconds earlier that's not how a person swipes [ep2_p2_m008]
+(thought): Two swipes. Four seconds apart. One card. Either Jessica opened the door twice, or someone else had her card.
+Kathy: sending you the log first half of the west column code is in it too don't lose it [ep2_p2_m009]
+Kathy: [image doc_keycard_log.jpg] Sub-Level B keycard log two entries at 22:03, card ID 0417, Jessica's name beside the first swipe [ep2_p2_m010]
+Kathy: keep that first half safe we'll need the second half from the desk log later [ep2_p2_m011]
+Kathy: going dark for a bit if anyone asks i'm still in sub-level b [ep2_p2_m012]
+System: Kathy went offline
+
+:: ep2_p2_scene2
+
+(thought): Two swipes. Four seconds apart. I can't tell them Jessica opened the door twice. I can't tell them someone cloned her card either. Not yet.
+Beatrice: anything from kathy [ep2_p2_m013]
+Beatrice: jess bag was opened before the alarm thats one more thing that doesnt fit [ep2_p2_m_pre_bag]
+[choice ep2_p2_c02]
+  > She's back. The log shows two swipes with Jessica's card. Four seconds apart.  (goto ep2_p2_c02_r1)
+  > Nothing yet. She's still offline.  (goto ep2_p2_c02_r2)
+
+:: ep2_p2_c02_r1
+
+Beatrice: two swipes four seconds apart thats a clone nobody swipes twice that fast [ep2_p2_m014_r1]
+Maya: so jessica didnt open the door someone else did [ep2_p2_m015_r1]
+Abigail: or jessica did and someone copied her card either way its not just on her [ep2_p2_m016_r1]
+~ [evidence ]
+
+:: ep2_p2_c02_r2
+
+Beatrice: then we wait the log exists when shes back well see it [ep2_p2_m014_r2]
+Abigail: waiting is our whole personality now [ep2_p2_m015_r2]
+
+:: ep2_p2_c02_next
+
+Maya: so jessica might be innocent she didnt open the door [ep2_p2_m017]
+Beatrice: innocent of opening the door not the same as innocent of everything [ep2_p2_m018]
+Abigail: its something its a crack we can actually see [ep2_p2_m019]
+Maya: i wanna cry relief or fear i cant even tell lol [ep2_p2_m020]
+Beatrice: dont cry yet we dont have the whole picture [ep2_p2_m021]
+Abigail: when do we ever were piecing this together from crumbs and bad jokes [ep2_p2_m022]
+Maya: still better than nothing jessica didnt open the door thats huge [ep2_p2_m023]
+Beatrice: stick to what we know door opened at 22:03 card 0417 two swipes thats the evidence [ep2_p2_m024]
+[choice ep2_p2_c03]
+  > Bea's right. Stick to what we know. Two swipes means a cloned card.  (goto ep2_p2_c03_r1)
+  > Let's not jump. It could be a system glitch. Cards glitch.  (goto ep2_p2_c03_r2)
+
+:: ep2_p2_c03_r1
+
+Beatrice: exactly a clone someone copied her card and used it twice to pin it on her [ep2_p2_m025_r1]
+Abigail: which means real jessica is somewhere else alive probably [ep2_p2_m026_r1]
+
+:: ep2_p2_c03_r2
+
+Beatrice: cards dont glitch four seconds apart if they did the log would show an error it doesnt [ep2_p2_m025_r2]
+Maya: okay no glitch a clone thats worse but at least its clear [ep2_p2_m026_r2]
+
+:: ep2_p2_c03_next
+
+Abigail: so who even had access to her card anyone here couldve swiped it at breakfast [ep2_p2_m027]
+Maya: that doesnt narrow it down at all [ep2_p2_m028]
+Beatrice: no but whoever did it had hours to copy it not minutes [ep2_p2_m029]
+Abigail: so someone was planning this before the alarm [ep2_p2_m030]
+Maya: someone in the compound someone weve seen [ep2_p2_m031]
+Beatrice: yeah dont name anyone yet we dont have enough [ep2_p2_m032]
+Abigail: im not naming anyone im just saying someone which is literally everyone [ep2_p2_m033]
+Maya: i dont want it to be someone we know [ep2_p2_m034]
+Beatrice: its not everyone its one person well figure out who [ep2_p2_m035]
+Abigail: can we figure it out slowly my brains completely fried [ep2_p2_m036]
+Maya: slowly yeah please [ep2_p2_m037]
+
+:: ep2_p2_scene3
+
+System: Kathy is online
+Kathy: i need to try something jessica's mother has been calling the compound line for the last hour [ep2_p2_m038]
+Kathy: if i answer she'll hear my voice i don't know what to tell her [ep2_p2_m039]
+[choice ep2_p2_c04]
+  > Answer her. She deserves to know Jessica is missing. Don't lie.  (goto ep2_p2_c04_r1)
+  > Don't answer. We don't know enough yet. She'll panic.  (goto ep2_p2_c04_r2)
+
+:: ep2_p2_c04_r1
+
+Kathy: i answered she's been trying every line for an hour she said jessica told her she was going to a medical check before the alarm [ep2_p2_m040_r1]
+Kathy: she didn't know about the alarm thought jessica was safe she's crying now and i can't get her to stop [ep2_p2_m041_r1]
+
+:: ep2_p2_c04_r2
+
+Kathy: i didn't answer line kept ringing twenty times she's not going to stop [ep2_p2_m040_r2]
+Kathy: checked the voicemail jessica told her she was going for a medical check before the alarm that's all she knows [ep2_p2_m041_r2]
+
+:: ep2_p2_c04_next
+
+Kathy: here's what matters jessica's mother has cancer jessica took this job for the money told me that on the boat [ep2_p2_m042]
+Kathy: she's not a mole you don't take a job for a sick mother and then lock yourself in sub-level b [ep2_p2_m043]
+(thought): Jessica came for the money. Her mother has cancer. That's motive for a lot of things, but not for this.
+Kathy: i don't know who the mole is yet but jessica's motive just got weaker [ep2_p2_m044]
+Kathy: keep this between us for now the group's already barely holding on [ep2_p2_m045]
+System: Kathy went offline
+
+:: ep2_p2_scene4
+
+Sister: u havent slept i can hear u moving and i know its about jessica [ep2_p2_m046_true]
+Sister: u havent slept i can hear u moving [ep2_p2_m046_false]
+Sister: moms in the kitchen staring at beatrices photo on the fridge i knew something was off [ep2_p2_m047]
+Sister: moms in the kitchen staring at beatrices photo on the fridge [ep2_p2_m047]
+Sister: i told her beatrice is fine i dont know if i even believe it [ep2_p2_m048]
+Sister: are they actually fine?? dont do the thing where u say okay and mean no [ep2_p2_m049]
+[choice ep2_p2_c05]
+  > They're okay. Everyone's okay. Just a long night.  (goto ep2_p2_c05_r1)
+  > I don't know, Chloe. I really don't know. But I'm not going to lie to you.  (goto ep2_p2_c05_r2)
+
+:: ep2_p2_c05_r1
+
+Sister: u said okay and i know that voice fine ill keep mom calm [ep2_p2_m050_r1]
+Sister: but im not gonna keep pretending i dont know somethings wrong [ep2_p2_m051_r1]
+
+:: ep2_p2_c05_r2
+
+Sister: thank u for not lying mom needs me calm and i need u honest [ep2_p2_m050_r2]
+Sister: whatever it is i can take it i just hate not knowing [ep2_p2_m051_r2]
+
+:: ep2_p2_c05_next
+
+Sister: moms calling me she wants tea [ep2_p2_m052]
+Sister: going to make her tea and sit with her dont disappear on me [ep2_p2_m053]
+Sister: when this is over youre telling me everything every single thing [ep2_p2_m054]
+Sister: tea and the truth thats the deal [ep2_p2_m055]
+Sister: im still here just in the kitchen now [ep2_p2_m056]
+Sister: if mom asks about beatrice again ill say shes asleep until u tell me different [ep2_p2_m057]
+Sister: text me when u know something real [ep2_p2_m058]
+Sister: im serious something real not something safe [ep2_p2_m059]
+
+:: ep2_p2_scene5
+
+(thought): Jessica's motive is weaker. But someone else in that room has access to the lab, the locker, the pipes. I don't want to say the name yet. I don't want it to be her.
+Abigail: we need to talk about routines [ep2_p2_m060]
+Beatrice: what about them [ep2_p2_m061]
+Abigail: who had access to what lab lockers pipes the boring stuff [ep2_p2_m062]
+Maya: beatrice has access to the lab shes the geneticist [ep2_p2_m063]
+Beatrice: yes i do ive been in the lab every morning since we got here thats not a secret [ep2_p2_m064]
+Abigail: what did u actually do in there [ep2_p2_m065]
+Beatrice: routine work sample prep genome sequencing data entry same thing since day one [ep2_p2_m066]
+Maya: did anyone else go in with u could someone have seen ur codes [ep2_p2_m067]
+Beatrice: the lab door has a code i didnt share it but anyone can watch over a shoulder [ep2_p2_m068]
+[choice ep2_p2_c06]
+  > Bea, did you notice anyone watching you use the lab code?  (goto ep2_p2_c06_r1)
+  > Bea, I'm not accusing you. I just want to understand the routine.  (goto ep2_p2_c06_r2)
+
+:: ep2_p2_c06_r1
+
+Beatrice: i didnt notice i wasnt looking for it if someone watched i missed it [ep2_p2_m069_r1]
+Abigail: thats fair not like we were checking for spies at breakfast [ep2_p2_m070_r1]
+
+:: ep2_p2_c06_r2
+
+Beatrice: i know im not taking it personally im the easiest person to look at right now i get it [ep2_p2_m069_r2]
+Maya: nobodys blaming u bea [ep2_p2_m070_r2]
+
+:: ep2_p2_c06_next
+
+Beatrice: heres what i know pipe noise was 01:40 alarm was 22:03 the night before door opened 22:03 those are the times [ep2_p2_m071]
+Beatrice: heres what i know alarm was 22:03 the night before door opened 22:03 those are the times [ep2_p2_m071]
+Abigail: ur brain is scarily organized for someone locked in a room [ep2_p2_m072]
+Beatrice: only thing keeping me from losing it [ep2_p2_m073]
+Maya: im trying to follow what does the pipe noise have to do with the door [ep2_p2_m074]
+Beatrice: pipes run behind the walls to move anything through there u need the lab basement and the lab code [ep2_p2_m075]
+Abigail: so whoever copied jessicas card also had the lab code [ep2_p2_m076]
+Beatrice: thats what the times point to yes [ep2_p2_m077]
+Maya: then its someone in the compound someone who was here before us [ep2_p2_m078]
+Abigail: or someone whos been watching us from day one [ep2_p2_m079]
+Beatrice: dont jump yet we dont have enough but its not jessica [ep2_p2_m080]
+Maya: not jessica okay thats something [ep2_p2_m081]
+Abigail: its a start actual detectives with snacks [ep2_p2_m082]
+Maya: snacks are gone crumbs only [ep2_p2_m083]
+Beatrice: crumbs and a timeline itll have to do [ep2_p2_m084]
+
+:: ep2_p2_scene6
+
+Maya: wait does anyone else smell that [ep2_p2_m085]
+Abigail: smell what i dont smell anything [ep2_p2_m086]
+Maya: like chemicals sharp coming from under the door [ep2_p2_m087]
+Beatrice: thats gas seeping under the door dont breathe deep [ep2_p2_m088]
+Abigail: wait wait wait the camera screens doing something [ep2_p2_m089]
+Abigail: shadows back but its wrong it has too many corners [ep2_p2_m090]
+Maya: abi theres nothing at the door im looking right at it [ep2_p2_m091]
+Abigail: youre not looking the way im looking its tall its thin its leaning [ep2_p2_m092]
+Beatrice: abigail put the camera down look at me look at the ceiling [ep2_p2_m093]
+Abigail: cameras not the problem camera sees it fine the rooms wrong [ep2_p2_m094]
+(thought): Abigail is seeing something that isn't there. The gas. It's starting to work on her.
+[choice ep2_p2_c07]
+  > Abi, sit down. Put your back against the wall. Focus on Bea's voice.  (goto ep2_p2_c07_r1)
+  > Maya, get her water. Bea, keep her talking.  (goto ep2_p2_c07_r2)
+  > [locked · ?] Send me a photo. I want to see what the camera is seeing.  (goto ep2_p2_c07_r3)
+
+:: ep2_p2_c07_r1
+
+Abigail: sitting back against the wall the corners are following me [ep2_p2_m095_r1]
+Beatrice: good keep looking at the ceiling count the tiles [ep2_p2_m096_r1]
+
+:: ep2_p2_c07_r2
+
+Maya: water here small sips please [ep2_p2_m095_r2]
+Beatrice: abigail listen to me room is the same room breathe with me [ep2_p2_m096_r2]
+
+:: ep2_p2_c07_r3
+
+Abigail: sending its not gonna look right dont blame the camera [ep2_p2_m095_r3]
+Abigail: [image abigail_glitch_photo.jpg] a photo of the locked door, but the image is warped the shadow under the door has sharp, fractured edges and the paint around the frame looks like it's melting [ep2_p2_m096_prem]
+
+:: ep2_p2_c07_next
+
+Beatrice: gas is heavier than air it sits low get off the floor [ep2_p2_m097]
+Maya: were on the floor were all on the floor [ep2_p2_m098]
+Abigail: floors wrong then but the door is worse [ep2_p2_m099]
+Beatrice: get on the bed all of u now [ep2_p2_m100]
+Maya: moving abi hold my hand get up on the bed [ep2_p2_m101]
+Abigail: beds higher the corners cant reach up here [ep2_p2_m102]
+Beatrice: the corners arent real the bed is real focus on the bed [ep2_p2_m103]
+Maya: shes shaking so bad her hands are freezing [ep2_p2_m104]
+Beatrice: cold hands are the gas not her keep her warm [ep2_p2_m105]
+
+:: ep2_p2_scene7
+
+Maya: shes dizzy keeps saying the ceiling is moving [ep2_p2_m106]
+Beatrice: wet cloth on her forehead maya u got a bottle [ep2_p2_m107]
+Maya: yeah pouring it shes not blinking right [ep2_p2_m108]
+Abigail: cloth is heavy its too heavy pushing me into the mattress [ep2_p2_m109]
+Beatrice: the cloth is light its just wet say it back to me [ep2_p2_m110]
+Abigail: cloth is light its just wet doesnt feel light [ep2_p2_m111]
+Abigail: cloth is heavy its too heavy [ep2_p2_m109]
+Beatrice: the cloth is light its just wet say it back to me [ep2_p2_m110]
+Abigail: cloth is light its just wet [ep2_p2_m111]
+(thought): She's hallucinating the weight of a cloth. The gas is doing this. It's going to do worse if we don't get them out.
+[choice ep2_p2_c08]
+  > Bea, keep the cloth on her forehead. Don't let her sit up.  (goto ep2_p2_c08_r1)
+  > Maya, open the window if you can. Get fresh air in.  (goto ep2_p2_c08_r2)
+
+:: ep2_p2_c08_r1
+
+Beatrice: cloth staying shes lying down i got her [ep2_p2_m112_r1]
+Maya: shes breathing slower is slower good or bad [ep2_p2_m113_r1]
+
+:: ep2_p2_c08_r2
+
+Maya: window wont open its painted shut not budging [ep2_p2_m112_r2]
+Beatrice: then we do it without the window cloth rest breathe [ep2_p2_m113_r2]
+
+:: ep2_p2_c08_next
+
+Abigail: the room is smaller now did the room shrink [ep2_p2_m114]
+Maya: no room is the same im right here not going anywhere [ep2_p2_m115]
+Abigail: not going anywhere okay not going anywhere [ep2_p2_m116]
+Beatrice: in for four hold for four out for four maya do it with her [ep2_p2_m117]
+Maya: in for four hold out shes following me shes doing it [ep2_p2_m118]
+Abigail: corners are shrinking theyre going away slowly [ep2_p2_m119]
+Beatrice: good keep breathing keep the cloth on her head [ep2_p2_m120]
+Maya: her hands are warmer is warmer good [ep2_p2_m121]
+Beatrice: warmer is good shes coming back [ep2_p2_m122]
+Abigail: rooms the right size again when did it get normal [ep2_p2_m123]
+Maya: just now youre back youre okay [ep2_p2_m124]
+Abigail: i saw stuff i dont wanna talk about what i saw [ep2_p2_m125]
+Beatrice: u dont have to just breathe we got u [ep2_p2_m126]
+
+:: ep2_p2_scene8
+
+(thought): The air moved. The chemical smell is fading. Whatever it was, it's passing.
+Beatrice: smells fading air is moving again someone opened a vent [ep2_p2_m127]
+Maya: abi can u hear me squeeze my hand if u can [ep2_p2_m128]
+Abigail: i hear u im squeezing im here [ep2_p2_m129]
+Abigail: that was i dont have words never wanna see that again [ep2_p2_m130]
+Beatrice: it was the gas hallucination corners were ur brain trying to process it [ep2_p2_m131]
+Abigail: my brains not my favourite organ right now [ep2_p2_m132]
+Maya: youre back thats all that matters youre back [ep2_p2_m133]
+Beatrice: water food rest not moving until were sure the gas is gone [ep2_p2_m134]
+[choice ep2_p2_c09]
+  > Abi, drink the water. Bea, keep her talking. Stay awake.  (goto ep2_p2_c09_r1)
+  > Eat something. All of you. Small bites.  (goto ep2_p2_c09_r2)
+
+:: ep2_p2_c09_r1
+
+Abigail: drinking tastes like normal water best water i ever had [ep2_p2_m135_r1]
+Beatrice: keep talking abigail whats ur favourite bad movie [ep2_p2_m136_r1]
+
+:: ep2_p2_c09_r2
+
+Maya: biscuits crushed but still biscuits [ep2_p2_m135_r2]
+Abigail: crumbs and survival floor club special [ep2_p2_m136_r2]
+
+:: ep2_p2_c09_next
+
+Abigail: okay im back really back no more corners [ep2_p2_m137]
+Maya: thank god i was so scared [ep2_p2_m138]
+Beatrice: we all were but we held [ep2_p2_m139]
+Abigail: made a joke about a rude wall and then the wall got back at me [ep2_p2_m140]
+Maya: dont joke about that not yet [ep2_p2_m141]
+Abigail: sorry no jokes ill stay quiet [ep2_p2_m142]
+Beatrice: rest a bit we got a few minutes [ep2_p2_m143]
+Maya: not closing my eyes if i close them ill see the corners [ep2_p2_m144]
+Abigail: eyes open well keep each other awake [ep2_p2_m145]
+Beatrice: nobody closes their eyes alone [ep2_p2_m146]
+Maya: together okay staying awake [ep2_p2_m147]
+
+:: ep2_p2_scene9
+
+Beatrice: while were sitting here i wanna check something [ep2_p2_m148]
+Abigail: please dont say the wall [ep2_p2_m149]
+Beatrice: the genome sequence i have a copy of the lab files on my phone wanna compare [ep2_p2_m150]
+Maya: compare to what [ep2_p2_m151]
+Beatrice: my published work from last year if it matches then whoever runs this took my research [ep2_p2_m152]
+(thought): Beatrice's published genome. If the lab files match her work, that means the mole had access to her research. Or is her.
+Beatrice: opening the file give me a second [ep2_p2_m153]
+Maya: what if it matches [ep2_p2_m154]
+Beatrice: then we know the mole had access to my research shorter list [ep2_p2_m155]
+[choice ep2_p2_c10]
+  > Bea, take your time. Don't rush the comparison.  (goto ep2_p2_c10_r1)
+  > Wait. Before you open it, is your phone secure? Could someone be watching?  (goto ep2_p2_c10_r2)
+  > [locked · ?] Send me the genome file. I want to see it myself.  (goto ep2_p2_c10_r3)
+
+:: ep2_p2_c10_r1
+
+Beatrice: im not rushing most careful ive been all night [ep2_p2_m156_r1]
+
+:: ep2_p2_c10_r2
+
+Beatrice: phones been off sync since signal came back if someones watching theyre watching nothing [ep2_p2_m156_r2]
+
+:: ep2_p2_c10_r3
+
+Beatrice: sending look at the marker order thats what matters [ep2_p2_m156_r3]
+Beatrice: [image doc_genome_match.jpg] a screenshot of a genome sequencing file two columns of markers, highlighted in yellow, matching line for line [ep2_p2_m157_prem]
+
+:: ep2_p2_c10_next
+
+Beatrice: it matches not just close identical marker for marker [ep2_p2_m158]
+Maya: what does that mean [ep2_p2_m159]
+Beatrice: means the mole had my exact research the sequence under my name [ep2_p2_m160]
+Abigail: published means anyone couldve read it right its published [ep2_p2_m161]
+Beatrice: not this part marker order wasnt in the paper thats only in the raw lab files only i had those [ep2_p2_m162]
+~ [evidence ]
+(thought): Only Beatrice had access to the raw files. And the genome matches her work. That's not proof. But it's the first thing tonight that points at someone in the room.
+Maya: so the mole got into ur raw files [ep2_p2_m163]
+Beatrice: yeah and im the only one with those files i know how that sounds [ep2_p2_m164]
+Abigail: bea nobodys saying its u [ep2_p2_m165]
+Beatrice: im saying it before anyone else has to [ep2_p2_m166]
+Maya: stop stop it were not doing this [ep2_p2_m167]
+Beatrice: we have to facts dont go away just because we hate them [ep2_p2_m168]
+Abigail: facts fine facts arent a verdict [ep2_p2_m169]
+Beatrice: no theyre a lead and the lead points at me i can deal with that [ep2_p2_m170]
+Maya: i hate this i hate this so much [ep2_p2_m171]
+Abigail: nobodys accusing anybody were just looking at the pieces [ep2_p2_m172]
+Beatrice: thank u thats all im doing looking at the pieces [ep2_p2_m173]
+Maya: okay pieces i can handle pieces [ep2_p2_m174]
+Abigail: like a really awful puzzle [ep2_p2_m175]
+
+:: ep2_p2_scene9b
+
+Maya: okay new rule. sixty seconds of not pieces [ep2_p2_x1_m01]
+Abigail: what does normal feel like anymore i genuinely forgot [ep2_p2_x1_m02]
+Maya: biscuits. emergency biscuits round two. bea hands them out like communion [ep2_p2_x1_m03]
+Beatrice: fuel is not a ritual maya [ep2_p2_x1_m04]
+Maya: it is now. sacred crushed biscuits. eat bea [ep2_p2_x1_m05]
+[choice ep2_p2_c13]
+  > Eat. All of you. Sugar first, dread second.  (goto ep2_p2_c13_r1)
+  > Who has slept least tonight? Loser gets carried to the boat.  (goto ep2_p2_c13_r2)
+
+:: ep2_p2_c13_r1
+
+Maya: eating eating see im obedient [ep2_p2_x1_m06]
+Abigail: sugar better than panic. science confirmed [ep2_p2_x1_m07]
+Beatrice: fine. even crushed. fuel is fuel [ep2_p2_x1_m08]
+
+:: ep2_p2_c13_r2
+
+Abigail: zero hours. i napped standing up does that count against me [ep2_p2_x1_m09]
+Maya: thats not sleep thats a software error abigail [ep2_p2_x1_m10]
+Beatrice: i slept once in the lab. floor. coat as pillow. do not ask [ep2_p2_x1_m11]
+
+:: ep2_p2_c13_next
+
+Maya: sixty seconds up. back to pieces i guess [ep2_p2_x1_m12]
+Abigail: pieces. go on then locker girl [ep2_p2_x1_m13]
+
+:: ep2_p2_scene10
+
+Maya: wait the locker does anyone remember the locker [ep2_p2_m176]
+Abigail: the one in the lab hall with the labels [ep2_p2_m177]
+Maya: yeah i saw a name on one of the lockers i didnt think much of it then [ep2_p2_m178]
+Beatrice: what name [ep2_p2_m179]
+Maya: i dont wanna say [ep2_p2_m180]
+Abigail: maya u have to say [ep2_p2_m181]
+Maya: it said beatrice the label on the locker said beatrice [ep2_p2_m182]
+(thought): A locker with Beatrice's name on it. That's not proof. That's a whisper. But it's the second whisper tonight with her name in it.
+Beatrice: my locker the one ive had since we got here of course it has my name on it [ep2_p2_m183]
+[choice ep2_p2_c12]
+  > Beatrice. What is in that locker?  (goto ep2_p2_c12_r1)
+  > Nobody touches it until we all know what's inside.  (goto ep2_p2_c12_r2)
+
+:: ep2_p2_c12_r1
+
+Beatrice: nothing u need to worry about. probably [ep2_p2_c12_m1]
+
+:: ep2_p2_c12_r2
+
+Maya: agreed. nobody opens it alone [ep2_p2_c12_m2]
+
+:: ep2_p2_c12_next
+
+Abigail: but u dont use the lockers u keep ur stuff in ur room u said so [ep2_p2_m184]
+Beatrice: i said that day one i used it once or twice since [ep2_p2_m185]
+Maya: it was the locked one the one u need a code to open [ep2_p2_m186]
+Beatrice: so a sticker with my name thats not evidence thats a label [ep2_p2_m187]
+[choice ep2_p2_c11]
+  > Bea's right. A label isn't proof. Anyone could have put it there.  (goto ep2_p2_c11_r1)
+  > Bea, did you ever put anything in that locker? Think carefully.  (goto ep2_p2_c11_r2)
+
+:: ep2_p2_c11_r1
+
+Beatrice: thank u a name on a sticker doesnt make me a mole [ep2_p2_m188_r1]
+Maya: im not saying its proof im just saying its weird and i wish i hadnt seen it [ep2_p2_m189_r1]
+
+:: ep2_p2_c11_r2
+
+Beatrice: put a lab notebook in there once maybe twice thats it [ep2_p2_m188_r2]
+Abigail: a lab notebook okay not nothing but not everything either [ep2_p2_m189_r2]
+
+:: ep2_p2_c11_next
+
+Abigail: so let me get this straight genome matches beas work locker has beas name bea had the raw files [ep2_p2_m190]
+Maya: and jessicas card was cloned so jessica didnt open the door [ep2_p2_m192]
+Beatrice: so jessicas cleared and im what suspect number one [ep2_p2_m193]
+Abigail: suspected not guilty theres a difference [ep2_p2_m194]
+Beatrice: i know the difference im the one who keeps saying it [ep2_p2_m195]
+Maya: this is awful worst part of tonight [ep2_p2_m196]
+Abigail: worse than the gas worse than the corners [ep2_p2_m197]
+Maya: yeah the corners werent real this is [ep2_p2_m198]
+Beatrice: ask whatever u need to ask im not hiding [ep2_p2_m199]
+Abigail: nobodys putting u on trial yet were just looking at the facts [ep2_p2_m200]
+Maya: except every fact points at her [ep2_p2_m201]
+Beatrice: facts point at the lab im the lab so yes pointing at me [ep2_p2_m202]
+Abigail: can we stop pointing for five minutes my brain hurts [ep2_p2_m203]
+Maya: five minutes then we look again [ep2_p2_m204]
+Beatrice: five minutes im right here [ep2_p2_m205]
+(thought): Jessica is cleared. Beatrice is suspected. The group is uneasy. No one is convinced yet. But something shifted tonight, and it's not going to shift back.
+Maya: i dont want it to be her [ep2_p2_m206]
+Abigail: neither do i we just have to find out the truth [ep2_p2_m207]
+Beatrice: when we find out i hope im the one who was wrong [ep2_p2_m208]
+Maya: me too i really hope youre wrong [ep2_p2_m209]
+Abigail: okay five minutes then we keep going [ep2_p2_m210]
