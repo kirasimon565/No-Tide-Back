@@ -1893,7 +1893,41 @@ Future<void> main() async {
           ),
         );
         await tester.pump();
-        await tester.pump(const Duration(seconds: 5));
+        // Thirty seconds on: still up — there is no auto-dismiss any more.
+        await tester.pump(const Duration(seconds: 30));
+      },
+    );
+    // The same card after the player taps the close button: dismissed in
+    // place, still on the chat they were reading.
+    await _capture(
+      tester,
+      'review-banner-dismissed',
+      const NotificationBannerHost(
+        child: ChatRoomScreen(threadId: 'group_island'),
+      ),
+      runPrepareAsync: false,
+      postPreparePumps: false,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        final GameStateNotifier notifier =
+            container.read(gameStateProvider.notifier);
+        notifier.onUiOpen('group_island');
+        notifier.onMessage(
+          ChatMessage(
+            scriptMessageId: 'review_banner_dismiss_probe',
+            threadId: 'dm_kai',
+            senderId: 'kai',
+            messageType: MessageType.text,
+            bodyText: 'the inlet light just changed',
+            sequenceOrder: 515020,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.byIcon(Icons.close_rounded));
+        await tester.pump(const Duration(milliseconds: 400));
       },
     );
     await _seedHistory('de');

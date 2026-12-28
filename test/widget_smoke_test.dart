@@ -1755,7 +1755,7 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('the notification banner holds for six seconds',
+    testWidgets('the notification banner stays until the player dismisses it',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1790,40 +1790,58 @@ void main() {
             sequenceOrder: seq,
           );
 
-      notifier.onMessage(line('banner_hold_a', 'dm_kai', 'kai', 13579));
-      // One frame for the host to build and schedule the dismiss timer.
+      notifier.onMessage(line('banner_stay_a', 'dm_kai', 'kai', 13579));
       await tester.pump();
       expect(container.read(gameStateProvider).pendingNotification, isNotNull);
-      await tester.pump(const Duration(seconds: 5));
+      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+
+      // No auto-dismiss: a minute of fake time changes nothing.
+      await tester.pump(const Duration(seconds: 60));
       expect(
-        container.read(gameStateProvider).pendingNotification,
-        isNotNull,
-        reason: 'the card dismissed before its six seconds were up',
+        container.read(gameStateProvider).pendingNotification?.threadId,
+        'dm_kai',
+        reason: 'the banner dismissed itself',
       );
 
-      // A second card queues behind the first. Dismissing the first four
-      // seconds in must not let the first card's schedule swallow the
-      // second: the new card gets its own full hold.
-      notifier.onMessage(line('banner_hold_b', 'dm_abigail', 'abigail', 24680));
-      notifier.dismissNotification();
+      // A second conversation queues behind the visible card; it must not
+      // overwrite it.
+      notifier.onMessage(line('banner_stay_b', 'dm_abigail', 'abigail', 24680));
+      await tester.pump();
+      expect(
+        container.read(gameStateProvider).pendingNotification?.threadId,
+        'dm_kai',
+        reason: 'the queued card overwrote the visible one',
+      );
+
+      // The close button dismisses without opening anything, and the
+      // queued card takes the screen.
+      await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1));
+      expect(
+        container.read(gameStateProvider).openThreadId,
+        'group_island',
+        reason: 'the close button opened the chat',
+      );
       expect(
         container.read(gameStateProvider).pendingNotification?.threadId,
         'dm_abigail',
         reason: 'the queued card never took the screen',
       );
-      await tester.pump(const Duration(seconds: 3));
+
+      // The second card is just as persistent, and a swipe down dismisses
+      // it the same way.
+      await tester.pump(const Duration(seconds: 60));
       expect(
-        container.read(gameStateProvider).pendingNotification,
-        isNotNull,
-        reason: 'the second card was swallowed by the first card\'s timer',
+        container.read(gameStateProvider).pendingNotification?.threadId,
+        'dm_abigail',
       );
-      await tester.pump(const Duration(seconds: 4));
+      await tester.drag(find.byType(Dismissible), const Offset(0, 400));
+      await tester.pump(const Duration(seconds: 1));
       expect(
         container.read(gameStateProvider).pendingNotification,
         isNull,
-        reason: 'the second card never auto-dismissed',
+        reason: 'the swipe did not dismiss the banner',
       );
     });
 

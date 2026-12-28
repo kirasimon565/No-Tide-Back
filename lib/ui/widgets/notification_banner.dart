@@ -32,30 +32,9 @@ class NotificationBannerHost extends ConsumerStatefulWidget {
 }
 
 class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost> {
-  InAppNotification? _shown;
-  Timer? _timer;
-
-  void _scheduleDismiss(InAppNotification notification) {
-    _timer?.cancel();
-    // Six seconds minimum, whatever the card asked for: the player has
-    // to be able to finish reading it and tap through. The identity
-    // guard in the callback stays load-bearing either way.
-    final Duration hold = notification.at < const Duration(seconds: 6)
-        ? const Duration(seconds: 6)
-        : notification.at;
-    _timer = Timer(hold, () {
-      if (!mounted) return;
-      // A banner can be cleared by opening its thread or starting a new run.
-      // Its old timer must never dismiss a different card that arrived later.
-      if (!identical(
-        ref.read(gameStateProvider).pendingNotification,
-        notification,
-      )) {
-        return;
-      }
-      ref.read(gameStateProvider.notifier).dismissNotification();
-    });
-  }
+  // No auto-dismiss timer, by design: the card stays until the player
+  // taps it open, taps the close button, or swipes it down. Queued
+  // cards wait in the provider and advance on dismissal.
 
   /// Applies the thread-open to the run without letting its persist tail
   /// gate navigation.
@@ -88,7 +67,6 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
 
   @override
   void dispose() {
-    _timer?.cancel();
     super.dispose();
   }
 
@@ -97,15 +75,6 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
     final bool reduceMotion = MediaQuery.of(context).disableAnimations;
     final GameScreenState state = ref.watch(gameStateProvider);
     final InAppNotification? notification = state.pendingNotification;
-
-    if (notification == null) {
-      _timer?.cancel();
-      _timer = null;
-      _shown = null;
-    } else if (!identical(notification, _shown)) {
-      _shown = notification;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleDismiss(notification));
-    }
 
     return Stack(
       children: <Widget>[
@@ -125,7 +94,14 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                 duration: const Duration(milliseconds: 200),
                 child: notification == null
                     ? const SizedBox(height: 0)
-                    : Padding(
+                    : Dismissible(
+                        key: ValueKey<InAppNotification>(notification),
+                        direction: DismissDirection.down,
+                        background: const SizedBox.shrink(),
+                        onDismissed: (DismissDirection _) => ref
+                            .read(gameStateProvider.notifier)
+                            .dismissNotification(),
+                        child: Padding(
                         padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                         // Episode 2 glass, same family as the status bar and
                         // the dock: sigma-20 frost over the #0B1116 tint, a
@@ -270,6 +246,7 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
                           ),
                         ),
                       ),
+                        ),
               ),
             ),
           ),
