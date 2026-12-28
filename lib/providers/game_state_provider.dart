@@ -1219,6 +1219,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final int serial = ++_languageSwapSerial;
     final int generation = _accountGeneration;
     try {
+      // Invalidate BEFORE reading: this runs synchronously inside the
+      // language-change notification, and a plain read can still hand
+      // back the previous language's cached future if it beats the
+      // program provider's own invalidation to it — the swap would
+      // then faithfully resume the OLD program and nothing would
+      // change. Invalidating first makes the read re-parse in the new
+      // language no matter who wins that race.
+      ref.invalidate(ntbProgramProvider);
       final NtbProgram resolved =
           (await ref.read(ntbProgramProvider.future)).program;
       if (serial != _languageSwapSerial ||
@@ -1233,6 +1241,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       _interpreter?.requestStop();
       _remapHistoryToProgram(resolved);
       await resume(program: resolved);
+      _programLanguageCode = locale.languageCode;
     } catch (error, stack) {
       debugPrint('GameStateNotifier: language swap fault: $error\n$stack');
     }
