@@ -333,7 +333,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                     isGroup: thread.isGroup,
                                     playerAccent: playerAccent,
                                     playerName: _startsCluster(messages, at) ? game.profile.playerName : null,
-                                    showTimestamp: _endsCluster(messages, at),
                                     showName: _startsCluster(messages, at),
                                     hallucinatingCharacter:
                                         game.hallucinatingCharacter,
@@ -1232,26 +1231,6 @@ bool _startsCluster(List<ChatMessage> messages, int index) {
   return gap > 2;
 }
 
-/// Timestamp rule: only a cluster's LAST message carries the outside
-/// timestamp below the bubble — a cluster is one sender speaking with
-/// at most two minutes between lines (system/thought lines always break).
-bool _endsCluster(List<ChatMessage> messages, int index) {
-  if (index >= messages.length - 1) return true;
-  final ChatMessage cur = messages[index];
-  final ChatMessage next = messages[index + 1];
-  bool breaks(ChatMessage m) =>
-      m.messageType == MessageType.system ||
-      m.messageType == MessageType.thought;
-  if (cur.senderId != next.senderId || breaks(cur) || breaks(next)) {
-    return true;
-  }
-  final DateTime? a = StoryClock.parse(cur.inGameTimestamp);
-  final DateTime? b = StoryClock.parse(next.inGameTimestamp);
-  if (a == null || b == null) return true;
-  int gap = b.difference(a).inMinutes;
-  if (gap < 0) gap += 24 * 60;
-  return gap > 2;
-}
 
 /// The line over the typing waveform: one typist named, two joined with
 /// "and", a crowd summarised. Null when no typist is identified (bare bars).

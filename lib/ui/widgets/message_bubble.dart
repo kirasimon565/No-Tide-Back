@@ -18,7 +18,6 @@ class MessageBubble extends StatelessWidget {
     this.onOpenSender,
     this.playerAccent,
     this.hallucinatingCharacter,
-    this.showTimestamp = true,
     this.showName = true,
     this.playerName,
     super.key,
@@ -35,11 +34,6 @@ class MessageBubble extends StatelessWidget {
 
   /// `@hallucination` target (spec §7): this sender's name and text split.
   final String? hallucinatingCharacter;
-
-  /// Whether this message closes its cluster, so it carries the outside
-  /// timestamp on the cluster's last bubble. Defaults true for direct
-  /// callers.
-  final bool showTimestamp;
 
   /// Whether this message opens its run from one sender, so it carries
   /// the sender name; follow-on bubbles from the same sender stay bare.
@@ -70,14 +64,12 @@ class MessageBubble extends StatelessWidget {
           text: message.bodyText,
           timestamp: message.inGameTimestamp,
           accent: playerAccent,
-          showTimestamp: showTimestamp,
           playerName: playerName,
         );
       case MessageType.image:
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showTimestamp: showTimestamp,
           showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
@@ -89,7 +81,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showTimestamp: showTimestamp,
           showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
@@ -101,7 +92,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showTimestamp: showTimestamp,
           showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
@@ -117,7 +107,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showTimestamp: showTimestamp,
           showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
@@ -136,7 +125,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showTimestamp: showTimestamp,
           showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
@@ -166,7 +154,6 @@ class _Incoming extends StatelessWidget {
   const _Incoming({
     required this.message,
     required this.isGroup,
-    required this.showTimestamp,
     required this.child,
     this.showName = true,
     this.onOpenSender,
@@ -177,10 +164,6 @@ class _Incoming extends StatelessWidget {
 
   final ChatMessage message;
   final bool isGroup;
-
-  /// Cluster head (see [MessageBubble.showTimestamp]): draw the outside
-  /// timestamp under the bubble.
-  final bool showTimestamp;
 
   /// Run head (see [MessageBubble.showName]): the name rides only here.
   final bool showName;
@@ -200,8 +183,8 @@ class _Incoming extends StatelessWidget {
     // Round 5 §2: bespoke asymmetric bubble (top-left 4px sharp, the
     // other corners 16px), #1E1E1E fill, 1px #333333 stroke. The sender
     // name rides INSIDE the bubble top-left on every message (group and
-    // DM alike); the timestamp sits OUTSIDE below, right-aligned, and
-    // only cluster heads carry one. While the sender hallucinates,
+    // DM alike); the timestamp sits OUTSIDE below, right-aligned to the
+    // bubble's edge, on every message. While the sender hallucinates,
     // red/blue glow shadows stand in for a channel-split shader.
     final Widget nameLabel = glitching
         ? ChromaticText(
@@ -222,11 +205,12 @@ class _Incoming extends StatelessWidget {
           );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, right: 44),
-      // IntrinsicWidth shrink-wraps the column to the bubble, so the
-      // outside timestamp's right edge is the bubble's right edge.
+      // IntrinsicWidth shrink-wraps the column to the bubble, and the
+      // `end` alignment pins the timestamp's right edge to the bubble's
+      // right edge even when the stamp is the wider of the two.
       child: IntrinsicWidth(
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
           Container(
             constraints: const BoxConstraints(maxWidth: 320),
@@ -266,7 +250,7 @@ class _Incoming extends StatelessWidget {
               ],
             ),
           ),
-          if (showTimestamp)
+          if (message.inGameTimestamp.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4, right: 2),
               child: Align(
@@ -285,18 +269,21 @@ class _Incoming extends StatelessWidget {
               ),
             ),
           if (message.reactionEmoji != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 8, top: 4),
-              child: Container(
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8, top: 4),
+                child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceCard,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppColors.divider, width: 0.6),
                 ),
-                child: Text(
-                  message.reactionEmoji!,
-                  style: const TextStyle(fontSize: 11),
+                  child: Text(
+                    message.reactionEmoji!,
+                    style: const TextStyle(fontSize: 11),
+                  ),
                 ),
               ),
             ),
@@ -311,16 +298,12 @@ class _Outgoing extends StatelessWidget {
   const _Outgoing({
     required this.text,
     required this.timestamp,
-    required this.showTimestamp,
     this.accent,
     this.playerName,
   });
 
   final String text;
   final String timestamp;
-
-  /// Cluster head: draw the outside timestamp under the bubble.
-  final bool showTimestamp;
 
   /// Player accent fill (master prompt §2A); legacy slate when null.
   final Color? accent;
@@ -334,7 +317,8 @@ class _Outgoing extends StatelessWidget {
     // 16px; a secure-terminal bubble — #1E1E1E fill (never a solid
     // accent block) with a 2px accent ring, white 15px text. The
     // sender name rides inside top-left like every other bubble;
-    // the timestamp sits outside below, left-aligned, cluster heads only.
+    // the timestamp sits outside below, left-aligned to the bubble's
+    // left edge, on every message.
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, left: 56),
       child: Align(
@@ -344,7 +328,7 @@ class _Outgoing extends StatelessWidget {
         child: IntrinsicWidth(
           child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Container(
               constraints: const BoxConstraints(maxWidth: 320),
@@ -386,7 +370,7 @@ class _Outgoing extends StatelessWidget {
                 ],
               ),
             ),
-            if (showTimestamp)
+            if (timestamp.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4, left: 2),
                 child: Align(
