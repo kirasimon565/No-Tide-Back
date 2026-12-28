@@ -1752,6 +1752,18 @@ Future<void> main() async {
               tester.element(find.byType(ChatRoomScreen));
           final ProviderContainer container =
               ProviderScope.containerOf(context, listen: false);
+          // Land on the newest line first (programmatic jump, not a
+          // drag), then let the bubble arrive while pinned: the divider
+          // marks it and the auto-scroll settle must not consume it.
+          final ScrollableState scrollable =
+              tester.state<ScrollableState>(
+            find.descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            ),
+          );
+          scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+          await tester.pump(const Duration(milliseconds: 200));
           container.read(gameStateProvider.notifier).onMessage(
                 ChatMessage(
                   scriptMessageId: scriptId,
@@ -1762,19 +1774,8 @@ Future<void> main() async {
                   sequenceOrder: sequenceOrder,
                 ),
               );
-          // Let the growth frame land (divider + fade), then jump — a
-          // programmatic jump, not a drag: dragging to the bottom would
-          // read the live run and clear the very rule being shot.
-          await tester.pump(const Duration(milliseconds: 400));
-          final ScrollableState scrollable =
-              tester.state<ScrollableState>(
-            find.descendant(
-              of: find.byType(ListView).first,
-              matching: find.byType(Scrollable),
-            ),
-          );
-          scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
-          await tester.pump(const Duration(milliseconds: 200));
+          // Growth frame + fade + the pinned auto-scroll to the new line.
+          await tester.pump(const Duration(milliseconds: 600));
         };
     await _capture(
       tester,
@@ -1806,6 +1807,60 @@ Future<void> main() async {
         'kai, the light on the inlet just changed. look',
         515002,
       ),
+    );
+    // A three-bubble batch: the divider appears once, above the first new
+    // bubble, and the rest follow directly under it.
+    await _capture(
+      tester,
+      'review-chat-divider-batch',
+      const ChatRoomScreen(threadId: 'group_island'),
+      runPrepareAsync: false,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        final ScrollableState scrollable =
+            tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          ),
+        );
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await tester.pump(const Duration(milliseconds: 200));
+        final GameStateNotifier notifier =
+            container.read(gameStateProvider.notifier);
+        ChatMessage batchLine(String id, String sender, String body, int seq) =>
+            ChatMessage(
+              scriptMessageId: id,
+              threadId: 'group_island',
+              senderId: sender,
+              messageType: MessageType.text,
+              bodyText: body,
+              sequenceOrder: seq,
+            );
+        notifier.onMessage(batchLine(
+          'review_batch_1',
+          'maya',
+          'the inlet light just changed',
+          515010,
+        ));
+        notifier.onMessage(batchLine(
+          'review_batch_2',
+          'kai',
+          'rail camera caught movement by the vent',
+          515011,
+        ));
+        notifier.onMessage(batchLine(
+          'review_batch_3',
+          'jessica',
+          'nobody answer that radio. stay silent',
+          515012,
+        ));
+        // Growth frames + fades + the pinned auto-scroll to the newest line.
+        await tester.pump(const Duration(milliseconds: 600));
+      },
     );
 
     // The banner at five seconds: still up, inside its six-second hold.

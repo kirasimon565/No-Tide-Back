@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/asset_catalog.dart';
@@ -76,10 +75,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   /// story is saying now — without it the new bubbles read as if they had
   /// always been there.
   Set<String>? _deliveriesAtOpen;
-
-  /// Measures the divider so clearing it can shift the scroll offset by the
-  /// same amount (see the scroll handler in [build]).
-  final GlobalKey _dividerKey = GlobalKey();
 
   @override
   void dispose() {
@@ -280,38 +275,21 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                 if (notification is ScrollEndNotification &&
                                     _newMessageUnread &&
                                     _pinnedToBottom) {
-                                  setState(() => _newMessageUnread = false);
-                                }
-                                // The player dragged back to the newest line:
-                                // the live run is read, so the divider clears.
-                                // Removing it shortens the list by its own
-                                // height — shift the offset by the same amount
-                                // after the frame so the bubbles under the
-                                // reader's eye do not jump.
-                                if (notification is UserScrollNotification &&
-                                    notification.direction ==
-                                        ScrollDirection.idle &&
-                                    dividerAt >= 0 &&
-                                    _pinnedToBottom) {
-                                  final double shift =
-                                      _dividerKey.currentContext?.size?.height ?? 0;
-                                  final double pixels =
-                                      _scrollController.position.pixels;
+                                  // Caught up: the player scrolled back to
+                                  // the newest line while bubbles were
+                                  // waiting unread, so the live run folds
+                                  // into the read frontier and its divider
+                                  // clears (the jump pill folds the same way).
+                                  //
+                                  // Deliberately NO clear when a scroll
+                                  // merely settles at the bottom: the
+                                  // auto-scroll that follows each live bubble
+                                  // would consume the marker between arrivals
+                                  // of the same batch and re-mark every single
+                                  // message. The rule sits above the batch's
+                                  // first bubble and stays put until catch-up.
                                   _markDividerRead(messages);
-                                  WidgetsBinding.instance
-                                      .addPostFrameCallback((_) {
-                                    if (!mounted || !_scrollController.hasClients) {
-                                      return;
-                                    }
-                                    final ScrollPosition position =
-                                        _scrollController.position;
-                                    position.jumpTo(
-                                      (pixels - shift).clamp(
-                                        position.minScrollExtent,
-                                        position.maxScrollExtent,
-                                      ),
-                                    );
-                                  });
+                                  setState(() => _newMessageUnread = false);
                                 }
                                 return false;
                               },
@@ -322,7 +300,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                     (dividerAt >= 0 ? 1 : 0),
                                 itemBuilder: (BuildContext context, int index) {
                                   if (dividerAt >= 0 && index == dividerAt) {
-                                    return _NewMessagesRule(key: _dividerKey);
+                                    return _NewMessagesRule();
                                   }
                                   final int at = dividerAt >= 0 && index > dividerAt
                                       ? index - 1

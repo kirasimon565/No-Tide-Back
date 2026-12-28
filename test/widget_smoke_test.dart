@@ -3079,8 +3079,15 @@ void main() {
         reason: 'the divider lost its speech-bubble mark',
       );
 
-      // Dragging back to the newest line reads the live run: the divider
-      // clears instead of camping in the transcript forever.
+      // A further bubble while the player is away from the bottom joins
+      // the same unread batch: still exactly one divider, above the
+      // batch's first bubble — never one per message.
+      notifier.onMessage(probe(25));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('NEW MESSAGES'), findsOneWidget);
+
+      // Dragging back to the newest line is the catch-up: the batch folds
+      // into the read frontier and the divider clears, once, for all of it.
       await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
       await tester.pump(const Duration(seconds: 2));
       expect(
