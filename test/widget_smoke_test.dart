@@ -1836,7 +1836,8 @@ void main() {
         container.read(gameStateProvider).pendingNotification?.threadId,
         'dm_abigail',
       );
-      await tester.drag(find.byType(Dismissible), const Offset(0, 400));
+      await tester.fling(find.byType(Dismissible), const Offset(0, 300), 1200);
+      await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
       expect(
         container.read(gameStateProvider).pendingNotification,
