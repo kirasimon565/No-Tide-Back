@@ -44,6 +44,11 @@ class LanguageNotifier extends Notifier<Locale> {
       // The switch already happened in memory; a failed write only
       // costs persistence, not the change itself.
     }
+    // The choice exists now, written or not: the first-launch picker
+    // must never be offered to a player who has already chosen (see
+    // [languagePreferenceProvider]). Marked after the write so the
+    // picker flow — write, then splash — keeps that order.
+    ref.read(languagePreferenceProvider.notifier).markChosen();
   }
 
   static Locale? _fromCode(String? code) {
@@ -57,6 +62,48 @@ class LanguageNotifier extends Notifier<Locale> {
 
 final languageProvider =
     NotifierProvider<LanguageNotifier, Locale>(LanguageNotifier.new);
+
+/// Whether the player has ever chosen a language, told apart from the
+/// language itself.
+///
+/// `null` while the stored preference has not answered yet, `false` on a
+/// fresh install (or cleared data), `true` once chosen — by the
+/// first-launch picker or in Settings. The root router reads this to
+/// decide picker vs. splash; [LanguageNotifier] alone cannot answer it,
+/// because its first value is the device default either way.
+class LanguagePreferenceNotifier extends Notifier<bool?> {
+  @override
+  bool? build() {
+    unawaited(_load());
+    return null;
+  }
+
+  Future<void> _load() async {
+    bool has = false;
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      has = LanguageNotifier._fromCode(
+            prefs.getString(LanguageNotifier.prefKey),
+          ) !=
+          null;
+    } catch (_) {
+      // Unreadable prefs read as "not chosen yet": the picker showing
+      // once more costs a tap; a returning player landing on the splash
+      // in the wrong language costs more.
+    }
+    // A choice made while this read was in flight (the picker confirming
+    // on a slow first frame) wins over the stale answer.
+    if (ref.mounted && state == null) state = has;
+  }
+
+  void markChosen() {
+    if (state != true) state = true;
+  }
+}
+
+final languagePreferenceProvider =
+    NotifierProvider<LanguagePreferenceNotifier, bool?>(
+        LanguagePreferenceNotifier.new);
 
 /// The Settings → Sound → Subtitles toggle (Phase 3). Opt-in: voice
 /// recordings keep their original English audio either way; this only

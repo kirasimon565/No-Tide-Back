@@ -11,6 +11,7 @@ import 'services/audio_service.dart';
 import 'providers/game_state_provider.dart';
 import 'providers/language_provider.dart';
 import 'ui/screens/episode_end_screen.dart';
+import 'ui/screens/language_picker_screen.dart';
 import 'ui/screens/splash_auth_screen.dart';
 import 'ui/screens/studio_intro_screen.dart';
 import 'ui/widgets/notification_banner.dart';
@@ -43,7 +44,7 @@ class NoTideBackApp extends ConsumerWidget {
       navigatorObservers: <NavigatorObserver>[ref.watch(phoneRouteObserverProvider)],
       home: NtbOverlayHost(
         child: EpisodeEndScreenGate(
-          child: _RootRouter(firebaseReady: firebaseReady),
+          child: RootRouter(firebaseReady: firebaseReady),
         ),
       ),
       builder: (BuildContext context, Widget? child) {
@@ -76,16 +77,20 @@ class NoTideBackApp extends ConsumerWidget {
 // `rootNavigatorKey` is declared in `ui/widgets/notification_banner.dart` with
 // its host: the host sits above the navigator and has to reach it by key.
 
-class _RootRouter extends ConsumerStatefulWidget {
-  const _RootRouter({required this.firebaseReady});
+/// Studio intro → (first launch only) language picker → splash.
+///
+/// Public only so widget tests can pump the real gate: fresh installs
+/// must see the picker, returning players must not.
+class RootRouter extends ConsumerStatefulWidget {
+  const RootRouter({required this.firebaseReady, super.key});
 
   final bool firebaseReady;
 
   @override
-  ConsumerState<_RootRouter> createState() => _RootRouterState();
+  ConsumerState<RootRouter> createState() => _RootRouterState();
 }
 
-class _RootRouterState extends ConsumerState<_RootRouter>
+class _RootRouterState extends ConsumerState<RootRouter>
     with WidgetsBindingObserver {
   bool _introFinished = false;
 
@@ -142,6 +147,19 @@ class _RootRouterState extends ConsumerState<_RootRouter>
         firebaseReady: widget.firebaseReady,
         onFinished: () => setState(() => _introFinished = true),
       );
+    }
+    // First launch only: no saved language preference yet. The picker
+    // writes the preference (and marks it chosen) before this rebuilds,
+    // so the splash mounts under a MaterialApp already speaking the
+    // chosen language. While the preference read is still in flight,
+    // hold on the boot black rather than flashing the splash in the
+    // device default and being wrong a frame later.
+    final bool? chosen = ref.watch(languagePreferenceProvider);
+    if (chosen == null) {
+      return const ColoredBox(color: AppColors.bootBlack);
+    }
+    if (!chosen) {
+      return const LanguagePickerScreen();
     }
     return const SplashAuthScreen();
   }
