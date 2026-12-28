@@ -122,6 +122,8 @@ void main() {
     );
     expect(bodies, contains('dritte Zeile'),
         reason: 'the line after the switch never arrived — the stream froze');
+    // Still running with a line to go: the swap did not park or kill it.
+    expect(notifier.state.isRunning, isTrue);
 
     bodies = await _waitFor(
       notifier,
@@ -129,7 +131,8 @@ void main() {
       seconds: 20,
     );
     expect(bodies, contains('vierte Zeile'));
-    expect(notifier.state.isRunning, isTrue);
+    // (No isRunning assertion here: the fixture ends at m4, so the run
+    // legitimately stands down.)
 
     // History was re-mapped by node identity: nothing English remains,
     // and the lines the player already read now read in German too.

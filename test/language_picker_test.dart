@@ -66,8 +66,13 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(400, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
+    // The test owns the container from the first frame: re-hosting a
+    // scope-owned container after a pumpWidget swap reads a disposed
+    // container, because the old ProviderScope disposes what it made.
+    final ProviderContainer container = ProviderContainer();
+    addTearDown(container.dispose);
     await tester.pumpWidget(
-      _liveHost(const RootRouter(firebaseReady: false)),
+      _liveHost(const RootRouter(firebaseReady: false), container: container),
     );
     expect(find.byType(StudioIntroScreen), findsOneWidget);
 
@@ -111,10 +116,6 @@ void main() {
 
     // Home and chat, mounted in the same container, are French on their
     // first frame too — the picker's whole point.
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(SplashAuthScreen)),
-      listen: false,
-    );
     expect(container.read(languageProvider), const Locale('fr'));
 
     await tester.pumpWidget(
