@@ -25,7 +25,7 @@ const String _en = '''
 @environment time="08:00 AM"
 @message id="m1" chat="group_island" sender="abigail" text="first line"
 @message id="m2" chat="group_island" sender="maya" text="second line"
-@delay seconds="8"
+@delay seconds="5"
 @message id="m3" chat="group_island" sender="abigail" text="third line"
 @message id="m4" chat="group_island" sender="maya" text="fourth line"
 ''';
@@ -35,7 +35,7 @@ const String _de = '''
 @environment time="08:00 AM"
 @message id="m1" chat="group_island" sender="abigail" text="erste Zeile"
 @message id="m2" chat="group_island" sender="maya" text="zweite Zeile"
-@delay seconds="8"
+@delay seconds="5"
 @message id="m3" chat="group_island" sender="abigail" text="dritte Zeile"
 @message id="m4" chat="group_island" sender="maya" text="vierte Zeile"
 ''';
@@ -73,8 +73,11 @@ void main() {
     return bodies;
   }
 
+  // Real-time pacing end to end (typing beats, the mid-scene delay, its
+  // re-execution after the swap): this needs minutes-scale headroom, like
+  // the playthrough tests, not the 30-second default.
   test('switching language mid-run keeps the stream alive and re-maps history',
-      () async {
+      timeout: const Timeout(Duration(minutes: 2)), () async {
     final ProviderContainer container = ProviderContainer(
       overrides: [
         ntbProgramProvider.overrideWith(
