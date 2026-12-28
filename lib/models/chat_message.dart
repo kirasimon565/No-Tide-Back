@@ -119,6 +119,8 @@ class ChatMessage {
 
   ChatMessage copyWith({
     bool? isDecrypted,
+    String? bodyText,
+    String? mediaCaption,
     String? inGameTimestamp,
     int? sequenceOrder,
     String? runId,
@@ -128,10 +130,10 @@ class ChatMessage {
         threadId: threadId,
         senderId: senderId,
         messageType: messageType,
-        bodyText: bodyText,
+        bodyText: bodyText ?? this.bodyText,
         sequenceOrder: sequenceOrder ?? this.sequenceOrder,
         mediaFile: mediaFile,
-        mediaCaption: mediaCaption,
+        mediaCaption: mediaCaption ?? this.mediaCaption,
         isEncrypted: isEncrypted,
         isDecrypted: isDecrypted ?? this.isDecrypted,
         audioDuration: audioDuration,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/ntb_interpreter.dart';
@@ -470,6 +471,18 @@ class GameStateNotifier extends Notifier<GameScreenState>
   IsarService? _db;
   NtbInterpreter? _interpreter;
   NtbProgram? _program;
+
+  /// The language [_program] was parsed in. [_program] outlives a locale
+  /// switch (it is assigned by start/resume and never by the language
+  /// provider), so resume() must not trust it blindly after Settings has
+  /// changed the language under a finished run. Null means "not tracked"
+  /// (a caller-supplied program), which is trusted as-is.
+  String? _programLanguageCode;
+
+  /// Generation of the latest language-swap request. A swap awaits a
+  /// parse and a persist; a second switch (or an account change) bumps
+  /// this so the stale swap stands down before it touches the run.
+  int _languageSwapSerial = 0;
   PlayerProfile _profile = const PlayerProfile();
 
   /// True once the player has completed Screen 3, so a cloud checkpoint never
@@ -607,6 +620,23 @@ class GameStateNotifier extends Notifier<GameScreenState>
       before ??= const PlayerEconomyState();
       if (before.multimediaUnlocked == after.multimediaUnlocked) return;
       _interpreter?.setMultimediaOwned(after.multimediaUnlocked);
+    });
+    // A live language switch must move the RUN, not just the chrome.
+    // The interpreter holds the program it was constructed with forever,
+    // so without this the stream keeps speaking the boot language (and
+    // the delivered history stays in it) while every UI string around
+    // it has already changed. The swap reuses the cold-resume hand-off:
+    // persist the live pointer, stop the old interpreter, re-map the
+    // delivered history onto the new program by node identity, and
+    // resume from exactly there.
+    ref.listen<Locale>(languageProvider, (Locale? before, Locale after) {
+      if (before == null || before.languageCode == after.languageCode) {
+        return;
+      }
+      if (_interpreter == null || _program == null || !state.isRunning) {
+        return;
+      }
+      unawaited(_swapLanguageProgram(after));
     });
     // Hydrate synchronously from the local mirror so the first paint already
     // shows the inbox. Screen 0 guarantees the DB is open before any screen
@@ -811,6 +841,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
         program ?? (await ref.read(ntbProgramProvider.future)).program;
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     _program = resolved;
+    _programLanguageCode = program == null
+        ? ref.read(languageProvider).languageCode
+        : null;
 
     // The next run must not inherit a banner or a queued ping from the run being
     // replaced. A stale banner timer is also guarded by notification identity in
@@ -1051,14 +1084,27 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final int accountGeneration = _accountGeneration;
     final GameSaveState? save = state.save ?? db.activeSave;
     NtbProgram? resolved = program ?? _program;
+    if (program == null &&
+        resolved != null &&
+        _programLanguageCode != null &&
+        _programLanguageCode !=
+            ref.read(languageProvider).languageCode) {
+      // The cache was parsed in the previous language (the player
+      // switched while no run was live, so no swap fired). Re-resolving
+      // is safe: locale scripts are structural twins, so every save
+      // pointer and node id still lines up.
+      resolved = null;
+    }
     if (save == null) {
       // No run at all: this really is a new game.
       await startNewGame(program: resolved);
       return;
     }
+    bool resolvedFresh = false;
     if (resolved == null) {
       try {
         resolved = (await ref.read(ntbProgramProvider.future)).program;
+        resolvedFresh = resolved != null;
       } catch (error) {
         debugPrint('GameStateNotifier.resume: episode would not parse: $error');
       }
@@ -1076,6 +1122,18 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     _program = resolved;
+    _programLanguageCode = program == null
+        ? ref.read(languageProvider).languageCode
+        : _programLanguageCode;
+    if (resolvedFresh) {
+      // A program parsed just now, in the current language, against
+      // history delivered in an earlier one (a switch made while no run
+      // was live, or a cold launch after one). Re-mapping by node
+      // identity is a no-op when the languages already match — the
+      // interpolated texts compare equal — so this is safe to run on
+      // every fresh resolution.
+      _remapHistoryToProgram(resolved);
+    }
 
     // **A finished episode hands over to the next one, if it is installed.**
     //
@@ -1134,6 +1192,151 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // it there froze the screen on "SYNCING..." until the player made a choice
     // they could not see. Drive in the background and let the UI proceed.
     unawaited(_drive());
+  }
+
+  /// Moves a live run onto the new language's program.
+  ///
+  /// Order matters. The new program is resolved FIRST: if it will not
+  /// parse, the old interpreter keeps running in the old language rather
+  /// than the run dying mid-sentence. Then the live pointer and
+  /// variables are persisted while the old interpreter is still the
+  /// authority, the old interpreter is stopped, the delivered history
+  /// is re-mapped onto the new program, and [resume] recreates the
+  /// interpreter at the persisted pointer — the same hand-off a cold
+  /// restart makes, without the process death. Choice and puzzle parks
+  /// re-present themselves: the pointer sits on their node, so the new
+  /// interpreter executes it again against the new program.
+  Future<void> _swapLanguageProgram(Locale locale) async {
+    final int serial = ++_languageSwapSerial;
+    final int generation = _accountGeneration;
+    try {
+      final NtbProgram resolved =
+          (await ref.read(ntbProgramProvider.future)).program;
+      if (serial != _languageSwapSerial ||
+          !_accountOperationIsCurrent(generation)) {
+        return;
+      }
+      await persistNow();
+      if (serial != _languageSwapSerial ||
+          !_accountOperationIsCurrent(generation)) {
+        return;
+      }
+      _interpreter?.requestStop();
+      _remapHistoryToProgram(resolved);
+      await resume(program: resolved);
+    } catch (error, stack) {
+      debugPrint('GameStateNotifier: language swap fault: $error\n$stack');
+    }
+  }
+
+  /// Rewrites every delivered line's text (and media caption) in the new
+  /// language, matched by node identity.
+  ///
+  /// Identity is the instruction index plus the node id — `sequenceOrder`
+  /// IS the index the interpreter emitted the line from, and locale
+  /// scripts are structural twins (same order, same ids, enforced by the
+  /// parity gate), so the node at that index in the new program is the
+  /// same line the player already read. Player replies are skipped: they
+  /// carry a one-off timestamp id (`p_<millis>`) and their node is the
+  /// `@choice`, from which the picked option cannot be recovered — the
+  /// player's own taps stay as tapped.
+  void _remapHistoryToProgram(NtbProgram program) {
+    final List<NtbNode> instructions = program.instructions;
+    bool changed = false;
+
+    ChatMessage? remapped(ChatMessage message) {
+      if (message.messageType == MessageType.playerReply) return null;
+      final int index = message.sequenceOrder;
+      if (index < 0 || index >= instructions.length) return null;
+      final NtbNode node = instructions[index];
+      final String nodeId = node.param('id');
+      if (nodeId.isNotEmpty &&
+          message.scriptMessageId.isNotEmpty &&
+          nodeId != message.scriptMessageId) {
+        return null;
+      }
+      switch (node.name) {
+        case 'message':
+        case 'thought':
+        case 'system_message':
+          final String text = interpolate(node.param('text'));
+          return text == message.bodyText
+              ? null
+              : message.copyWith(bodyText: text);
+        case 'image':
+        case 'video':
+        case 'audio':
+          final String caption = interpolate(node.param('caption'));
+          return caption == (message.mediaCaption ?? '')
+              ? null
+              : message.copyWith(mediaCaption: caption);
+        default:
+          return null;
+      }
+    }
+
+    for (final MapEntry<String, List<ChatMessage>> entry
+        in _messages.entries) {
+      final List<ChatMessage> bucket = entry.value;
+      for (int i = 0; i < bucket.length; i++) {
+        final ChatMessage? next = remapped(bucket[i]);
+        if (next != null) {
+          bucket[i] = next;
+          changed = true;
+        }
+      }
+    }
+
+    // Inbox thumbnails for threads with no in-memory lines: their stored
+    // id is synthetic, so match on the instruction index and the file.
+    for (final MapEntry<String, ChatMessage> entry
+        in _thumbnailFallback.entries) {
+      final ChatMessage message = entry.value;
+      final int index = message.sequenceOrder;
+      if (index < 0 || index >= instructions.length) continue;
+      final NtbNode node = instructions[index];
+      if (node.name != 'image' &&
+          node.name != 'video' &&
+          node.name != 'audio') {
+        continue;
+      }
+      if (node.param('file') != message.mediaFile) continue;
+      final String caption = interpolate(node.param('caption'));
+      if (caption != (message.mediaCaption ?? '')) {
+        _thumbnailFallback[entry.key] =
+            message.copyWith(mediaCaption: caption);
+        changed = true;
+      }
+    }
+
+    if (!changed) return;
+    state = state.copyWith(
+      threads: <ChatThread>[
+        for (final ChatThread thread in state.threads)
+          _previewAfterRemap(thread),
+      ],
+    );
+    unawaited(_trackAccountScopedWrite(_persistThreadState()));
+  }
+
+  /// The thread row's preview after a re-map: the same derivation
+  /// `onThreadUpdate` applies to a fresh line (body, else caption, else
+  /// the media marker), taken from the bucket's last line that carries a
+  /// preview — thoughts never set one, so they are skipped.
+  ChatThread _previewAfterRemap(ChatThread thread) {
+    final List<ChatMessage> bucket =
+        _messages[thread.threadId] ?? const <ChatMessage>[];
+    for (int i = bucket.length - 1; i >= 0; i--) {
+      final ChatMessage message = bucket[i];
+      if (message.messageType == MessageType.thought) continue;
+      final String preview = message.bodyText.isEmpty
+          ? (message.mediaCaption ?? '[media]')
+          : message.bodyText;
+      return preview == thread.lastMessagePreview
+          ? thread
+          : thread.copyWith(lastMessagePreview: preview);
+    }
+    return thread;
   }
 
   /// The global part number the next episode starts at, or null when the player
@@ -1618,6 +1821,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter?.requestStop();
     _interpreter = null;
     _program = null;
+    _programLanguageCode = null;
+    _languageSwapSerial++;
 
     // Wake only the waits owned by the outgoing account. The interpreter's
     // terminal stop flag makes its next continuation exit without delivering a
