@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:no_tide_back/providers/language_provider.dart'; // TEMP TRACE
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1039,7 +1040,8 @@ void main() {
         try {
           program = (await container
               .read(ntbProgramProvider.future)
-              .timeout(const Duration(seconds: 15)));
+              .timeout(const Duration(seconds: 15)))
+              .program;
           zz('ZZ2 loaded');
         } catch (e) {
           zz('ZZ2x timeout-or-error: $e');
