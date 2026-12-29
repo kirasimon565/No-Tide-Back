@@ -28,6 +28,14 @@ import 'language_provider.dart';
 import 'auth_store_provider.dart';
 import '../core/util/crash.dart';
 import '../core/util/report.dart';
+import 'dart:io' show File, FileMode; // TEMP TRACE
+
+// TEMP TRACE (revert): synchronous file trace for hung-test diagnosis.
+void zzTrace(String s) {
+  try {
+    File('/tmp/zz.trace').writeAsStringSync('LIB $s\n', mode: FileMode.append);
+  } catch (_) {}
+}
 
 /// Immutable view of the simulated phone (Screen 4 / 5 chrome).
 class GameScreenState {
@@ -1101,6 +1109,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// The parsed program is a provider, not local state, so resolving it here
   /// (it is already parsed during boot, so this does not block) is enough.
   Future<void> resume({NtbProgram? program}) async {
+    zzTrace('resume-enter');
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final int accountGeneration = _accountGeneration;
     final GameSaveState? save = state.save ?? db.activeSave;
@@ -1163,6 +1172,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // here — no interpreter, history intact — and the overlay host
     // offers the reset (see `saveIncompatible`).
     final int? startIndex = validatedPointer(resolved, save);
+    zzTrace('resume-validated idx=$startIndex');
     if (startIndex == null) {
       debugPrint(
         'GameStateNotifier.resume: save pointer '
@@ -1577,6 +1587,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     int episodeStartPart, {
     required int accountGeneration,
   }) async {
+    zzTrace('startNext-enter');
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     final int episodeNumber =
         AppConfig.episodeForPartIn(seasonScripts, episodeStartPart);
@@ -1636,6 +1647,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       updatedAt: DateTime.now(),
     );
     await db.saveActive(fresh);
+    zzTrace('startNext-saved');
     if (!_accountOperationIsCurrent(accountGeneration)) return;
 
     state = state.copyWith(

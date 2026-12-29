@@ -21,6 +21,14 @@ import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
 import '../widgets/chat_room_screen_route.dart';
 import '../widgets/cinematic_episode_widgets.dart';
+import 'dart:io' show File, FileMode; // TEMP TRACE
+
+// TEMP TRACE (revert): synchronous file trace for hung-test diagnosis.
+void zzTrace(String s) {
+  try {
+    File('/tmp/zz.trace').writeAsStringSync('LIB $s\n', mode: FileMode.append);
+  } catch (_) {}
+}
 
 /// Opens the stinger the moment `@end_scene` raises an ending.
 ///
@@ -187,6 +195,7 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
   }
 
   Future<void> _openWaitingHub() async {
+    zzTrace('openWaiting-enter');
     if (!mounted || _stingerDone) return;
     setState(() => _stingerDone = true);
     final EpisodeEnding? ending = ref.read(gameStateProvider).ending;
@@ -213,6 +222,7 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
         ref.read(gameStateProvider.notifier).playerEpisode;
     if (AppConfig.hasInstalledAfter(clearedEpisode)) {
       await ref.read(gameStateProvider.notifier).resume();
+      zzTrace('openWaiting-resume-done');
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(

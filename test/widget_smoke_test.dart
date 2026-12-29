@@ -1008,6 +1008,11 @@ void main() {
 
     testWidgets('BEGIN THE NEXT CHAPTER hands off to Episode 2 live',
         (WidgetTester tester) async {
+      void zz(String s) {
+        try {
+          File('/tmp/zz.trace').writeAsStringSync('$s\n', mode: FileMode.append);
+        } catch (_) {}
+      }
       // The live twin of episode_handoff_test: not a cold start, but the
       // player who just finished Episode 1 in this session, walked the
       // stinger to its cliffhanger card, and tapped the button that promises
@@ -1024,18 +1029,18 @@ void main() {
       addTearDown(container.dispose);
 
       late NtbProgram program;
-      print('ZZ1 before-load');
+      zz('ZZ1 before-load');
       await tester.runAsync(() async {
         program = (await container.read(ntbProgramProvider.future)).program;
-        print('ZZ2 loaded');
+        zz('ZZ2 loaded');
       });
       final int endingIdx = program.instructions
           .indexWhere((NtbNode n) => n.name == 'end_scene');
-      print('ZZ3 endingIdx=$endingIdx');
+      zz('ZZ3 endingIdx=$endingIdx');
       expect(endingIdx, greaterThan(0));
       expect(program.partForIndex(endingIdx), 4,
           reason: 'the first ending in the program is Episode 1\'s');
-      print('ZZ4 before-saveActive');
+      zz('ZZ4 before-saveActive');
       await IsarService.instance.saveActive(
         GameSaveState.fresh.copyWith(
           slotId: 'active',
@@ -1048,7 +1053,7 @@ void main() {
           },
         ),
       );
-      print('ZZ5 saveActive-done');
+      zz('ZZ5 saveActive-done');
 
       final GameStateNotifier notifier =
           container.read(gameStateProvider.notifier);
@@ -1075,24 +1080,24 @@ void main() {
       // Walk the stinger to the cliffhanger card in fake time.
       bool buttonShown = false;
       for (int i = 0; i < 90 && !buttonShown; i++) {
-        if (i % 15 == 0) print('ZZ6 pump i=$i');
+        if (i % 15 == 0) zz('ZZ6 pump i=$i');
         await tester.pump(const Duration(milliseconds: 500));
         buttonShown =
             find.text('BEGIN THE NEXT CHAPTER').evaluate().isNotEmpty;
       }
-      print('ZZ7 loop-done buttonShown=$buttonShown');
+      zz('ZZ7 loop-done buttonShown=$buttonShown');
       expect(buttonShown, isTrue,
           reason: 'the cliffhanger card never offered the next chapter');
-      print('ZZ8 before-tap');
+      zz('ZZ8 before-tap');
       await tester.tap(find.text('BEGIN THE NEXT CHAPTER'));
-      print('ZZ9 after-tap');
+      zz('ZZ9 after-tap');
       // resume() does real async work (program is cached; the mirror writes
       // are real), so let it run in real time.
-      print('ZZ10 before-runAsync500');
+      zz('ZZ10 before-runAsync500');
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 500)),
       );
-      print('ZZ11 after-runAsync500');
+      zz('ZZ11 after-runAsync500');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
