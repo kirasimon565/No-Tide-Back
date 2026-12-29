@@ -1013,6 +1013,7 @@ void main() {
           File('/tmp/zz.trace').writeAsStringSync('$s\n', mode: FileMode.append);
         } catch (_) {}
       }
+      zz('ZZ0 entered');
       // The live twin of episode_handoff_test: not a cold start, but the
       // player who just finished Episode 1 in this session, walked the
       // stinger to its cliffhanger card, and tapped the button that promises
