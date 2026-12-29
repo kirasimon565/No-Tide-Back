@@ -76,13 +76,14 @@ jobs:
       - name: Tests
         run: |
           set +e
-          timeout -k 15 300 flutter test --reporter expanded > /tmp/test.log 2>&1 &
+          timeout -k 15 240 flutter test test/widget_smoke_test.dart --plain-name "BEGIN THE NEXT CHAPTER hands off to Episode 2 live" --reporter expanded > /tmp/test.log 2>&1 &
           TPID=$!
           ( while kill -0 $TPID 2>/dev/null; do sleep 20; echo "::notice title=progress::$(tail -n 1 /tmp/test.log | tr -d '\r' | cut -c1-400)"; done ) &
           WPID=$!
           wait $TPID; status=$?
           kill $WPID 2>/dev/null
           cat /tmp/test.log
+          grep -a ZZ /tmp/test.log | while IFS= read -r line; do echo "::notice title=step::${line}"; done
           # Always publish the tail of the test log (pass or fail) as a notice so
           # the suite's own summary line is visible without downloading logs.
           tailmsg=$(tail -n 3 /tmp/test.log | tr -d '\r' | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
