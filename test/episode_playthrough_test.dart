@@ -452,7 +452,7 @@ void main() {
         (NtbNode node) => node.param('id') == 'm016_3',
       );
       expect(snackReply.param('sender'), 'jessica');
-      expect(snackReply.param('text'), 'Snacks are dinner if you\'re tired.');
+      expect(snackReply.param('text'), 'snacks count as dinner if you\'re this tired.');
     });
 
     test('Abigail asks Kathy about taking photos outside', () async {
@@ -652,7 +652,7 @@ void main() {
         reason: 'the player could claim a fix that never happened',
       );
       expect(
-        failedBodies.any((String b) => b.toLowerCase().contains('too corrupted')),
+        failedBodies.any((String b) => b.toLowerCase().contains('too scrambled')),
         isTrue,
         reason: 'the honest reply was never offered after a failed decrypt',
       );

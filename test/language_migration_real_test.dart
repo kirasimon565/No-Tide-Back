@@ -269,8 +269,13 @@ void main() {
       expect(reply.senderId, 'player');
       // The lines after the reply are German and in script order.
       final int replyAt = bucket.indexOf(reply);
-      expect(bucket[replyAt + 1].scriptMessageId, 'm003');
-      expect(bucket[replyAt + 1].bodyText,
+      // The opening ack forks now: Abigail answers the player before Maya's
+      // line resumes the scene.
+      expect(bucket[replyAt + 1].scriptMessageId, 'ack_p1_a_r1_1');
+      final int resumeAt = bucket
+          .indexWhere((ChatMessage m) => m.scriptMessageId == 'm003');
+      expect(resumeAt, greaterThan(replyAt + 1));
+      expect(bucket[resumeAt].bodyText,
           notifier.interpolate(_nodesById(_deProgram)['m003']!.param('text')));
       expect(notifier.state.saveIncompatible, isFalse);
     },

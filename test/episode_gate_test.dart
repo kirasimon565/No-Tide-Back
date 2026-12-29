@@ -276,11 +276,12 @@ void main() {
       // injected `load` and no injected probe — so it fails the way a device would.
       final EpisodeReadiness readiness = await EpisodeReadiness.inspect(1);
 
-      // These four scripts name 48 unique resolver paths, including their
+      // These four scripts name 47 unique resolver paths, including their
       // media, character portraits, video and sound cues. Missing assets stay
-      // a separate hard failure below. (47 -> 48: Abigail's sea photo,
-      // photo_abigail_sea.jpg, joined the inventory with the episode.)
-      expect(readiness.total, 48,
+      // a separate hard failure below. (48 -> 47: the Part 1 window photo now
+      // sends photo_window_abigail_back.jpg, which Part 3 already counted,
+      // retiring img_abigail_red_flowers.jpg from the inventory.)
+      expect(readiness.total, 47,
           reason: 'the Episode 1 script media inventory changed; review it explicitly');
       expect(readiness.unreadable, isEmpty,
           reason: 'the scripts the app ships must parse');
