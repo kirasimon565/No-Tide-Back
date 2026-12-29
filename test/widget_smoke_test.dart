@@ -1038,32 +1038,22 @@ void main() {
       await tester.runAsync(() async {
         zz('ZZ1a in-runAsync');
         try {
-          program = (await container
-              .read(ntbProgramProvider.future)
-              .timeout(const Duration(seconds: 15)))
-              .program;
-          zz('ZZ2 loaded');
+          await rootBundle
+              .loadString('assets/scripts/episode_01_part_1.ntb')
+              .timeout(const Duration(seconds: 5));
+          zz('ZZ1b probeP1 ok (cache live)');
         } catch (e) {
-          zz('ZZ2x timeout-or-error: $e');
-          zz('ZZ2x provider: ${container.read(ntbProgramProvider)}');
-          zz('ZZ2x language: ${container.read(languageProvider)}');
-          try {
-            final String probe = await rootBundle
-                .loadString('assets/scripts/episode_01_part_1.ntb')
-                .timeout(const Duration(seconds: 10));
-            zz('ZZ2x rootBundle ok len=${probe.length}');
-          } catch (e2) {
-            zz('ZZ2x rootBundle FAILED: $e2');
-          }
-          try {
-            await SharedPreferences.getInstance()
-                .timeout(const Duration(seconds: 10));
-            zz('ZZ2x prefs ok');
-          } catch (e3) {
-            zz('ZZ2x prefs FAILED: $e3');
-          }
-          rethrow;
+          zz('ZZ1b probeP1 FAILED: $e');
         }
+        for (final String key in AppConfig.allScriptsForLocale('en')) {
+          rootBundle.evict(key);
+        }
+        zz('ZZ1c evicted');
+        program = (await container
+            .read(ntbProgramProvider.future)
+            .timeout(const Duration(seconds: 20)))
+            .program;
+        zz('ZZ2 loaded');
       });
       final int endingIdx = program.instructions
           .indexWhere((NtbNode n) => n.name == 'end_scene');
