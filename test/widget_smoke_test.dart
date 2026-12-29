@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:no_tide_back/providers/language_provider.dart'; // TEMP TRACE
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -115,9 +114,6 @@ void main() {
   late _OfflineGameStore offlineStore;
 
   setUp(() {
-    try {
-      File('/tmp/zz.trace').writeAsStringSync('SETUP\n', mode: FileMode.append);
-    } catch (_) {}
     offlineStore = _OfflineGameStore();
   });
 
@@ -1012,12 +1008,6 @@ void main() {
 
     testWidgets('BEGIN THE NEXT CHAPTER hands off to Episode 2 live',
         (WidgetTester tester) async {
-      void zz(String s) {
-        try {
-          File('/tmp/zz.trace').writeAsStringSync('$s\n', mode: FileMode.append);
-        } catch (_) {}
-      }
-      zz('ZZ0 entered');
       // The live twin of episode_handoff_test: not a cold start, but the
       // player who just finished Episode 1 in this session, walked the
       // stinger to its cliffhanger card, and tapped the button that promises
@@ -1034,34 +1024,25 @@ void main() {
       addTearDown(container.dispose);
 
       late NtbProgram program;
-      zz('ZZ1 before-load');
       await tester.runAsync(() async {
-        zz('ZZ1a in-runAsync');
-        try {
-          await rootBundle
-              .loadString('assets/scripts/episode_01_part_1.ntb')
-              .timeout(const Duration(seconds: 5));
-          zz('ZZ1b probeP1 ok (cache live)');
-        } catch (e) {
-          zz('ZZ1b probeP1 FAILED: $e');
+        // `rootBundle` caches one pending future per key, and an earlier
+        // test in this file pumped a screen whose providers kicked off
+        // script loads inside the fake zone — where real IO is never
+        // delivered, so those cached futures never complete and this load
+        // would wait on them forever. Evicting the script keys forces a
+        // fresh read here, in real time.
+        for (final String locale in <String>['en', 'de', 'fr']) {
+          for (final String key in AppConfig.allScriptsForLocale(locale)) {
+            rootBundle.evict(key);
+          }
         }
-        for (final String key in AppConfig.allScriptsForLocale('en')) {
-          rootBundle.evict(key);
-        }
-        zz('ZZ1c evicted');
-        program = (await container
-            .read(ntbProgramProvider.future)
-            .timeout(const Duration(seconds: 20)))
-            .program;
-        zz('ZZ2 loaded');
+        program = (await container.read(ntbProgramProvider.future)).program;
       });
       final int endingIdx = program.instructions
           .indexWhere((NtbNode n) => n.name == 'end_scene');
-      zz('ZZ3 endingIdx=$endingIdx');
       expect(endingIdx, greaterThan(0));
       expect(program.partForIndex(endingIdx), 4,
           reason: 'the first ending in the program is Episode 1\'s');
-      zz('ZZ4 before-saveActive');
       await IsarService.instance.saveActive(
         GameSaveState.fresh.copyWith(
           slotId: 'active',
@@ -1074,7 +1055,6 @@ void main() {
           },
         ),
       );
-      zz('ZZ5 saveActive-done');
 
       final GameStateNotifier notifier =
           container.read(gameStateProvider.notifier);
@@ -1101,24 +1081,18 @@ void main() {
       // Walk the stinger to the cliffhanger card in fake time.
       bool buttonShown = false;
       for (int i = 0; i < 90 && !buttonShown; i++) {
-        if (i % 15 == 0) zz('ZZ6 pump i=$i');
         await tester.pump(const Duration(milliseconds: 500));
         buttonShown =
             find.text('BEGIN THE NEXT CHAPTER').evaluate().isNotEmpty;
       }
-      zz('ZZ7 loop-done buttonShown=$buttonShown');
       expect(buttonShown, isTrue,
           reason: 'the cliffhanger card never offered the next chapter');
-      zz('ZZ8 before-tap');
       await tester.tap(find.text('BEGIN THE NEXT CHAPTER'));
-      zz('ZZ9 after-tap');
       // resume() does real async work (program is cached; the mirror writes
       // are real), so let it run in real time.
-      zz('ZZ10 before-runAsync500');
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 500)),
       );
-      zz('ZZ11 after-runAsync500');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

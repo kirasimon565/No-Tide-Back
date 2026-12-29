@@ -76,14 +76,8 @@ jobs:
       - name: Tests
         run: |
           set +e
-          timeout -k 15 300 flutter test test/widget_smoke_test.dart --reporter expanded > /tmp/test.log 2>&1 &
-          TPID=$!
-          ( while kill -0 $TPID 2>/dev/null; do sleep 30; echo "::notice title=progress::$(tail -n 1 /tmp/test.log | tr -d '\r' | cut -c1-400)"; test -f /tmp/zz.trace && echo "::notice title=zz::$(tail -n 1 /tmp/zz.trace)"; done ) &
-          WPID=$!
-          wait $TPID; status=$?
-          kill $WPID 2>/dev/null
-          cat /tmp/test.log
-          test -f /tmp/zz.trace && echo "::notice title=zz::$(tr '\n' ';' < /tmp/zz.trace | cut -c1-1500)"
+          flutter test --reporter expanded 2>&1 | tee /tmp/test.log
+          status=${PIPESTATUS[0]}
           # Always publish the tail of the test log (pass or fail) as a notice so
           # the suite's own summary line is visible without downloading logs.
           tailmsg=$(tail -n 3 /tmp/test.log | tr -d '\r' | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
@@ -187,16 +181,6 @@ jobs:
             done < /tmp/test-failure-summaries
             exit "$status"
           fi
-
-      - name: Upload trace (TEMP)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: zz-trace
-          path: |
-            /tmp/zz.trace
-            /tmp/test.log
-          if-no-files-found: ignore
 
       - name: Install Firestore rules test dependencies
         run: npm ci --prefix firestore-rules-tests
