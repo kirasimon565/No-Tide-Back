@@ -308,10 +308,12 @@
 @else
 @typing character="sister" duration="2"
 @message id="m151_15" chat="dm_sister" sender="sister" text="Jess wird vermisst und jetzt gibt es einen Spind?? Warum hast du mir das versteckt"
-@message id="m151_15a" chat="dm_sister" sender="player" text="Ich musste es von deinem Radar fernhalten, Chlo. Tut mir leid"
+@choice id="m151_15a_q"
+  @reply id="m151_15a" text="Ich musste es von deinem Radar fernhalten, Chlo. Tut mir leid"
 @typing character="sister" duration="2"
 @message id="m151_15aa" chat="dm_sister" sender="sister" text="Sorry repariert nicht, dass du für mich entschieden hast"
-@message id="m151_15aaa" chat="dm_sister" sender="player" text="Chlo, ich versuche es, ich musste dich und Mama nur davon fernhalten"
+@choice id="m151_15aaa_q"
+  @reply id="m151_15aaa" text="Chlo, ich versuche es, ich musste dich und Mama nur davon fernhalten"
 @typing character="sister" duration="2"
 @message id="m151_15aaaa" chat="dm_sister" sender="sister" text="Fein, was auch immer, behalte einfach dein Handy an"
 @set chloe_knows_jess_missing = true

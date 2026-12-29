@@ -308,10 +308,12 @@
 @else
 @typing character="sister" duration="2"
 @message id="m151_15" chat="dm_sister" sender="sister" text="jess is missing and now there's a locker?? why'd u hide that from me"
-@message id="m151_15a" chat="dm_sister" sender="player" text="i had to keep it off your radar, chlo. i'm sorry"
+@choice id="m151_15a_q"
+  @reply id="m151_15a" text="i had to keep it off your radar, chlo. i'm sorry"
 @typing character="sister" duration="2"
 @message id="m151_15aa" chat="dm_sister" sender="sister" text="sorry doesn't fix u deciding that for me"
-@message id="m151_15aaa" chat="dm_sister" sender="player" text="chlo i'm trying, i just needed you and mom away from it"
+@choice id="m151_15aaa_q"
+  @reply id="m151_15aaa" text="chlo i'm trying, i just needed you and mom away from it"
 @typing character="sister" duration="2"
 @message id="m151_15aaaa" chat="dm_sister" sender="sister" text="fine, whatever, just keep your phone on"
 @set chloe_knows_jess_missing = true

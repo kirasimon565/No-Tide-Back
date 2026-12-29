@@ -308,10 +308,12 @@
 @else
 @typing character="sister" duration="2"
 @message id="m151_15" chat="dm_sister" sender="sister" text="jess a disparu et maintenant un casier ?? pourquoi tu me l'as caché"
-@message id="m151_15a" chat="dm_sister" sender="player" text="je devais te le cacher, chlo. je suis désolé"
+@choice id="m151_15a_q"
+  @reply id="m151_15a" text="je devais te le cacher, chlo. je suis désolé"
 @typing character="sister" duration="2"
 @message id="m151_15aa" chat="dm_sister" sender="sister" text="désolé ça répare pas que tu aies décidé pour moi"
-@message id="m151_15aaa" chat="dm_sister" sender="player" text="chlo, j'essaie, j'avais juste besoin de toi et maman loin de ça"
+@choice id="m151_15aaa_q"
+  @reply id="m151_15aaa" text="chlo, j'essaie, j'avais juste besoin de toi et maman loin de ça"
 @typing character="sister" duration="2"
 @message id="m151_15aaaa" chat="dm_sister" sender="sister" text="bon, peu importe, garde juste ton téléphone allumé"
 @set chloe_knows_jess_missing = true

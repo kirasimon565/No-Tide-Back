@@ -212,9 +212,11 @@ Kathy: just a work extension no name on it i'm replying right now [m151_13]
 
 Sister: a locker?? mom is right in the kitchen i won't let her look at this [m151_14]
 Sister: jess is missing and now there's a locker?? why'd u hide that from me [m151_15]
-You: i had to keep it off your radar, chlo. i'm sorry [m151_15a]
+[choice m151_15a_q]
+  > i had to keep it off your radar, chlo. i'm sorry
 Sister: sorry doesn't fix u deciding that for me [m151_15aa]
-You: chlo i'm trying, i just needed you and mom away from it [m151_15aaa]
+[choice m151_15aaa_q]
+  > chlo i'm trying, i just needed you and mom away from it
 Sister: fine, whatever, just keep your phone on [m151_15aaaa]
 
 :: ep1_p4_s4_2
