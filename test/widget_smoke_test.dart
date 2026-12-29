@@ -114,6 +114,9 @@ void main() {
   late _OfflineGameStore offlineStore;
 
   setUp(() {
+    try {
+      File('/tmp/zz.trace').writeAsStringSync('SETUP\n', mode: FileMode.append);
+    } catch (_) {}
     offlineStore = _OfflineGameStore();
   });
 

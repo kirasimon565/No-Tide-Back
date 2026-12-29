@@ -188,6 +188,16 @@ jobs:
             exit "$status"
           fi
 
+      - name: Upload trace (TEMP)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zz-trace
+          path: |
+            /tmp/zz.trace
+            /tmp/test.log
+          if-no-files-found: ignore
+
       - name: Install Firestore rules test dependencies
         run: npm ci --prefix firestore-rules-tests
 
