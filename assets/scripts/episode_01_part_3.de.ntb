@@ -30,7 +30,6 @@
 @message id="m111_9" chat="group_island" sender="maya" text="Ich klebe direkt hinter dir Bea, beweg dich nicht"
 @typing character="beatrice" duration="2"
 @message id="m111_10" chat="group_island" sender="beatrice" text="Ich bin genau hier Maya, komm schon, lass uns Jessicas Tür prüfen"
-@typing character="player" duration="2"
 @message id="m111_10a" chat="group_island" sender="player" text="Ich habe ein schlechtes Gefühl bei der Sache"
 @typing character="abigail" duration="2"
 @message id="m111_10aa" chat="group_island" sender="abigail" text="Gott, ich auch, meine Brust ist so eng 😣"

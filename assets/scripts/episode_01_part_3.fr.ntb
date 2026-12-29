@@ -30,7 +30,6 @@
 @message id="m111_9" chat="group_island" sender="maya" text="je reste juste derrière toi bea, bouge pas"
 @typing character="beatrice" duration="2"
 @message id="m111_10" chat="group_island" sender="beatrice" text="je suis juste là maya, allez on vérifie la porte de jessica"
-@typing character="player" duration="2"
 @message id="m111_10a" chat="group_island" sender="player" text="j'ai un mauvais pressentiment pour ça"
 @typing character="abigail" duration="2"
 @message id="m111_10aa" chat="group_island" sender="abigail" text="mon dieu moi aussi, j'ai la poitrine tellement serrée 😣"

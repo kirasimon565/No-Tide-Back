@@ -430,15 +430,15 @@ void main() {
       expect(
         photoChoice.children.map((NtbNode node) => node.param('text')),
         orderedEquals(<String>[
-          'you do. a dandelion',
-          'send the photo, I need to see',
+          'oh god it might actually float away 😂😂😂',
+          'honestly the dandelion look works for you, m',
         ]),
       );
 
       final NtbNode photoFollowUp = program.instructions.singleWhere(
         (NtbNode node) => node.param('id') == 'm009a_1',
       );
-      expect(photoFollowUp.param('text'), 'told u ill send u the photo');
+      expect(photoFollowUp.param('text'), 'see? total perfection');
 
       final NtbNode snackChoice = program.instructions.singleWhere(
         (NtbNode node) =>
@@ -503,17 +503,17 @@ void main() {
         final NtbNode windowIntro = program.instructions[windowIntroIndex];
         expect(windowIntro.name, 'message');
         expect(windowIntro.param('sender'), 'abigail');
-        expect(windowIntro.param('text'), 'in my room look at this window');
+        expect(windowIntro.param('text'), 'in my room. look at this window');
 
         final NtbNode windowDetail = program.instructions[windowDetailIndex];
         expect(windowDetail.param('sender'), 'abigail');
-        expect(windowDetail.param('text'), 'huge window seas right there');
+        expect(windowDetail.param('text'), "huge window. sea's right there");
 
         final NtbNode photo = program.instructions[photoIndex];
         expect(photo.param('chat'), 'group_island');
         expect(photo.param('sender'), 'abigail');
-        expect(photo.param('file'), 'img_abigail_red_flowers.jpg');
-        expect(photo.param('caption'), 'red flowers all over a rusty fence');
+        expect(photo.param('file'), 'photo_window_abigail_back.jpg');
+        expect(photo.param('caption'), "that's my window");
       },
     );
 
@@ -554,7 +554,7 @@ void main() {
 
         final List<ChatMessage> photoQuestions = run.messages
             .where((ChatMessage message) =>
-                message.bodyText == 'can i take photos outside kathy')
+                message.bodyText == 'can i go snap some pics outside, kathy')
             .toList();
         expect(photoQuestions, hasLength(1),
             reason: 'Abigail’s photo request should be sent once');

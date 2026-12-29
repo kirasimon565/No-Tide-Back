@@ -395,7 +395,7 @@ void main() {
       expect(stamps['m011a_8'], startsWith('08:'));
       // Still in the future when spoken: lab at nine, curfew at ten.
       expect(stamps['m085_5'], '08:37 AM');
-      expect(stamps['m075_dm_1'], startsWith('09:'));
+      expect(stamps['m075_8'], startsWith('09:'));
       // Beatrice's scratch marks, twelve minutes apart.
       expect(byId('ep2_p1_m055').param('text'), startsWith('04:50'));
       expect(stamps['ep2_p1_m055'], '04:50 AM');
