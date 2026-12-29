@@ -5,334 +5,340 @@
 
 :: ep1_part4_climax
 
-Maya: in ur bed bea blanket over my legs thank u [m148_1]
-Abigail: im on the floor camera right beside my pillow [m148_2]
-Beatrice: im by the door still on the same page [m148_3]
-Maya: phones charging mine keeps buzzing [m148_4]
-Beatrice: jess would hate us touching her things i still feel bad [m148_5]
-Maya: glad we left jess bag closed [m148_6]
+Maya: stole bea's bed and got this blanket over my legs thanks [m148_1]
+Abigail: I'm on the rug with my camera right by my pillow [m148_2]
+Beatrice: im right by the door staring at this same paragraph [m148_3]
+Maya: phones plugged in but mine keeps vibrating [m148_4]
+Beatrice: jess would kill us for being in here i feel weird about it [m148_5]
+Maya: glad we shut Jess's bag up, she would've killed us if she knew we opened it. [m148_6]
 [choice ack_p4_a]
-  > Maya, blanket warm?  (goto ack_p4_a_r1)
-  > Bea, door locked?  (goto ack_p4_a_r2)
+  > maya is the blanket actually warm  (goto ack_p4_a_r1)
+  > bea did u actually lock the door  (goto ack_p4_a_r2)
 
 :: ack_p4_a_r1
 
-Maya: warm enough hands are still cold [m148_7]
+Maya: blanket is warm enough... i guess. but my hands are like ice [m148_7]
 
 :: ack_p4_a_r2
 
-Beatrice: locked im right here [m148_8]
+Beatrice: door is bolted, i'm right next to it [m148_8]
 
 :: ep1_p4_s1_2
 
-Abigail: wait the lock just clicked outside [m148_9]
-Beatrice: our door is locked im right by it [m148_10]
-Maya: wait sorry phone was charging what clicked [m148_11]
-Abigail: theres a shadow under the door across the dresser it stopped [m148_12]
-Beatrice: book down no talking [m148_13]
+Abigail: did you guys hear that latch just click [m148_9]
+Beatrice: can't be us i'm literally leaning on the deadbolt [m148_10]
+Maya: hang on, my screen was dark. what the hell just clicked [m148_11]
+Abigail: look at the floor by the rug there's feet out there [m148_12]
+Beatrice: shut up and don't make a sound [m148_13]
 [choice ack_p4_b]
-  > stay quiet, all of you  (goto ack_p4_b_r1)
-  > Abi, look closer  (goto ack_p4_b_r2)
+  > everyone stop moving right now  (goto ack_p4_b_r1)
+  > abi can you see who it is  (goto ack_p4_b_r2)
 
 :: ack_p4_b_r1
 
-Beatrice: stay quiet the door is locked [m148_14]
+Beatrice: keep it down the deadbolt's thrown [m148_14]
 
 :: ack_p4_b_r2
 
-Abigail: no way im staying on the floor [m148_15]
-Beatrice: dont ask her to do that [m148_16]
+Abigail: no way i'm staying on the floor [m148_15]
+Beatrice: don't ask her to do that [m148_16]
 
 :: ep1_p4_s1_3
 
 [choice ack_p4_prem]
-  > [locked · 10] Abi, blurry dresser photo  (set dresser_photo_taken = true; goto ack_p4_prem_r1)
-  > no photo, stay down  (set dresser_photo_taken = false; goto ack_p4_prem_r2)
+  > [locked · 10] Abi, get a shot of the dresser  (set dresser_photo_taken = true; goto ack_p4_prem_r1)
+  > don't risk the photo, just stay down  (set dresser_photo_taken = false; goto ack_p4_prem_r2)
 
 :: ack_p4_prem_r1
 
-Beatrice: no flash [m148_17]
+Beatrice: turn the flash off first [m148_17]
 Abigail: [image photo_dresser_shadow_blurry.jpg] Dresser edge, shadow under door, blurry [m148_img]
-Abigail: thats all i got my hands are shaking so bad [m148_18]
+Abigail: that's all you're getting, i can't even hold the phone steady [m148_18]
 
 :: ack_p4_prem_r2
 
-Abigail: im down hands shaking [m148_19]
+Abigail: i'm down right now i cant stop shaking [m148_19]
 
 :: ep1_p4_s1_4
 
-Maya: blanket over my head feel like im breathing so loud [m148_20]
-Abigail: okay shadow moved away camera is down [m148_21]
-Beatrice: door is still locked shadows gone [m148_22]
+Maya: pulled the comforter right over my face i swear they can hear me breathing [m148_20]
+Abigail: it's gone, okay? camera's down. i can't look anymore. [m148_21]
+Beatrice: deadbolt's still thrown but the shape isn't on the glass anymore [m148_22]
 [choice ack_p4_c]
-  > Maya, blanket up  (goto ack_p4_c_r1)
-  > Bea, stay by door  (goto ack_p4_c_r2)
-  > Abi, camera down  (goto ack_p4_c_r3)
+  > keep the blanket over your head, maya  (goto ack_p4_c_r1)
+  > bea, don't move away from that door  (goto ack_p4_c_r2)
+  > abi, put the phone down  (goto ack_p4_c_r3)
 
 :: ack_p4_c_r1
 
-Maya: heads out thank u [m148_23]
+Maya: head's completely under. thx [m148_23]
 
 :: ack_p4_c_r2
 
-Beatrice: not moving from here [m148_24]
+Beatrice: i'm not budging from this spot [m148_24]
 
 :: ack_p4_c_r3
 
-Abigail: its down just staring at the floor [m148_25]
+Abigail: its just staring right down at the floorboards [m148_25]
 
 :: ep1_p4_s1_done
 
-Kathy: at the desk still did you girls eat [m149_1]
-Abigail: got water here camera is down now [m149_2]
-Beatrice: mayas in my bed under the blanket [m149_3]
-Kathy: should we call their emergency contacts someone should know jess is missing [m149_4]
-Maya: no please dont call my family [m149_5]
-Beatrice: shes with us kathy [m149_6]
-Kathy: maya's family too [m149_7]
+Kathy: still at the desk. did you girls actually eat anything [m149_1]
+Abigail: just drinking water, my lens died completely [m149_2]
+Beatrice: maya's already piled under my blankets [m149_3]
+Kathy: should we call emergency contacts. someone needs to know jess is gone [m149_4]
+Maya: no please don't call my parents [m149_5]
+Beatrice: she's staying put with us kathy [m149_6]
+Kathy: maya's folks should still be notified [m149_7]
 [choice ack_p4_d]
   > Kathy, Maya stays with Bea tonight  (goto ack_p4_d_r1)
-  > no home call for Maya  (goto ack_p4_d_r2)
+  > leave maya's family out of it for now  (goto ack_p4_d_r2)
 
 :: ack_p4_d_r1
 
-Beatrice: shes staying with me [m149_8]
+Beatrice: she's sleeping on my floor tonight [m149_8]
 
 :: ack_p4_d_r2
 
-Beatrice: thank u [m149_9]
-Kathy: okay at the desk no call for maya then [m149_10]
+Beatrice: thanks [m149_9]
+Kathy: fine, sitting at the desk. no call for maya then [m149_10]
 
 :: ep1_p4_s2_2
 
-Kathy: sorry eat something then please [m149_11]
-Maya: blankets warm im not hungry [m149_12]
-Abigail: got biscuits in my bag having a super quiet floor picnic [m149_13]
-Beatrice: eat one biscuit maya [m149_14]
-Maya: maybe half my stomach hurts [m149_15]
+Kathy: do me a favor and eat something [m149_11]
+Maya: too wrapped up in blankets, i'm fine [m149_12]
+Abigail: i've got dry biscuits, floor picnic time [m149_13]
+Beatrice: take at least one, maya [m149_14]
+Maya: ugh fine, just half, my stomach's acting up [m149_15]
 [choice ack_p4_e]
-  > Maya, half biscuit  (goto ack_p4_e_r1)
-  > Bea, you eat too  (goto ack_p4_e_r2)
+  > Maya, half a biscuit is non-negotiable  (goto ack_p4_e_r1)
+  > Bea, you better be eating too... my mom can't sleep, she's worrying about you  (goto ack_p4_e_r2)
 
 :: ack_p4_e_r1
 
-Maya: eating half thank u [m149_16]
+Maya: fine eating the half thanks [m149_16]
 
 :: ack_p4_e_r2
 
-Beatrice: eating half too book is down [m149_17]
+Beatrice: yeah i'm eating too, tell your mom not to lose sleep over me [m149_17]
 
 :: ep1_p4_s2_3
 
-Kathy: jessica's emergency contact is in the desk file calling now [m149_18]
-Beatrice: jessicas mom is sick be careful [m149_19]
-Kathy: okay i'll be gentle won't scare her [m149_20]
+Kathy: pulling jessica's emergency contact from the desk file right now [m149_18]
+Beatrice: jessica's mom isn't well so tread lightly [m149_19]
+Kathy: got it i won't make it sound like the world's ending [m149_20]
 [choice ack_p4_f]
-  > Abi, camera down  (goto ack_p4_f_r1)
-  > Bea, read one page  (goto ack_p4_f_r2)
+  > abi put the camera down  (goto ack_p4_f_r1)
+  > bea just read one page  (goto ack_p4_f_r2)
 
 :: ack_p4_f_r1
 
-Abigail: its down sitting on the floor drinking water [m149_21]
+Abigail: it's down, i'm just sitting on the floor drinking water [m149_21]
 
 :: ack_p4_f_r2
 
-Beatrice: one page maya try to sleep a little [m149_22]
+Beatrice: just one page. maya, try to get some actual sleep [m149_22]
 
 :: ep1_p4_s2_done
 
-Kathy: no answer at jessica's home [m149_23]
-Maya: jess would hate worrying her [m149_24]
-Sister: kitchen light is still on moms phone is on the table [m150_1]
-Sister: u told me abigail filmed something strange and now theyre silent im scared [m150_2]
-Sister: u said theyre fine just tired i dont believe fine [m150_3]
-Mom: Tell Bea to text me honey [m150_4]
-Sister: ok im not kidding anymore wheres jess [m150_5]
+Kathy: no answer at jessica's place [m149_23]
+Maya: jess would hate stressing her out like this [m149_24]
+Sister: kitchen light is still on and mom's phone is sitting right on the table [m150_1]
+Sister: u said abigail filmed something weird and now everyone went ghost i'm freaking out [m150_2]
+Sister: u told me they're just tired but i don't believe that for a second [m150_3]
+Mom: Tell Bea to text me, honey [m150_4]
+Sister: ok seriously where is jess [m150_5]
 [choice ack_p4_g]
-  > Jess still missing tonight  (set chloe_knows_jess_missing = true; goto ack_p4_g_r1)
-  > Kathy calling Jess mom  (set chloe_knows_jess_missing = false; goto ack_p4_g_r2)
+  > yeah jess isn't back yet  (set chloe_knows_jess_missing = true; goto ack_p4_g_r1)
+  > Kathy calling Jess' mom  (set chloe_knows_jess_missing = false; goto ack_p4_g_r2)
 
 :: ack_p4_g_r1
 
-Sister: still missing?? ok mom is sitting down i wont tell her [m150_6]
-Mom: Oh honey is Beatrice alright? [m150_7]
+Sister: still missing? alright mom's sitting right across from me i won't say anything [m150_6]
+Mom: is bea holding up over there, honey? [m150_7]
 
 :: ack_p4_g_r2
 
-Sister: youre dodging i can tell [m150_8]
-Mom: Tell Bea to eat something please [m150_9]
+Sister: you're dodging i can totally tell [m150_8]
+Mom: tell bea she needs to actually eat something today please [m150_9]
 
 :: ep1_p4_s3_2
 
-Abigail: photo wont send im on the floor camera down [m150_10]
-Beatrice: still by the door replies might be slow [m150_11]
-Maya: under the blanket just listening [m150_12]
+Abigail: signal is dead, my phone is dying on the floor [m150_10]
+Beatrice: sitting right by the door so my texts are crawling [m150_11]
+Maya: wrapped up listening to everything [m150_12]
 [choice ack_p4_h]
-  > stay in chat, girls  (goto ack_p4_h_r1)
-  > Chloe, keep Mom kitchen  (goto ack_p4_h_r2)
+  > keep the group chat open, girls  (goto ack_p4_h_r1)
+  > Chloe, keep Mom down in the kitchen  (goto ack_p4_h_r2)
 
 :: ack_p4_h_r1
 
-Beatrice: im here door is locked texts are delayed [m150_13]
+Beatrice: im still here. bolted the door shut, messages are dragging [m150_13]
 
 :: ack_p4_h_r2
 
-Sister: in the kitchen moms right beside me [m150_14]
+Sister: we're in the kitchen, she's sitting right next to me and won't stop shaking [m150_14]
 
 :: ep1_p4_s3_done
 
-Kathy: someone just sent a photo to the desk phone look please [m150_15]
-Kathy: forwarding it now came from an unknown work number [m151_1]
+Kathy: someone just pinged the desk phone with a photo guys look [m150_15]
+Kathy: sending it over right now. came from some random work line. [m151_1]
 Kathy: [image photo_jessica_locker.jpg] Locker open, envelope with cash, Jessica name label. Forwarded text: $85,000 in Jess locker [m151_img]
-Kathy: i didn't take this it was sent to me i'm at the desk honestly scared [m151_2]
-Maya: no not jess theres no way [m151_3]
-Beatrice: jess snaps over tiny details shes not a thief [m151_4]
-Abigail: wait who opened her locker and why is the angle so close [m151_5]
-Maya: my hands are shaking so bad i cant even type lol [m151_6]
-Beatrice: wasnt in her bag all we saw was hair ties and lip balm [m151_7]
-Maya: her bag stayed closed this is a locker not her bag [m151_8]
-Abigail: her mom is sick people are going to talk [m151_9]
-Beatrice: then people are wrong [m151_10]
+Kathy: didn't shoot that picture myself, it just flashed on my monitor. sitting right at the desk and honestly my stomach is dropping [m151_2]
+Maya: no way it's her, no way [m151_3]
+Beatrice: jess snaps over tiny details she's not a thief [m151_4]
+Abigail: who was even standing right there to take that close up [m151_5]
+Maya: can't even hold my phone right now wtf [m151_6]
+Beatrice: we checked her bag earlier and it was just chapstick and hair ties [m151_7]
+Maya: that was her locker though, not her bag. wait, no, i mean... [m151_8]
+Maya: ughhh 😣 [m151_8a]
+Abigail: she's got enough on her plate with her mom don't make it weird [m151_9]
+Beatrice: whoever put that picture there is lying [m151_10]
 [choice ack_p4_i]
-  > I believe Jessica  (set trust_beatrice +1; set trust_maya +1; goto ack_p4_i_r1)
-  > Kathy, who sent it?  (goto ack_p4_i_r2)
-  > tell Chloe locker photo  (goto ack_p4_i_r3)
+  > i believe jessica  (set trust_beatrice +1; set trust_maya +1; goto ack_p4_i_r1)
+  > kathy, who sent it?  (goto ack_p4_i_r2)
+  > tell chloe locker photo  (goto ack_p4_i_r3)
 
 :: ack_p4_i_r1
 
-Maya: thank u im shaking under this blanket [m151_11]
-Beatrice: good im staying by the door book is down [m151_12]
+Maya: thanks i'm literally freezing under this blanket [m151_11]
+Beatrice: good i'm staying by the door book is closed [m151_12]
 
 :: ack_p4_i_r2
 
-Kathy: work number no name i'm texting them back from the desk [m151_13]
+Kathy: just a work extension no name on it i'm replying right now [m151_13]
 
 :: ack_p4_i_r3
 
-Sister: a locker?? mom is in the kitchen i wont let her see [m151_14]
-Sister: jess is missing and a locker?? u hid that from me [m151_15]
+Sister: a locker?? mom is right in the kitchen i won't let her look at this [m151_14]
+Sister: jess is missing and now there's a locker?? why'd u hide that from me [m151_15]
+You: i had to keep it off your radar, chlo. i'm sorry [m151_15a]
+Sister: sorry doesn't fix u deciding that for me [m151_15aa]
+You: chlo i'm trying, i just needed you and mom away from it [m151_15aaa]
+Sister: fine, whatever, just keep your phone on [m151_15aaaa]
 
 :: ep1_p4_s4_2
 
 [choice ack_p4_j]
-  > Abi, save photo now  (set locker_photo_saved = true; goto ack_p4_j_r1)
-  > Kathy, text sender back  (set locker_photo_saved = false; goto ack_p4_j_r2)
+  > abi grab that photo quick  (set locker_photo_saved = true; goto ack_p4_j_r1)
+  > kathy text them back right now  (set locker_photo_saved = false; goto ack_p4_j_r2)
 
 :: ack_p4_j_r1
 
-Abigail: saved to camera roll locker photo is safe [m151_16]
+Abigail: got it, pic is safe in my camera roll [m151_16]
 
 :: ack_p4_j_r2
 
-Kathy: no reply number's dead and signal is weak [m151_17]
+Kathy: no answer, line is totally dead and signal is dying [m151_17]
 
 :: ep1_p4_s4_3
 
 [choice ack_p4_k]
-  > Bea, you believe Jess?  (set trust_beatrice +1; goto ack_p4_k_r1)
-  > Maya, you ok?  (set trust_maya +1; goto ack_p4_k_r2)
+  > Bea, do you trust Jess on this?  (set trust_beatrice +1; goto ack_p4_k_r1)
+  > Maya, are you holding up?  (set trust_maya +1; goto ack_p4_k_r2)
 
 :: ack_p4_k_r1
 
-Beatrice: shes hard to work for not a thief [m151_18]
+Beatrice: she's impossible to work for, but she's no thief [m151_18]
 
 :: ack_p4_k_r2
 
-Maya: blankets shaking im trying to stay quiet [m151_19]
+Maya: im hiding under the blankets shaking so hard rn [m151_19]
 
 :: ep1_p4_s4_done
 
-Abigail: on the floor camera down [m151_20]
-Beatrice: door is still locked [m151_21]
-Kai: wind still strong boat rocking cant dock [m152_1]
-Abigail: on the floor my water cup is empty [m152_2]
-Beatrice: water bottle by the door nobody leaves this room [m152_3]
-Maya: still in bed under the blanket stomach hurts [m152_4]
-Kathy: at the desk checking the locked side security isn't answering [m152_5]
-Sister: moms in the kitchen phones on the table any update?? [m152_6]
-Mom: Beatrice? Jess? Please tell me what's going on honey [m152_7]
-Mom: Tell Bea to get some sleep honey [m152_8]
+Abigail: camera's on the floor, battery's dead anyway [m151_20]
+Beatrice: deadbolt is still thrown, nobody's getting through [m151_21]
+Kai: still blowing hard out here, hull's slamming against the pilings too much to tie off [m152_1]
+Abigail: sitting right on my jacket and my cup is completely dry [m152_2]
+Beatrice: keep the extra bottles by the latch, nobody opens that door until sunrise [m152_3]
+Maya: still curled up under here, my stomach is doing flip flops [m152_4]
+Kathy: stationed at the console checking the bypass logs, command is completely silent [m152_5]
+Sister: mom's pacing by the stove with her phone in her hand, any word yet?? Or are you going to hide something else from me now? [m152_6]
+Mom: beatrice? jessica? please, someone just talk to me [m152_7]
+Mom: tell bea to try and get some rest, sweetie [m152_8]
 [choice ack_p4_l]
-  > Kai, stay safe boat  (set trust_kai +1; set kai_boat_ready = true; goto ack_p4_l_r1)
-  > Chloe, Mom sleep soon  (set mom_calm_home = true; goto ack_p4_l_r2)
+  > watch yourself out there, kai  (set trust_kai +1; set kai_boat_ready = true; goto ack_p4_l_r1)
+  > chlo, you and mom need to get some sleep  (set mom_calm_home = true; goto ack_p4_l_r2)
 
 :: ack_p4_l_r1
 
-Kai: ropes checked just wind [m152_9]
+Kai: all lines secure, just howling wind out here [m152_9]
 
 :: ack_p4_l_r2
 
-Sister: trying kitchen light is still on [m152_10]
+Sister: i'm trying to, but the kitchen light is still on [m152_10]
 
 :: ep1_p4_s5_2
 
-Abigail: refilled my cup back on the floor [m152_11]
-Beatrice: still awake by the door [m152_12]
-Maya: staying quiet stomach hurts again [m152_13]
-Kathy: still at the desk i don't have the keypad code [m152_14]
+Abigail: got more water and sat back down on the blanket [m152_11]
+Beatrice: watching the gap under the hallway door [m152_12]
+Maya: trying not to think about how sick i feel [m152_13]
+Kathy: still parked at this terminal. that override code isn't on my badge [m152_14]
 [choice ack_p4_m]
-  > Maya, water sip  (set trust_maya +1; goto ack_p4_m_r1)
-  > Bea, water bottle pass  (set trust_beatrice +1; goto ack_p4_m_r2)
+  > Maya, take a sip of water  (set trust_maya +1; goto ack_p4_m_r1)
+  > Bea, pass her the bottle  (set trust_beatrice +1; goto ack_p4_m_r2)
 
 :: ack_p4_m_r1
 
-Maya: took a sip thank u [m152_15]
+Maya: took a sip thanks [m152_15]
 
 :: ack_p4_m_r2
 
-Beatrice: passing the bottle nothing outside the door [m152_16]
+Beatrice: here, take it. hallway's still empty [m152_16]
 
 :: ep1_p4_s5_done
 
-Sister: texts are super delayed here at home [m152_17]
-Maya: in bed under the blanket hands shaking so bad hair is all over the place [mm_p4_maya_1]
+Sister: texts are taking forever to go through over here [m152_17]
+Maya: wrapped in the blanket right now and my hands won't stop shaking at all [mm_p4_maya_1]
 Maya: [image photo_maya_blanket_hands.jpg] Maya hands on blanket, bed [mm_p4_maya_img]
-Beatrice: same page again jess is hard to work for not a thief im staying right by the door [mm_p4_bea_1]
+Beatrice: we're on the same page again. jess is impossible, sure, but she's no thief. i'm staying put by the door [mm_p4_bea_1]
 Beatrice: [image photo_beatrice_book_door.jpg] Beatrice book closed, door handle background [mm_p4_bea_img]
 [choice ack_p4_pack_a]
-  > Maya, hair braid memory  (set trust_maya +1; goto ack_p4_pack_a_r1)
-  > Bea, romance ending guess  (set trust_beatrice +1; goto ack_p4_pack_a_r2)
+  > remember when we used to braid hair in the dark  (set trust_maya +1; goto ack_p4_pack_a_r1)
+  > let me guess the butler did it in chapter three  (set trust_beatrice +1; goto ack_p4_pack_a_r2)
 
 :: ack_p4_pack_a_r1
 
-Maya: bea braided it earlier hands feel a bit calmer [mm_p4_maya_2]
+Maya: bea did my braid earlier so my hands don't feel quite so useless [mm_p4_maya_2]
 
 :: ack_p4_pack_a_r2
 
-Beatrice: still same page try to sleep soon im right here [mm_p4_bea_2]
+Beatrice: same paragraph still try to get some sleep i'm right here [mm_p4_bea_2]
 
 :: ack_p4_pack_a_done
 
+System: MULTIMEDIA PACKAGE: rest of Part 4 open now.
 System: MULTIMEDIA PACKAGE: The rest of Part 4 is now open.
-Abigail: zoomed in on the blurry dresser photo just a shadow edge no jokes tonight im staying on the floor [mm_p4_abi_1]
-Abigail: didnt take the photo just remember the shoe shadow under the door im on the floor [mm_p4_abi_2]
+Abigail: zoomed in on that weird shadow by the dresser. no jokes tonight i'm sleeping on the floor [mm_p4_abi_1]
+Abigail: didn't take the photo myself, just can't shake that shoe shadow under the door. i'm staying right here on the floor [mm_p4_abi_2]
 Abigail: [image photo_abigail_floor_camera.jpg] Abigail floor, camera shadow edge [mm_p4_abi_img]
-Kathy: desk phone number's blurred out can't get past that code door eat something please [mm_p4_kathy_1]
+Kathy: that desk phone number is completely blurred out and i can't get past the code door. please eat something [mm_p4_kathy_1]
 Kathy: [image photo_kathy_desk_phone.jpg] Kathy desk phone, number blurred [mm_p4_kathy_img]
 [choice ack_p4_pack_b]
-  > Abi, save shadow detail  (set dresser_detail_saved = true; goto ack_p4_pack_b_r1)
+  > abi save that shadow corner  (set dresser_detail_saved = true; goto ack_p4_pack_b_r1)
   > Kathy, sender number detail  (set sender_number_saved = true; goto ack_p4_pack_b_r2)
 
 :: ack_p4_pack_b_r1
 
-Abigail: saved the detail just that shadow edge [mm_p4_abi_3]
+Abigail: got that shadow corner locked in [mm_p4_abi_3]
 
 :: ack_p4_pack_b_r2
 
-Kathy: work number saved on the desk phone that's all i have [mm_p4_kathy_2]
+Kathy: work number logged from the desk unit that is everything i've got [mm_p4_kathy_2]
 
 :: ack_p4_pack_b_done
 
-Kai: boat window wind loud as hell [mm_p4_kai_1]
+Kai: wind is howling against the glass so loud i can barely think [mm_p4_kai_1]
 Kai: [image photo_kai_boat_window.jpg] Boat window, wind and grey sea [mm_p4_kai_img]
-Sister: kitchen light on moms phone on the table keeping it from her she is worried [mm_p4_chloe_1]
-Sister: kitchen light on moms phone on the table shell go to sleep soon [mm_p4_chloe_2]
+Sister: kitchen light's still on and mom's phone is sitting right here keeping it hidden from her so she doesn't panic [mm_p4_chloe_1]
+Sister: kitchen light is buzzing and mom's phone is face down on the table, she'll finally pass out soon [mm_p4_chloe_2]
 Sister: [image photo_chloe_kitchen_phone.jpg] Kitchen table, Mom phone, no faces [mm_p4_chloe_img]
-Abigail: wait shoe shadow by the dresser edge someone stopped outside [m153_1]
-Beatrice: someones standing by the door not touching it yet book is down [m153_2]
-Maya: im in bed blanket pulled over my hands [m153_3]
-Abigail: the handle just moved slow im on the floor [m153_4]
-Beatrice: someones right there door is locked im not moving [m153_5]
+Abigail: hold on look at that shadow by the dresser edge. someone's standing right outside [m153_1]
+Beatrice: someone's right outside the door, not knocking yet, i dropped my book [m153_2]
+Maya: i'm pulled all the way under the covers, hands shaking [m153_3]
+Abigail: the handle just turned... very slowly... i'm down on the floor [m153_4]
+Beatrice: door is shut tight, i can't even hear my own heart [m153_5]
 [choice ack_p4_n]
   > text Kathy now  (goto ack_p4_n_r1)
   > stay quiet, no text  (goto ack_p4_n_r2)
@@ -343,23 +349,23 @@ Kathy: at the desk locked side i'm texting secur [m153_6]
 
 :: ack_p4_n_r2
 
-Beatrice: stay quiet hand let go of the door [m153_7]
+Beatrice: shh stop typing let go of the door [m153_7]
 
 :: ep1_p4_final_2
 
-Abigail: im on the floor camera is down [m153_8]
-Maya: im under the blanket just listening [m153_9]
-Beatrice: still by the door book closed im here [m153_10]
+Abigail: i'm on the floor, phone is dead anyway [m153_8]
+Maya: i'm curled up under my blanket and just listening [m153_9]
+Beatrice: i'm still right by the door, book is shut tight, i'm not moving [m153_10]
 [choice ack_p4_o]
-  > Chloe, call help home  (set final_text_to_chloe = true; goto ack_p4_o_r1)
-  > protect Mom, say sleep  (set final_text_to_chloe = false; goto ack_p4_o_r2)
+  > chlo call the police right now  (set final_text_to_chloe = true; goto ack_p4_o_r1)
+  > chlo keep mom close and stay in bed  (set final_text_to_chloe = false; goto ack_p4_o_r2)
 
 :: ack_p4_o_r1
 
-Sister: calling [m153_11]
+Sister: on it [m153_11]
 
 :: ack_p4_o_r2
 
-Mom: Honey [m153_12]
+Mom: honey, are you still awake up there? [m153_12]
 
 :: ep1_p4_end
