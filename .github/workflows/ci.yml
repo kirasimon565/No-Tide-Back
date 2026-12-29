@@ -76,7 +76,7 @@ jobs:
       - name: Tests
         run: |
           set +e
-          timeout -k 15 240 flutter test test/widget_smoke_test.dart --plain-name "BEGIN THE NEXT CHAPTER hands off to Episode 2 live" --reporter expanded > /tmp/test.log 2>&1 &
+          timeout -k 15 300 flutter test --reporter expanded > /tmp/test.log 2>&1 &
           TPID=$!
           ( while kill -0 $TPID 2>/dev/null; do sleep 20; echo "::notice title=progress::$(tail -n 1 /tmp/test.log | tr -d '\r' | cut -c1-400)"; done ) &
           WPID=$!
