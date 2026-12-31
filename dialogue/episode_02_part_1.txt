@@ -6,7 +6,7 @@
 :: ep2_p1_scene1
 
 System: Connection Lost
-(thought): hell, it's been 3 hours… 3 Fucking HOURS?? What's going on with them right there? I hope nothing bad happened
+(thought): hell, it's been 3 hours... 3 fucking HOURS?? what's going on with them right there? i hope nothing bad happened
 System: Private Relay Restored: Kathy is online
 Kathy: {player_name} can you hear me [ep2_p1_m001]
 Kathy: made it down to sublevel b the lift was jammed but i forced it [ep2_p1_m002]
@@ -14,8 +14,8 @@ Kathy: found jess's phone down here glass is totally smashed [ep2_p1_m003]
 Kathy: [image jessica_cracked_phone.jpg] phone screen is completely shattered on the concrete and this emergency red light is making everything look soaked in blood [ep2_p1_m004]
 [choice ep2_p1_c01]
   > great, right on schedule for a cheap horror movie.  (goto ep2_p1_c01_r1)
-  > watch your step, kathy. we have no idea what's waiting down there.  (goto ep2_p1_c01_r2)
-  > god that is awful. please, you've got to find jess.  (goto ep2_p1_c01_r3)
+  > watch your step, kathy. we've no idea what's waiting down there.  (goto ep2_p1_c01_r2)
+  > god that's awful. please, you've got to find jess.  (goto ep2_p1_c01_r3)
 
 :: ep2_p1_c01_r1
 
@@ -23,7 +23,7 @@ Kathy: save the horror movie jokes for later we honestly don't have the time [ep
 
 :: ep2_p1_c01_r2
 
-Kathy: i will. keep your fingers crossed [ep2_p1_m005_r2]
+Kathy: i'll. keep your fingers crossed [ep2_p1_m005_r2]
 
 :: ep2_p1_c01_r3
 
@@ -32,12 +32,12 @@ Kathy: i know it's bad but i need you to hold it together okay i can't do this i
 :: ep2_p1_c01_next
 
 Kathy: hang on let me check past this glass [ep2_p1_m006]
-Kathy: there is a keypad lock right on the panel [ep2_p1_m007]
+Kathy: there's a keypad lock right on the panel [ep2_p1_m007]
 Kathy: can you force an override from your side [ep2_p1_m008]
 Kathy: sending a shot of the panel now make it quick [ep2_p1_m009]
 Kathy: [image sub_level_b_panel.jpg] Sub-Level B door panel with a glowing keypad [ep2_p1_m010]
-Kathy: it is asking for six digits [ep2_p1_m011]
-Kathy: i do not have it but the lift log shows a swipe ten minutes before everything went dark [ep2_p1_m012]
+Kathy: it's asking for six digits [ep2_p1_m011]
+Kathy: i don't have it but the lift log shows a swipe ten minutes before everything went dark [ep2_p1_m012]
 Kathy: if someone came through here the sequence has to be cached can you dig it up [ep2_p1_m013]
 [choice ep2_p1_c02]
   > i can try give me a second  (goto ep2_p1_hack)
@@ -58,13 +58,13 @@ Kathy: card reader didn't take my badge either i'm locked out too [ep2_p1_m014_r
 
 :: ep2_p1_c02_r3
 
-Kathy: there is blood on the floor and a chair is knocked right over [ep2_p1_m014_r3]
+Kathy: there's blood on the floor and a chair is knocked right over [ep2_p1_m014_r3]
 (thought): blood in a locked room on a locked sublevel. what actually happened in there
 
 :: ep2_p1_c02_r4
 
 Kathy: getting it over to you right now [ep2_p1_m014_r4]
-Kathy: [image sub_level_b_room.jpg] sub-level b room through the glass there is blood on the floor a knocked over chair and these weird scratch marks on the glass like someone tallying days [ep2_p1_m015]
+Kathy: [image sub_level_b_room.jpg] sub-level b room through the glass there's blood on the floor a knocked over chair and these weird scratch marks on the glass like someone tallying days [ep2_p1_m015]
 
 :: ep2_p1_c02_next
 
@@ -95,7 +95,7 @@ Abigail: my bad, nervous habit [ep2_p1_m027]
 :: ep2_p1_c03_r1
 
 Abigail: way too skinny for an actual person, maybe a coat rack or some huge dog [ep2_p1_m028_r1]
-Beatrice: do not say dog right now [ep2_p1_m029_r1]
+Beatrice: don't say dog right now [ep2_p1_m029_r1]
 
 :: ep2_p1_c03_r2
 
@@ -104,16 +104,16 @@ Maya: got it pulling now [ep2_p1_m029_r2]
 
 :: ep2_p1_c03_r3
 
-Maya: im fine i swear just staring hard at the floor [ep2_p1_m028_r3]
+Maya: i'm fine i swear just staring hard at the floor [ep2_p1_m028_r3]
 Abigail: she's squeezing my fingers so hard it actually helps [ep2_p1_m029_r3]
 
 :: ep2_p1_c03_next
 
 Beatrice: can i tell u something [ep2_p1_m030]
-Beatrice: dont say it where maya can hear shes already freaking out [ep2_p1_m031]
+Beatrice: don't say it where maya can hear she's already freaking out [ep2_p1_m031]
 Beatrice: right before the signal cut out i heard a noise inside the wall like something dragging itself through the drainage pipes [ep2_p1_m032]
 Beatrice: no idea what it was but it sounded wet [ep2_p1_m033]
-(thought): dragging through wet concrete. that isnt an animal. and god i hope that isn't a person.
+(thought): dragging through wet concrete. that isn't an animal. and god i hope that isn't a person.
 [choice ep2_p1_c04]
   > bea keep that to yourself for now. don't panic them until we know  (goto ep2_p1_c04_r1)
   > tell me every single detail. when did it start  (goto ep2_p1_c04_r2)
@@ -139,12 +139,12 @@ Beatrice: [image beatrice_wall_corner.jpg] down by the floor near my desk where 
 
 Abigail: still there and it hasn't budged an inch since i started watching [ep2_p1_m036]
 Maya: stop talking about it abi every single time u mention the shadow my stomach does a backflip [ep2_p1_m037]
-Abigail: im literally sitting on the floor right by it i can't unsee it even if I wanted to [ep2_p1_m038]
+Abigail: i'm literally sitting on the floor right by it i can't unsee it even if I wanted to [ep2_p1_m038]
 Beatrice: keep the heavy desk wedged against the door and nobody gets near the handle [ep2_p1_m039]
 Maya: can't even hit the right keys right now my hands are shaking so bad [ep2_p1_m040]
 Abigail: hold onto my camera strap then ur brain will be too busy making sure u don't drop it [ep2_p1_m041]
 Maya: ok that actually helps a little just don't let go of your end [ep2_p1_m042]
-Beatrice: take tiny sips of water both of u we have no idea how long we're stuck in this room [ep2_p1_m043]
+Beatrice: take tiny sips of water both of u we've no idea how long we're stuck in this room [ep2_p1_m043]
 Maya: it's freezing cold it actually hurts my teeth everything in here is like ice [ep2_p1_m044]
 Abigail: nothing like crushed biscuits and pure dread to start the day [ep2_p1_m045]
 Beatrice: it isn't even morning yet abigail [ep2_p1_m046]
@@ -164,14 +164,14 @@ Beatrice: 04:50 exact. logging the time now so we can track the gaps [ep2_p1_m05
 
 :: ep2_p1_c05_r1
 
-Maya: im crawling down now that desk is way too close to the noise [ep2_p1_m056_r1]
+Maya: i'm crawling down now that desk is way too close to the noise [ep2_p1_m056_r1]
 Beatrice: stay low maya keep away from the panels [ep2_p1_m057_r1]
-Maya: im right by abi on the rug breathing is easier down here [ep2_p1_m058_r1]
+Maya: i'm right by abi on the rug breathing is easier down here [ep2_p1_m058_r1]
 
 :: ep2_p1_c05_r2
 
 Abigail: phone flat on the carpet camera rolling keep it down everybody [ep2_p1_m056_r2]
-Beatrice: if the noise dies down when we talk we will know it is listening [ep2_p1_m057_r2]
+Beatrice: if the noise dies down when we talk we will know it's listening [ep2_p1_m057_r2]
 
 :: ep2_p1_c05_r3
 
@@ -195,7 +195,7 @@ Sister: are u actually awake or just staring at that buzzing screen [ep2_p1_m066
 Sister: stop trying to cover it up because u are awful at lying to me [ep2_p1_m067]
 Sister: your phone is going off nonstop in there something is wrong [ep2_p1_m068]
 Mom: Who are you messaging at this hour of the night [ep2_p1_m069]
-Sister: it's nobody mom just checking what time it is [ep2_p1_m070]
+Sister: it's nobody mom just checking what time it's [ep2_p1_m070]
 Mom: Is Beatrice alright? She never replied to my text from earlier [ep2_p1_m071]
 Sister: she's probably crashed out early because of the commute [ep2_p1_m072]
 Mom: Make sure she rings me when she's up I hate when she drops off the radar [ep2_p1_m073]
@@ -215,7 +215,7 @@ Sister: i'm leaving my lamp on too there's no way i'm closing my eyes right now 
 
 :: ep2_p1_c06_r2
 
-Sister: im wide awake too every creak in the hallway is driving me crazy [ep2_p1_m078_r2]
+Sister: i'm wide awake too every creak in the hallway is driving me crazy [ep2_p1_m078_r2]
 Sister: just tell me if u are breathing yes or no [ep2_p1_m079_r2]
 Sister: okay thank u just keep typing to me [ep2_p1_m080_r2]
 
@@ -231,7 +231,7 @@ Sister: ok i'm right here not going anywhere [ep2_p1_m087]
 Sister: ur turn prove ur still awake [ep2_p1_m088]
 Sister: and if kathy pings u loop me in immediately [ep2_p1_m089]
 Sister: i'm dead serious don't ghost me thinking u are being noble [ep2_p1_m090]
-Sister: hello? see that pause right there is why i'm losing it [ep2_p1_x1_m01]
+Sister: hello? see that pause right there's why i'm losing it [ep2_p1_x1_m01]
 Sister: distract me with something stupid. what did u even eat today [ep2_p1_x1_m02]
 [choice ep2_p1_c15]
   > dinner is totally dead. hot tea first then we actually talk  (goto ep2_p1_c15_r1)
@@ -251,7 +251,7 @@ Sister: see? boring. we're fine. keep replying this fast and mom won't suspect a
 
 :: ep2_p1_c15_next
 
-Sister: im leaving my light on. if urs goes dark i am coming up there to bang on the floor [ep2_p1_x1_m09]
+Sister: i'm leaving my light on. if urs goes dark i'm coming up there to bang on the floor [ep2_p1_x1_m09]
 Sister: just text something. even one word. scared counts. breathing counts double [ep2_p1_x1_m10]
 
 :: ep2_p1_scene5
@@ -265,11 +265,11 @@ Maya: i've got this blanket pulled all the way up, my feet are like ice blocks o
 Abigail: welcome to blanket fort headquarters, population three idiots making bad life choices [ep2_p1_m097]
 Beatrice: focus on the barricade first, humor later, make sure the edge is tight [ep2_p1_m098]
 Maya: my hair is falling right in my face and i can't see a thing, I'm spiraling [ep2_p1_m099]
-Abigail: just tie it back, didn't you have an elastic band on you earlier [ep2_p1_m100]
+Abigail: just tie it back, didn't you've an elastic band on you earlier [ep2_p1_m100]
 Maya: lost it somewhere, of course, because tonight is cursed [ep2_p1_m101]
 Beatrice: check your wrist maya, you literally always wear it around your arm [ep2_p1_m102]
 Maya: oh thank god, found it, my brain is officially useless right now [ep2_p1_m103]
-Abigail: we are an unstoppable team, provided we aren't fighting doors, shadows, and hallway walls [ep2_p1_m104]
+Abigail: we're an unstoppable team, provided we aren't fighting doors, shadows, and hallway walls [ep2_p1_m104]
 Beatrice: shh, listen, it's the desk wall again [ep2_p1_m105]
 Maya: that's just scratching, super soft like someone testing the drywall [ep2_p1_m106]
 Abigail: it's the exact same spot, stop talking so I can get audio [ep2_p1_m107]
@@ -345,13 +345,13 @@ System: Kathy is offline
 
 Abigail: we already have the dresser shot saved, no need to do it again [ep2_p1_m_pre_dresser]
 Abigail: checking my camera roll just to keep my hands busy [ep2_p1_m121]
-Abigail: the shadow cleared out in the picture, it is just light under the crack now [ep2_p1_m122]
+Abigail: the shadow cleared out in the picture, it's just light under the crack now [ep2_p1_m122]
 Maya: cleared out is my absolute favourite phrase right now [ep2_p1_m123]
 Beatrice: hall light is steady and the dresser hasn't budged an inch [ep2_p1_m124]
 Abigail: this floor photo is a disaster, just blanket crumbs and maya's stray sock [ep2_p1_m125]
 Maya: please burn that sock evidence immediately lol [ep2_p1_m126]
-Beatrice: book is shut for good and I am staring right at the handle, my new full time job [ep2_p1_m127]
-Abigail: the door guard saga, i would read that thriller [ep2_p1_m128]
+Beatrice: book is shut for good and I'm staring right at the handle, my new full time job [ep2_p1_m127]
+Abigail: the door guard saga, i'd read that thriller [ep2_p1_m128]
 Beatrice: hydrate first, critique my guarding skills later [ep2_p1_m129]
 Maya: way ahead of u on the water [ep2_p1_m130]
 [choice ep2_p1_c09]
@@ -376,7 +376,7 @@ Abigail: setting the camera down feels way too empty without it [ep2_p1_m132_r3]
 
 :: ep2_p1_c09_next
 
-Abigail: anyone want a smashed up biscuit, it is mostly crumbs at this point 😂 [ep2_p1_m133]
+Abigail: anyone want a smashed up biscuit, it's mostly crumbs at this point 😂 [ep2_p1_m133]
 Maya: fab, my blanket is now an official bakery 🥲 [ep2_p1_m134]
 Beatrice: just eat it. sugar helps when ur shaking like that [ep2_p1_m135]
 Abigail: floor breakfast part two, definitely not gourmet 🤷‍♀️ [ep2_p1_m136]
@@ -387,12 +387,12 @@ Maya: thx for being bossy, i actually mean it [ep2_p1_m140]
 Beatrice: walls have been dead quiet since 05:02 [ep2_p1_m141]
 Abigail: no scratches, no weird shadows. almost feels like a normal sleepover 😅 [ep2_p1_m142]
 Maya: i love good quiet. more of this please [ep2_p1_m143]
-Beatrice: both of u rest ur eyes. ill keep watching the door [ep2_p1_m144]
+Beatrice: both of u rest ur eyes. i'll keep watching the door [ep2_p1_m144]
 Abigail: putting the camera down feels so weird on my hands [ep2_p1_m145]
 Maya: my hand is right here if u need to hold onto something [ep2_p1_m146]
 Abigail: always. floor club rules for life [ep2_p1_m147]
 Beatrice: we stick together. nobody goes through this by themselves [ep2_p1_m148]
-Maya: eyes are closed, but there is no way im actually sleeping [ep2_p1_m149]
+Maya: eyes are closed, but there is no way i'm actually sleeping [ep2_p1_m149]
 Abigail: same here, just listening with my eyes shut tight [ep2_p1_m150]
 
 :: ep2_p1_scene8
@@ -435,7 +435,7 @@ Maya: please don't crack wider please stay shut [ep2_p1_m164_r1]
 
 :: ep2_p1_c10_r2
 
-Maya: im quiet. hands pressed over my mouth, seriously [ep2_p1_m163_r2]
+Maya: i'm quiet. hands pressed over my mouth, seriously [ep2_p1_m163_r2]
 Beatrice: count thirty seconds in ur heads right now [ep2_p1_m164_r2]
 
 :: ep2_p1_c10_r3
@@ -506,12 +506,12 @@ Maya: thanks for keeping us in the loop, genuinely helps to hear [ep2_p1_m200_r1
 
 :: ep2_p1_c12_r2
 
-Maya: im still right here gripping the edge [ep2_p1_m199_r2]
+Maya: i'm still right here gripping the edge [ep2_p1_m199_r2]
 Abigail: not moving an inch. floor is my permanent home now [ep2_p1_m200_r2]
 
 :: ep2_p1_c12_next
 
-Beatrice: just focus on your breathing, do not listen to whatever is happening out there [ep2_p1_m201]
+Beatrice: just focus on your breathing, don't listen to whatever is happening out there [ep2_p1_m201]
 Maya: inhaling and exhaling, trying my hardest not to lose it completely [ep2_p1_m202]
 Abigail: keeping all the dumb jokes to myself because this is definitely not the time [ep2_p1_m203]
 Beatrice: thank you abi, let's keep it that way [ep2_p1_m204]

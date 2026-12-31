@@ -95,7 +95,7 @@ Beatrice: none at all i checked the ones right by us [m011a_5]
 Jessica: i'm too beat to stress over boxes right now. [m011a_6]
 Beatrice: still weird though [m011a_7]
 Jessica: kai said we're shoving off at eight right? [m011a_8]
-Jessica: cant miss it. seriously. [m011a_9]
+Jessica: can't miss it. seriously. [m011a_9]
 Maya: are u freezing jess? u keep gripping ur arms [m011a_12]
 Abigail: i'm freezing my hands are literally shaking too much to type [m011a_13]
 [choice c002]
@@ -471,18 +471,18 @@ Abigail: nothing. straight to voicemail [c010r2_2]
 
 :: ep1_jessica_returns
 
-Jessica: im here. my bad. [m069_1]
-Jessica: passed out. thats it. [m069_2]
+Jessica: i'm here. my bad. [m069_1]
+Jessica: passed out. that's it. [m069_2]
 Beatrice: over an hour, jess [m069_3]
 Beatrice: maya was freaking out [m069_4]
 Jessica: i know. sorry, maya. [m069_5]
-Maya: jess!! ok, food now. im bringing soup [m069_10]
+Maya: jess!! ok, food now. i'm bringing soup [m069_10]
 Abigail: she lives. soup first, teasing u later [m069_14]
 Kathy: oh good. sorry, desk was crazy. jess, eat something [m069_15]
 Maya: ok. breathing again [st_p1_015]
 Jessica: soup first. then actually sleeping tonight. [m069_16]
 Jessica: lab tomorrow. need my brain to work. [m069_17]
-Beatrice: sleep then. ill knock in the morning [m069_18]
+Beatrice: sleep then. i'll knock in the morning [m069_18]
 [choice ack_p1_h]
   > back to your rooms, please  (goto ack_p1_h_r1)
   > maya, hair photo or it didn't happen  (goto ack_p1_h_r2)
@@ -493,7 +493,7 @@ Abigail: fine, fine, heading to bed. got the pic, don't worry [m075_1]
 
 :: ack_p1_h_r2
 
-Maya: showered. hair is better. im beat tho [m075_2]
+Maya: showered. hair is better. i'm beat tho [m075_2]
 
 :: ack_p1_h_end
 

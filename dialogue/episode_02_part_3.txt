@@ -10,10 +10,10 @@ Kathy: i made it down to sub-level b and checked behind that door [ep2_p3_m001]
 Kathy: four concrete rooms with six beds total and wall restraints on every single one [ep2_p3_m002]
 Kathy: this isn't any kind of research lab it's a prison ward they've been locking people away here [ep2_p3_m003]
 (thought): i sent her in there. that was me. cells. she found actual cells
-(thought): Hope she find something else
-Kathy: listen to me carefully because i have to get this off my chest [ep2_p3_m004]
+(thought): hope she find something else
+Kathy: listen to me carefully because i've to get this off my chest [ep2_p3_m004]
 Kathy: i took their money and followed orders without asking questions like a fool [ep2_p3_m005]
-Kathy: i'm done keeping secrets for them i am on your side now [ep2_p3_m006]
+Kathy: i'm done keeping secrets for them i'm on your side now [ep2_p3_m006]
 [choice ep2_p3_c01]
   > i believe you kathy you're with us now  (goto ep2_p3_c01_r1)
   > i want to trust you but i need actual proof first  (goto ep2_p3_c01_r2)
@@ -28,9 +28,9 @@ Kathy: that's fair, i'll let the proof speak for itself once we're past this [ep
 
 :: ep2_p3_c01_next
 
-Kathy: there is another log on the terminal with the rest of that west column code [ep2_p3_m008]
+Kathy: there's another log on the terminal with the rest of that west column code [ep2_p3_m008]
 Kathy: it won't open until i scan my hand and clear the hallway, give me a minute [ep2_p3_m009]
-Kathy: i'm messaging kai right now so he knows what we are dealing with in here [ep2_p3_m010]
+Kathy: i'm messaging kai right now so he knows what we're dealing with in here [ep2_p3_m010]
 Kathy: keep your phone close because this is about to get messy [ep2_p3_m011]
 System: Kathy went offline
 
@@ -56,12 +56,12 @@ Kai: prepping the boat not trying to be a hero just want to look my son in the e
 
 :: ep2_p3_c02_next
 
-Kai: head for the southwest inlet that is where i will be waiting get the girls down to the dock and i will pull them out [ep2_p3_m017]
-Kai: seals are tight wind is turning the water but i will text u every hour with an update [ep2_p3_m018]
+Kai: head for the southwest inlet that's where i'll be waiting get the girls down to the dock and i'll pull them out [ep2_p3_m017]
+Kai: seals are tight wind is turning the water but i'll text u every hour with an update [ep2_p3_m018]
 Kai: if u stop hearing from me assume the worst and tell them to find another way out [ep2_p3_m019]
 Kai: weather is acting up and the inlet swells are picking up but i can handle it [ep2_p3_m020]
 Kai: my boy leo asked me this morning why i was up so early i told him fishing trip but he knew better [ep2_p3_m021]
-Kai: he believes most things usually but he did not buy that one [ep2_p3_m022]
+Kai: he believes most things usually but he didn't buy that one [ep2_p3_m022]
 Kai: gotta get these kids back safe first then go home and level with leo [ep2_p3_m023]
 Kai: deck light is hurting my eyes after all this time should have grabbed my good thermos [ep2_p3_x1_m01]
 Kai: this one leaks everywhere except inside the mug [ep2_p3_x1_m02]
@@ -93,8 +93,8 @@ System: Kai went offline
 System: Maya is online
 Maya: hey r u there i need to tell u something in private just between us [ep2_p3_m025]
 [choice ep2_p3_c03]
-  > I'm here. Whatever it is, you can tell me.  (goto ep2_p3_c03_r1)
-  > Maya, what is wrong? You are freaking me out.  (goto ep2_p3_c03_r2)
+  > I'm here. Whatever it's, you can tell me.  (goto ep2_p3_c03_r1)
+  > Maya, what is wrong? You're freaking me out.  (goto ep2_p3_c03_r2)
 
 :: ep2_p3_c03_r1
 
@@ -102,7 +102,7 @@ Maya: thanks... i've been trying to get this out for months and just froze every
 
 :: ep2_p3_c03_r2
 
-Maya: im not okay honestly i haven't been since i found out [ep2_p3_m026_r2]
+Maya: i'm not okay honestly i haven't been since i found out [ep2_p3_m026_r2]
 
 :: ep2_p3_c03_next
 
@@ -110,7 +110,7 @@ Maya: i was told it was just a bad car wreck when i was fifteen. that was the of
 Maya: then last year i was cleaning out my aunts attic and found a box of old paperwork. witness notes, police logs, names i never knew [ep2_p3_m028]
 Maya: b.h. holdings. their letterhead was all over the witness statements and the internal files [ep2_p3_m029]
 Maya: it was never an accident. they were behind it. i still don't know why, but they made it happen [ep2_p3_m030]
-(thought): Maya's parents. B.H. caused the crash. I knew she lost them, not that she was carrying this
+(thought): Maya's parents. B.H. caused the crash. i knew she lost them, not that she was carrying this
 Maya: that's the only reason u came out here with me, because their main setup is here. i thought i could find some answers if i got inside [ep2_p3_m031]
 Maya: i couldn't bring myself to tell u. didn't want u treating me differently or looking at me with pity. i just needed to know the truth [ep2_p3_m032]
 [choice ep2_p3_c04]
@@ -127,7 +127,7 @@ Maya: i was terrified honestly i still am you're the absolute first person who k
 
 :: ep2_p3_c04_next
 
-Maya: im not pointing fingers at anybody here i honestly don't know [ep2_p3_m034]
+Maya: i'm not pointing fingers at anybody here i honestly don't know [ep2_p3_m034]
 Maya: i'm just spooked okay i've been on edge ever since we pulled up and i'm glad i could vent to u [ep2_p3_m035]
 Maya: please keep this between us for now i'll bring it up when the time is right [ep2_p3_m036]
 Maya: heading back over to them now time to play it cool i've had plenty of practice [ep2_p3_m037]
@@ -139,7 +139,7 @@ System: Maya went offline
 Kathy: just us four on this line, no maya [ep2_p3_m038]
 Beatrice: good. not because she's guilty, she's just a wreck and we need her steady right now [ep2_p3_m039]
 Abigail: wreck is putting it lightly, girl's been trembling nonstop since that gas scare [ep2_p3_m040]
-Kathy: here is what we do, i grab the rest of the sequence from the front desk and u punch it into the west column pad to unlock it [ep2_p3_m041]
+Kathy: here's what we do, i grab the rest of the sequence from the front desk and u punch it into the west column pad to unlock it [ep2_p3_m041]
 Kathy: once it unlocks you girls head straight for the southwest inlet, kai has the boat idling there [ep2_p3_m042]
 Beatrice: maya has no idea, she thinks we're just sitting around waiting for updates [ep2_p3_m043]
 [choice ep2_p3_c05]
@@ -149,7 +149,7 @@ Beatrice: maya has no idea, she thinks we're just sitting around waiting for upd
 :: ep2_p3_c05_r1
 
 Kathy: smart choice if she's clean keeping her in the dark protects her and if she's dirty she won't see us coming [ep2_p3_m044_r1]
-Abigail: god i hate thinking like this it is sickening that one of us could be working for them [ep2_p3_m045_r1]
+Abigail: god i hate thinking like this it's sickening that one of us could be working for them [ep2_p3_m045_r1]
 
 :: ep2_p3_c05_r2
 
@@ -159,11 +159,11 @@ Kathy: she'll be mad later, sure, but she'll be alive to yell at us [ep2_p3_m045
 :: ep2_p3_c05_next
 
 Kathy: going dark to pull the code. stay on the relay. don't mention this in the main chat [ep2_p3_m046]
-Abigail: this is easily the most terrified i've ever been in a group chat and that is saying something [ep2_p3_m047]
+Abigail: this is easily the most terrified i've ever been in a group chat and that's saying something [ep2_p3_m047]
 Beatrice: keep your head on straight we only get one clean shot at this [ep2_p3_m048]
 Kathy: heading down now give me ten minutes if i drop off completely you guys know what to do [ep2_p3_m049]
 Beatrice: ten minutes we aren't going anywhere [ep2_p3_m050]
-Abigail: ten minutes i will just sit here tapping my fingers and definitely not losing my mind [ep2_p3_m051]
+Abigail: ten minutes i'll just sit here tapping my fingers and definitely not losing my mind [ep2_p3_m051]
 
 :: ep2_p3_scene5
 
@@ -181,7 +181,7 @@ Beatrice: dresser is braced against it handle hasn't twitched it's still bolted 
 Abigail: bolted from the outside is a thousand times worse than from the inside [ep2_p3_m063]
 Maya: could it be kathy trying to get in from the hallway [ep2_p3_m064]
 [choice ep2_p3_c06]
-  > Stay where you are. Don't touch the door. Wait for Kathy.  (goto ep2_p3_c06_r1)
+  > Stay where you're. Don't touch the door. Wait for Kathy.  (goto ep2_p3_c06_r1)
   > Check the handle. If it's unlocked, we open it. If it's locked, we wait.  (goto ep2_p3_c06_r2)
 
 :: ep2_p3_c06_r1
@@ -224,10 +224,10 @@ Kathy: pulling the numbers off the screen now, get ready to punch them in [ep2_p
 Kathy: code accepted green light on the panel second half is locked in [ep2_p3_m079_ok]
 Kathy: terminal rejected it lockout timer just started give me a minute to try again [ep2_p3_m079_fail]
 Kathy: clearing the path to the west column door now [ep2_p3_m080]
-Kathy: hold on before we turn the handle there is something you need to hear [ep2_p3_m081]
+Kathy: hold on before we turn the handle there's something you need to hear [ep2_p3_m081]
 Kathy: pulled an audio log out of the cell block it's jessica speaking even if it's rough [ep2_p3_m082]
 Kathy: transmitting it over now play it before we go any further [ep2_p3_m083]
-Kathy: she's breathing jessica is out there and we are going to get her back [ep2_p3_m084]
+Kathy: she's breathing jessica is out there and we're going to get her back [ep2_p3_m084]
 System: Kathy found a recording playback pending
 
 :: ep2_p3_scene7
@@ -245,7 +245,7 @@ Abigail: being trapped is terrible, this is so bad [ep2_p3_m090]
 Kathy: i'll track down another way out, keep your guard up [ep2_p3_m091]
 Kathy: the initial access point is still unlatched from earlier, sub-level b is clear [ep2_p3_m092]
 Kathy: that first entryway was already unlatched [ep2_p3_m092]
-Beatrice: maya's in the dark about the relay, we have to clue her in before making a move [ep2_p3_m093]
+Beatrice: maya's in the dark about the relay, we've to clue her in before making a move [ep2_p3_m093]
 Abigail: tell her or keep it from her, she'll notice all of us staring at our screens anyway [ep2_p3_m094]
 [choice ep2_p3_c08]
   > Tell Maya the plan now. We move together or not at all.  (goto ep2_p3_c08_r1)
@@ -253,7 +253,7 @@ Abigail: tell her or keep it from her, she'll notice all of us staring at our sc
 
 :: ep2_p3_c08_r1
 
-Beatrice: im telling her now she has a right to know what we're walking into [ep2_p3_m095_r1]
+Beatrice: i'm telling her now she has a right to know what we're walking into [ep2_p3_m095_r1]
 Abigail: yeah exactly no one is getting ditched out here [ep2_p3_m096_r1]
 
 :: ep2_p3_c08_r2
@@ -263,7 +263,7 @@ Beatrice: fine, i'll keep quiet about it for now then [ep2_p3_m096_r2]
 
 :: ep2_p3_c08_next
 
-Kathy: im walking through now i'll text you when i reach the other end [ep2_p3_m097]
+Kathy: i'm walking through now i'll text you when i reach the other end [ep2_p3_m097]
 Abigail: honestly i forgot what good news even feels like [ep2_p3_m098]
 Beatrice: save it an unlocked door isn't an escape hatch [ep2_p3_m099]
 Abigail: bea just give me five seconds to breathe before you ruin it [ep2_p3_m100]
@@ -279,15 +279,15 @@ Kai: air is clearing up can smell salt again inlet looks open [ep2_p3_m102]
 Kai: no idea what is going on inside but the channel is clear for now [ep2_p3_m102]
 Kai: fuel is full lines are set sitting at the southwest inlet [ep2_p3_m103]
 Kai: bring them down to the southwest inlet dock and i'll haul them out [ep2_p3_m103]
-Kai: weather shifts every hour get them to the dock in forty minutes and we are gone [ep2_p3_m104]
-Kai: any later than that i have to pull away water gets too nasty past nine [ep2_p3_m105]
+Kai: weather shifts every hour get them to the dock in forty minutes and we're gone [ep2_p3_m104]
+Kai: any later than that i've to pull away water gets too nasty past nine [ep2_p3_m105]
 [choice ep2_p3_c09]
-  > kai be ready the door is open they are heading down right now forty minutes  (goto ep2_p3_c09_r1)
+  > kai be ready the door is open they're heading down right now forty minutes  (goto ep2_p3_c09_r1)
   > we might not make forty minutes can you hold your spot a bit longer  (goto ep2_p3_c09_r2)
 
 :: ep2_p3_c09_r1
 
-Kai: ill stay put for forty minutes at the dock tell them to hustle [ep2_p3_m106_r1]
+Kai: i'll stay put for forty minutes at the dock tell them to hustle [ep2_p3_m106_r1]
 Kai: look for the red and white lights on the hull from the pier [ep2_p3_m107_r1]
 
 :: ep2_p3_c09_r2
@@ -298,9 +298,9 @@ Kai: keeping the engine hot the second they hit the deck we're out [ep2_p3_m107_
 :: ep2_p3_c09_next
 
 Kai: i see lights on up in sub level b. something moving down there [ep2_p3_m108]
-Kai: cant tell if its kathy or someone else moving around [ep2_p3_m109]
-Kai: missus called asking if im back for dinner. told her yes and i intend to make it [ep2_p3_m110]
-Kai: ill text u the second they get on board. keep ur phone close [ep2_p3_m111]
+Kai: can't tell if its kathy or someone else moving around [ep2_p3_m109]
+Kai: missus called asking if i'm back for dinner. told her yes and i intend to make it [ep2_p3_m110]
+Kai: i'll text u the second they get on board. keep ur phone close [ep2_p3_m111]
 System: Kai went offline
 
 :: ep2_p3_scene9
@@ -309,12 +309,12 @@ System: Kathy is online
 Kathy: i'm tucked away in the west column room. found an old radio setup with a recorder right on top of the wood desk [ep2_p3_m112]
 Kathy: the audio file has jessica's tag on it. hitting play right now, listen close [ep2_p3_m113]
 ~ Unknown: [audio ep2_jessica_voice_fragment.mp3]
-(thought): that is definitely jessica's voice. sounds rough and worn down, but it's her
-Kathy: she keeps saying the door is not the door and telling me to check the pipes, insists she's still stuck inside the building [ep2_p3_m114]
+(thought): that's definitely jessica's voice. sounds rough and worn down, but it's her
+Kathy: she keeps saying the door isn't the door and telling me to check the pipes, insists she's still stuck inside the building [ep2_p3_m114]
 Kathy: she says the word pipes three times. breathing sounds heavy and injured, but she's breathing [ep2_p3_m115]
 [choice ep2_p3_c10]
   > kathy run it back one more time. i need to catch every single word she said  (goto ep2_p3_c10_r1)
-  > that is her. that's actually jessica. she's alive. kathy we are going to get her out of there  (goto ep2_p3_c10_r2)
+  > that's her. that's actually jessica. she's alive. kathy we're going to get her out of there  (goto ep2_p3_c10_r2)
   > [locked · 16] send me the waveform file directly. i want to inspect the frequency data on my end  (goto ep2_p3_c10_r3)
 
 :: ep2_p3_c10_r1
@@ -336,8 +336,8 @@ Kathy: recording just cuts off cold like someone walked right up behind her [ep2
 Kathy: timestamp is 22:15 right after the alarm she was breathing past the lockdown [ep2_p3_m119]
 Kathy: i need to dig through more drives see what else is buried here [ep2_p3_m120]
 Kathy: let the others know she didn't vanish on her own that changes everything for them [ep2_p3_m121]
-Kathy: and tell them the latch cleared we are getting out of here [ep2_p3_m122]
-Kathy: signal in this radio bay is garbage i have to drop off the grid [ep2_p3_m123]
+Kathy: and tell them the latch cleared we're getting out of here [ep2_p3_m122]
+Kathy: signal in this radio bay is garbage i've to drop off the grid [ep2_p3_m123]
 System: Kathy went offline
 
 :: ep2_p3_scene10
@@ -358,7 +358,7 @@ Maya: did kathy drop any word about jessica before she went dark [ep2_p3_m131]
 :: ep2_p3_c11_r1
 
 Maya: wait she's alive?? oh god she's actually alive [ep2_p3_m132_r1]
-Abigail: okay we're finding her right now, we are getting her out of here [ep2_p3_m133_r1]
+Abigail: okay we're finding her right now, we're getting her out of here [ep2_p3_m133_r1]
 Beatrice: jessica's alive, that's all the proof we need. let's move [ep2_p3_m134_r1]
 
 :: ep2_p3_c11_r2
@@ -377,6 +377,6 @@ Maya: i am shaking so bad right now but my feet are moving [ep2_p3_m139]
 Beatrice: panic is fine as long as you keep walking, freezing up will get us caught [ep2_p3_m140]
 Abigail: terrified and sprinting is my permanent mood today [ep2_p3_m141]
 Maya: stepping right in your footprints not letting go of this edge [ep2_p3_m142]
-Beatrice: keep it wrapped around your shoulders it is freezing out [ep2_p3_m143]
-Abigail: move fast stay low and do not look behind us classic survival rules [ep2_p3_m144]
+Beatrice: keep it wrapped around your shoulders it's freezing out [ep2_p3_m143]
+Abigail: move fast stay low and don't look behind us classic survival rules [ep2_p3_m144]
 (thought): door is unlocked and kai's waiting by the boat. jess is breathing. we haven't even taken the first step yet and everything is already falling apart

@@ -9,15 +9,15 @@
 
 Maya: morning?? my battery is at 18 [m111_1]
 Beatrice: i didn't even sleep. was up all night [m111_2]
-Maya: [wall knock] heard u [m111_3]
+Maya: knock knock. heard u [m111_3]
 Abigail: my hands are still freezing. the hall sounds dead [m111_4]
 Kathy: morning sorry i was stuck at the desk all night [st_p3_001]
 Kathy: try your doors now system just reset [m111_5]
 Beatrice: mine opened [m111_6]
 Maya: mine opened too, and the floor is freezing to death [m111_7]
 Abigail: I'm out. hall is totally empty [m111_8]
-Maya: im sticking right behind u bea don't move [m111_9]
-Beatrice: im right here maya come on let's check jessica's door [m111_10]
+Maya: i'm sticking right behind u bea don't move [m111_9]
+Beatrice: i'm right here maya come on let's check jessica's door [m111_10]
 [choice m111_10a_q]
   > I have a bad feelings about this
 Abigail: god me too, my chest is so tight 😣 [m111_10aa]
@@ -58,7 +58,7 @@ Kathy: no clue checking the other hall right now [m116_3]
 Abigail: jess... [m116_4]
 Beatrice: get in here maya sit on the bed [ack_p3_f_1]
 Maya: yeah okay sharing this blanket [ack_p3_f_2]
-Beatrice: im right here phone is plugged in too [ack_p3_g_1]
+Beatrice: i'm right here phone is plugged in too [ack_p3_g_1]
 Abigail: my camera's dead, fingers are totally frozen [ack_p3_g_2]
 Beatrice: trying jess's number again [ack_p3_a_1]
 Maya: is it going through [ack_p3_a_2]
@@ -131,7 +131,7 @@ Kai: all lines are tied down tight [m120_8]
 
 :: ack_p3_a_r2
 
-Maya: im right here i've got the blanket pulled all the way up [m120_9]
+Maya: i'm right here i've got the blanket pulled all the way up [m120_9]
 
 :: ep1_afternoon_2
 
