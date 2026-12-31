@@ -334,13 +334,21 @@ void main() {
           (RichText r) =>
               r.text.toPlainText().contains('@relay:~\$ ./signal_tuner.sh'),
         );
+    final BuildContext tctx =
+        tester.element(find.byType(TerminalScreen));
+    final ModalRoute<dynamic>? route = ModalRoute.of(tctx);
+    final bool anyOffstage = tester
+        .widgetList<Offstage>(find.byType(Offstage, skipOffstage: false))
+        .any((Offstage o) => o.offstage);
     expect(
       'U=$hasUnavail NF=$hasNotFound ECHO=$hasEchoRich '
-      'plainN=${plains.length} fld="$fieldText" '
-      'ctrlNow="${fld.controller!.text}" '
-      'runs=${find.text('[ RUN TRANSMISSION ]', skipOffstage: false).evaluate().length}',
+      'plainN=${plains.length} ctrlNow="${fld.controller!.text}" '
+      'routeCur=${route?.isCurrent} routeOff=${route?.offstage} '
+      'routeActive=${route?.isActive} anyOffstage=$anyOffstage '
+      'offN=${tester.widgetList(find.byType(Offstage, skipOffstage: false)).length} '
+      'navs=${tester.widgetList(find.byType(Navigator)).length}',
       contains('PROBE-NEVER'),
-      reason: 'nuclear diagnostic 5',
+      reason: 'nuclear diagnostic 6',
     );
   });
 
