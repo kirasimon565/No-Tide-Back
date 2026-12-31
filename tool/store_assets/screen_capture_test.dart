@@ -1818,10 +1818,21 @@ Future<void> main() async {
         await tester.pump();
         field.onSubmitted?.call('./decrypt_tool.sh');
         await tester.pump();
-        for (int i = 0; i < 8; i++) {
-          await tester.drag(find.byType(ListView), const Offset(0, -400));
-          await tester.pump(const Duration(milliseconds: 100));
+        try {
+          await tester.scrollUntilVisible(
+            find.textContaining('is not available on this relay'),
+            250,
+            scrollable: find.descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            ),
+            maxScrolls: 80,
+          );
+        } catch (_) {
+          // The expects below name what rendered.
         }
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
         expect(
           find.textContaining('@relay:~\$ ', findRichText: true),
           findsWidgets,

@@ -131,7 +131,17 @@ String _plainTail(WidgetTester tester) {
             t.contains('command not found'),
       )
       .join(' | ');
-  return 'PLAIN<${pick(texts)}> RICH<${pick(rich)}>';
+  String scroll = '';
+  try {
+    final ScrollableState st = tester.state<ScrollableState>(
+      find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    scroll = ' px=${st.position.pixels.toInt()} max=${st.position.maxScrollExtent.toInt()}';
+  } catch (_) {}
+  return 'PLAIN<${pick(texts)}> RICH<${pick(rich)}>$scroll';
 }
 
 /// Submits through the field's controller + onSubmitted. The keyboard
@@ -156,14 +166,26 @@ Future<void> _submitDirect(WidgetTester tester, String command) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
-/// Drags the terminal list to its foot so freshly appended lines are
-/// built before asserting on them. (A positional jumpTo raced extent
-/// estimation: the appended blocks stayed unbuilt below the fold.)
-Future<void> _scrollToFoot(WidgetTester tester) async {
-  for (int i = 0; i < 8; i++) {
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
-    await tester.pump(const Duration(milliseconds: 100));
+/// Scrolls the terminal list until [target] is built and visible.
+/// (Positional jumpTo raced extent estimation and drags did not engage
+/// on the row-covered list; scrollUntilVisible drives the viewport the
+/// way the store-asset harness opens conversations.)
+Future<void> _scrollToFoot(WidgetTester tester, Finder target) async {
+  try {
+    await tester.scrollUntilVisible(
+      target,
+      250,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+      maxScrolls: 80,
+    );
+  } catch (_) {
+    // Fall through: the caller's dump expect names what rendered.
   }
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
 }
 
 Future<void> _submit(WidgetTester tester, String command) async {
@@ -321,7 +343,10 @@ void main() {
       findsNothing,
       reason: 'ep1 submit launched the tuner instead of locking it',
     );
-    await _scrollToFoot(tester);
+    await _scrollToFoot(
+      tester,
+      find.textContaining('is not available on this relay'),
+    );
     expect(_plainTail(tester), contains('is not available on this relay'));
     expect(
       find.textContaining('is not available on this relay'),
@@ -372,7 +397,10 @@ void main() {
       findsNothing,
       reason: 'ep2 submit launched decrypt instead of locking it',
     );
-    await _scrollToFoot(tester);
+    await _scrollToFoot(
+      tester,
+      find.textContaining('is not available on this relay'),
+    );
     expect(_plainTail(tester), contains('is not available on this relay'));
     expect(
       find.textContaining('is not available on this relay'),
