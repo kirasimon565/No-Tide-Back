@@ -421,7 +421,7 @@ Abigail: checked the baseboard by the desk nothing looking weird [ep2_p1_m157]
 Maya: is that paint splitting down there was it always like that [ep2_p1_m158]
 Beatrice: use a hair tie to mark it see if anything shifts [ep2_p1_m159]
 Abigail: tape is better but hair ties work total us move though [ep2_p1_m160]
-Maya: its marked if it widens we just scream into a pillow [ep2_p1_m161]
+Maya: it's marked if it widens we just scream into a pillow [ep2_p1_m161]
 Beatrice: muffled screaming only we don't need anyone else out there [ep2_p1_m162]
 [choice ep2_p1_c10]
   > bea, mark the crack. if it opens up, we'll know something's pushing through from behind.  (goto ep2_p1_c10_r1)

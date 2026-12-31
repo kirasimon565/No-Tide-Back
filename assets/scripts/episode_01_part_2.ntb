@@ -93,7 +93,7 @@
 @typing character="abigail" duration="3"
 @message id="m085_3" chat="group_island" sender="abigail" text="didn't sleep an actual wink"
 @typing character="abigail" duration="3"
-@message id="m085_4" chat="group_island" sender="abigail" text="photo of my breakfast its just dry toast"
+@message id="m085_4" chat="group_island" sender="abigail" text="photo of my breakfast it's just dry toast"
 @typing character="jessica" duration="5"
 @message id="m085_5" chat="group_island" sender="jessica" text="we've got lab at nine. i'm dead without coffee too"
 @typing character="beatrice" duration="3"

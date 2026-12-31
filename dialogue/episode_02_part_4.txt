@@ -18,7 +18,7 @@ Maya: keycard logs or the crash file we can't grab everything at once [ep2_p4_m0
 
 :: ep2_p4_c01_r1
 
-Beatrice: got the crash file saved local copy wipe missed that one its all we managed to pull [ep2_p4_m005_r1]
+Beatrice: got the crash file saved local copy wipe missed that one it's all we managed to pull [ep2_p4_m005_r1]
 ~ [evidence ]
 
 :: ep2_p4_c01_r2

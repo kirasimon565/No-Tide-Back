@@ -117,7 +117,7 @@
 @goto ep1_p4_s1_done
 :: ack_p4_c_r3
 @typing character="abigail" duration="5"
-@message id="m148_25" chat="group_island" sender="abigail" text="its just staring right down at the floorboards"
+@message id="m148_25" chat="group_island" sender="abigail" text="it's just staring right down at the floorboards"
 @set trust_abigail +1
 :: ep1_p4_s1_done
 @typing character="kathy" duration="5"

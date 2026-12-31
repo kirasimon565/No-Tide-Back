@@ -35,7 +35,7 @@
   @choice_locked id="ep2_p4_c01_prem" text="Grab the whole directory. Force a full local dump right now." cost="15"
     @goto ep2_p4_c01_r3
 :: ep2_p4_c01_r1
-@message id="ep2_p4_m005_r1" chat="group_island" sender="beatrice" text="got the crash file saved local copy wipe missed that one its all we managed to pull"
+@message id="ep2_p4_m005_r1" chat="group_island" sender="beatrice" text="got the crash file saved local copy wipe missed that one it's all we managed to pull"
 @set ep2_saved_evidence_file = true
 @add_evidence ev2_crash_file
 @goto ep2_p4_c01_next

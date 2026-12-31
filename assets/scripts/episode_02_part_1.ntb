@@ -582,7 +582,7 @@
 @typing character="abigail" duration="6"
 @message id="ep2_p1_m160" chat="group_island" sender="abigail" text="tape is better but hair ties work total us move though"
 @typing character="maya" duration="6"
-@message id="ep2_p1_m161" chat="group_island" sender="maya" text="its marked if it widens we just scream into a pillow"
+@message id="ep2_p1_m161" chat="group_island" sender="maya" text="it's marked if it widens we just scream into a pillow"
 @typing character="beatrice" duration="6"
 @message id="ep2_p1_m162" chat="group_island" sender="beatrice" text="muffled screaming only we don't need anyone else out there"
 @delay seconds="4"

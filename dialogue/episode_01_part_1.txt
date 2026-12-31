@@ -378,7 +378,7 @@ Maya: fine, food first. then shower [ack_f_r2]
 
 :: ack_p1_f_end
 
-! Kai: hi its kai
+! Kai: hi it's kai
 Kai: hi, it's kai. abigail gave me this chat [m058_1]
 Beatrice: hang on, why is kai in here [m058_2]
 Kai: abigail said to message here if the weather shifts. my bad for jumping in [m058_3]

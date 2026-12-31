@@ -735,7 +735,7 @@
 @delay seconds="4"
 @environment time="03:15 PM"
 @sound file="notification_chime.mp3"
-@notification chat="group_island" sender="Kai" text="hi its kai"
+@notification chat="group_island" sender="Kai" text="hi it's kai"
 
 @comment KAI FIRST CONTACT
 @ui open="group_island"
