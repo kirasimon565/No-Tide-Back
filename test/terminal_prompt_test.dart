@@ -372,6 +372,9 @@ void main() {
   testWidgets('DE: locked tool says so in German, commands stay English',
       (tester) async {
     _usePhoneSize(tester);
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'ntb.language': 'de',
+    });
     await _pumpMenu(tester, locale: 'de');
 
     await _submit(tester, './signal_tuner.sh');
@@ -383,6 +386,7 @@ void main() {
     _usePhoneSize(tester);
     SharedPreferences.setMockInitialValues(<String, Object>{
       'terminal_tutorial_seen': true,
+      'ntb.language': 'de',
     });
     await _pumpMenu(tester, locale: 'de');
 
@@ -406,6 +410,9 @@ void main() {
 
   testWidgets('FR: tutorial first frame is localized', (tester) async {
     _usePhoneSize(tester);
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'ntb.language': 'fr',
+    });
     await _pumpMenu(tester, locale: 'fr');
 
     expect(find.textContaining('tapez ls pour voir'), findsOneWidget);
