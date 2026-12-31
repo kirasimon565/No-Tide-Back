@@ -13,7 +13,6 @@ import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/language_provider.dart';
-import '../../providers/phone_os_provider.dart';
 import '../../services/audio_service.dart';
 import '../widgets/media_viewer_overlay.dart';
 import '../widgets/store_modal_sheet.dart';
@@ -23,7 +22,8 @@ import '../widgets/store_modal_sheet.dart';
 /// Replaces the old Signal Tuner + Hacking Tool screens. The shell is a real
 /// terminal (Termux/Kali flavour): `#050505` canvas, `#1A1A1A` header bar,
 /// strict JetBrainsMono, a `{player}@relay:~$` prompt whose name comes from
-/// the Profile, and time/signal/battery readouts in muted grey. Gameplay and
+/// the Profile, dynamic time/signal readouts, and a fixed diegetic battery
+/// level. Gameplay and
 /// outcome wiring are intentionally unchanged from the screens it replaces:
 /// Episode 1's easy carrier grid runs as `decrypt_tool.sh` (with a scrolling
 /// hex-dump backdrop and block progress), Episode 2's dual-axis tuner runs
@@ -120,6 +120,27 @@ class TerminalScreen extends StatelessWidget {
   }
 }
 
+/// Header SIG level from the live network environment: offline reads
+/// empty, a jammer/lockdown holds one red bar, interference two amber
+/// bars, and anything else follows the raw signal strength. The header
+/// watches the same state the interpreter's `@environment network=`
+/// drives, so a story jammer visibly drops the relay's signal.
+({int lit, Color color}) _sigLevel(String networkStatus, int signalStrength) {
+  final String net = networkStatus.toUpperCase();
+  if (net.contains('OFFLINE') || net.contains('NO SERVICE')) {
+    return (lit: 0, color: _termRed);
+  }
+  if (net.contains('JAM') ||
+      net.contains('LOCKDOWN') ||
+      net.contains('TIMEOUT')) {
+    return (lit: 1, color: _termRed);
+  }
+  if (net.contains('INTERFERENCE') || signalStrength <= 2) {
+    return (lit: 2, color: _termAmber);
+  }
+  return (lit: signalStrength.clamp(3, 4).toInt(), color: _termGreen);
+}
+
 /// The shell's title bar: prompt left, device status right, close at the
 /// far edge. Shared by the menu and both tools.
 class _TermHeader extends ConsumerWidget {
@@ -137,12 +158,15 @@ class _TermHeader extends ConsumerWidget {
     final String user = rawName.trim().isEmpty
         ? 'player'
         : rawName.trim().toLowerCase();
-    final int battery = ref.watch(
-      phoneOsProvider.select((PhoneOsState s) => s.batteryLevel),
+    // Fixed diegetic battery: reading the real device charge would break
+    // the fiction (and the jammer ending), so the relay always reports
+    // the same level.
+    const int battery = 87;
+    final ({int lit, Color color}) sig = _sigLevel(
+      game.networkStatus,
+      game.signalStrength,
     );
-    final bool lost = game.signalLost;
-    final int lit = lost ? 2 : game.signalStrength.clamp(1, 4).toInt();
-    final String bars = '█' * lit + '░' * (4 - lit);
+    final String bars = '█' * sig.lit + '░' * (4 - sig.lit);
     final String clock = AppLocalizations.formatStoryClock(
       Localizations.localeOf(context),
       game.environmentTime,
@@ -166,11 +190,11 @@ class _TermHeader extends ConsumerWidget {
           ),
           Text(clock, style: _ts(_termGrey, size: 12)),
           const SizedBox(width: 10),
-          Text('SIG $bars', style: _ts(_termGrey, size: 11)),
+          Text('SIG $bars', style: _ts(sig.color, size: 11)),
           const SizedBox(width: 10),
           Text(
             '$battery%',
-            style: _ts(battery < 20 ? _termRed : _termGrey, size: 12),
+            style: _ts(_termGrey, size: 12),
           ),
           GestureDetector(
             onTap: onClose,
@@ -362,39 +386,234 @@ class _TermSlider extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _TerminalMenu extends ConsumerStatefulWidget {
-  const _TerminalMenu();
+  const _TerminalMenu({super.key});
 
   @override
   ConsumerState<_TerminalMenu> createState() => _TerminalMenuState();
 }
 
-class _TerminalMenuState extends ConsumerState<_TerminalMenu> {
-  bool _showReadme = false;
+/// The relay shell prompt: an `ls -l` listing you read, a command line you
+/// type, and filenames you tap to *insert* (never to run). Typing
+/// `./decrypt_tool.sh` / `./signal_tuner.sh` launches the live script for
+/// the current episode; the other is locked on this relay. First launch
+/// auto-runs `cat readme.txt` behind a one-time guided hint.
+class _TerminalMenuState extends ConsumerState<_TerminalMenu>
+    with SingleTickerProviderStateMixin {
+  static const String _tutorialFlag = 'terminal_tutorial_seen';
+  static const List<String> _tutorialKeys = <String>[
+    'term.tutorial_1',
+    'term.tutorial_2',
+    'term.tutorial_3',
+  ];
 
-  void _runTuner() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext _) => const TerminalScreen(
-          puzzleId: 'manual_relay_probe',
-          difficulty: 'medium',
-          targetFile: 'vid_abigail_corrupted_01.mp4',
-          manual: true,
+  final TextEditingController _input = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  final ScrollController _scroll = ScrollController();
+  final List<Widget> _out = <Widget>[];
+
+  late final AnimationController _blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 530),
+  )..repeat(reverse: true);
+
+  bool _booted = false;
+  bool _tutorialSeen = false;
+  int _tutorialStep = 0;
+  TerminalTool? _launched;
+
+  AppLocalizations get _l10n =>
+      AppLocalizations.forLocale(ref.read(languageProvider));
+
+  String get _user {
+    final String name =
+        ref.read(gameStateProvider).profile.playerName.trim();
+    return name.isEmpty ? 'player' : name.toLowerCase();
+  }
+
+  /// The episode the player is actually in; drives which script is live.
+  /// Exactly one tool is ever live: decrypt in Episode 1, tuner in Episode 2.
+  int get _episode => ref.read(gameStateProvider.notifier).playerEpisode;
+
+  bool _toolLive(TerminalTool tool) => _episode >= 2
+      ? tool == TerminalTool.tuner
+      : tool == TerminalTool.decrypt;
+
+  bool get _tutorialActive => _booted && !_tutorialSeen;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onPromptChange);
+    _input.addListener(_onPromptChange);
+    unawaited(_boot());
+  }
+
+  void _onPromptChange() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _boot() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    _tutorialSeen = prefs.getBool(_tutorialFlag) ?? false;
+    final AppLocalizations l10n = _l10n;
+    setState(() {
+      if (!_tutorialSeen) {
+        _out.add(_echoLine(l10n, 'cat readme.txt'));
+        _out.add(_readmeBlock(l10n));
+      }
+      _out.add(_listingBlock(l10n));
+      _booted = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    _input.removeListener(_onPromptChange);
+    _focusNode.removeListener(_onPromptChange);
+    _input.dispose();
+    _focusNode.dispose();
+    _scroll.dispose();
+    _blink.dispose();
+    super.dispose();
+  }
+
+  void _append(Widget block) {
+    setState(() => _out.add(block));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
+  }
+
+  Widget _echoLine(AppLocalizations l10n, String cmd) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: RichText(
+        text: TextSpan(
+          style: _ts(_termText, size: 13),
+          children: <InlineSpan>[
+            TextSpan(
+              text: '$_user@relay:~\$ ',
+              style: const TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 13,
+                color: _termGreen,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            TextSpan(text: cmd),
+          ],
         ),
       ),
     );
   }
 
-  void _runDecrypt() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext _) => const TerminalScreen(
-          puzzleId: 'manual_decrypt_home',
-          difficulty: 'easy',
-          targetFile: '',
-          manual: true,
-          forceTool: TerminalTool.decrypt,
-        ),
+  Widget _readmeBlock(AppLocalizations l10n) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A0A0A),
+        border: Border.all(color: _termLine, width: 0.8),
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            l10n.t('term.readme_title'),
+            style: _ts(_termAmber, size: 12, weight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(l10n.t('term.readme_l1'), style: _ts(_termGrey, size: 12)),
+          const SizedBox(height: 6),
+          Text(l10n.t('term.readme_l2'), style: _ts(_termGrey, size: 12)),
+          const SizedBox(height: 6),
+          Text(l10n.t('term.readme_l3'), style: _ts(_termGrey, size: 12)),
+        ],
+      ),
+    );
+  }
+
+  Widget _listingBlock(AppLocalizations l10n) {
+    final String stamp = AppLocalizations.formatStoryClock(
+      Localizations.localeOf(context),
+      ref.read(gameStateProvider).environmentTime,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        RichText(
+          text: TextSpan(
+            style: _ts(_termText, size: 13),
+            children: <InlineSpan>[
+              const TextSpan(
+                text: '\$ ',
+                style: TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 13,
+                  color: _termGreen,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const TextSpan(text: 'ls -l ~'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text('total 12', style: _ts(_termDim, size: 12)),
+        const SizedBox(height: 4),
+        _row(
+          perm: 'drwxr-xr-x',
+          size: '4096',
+          stamp: stamp,
+          name: '.',
+          nameColor: _termGreen,
+          onTap: () {},
+        ),
+        _row(
+          perm: 'drwxr-xr-x',
+          size: '4096',
+          stamp: stamp,
+          name: '..',
+          nameColor: _termGreen,
+          onTap: () {},
+        ),
+        _row(
+          perm: '-rwxr-xr-x',
+          size: '18452',
+          stamp: stamp,
+          name: './signal_tuner.sh',
+          nameColor: _toolLive(TerminalTool.tuner) ? _termText : _termDim,
+          locked: !_toolLive(TerminalTool.tuner),
+          onTap: () => _insert('./signal_tuner.sh'),
+        ),
+        _row(
+          perm: '-rwxr-xr-x',
+          size: '16384',
+          stamp: stamp,
+          name: './decrypt_tool.sh',
+          nameColor: _toolLive(TerminalTool.decrypt) ? _termText : _termDim,
+          locked: !_toolLive(TerminalTool.decrypt),
+          onTap: () => _insert('./decrypt_tool.sh'),
+        ),
+        _row(
+          perm: '-rw-r--r--',
+          size: '2412',
+          stamp: stamp,
+          name: './readme.txt',
+          nameColor: _termSoftCyan,
+          onTap: () => _insert('cat readme.txt'),
+        ),
+        const SizedBox(height: 16),
+        Text(l10n.t('term.menu_run_hint'), style: _ts(_termDim, size: 11)),
+        const SizedBox(height: 3),
+        Text(
+          l10n.t('term.menu_readme_hint'),
+          style: _ts(_termDim, size: 11),
+        ),
+      ],
     );
   }
 
@@ -405,6 +624,7 @@ class _TerminalMenuState extends ConsumerState<_TerminalMenu> {
     required String name,
     required Color nameColor,
     required VoidCallback onTap,
+    bool locked = false,
   }) {
     return GestureDetector(
       onTap: onTap,
@@ -421,6 +641,11 @@ class _TerminalMenuState extends ConsumerState<_TerminalMenu> {
                 text: name,
                 style: _ts(nameColor, size: 12, weight: FontWeight.bold),
               ),
+              if (locked)
+                TextSpan(
+                  text: '  ${_l10n.t('term.locked_tag')}',
+                  style: _ts(_termRed, size: 12),
+                ),
             ],
           ),
         ),
@@ -428,124 +653,285 @@ class _TerminalMenuState extends ConsumerState<_TerminalMenu> {
     );
   }
 
+  /// Tap-to-insert: puts the command on the prompt line with the cursor
+  /// after it. Nothing runs until the player presses enter.
+  void _insert(String cmd) {
+    _input.text = cmd;
+    _input.selection = TextSelection.collapsed(offset: cmd.length);
+    _focusNode.requestFocus();
+    if (_tutorialActive && _tutorialStep == 2) _advanceTutorial();
+  }
+
+  void _execute(String raw) {
+    final String cmd = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final AppLocalizations l10n = _l10n;
+    _append(_echoLine(l10n, cmd));
+    _input.clear();
+    if (cmd.isEmpty) return;
+    if (cmd == 'ls' || cmd == 'ls -l') {
+      if (_tutorialActive && _tutorialStep == 0) _advanceTutorial();
+      _append(_listingBlock(l10n));
+      return;
+    }
+    if (cmd == 'cat readme.txt') {
+      _append(_readmeBlock(l10n));
+      return;
+    }
+    if (cmd == './decrypt_tool.sh' || cmd == './signal_tuner.sh') {
+      if (_tutorialActive && _tutorialStep == 1) _advanceTutorial();
+      final TerminalTool tool = cmd == './decrypt_tool.sh'
+          ? TerminalTool.decrypt
+          : TerminalTool.tuner;
+      if (!_toolLive(tool)) {
+        _append(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              l10n.tf(
+                'term.tool_unavailable',
+                <String, Object?>{'file': cmd},
+              ),
+              style: _ts(_termAmber, size: 13),
+            ),
+          ),
+        );
+        return;
+      }
+      setState(() => _launched = tool);
+      return;
+    }
+    _append(
+      Padding(
+        padding: const EdgeInsets.only(bottom: 3),
+        child: Text(
+          'command not found: $cmd',
+          style: _ts(_termRed, size: 13),
+        ),
+      ),
+    );
+    _append(
+      Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(l10n.t('term.cmd_hint'), style: _ts(_termDim, size: 12)),
+      ),
+    );
+  }
+
+  void _advanceTutorial() {
+    if (!_tutorialActive) return;
+    if (_tutorialStep < _tutorialKeys.length - 1) {
+      setState(() => _tutorialStep++);
+      return;
+    }
+    setState(() => _tutorialSeen = true);
+    unawaited(
+      SharedPreferences.getInstance().then(
+        (SharedPreferences prefs) => prefs.setBool(_tutorialFlag, true),
+      ),
+    );
+  }
+
+  void _returnToPrompt() {
+    if (!mounted) return;
+    setState(() => _launched = null);
+  }
+
+  Widget _launchedTool() {
+    return switch (_launched!) {
+      TerminalTool.tuner => _SignalTunerTool(
+          puzzleId: 'manual_relay_probe',
+          difficulty: 'medium',
+          targetFile: 'vid_abigail_corrupted_01.mp4',
+          manual: true,
+          onReturnToPrompt: _returnToPrompt,
+        ),
+      TerminalTool.decrypt => _DecryptTool(
+          puzzleId: 'manual_decrypt_home',
+          difficulty: 'easy',
+          targetFile: '',
+          manual: true,
+          onReturnToPrompt: _returnToPrompt,
+        ),
+    };
+  }
+
+  Widget _tutorialCard() {
+    final AppLocalizations l10n = _l10n;
+    final bool last = _tutorialStep == _tutorialKeys.length - 1;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A0A0A),
+        border: Border.all(
+          color: _termAmber.withValues(alpha: 0.55),
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              l10n.t(_tutorialKeys[_tutorialStep]),
+              style: _ts(_termGrey, size: 12),
+            ),
+          ),
+          const SizedBox(width: 10),
+          GestureDetector(
+            onTap: _advanceTutorial,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Text(
+                last
+                    ? l10n.t('term.tutorial_done')
+                    : l10n.t('term.tutorial_next'),
+                style: _ts(_termGreen, size: 12, weight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, String insert, {bool locked = false}) {
+    return GestureDetector(
+      onTap: () => _insert(insert),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0A0A0A),
+          border: Border.all(color: _termLine, width: 0.8),
+        ),
+        child: RichText(
+          text: TextSpan(
+            style: _ts(locked ? _termDim : _termSoftCyan, size: 12),
+            children: <InlineSpan>[
+              TextSpan(text: label),
+              if (locked)
+                TextSpan(
+                  text: ' ${_l10n.t('term.locked_tag')}',
+                  style: _ts(_termRed, size: 12),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _chipsBar() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        children: <Widget>[
+          _chip(
+            './signal_tuner.sh',
+            './signal_tuner.sh',
+            locked: !_toolLive(TerminalTool.tuner),
+          ),
+          const SizedBox(width: 8),
+          _chip(
+            './decrypt_tool.sh',
+            './decrypt_tool.sh',
+            locked: !_toolLive(TerminalTool.decrypt),
+          ),
+          const SizedBox(width: 8),
+          _chip('cat readme.txt', 'cat readme.txt'),
+          const SizedBox(width: 8),
+          _chip('ls', 'ls'),
+        ],
+      ),
+    );
+  }
+
+  Widget _promptBar() {
+    final bool showBlock = !_focusNode.hasFocus && _input.text.isEmpty;
+    return GestureDetector(
+      onTap: () => _focusNode.requestFocus(),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: _termHeaderBg,
+          border: Border(top: BorderSide(color: _termLine, width: 1)),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+        child: Row(
+          children: <Widget>[
+            Text(
+              '$_user@relay:~\$ ',
+              style: _ts(_termGreen, size: 13, weight: FontWeight.bold),
+            ),
+            Expanded(
+              child: Stack(
+                children: <Widget>[
+                  TextField(
+                    controller: _input,
+                    focusNode: _focusNode,
+                    style: _ts(_termText, size: 13),
+                    cursorColor: _termGreen,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      isCollapsed: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    onSubmitted: _execute,
+                  ),
+                  if (showBlock)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: AnimatedBuilder(
+                        animation: _blink,
+                        builder: (BuildContext context, Widget? child) {
+                          return Opacity(
+                            opacity: _blink.value > 0.5 ? 1 : 0,
+                            child: Text(
+                              '▮',
+                              style: _ts(_termGreen, size: 13),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_launched != null) return _launchedTool();
     final GameScreenState game = ref.watch(gameStateProvider);
-    final String user = game.profile.playerName.trim().isEmpty
-        ? 'player'
-        : game.profile.playerName.trim().toLowerCase();
-    final String stamp = AppLocalizations.formatStoryClock(
-      Localizations.localeOf(context),
-      game.environmentTime,
-    );
-
     return Scaffold(
       backgroundColor: _termBg,
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            _TermHeader(game: game, onClose: () => Navigator.of(context).pop()),
+            _TermHeader(
+              game: game,
+              onClose: () => Navigator.of(context).pop(),
+            ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                children: <Widget>[
-                  RichText(
-                    text: TextSpan(
-                      style: _ts(_termText, size: 13),
-                      children: <InlineSpan>[
-                        const TextSpan(
-                          text: '\$ ',
-                          style: TextStyle(
-                            fontFamily: 'JetBrainsMono',
-                            fontSize: 13,
-                            color: _termGreen,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const TextSpan(text: 'ls -l ~'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text('total 12', style: _ts(_termDim, size: 12)),
-                  const SizedBox(height: 4),
-                  _row(
-                    perm: 'drwxr-xr-x',
-                    size: '4096',
-                    stamp: stamp,
-                    name: '.',
-                    nameColor: _termGreen,
-                    onTap: () {},
-                  ),
-                  _row(
-                    perm: 'drwxr-xr-x',
-                    size: '4096',
-                    stamp: stamp,
-                    name: '..',
-                    nameColor: _termGreen,
-                    onTap: () {},
-                  ),
-                  _row(
-                    perm: '-rwxr-xr-x',
-                    size: '18452',
-                    stamp: stamp,
-                    name: './signal_tuner.sh',
-                    nameColor: _termText,
-                    onTap: _runTuner,
-                  ),
-                  _row(
-                    perm: '-rwxr-xr-x',
-                    size: '16384',
-                    stamp: stamp,
-                    name: './decrypt_tool.sh',
-                    nameColor: _termText,
-                    onTap: _runDecrypt,
-                  ),
-                  _row(
-                    perm: '-rw-r--r--',
-                    size: '2412',
-                    stamp: stamp,
-                    name: './readme.txt',
-                    nameColor: _termSoftCyan,
-                    onTap: () => setState(() => _showReadme = !_showReadme),
-                  ),
-                  if (_showReadme) ...<Widget>[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0A0A0A),
-                        border: Border.all(color: _termLine, width: 0.8),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            context.tr('term.readme_title'),
-                            style: _ts(_termAmber, size: 12, weight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(context.tr('term.readme_l1'), style: _ts(_termGrey, size: 12)),
-                          const SizedBox(height: 6),
-                          Text(context.tr('term.readme_l2'), style: _ts(_termGrey, size: 12)),
-                          const SizedBox(height: 6),
-                          Text(context.tr('term.readme_l3'), style: _ts(_termGrey, size: 12)),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Text(context.tr('term.menu_run_hint'), style: _ts(_termDim, size: 11)),
-                  const SizedBox(height: 3),
-                  Text(context.tr('term.menu_readme_hint'), style: _ts(_termDim, size: 11)),
-                  const SizedBox(height: 10),
-                  Text(
-                    '> ${context.tr('hack.unknown_file')}: ~/.$user',
-                    style: _ts(_termDim, size: 11),
-                  ),
-                ],
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                children: _booted ? _out : const <Widget>[],
               ),
             ),
+            if (_tutorialActive) _tutorialCard(),
+            _chipsBar(),
+            _promptBar(),
           ],
         ),
       ),
@@ -563,12 +949,17 @@ class _DecryptTool extends ConsumerStatefulWidget {
     required this.difficulty,
     required this.targetFile,
     required this.manual,
+    this.onReturnToPrompt,
   });
 
   final String puzzleId;
   final String difficulty;
   final String targetFile;
   final bool manual;
+
+  /// Set when launched from the shell prompt: leaving returns to the
+  /// prompt instead of popping the terminal route.
+  final VoidCallback? onReturnToPrompt;
 
   @override
   ConsumerState<_DecryptTool> createState() => _DecryptToolState();
@@ -597,6 +988,7 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
   int _attemptsLeft = _attemptAllowance;
 
   bool _charging = false;
+  bool _left = false;
 
   /// The hidden frequency (fixed for the run) and the player's carrier (0..100).
   double _target = 50;
@@ -735,6 +1127,19 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
     }
   }
 
+  /// Leaves the tool exactly once: back to the shell prompt when launched
+  /// from it, otherwise out of the terminal route (story contract).
+  void _leaveOnce() {
+    if (_left || !mounted) return;
+    _left = true;
+    final VoidCallback? back = widget.onReturnToPrompt;
+    if (back != null) {
+      back();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
   void _finish({
     required bool success,
     bool bypass = false,
@@ -742,8 +1147,8 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
   }) {
     if (_finished) {
       // The close affordance is also available on the result screen. Leaving
-      // there must pop the route without reporting a second puzzle outcome.
-      if (abandoned && mounted) Navigator.of(context).pop();
+      // there must exit once without reporting a second puzzle outcome.
+      if (abandoned) _leaveOnce();
       return;
     }
     setState(() {
@@ -785,7 +1190,7 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
 
     if (abandoned) {
       // Nothing to read: the player already asked to leave.
-      if (mounted) Navigator.of(context).pop();
+      _leaveOnce();
       return;
     }
 
@@ -1103,9 +1508,7 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
                                       tag: context.tr('hack.evidence'),
                                     )
                                 : null,
-                            onReturn: () {
-                              if (mounted) Navigator.of(context).pop();
-                            },
+                            onReturn: _leaveOnce,
                           ),
                           const SizedBox(height: 14),
                           _TermLog(lines: _log),
@@ -1466,12 +1869,17 @@ class _SignalTunerTool extends ConsumerStatefulWidget {
     required this.difficulty,
     required this.targetFile,
     required this.manual,
+    this.onReturnToPrompt,
   });
 
   final String puzzleId;
   final String difficulty;
   final String targetFile;
   final bool manual;
+
+  /// Set when launched from the shell prompt: leaving returns to the
+  /// prompt instead of popping the terminal route.
+  final VoidCallback? onReturnToPrompt;
 
   @override
   ConsumerState<_SignalTunerTool> createState() => _SignalTunerToolState();
@@ -1503,7 +1911,7 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
   bool _succeeded = false;
   bool _bypassed = false;
   bool _charging = false;
-  bool _abandonPopped = false;
+  bool _abandonLeft = false;
   double _lastAudioAt = 0;
 
   // Captured in initState: `ref` is not safe to read inside dispose().
@@ -1662,7 +2070,7 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
     if (_finished) {
       // A finished puzzle can still be left via abandon (e.g. the header
       // close on the result screen), but only ever pop once.
-      if (abandoned) _popOnce();
+      if (abandoned) _leaveOnce();
       return;
     }
     setState(() {
@@ -1692,13 +2100,20 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
         notifier.resolvePuzzle(success ? 'success' : 'fail');
       }
     }
-    if (abandoned) _popOnce();
+    if (abandoned) _leaveOnce();
   }
 
-  void _popOnce() {
-    if (_abandonPopped || !mounted) return;
-    _abandonPopped = true;
-    Navigator.of(context).pop();
+  /// Leaves the tool exactly once: back to the shell prompt when launched
+  /// from it, otherwise out of the terminal route (story contract).
+  void _leaveOnce() {
+    if (_abandonLeft || !mounted) return;
+    _abandonLeft = true;
+    final VoidCallback? back = widget.onReturnToPrompt;
+    if (back != null) {
+      back();
+    } else {
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _autoBypass() async {
@@ -2014,9 +2429,7 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
                                   tag: context.tr('hack.evidence'),
                                 )
                             : null,
-                        onReturn: () {
-                          if (mounted) Navigator.of(context).pop();
-                        },
+                        onReturn: _leaveOnce,
                       ),
                       const SizedBox(height: 14),
                       _TermLog(lines: _log),
