@@ -319,6 +319,15 @@ void main() {
     _usePhoneSize(tester);
     await _pumpMenu(tester);
 
+    // Probe first: direct garbage submit before any other assert.
+    await _submitDirect(tester, 'garbage');
+    await _scrollToFoot(tester);
+    expect(
+      find.textContaining('command not found: garbage'),
+      findsOneWidget,
+      reason: 'probe-first: direct garbage submit did not append',
+    );
+
     expect(
       find.textContaining('(locked)', findRichText: true),
       findsWidgets,
@@ -330,14 +339,6 @@ void main() {
       eContainer.read(gameStateProvider.notifier).playerEpisode,
       1,
       reason: 'Episode 1 save must resolve before the gating asserts',
-    );
-    // Probe: the unknown-command branch appends in this same context?
-    await _submitDirect(tester, 'garbage');
-    await _scrollToFoot(tester);
-    expect(
-      find.textContaining('command not found: garbage'),
-      findsOneWidget,
-      reason: 'probe: direct garbage submit did not append',
     );
     await _submitDirect(tester, './signal_tuner.sh');
     expect(
