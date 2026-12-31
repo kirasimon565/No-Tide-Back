@@ -96,7 +96,13 @@ Future<void> _pumpMenu(
     _host(const TerminalScreen.menu(), locale: locale, container: container),
   );
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 100));
+  // The shell boots async (prefs -> tutorial flag -> first listing); on a
+  // cold first pump that lands after the opening frames, so wait (bounded)
+  // for the listing instead of asserting against a pre-boot tree.
+  for (int i = 0; i < 30; i++) {
+    if (find.textContaining('ls -l ~').evaluate().isNotEmpty) break;
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 Future<void> _submit(WidgetTester tester, String command) async {

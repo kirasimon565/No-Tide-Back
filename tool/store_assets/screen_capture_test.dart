@@ -1683,6 +1683,13 @@ Future<void> main() async {
       tester,
       'review-terminal-tutorial',
       const TerminalScreen.menu(),
+      prepare: () async {
+        for (int i = 0;
+            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      },
     );
 
     final SharedPreferences termPrefs =
@@ -1694,6 +1701,13 @@ Future<void> main() async {
       tester,
       'review-terminal-menu',
       const TerminalScreen.menu(),
+      prepare: () async {
+        for (int i = 0;
+            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      },
     );
 
     // Typed `ls`: the echo line and a fresh listing at the foot.
@@ -1703,6 +1717,11 @@ Future<void> main() async {
       const TerminalScreen.menu(),
       runPrepareAsync: false,
       prepare: () async {
+        for (int i = 0;
+            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         await tester.enterText(find.byType(TextField), 'ls');
         await tester.testTextInput.receiveAction(TextInputAction.done);
         for (int i = 0; i < 4; i++) {
@@ -1719,6 +1738,11 @@ Future<void> main() async {
       const TerminalScreen.menu(),
       runPrepareAsync: false,
       prepare: () async {
+        for (int i = 0;
+            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         final Finder row = find.descendant(
           of: find.byType(ListView),
           matching: find.textContaining('./decrypt_tool.sh'),
@@ -1737,6 +1761,11 @@ Future<void> main() async {
       'review-terminal-jammer',
       const TerminalScreen.menu(),
       prepare: () async {
+        for (int i = 0;
+            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         final BuildContext context =
             tester.element(find.byType(TerminalScreen));
         ProviderScope.containerOf(context)
@@ -1758,6 +1787,11 @@ Future<void> main() async {
       const TerminalScreen.menu(),
       runPrepareAsync: false,
       prepare: () async {
+        for (int i = 0;
+            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         await tester.enterText(find.byType(TextField), './decrypt_tool.sh');
         await tester.testTextInput.receiveAction(TextInputAction.done);
         for (int i = 0; i < 4; i++) {
@@ -1796,12 +1830,26 @@ Future<void> main() async {
       'review-terminal-menu-de',
       const TerminalScreen.menu(),
       hostWrapper: _hostGerman,
+      prepare: () async {
+        for (int i = 0;
+            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      },
     );
     await _capture(
       tester,
       'review-terminal-menu-fr',
       const TerminalScreen.menu(),
       hostWrapper: _hostFrench,
+      prepare: () async {
+        for (int i = 0;
+            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      },
     );
     await _capture(
       tester,
