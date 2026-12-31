@@ -335,38 +335,47 @@ void main() {
       1,
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
-    final Element elemBefore =
-        tester.element(find.byType(TerminalScreen));
-    final TextField fPre =
-        tester.widget<TextField>(find.byType(TextField));
-    final String preText = fPre.controller!.text;
-    final int padsBefore = tester.widgetList(find.byType(Padding)).length;
-    await _submitDirect(tester, './signal_tuner.sh');
-    final TextField f2 = tester.widget<TextField>(find.byType(TextField));
-    final Element elemAfter = tester.element(find.byType(TerminalScreen));
-    final List<String> plains = tester
+    List<String> plainsNow() => tester
         .widgetList<Text>(find.byType(Text, skipOffstage: false))
         .map((Text w) => w.data ?? '')
         .toList();
-    final bool hasUnavail = plains.any(
-      (String t) => t.contains('is not available on this relay'),
-    );
-    final bool hasEcho = tester
-        .widgetList<RichText>(find.byType(RichText, skipOffstage: false))
-        .any(
-          (RichText r) =>
-              r.text.toPlainText().contains('./signal_tuner.sh'),
+    String scrollNow() {
+      try {
+        final ScrollableState st = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
         );
-    final int padsAfter = tester.widgetList(find.byType(Padding)).length;
+        return 'px=${st.position.pixels.toInt()}'
+            '/max=${st.position.maxScrollExtent.toInt()}';
+      } catch (_) {
+        return 'ERR';
+      }
+    }
+
+    final int basePads = tester.widgetList(find.byType(Padding)).length;
+    final int basePlain = plainsNow().length;
+    final String baseScroll = scrollNow();
+    await _submitDirect(tester, 'zzzprobe123');
+    final List<String> mid = plainsNow();
+    final bool midNotFound =
+        mid.any((String t) => t.contains('command not found: zzzprobe123'));
+    final String midScroll = scrollNow();
+    await _scrollToFoot(
+      tester,
+      find.textContaining('command not found: zzzprobe123'),
+    );
+    final List<String> after = plainsNow();
     expect(
-      'sameElem=${identical(elemBefore, elemAfter)} '
-      'sameCtrl=${identical(fPre.controller, f2.controller)} '
-      'pre="$preText" ctrl="${f2.controller!.text}" '
-      'hasUnavail=$hasUnavail hasEcho=$hasEcho '
-      'plainN=${plains.length} pads=$padsBefore->$padsAfter '
-      'next=${find.text('Next', skipOffstage: false).evaluate().isNotEmpty}',
+      'basePads=$basePads basePlain=$basePlain baseScroll=$baseScroll '
+      'midNotFound=$midNotFound midScroll=$midScroll '
+      'afterNotFound=${after.any((String t) => t.contains('command not found: zzzprobe123'))} '
+      'plainN=${after.length} pads=${tester.widgetList(find.byType(Padding)).length} '
+      'endScroll=${scrollNow()} '
+      'plains=${after.map((String t) => t.length > 22 ? t.substring(0, 22) : t).join('§')}',
       contains('PROBE-NEVER'),
-      reason: 'nuclear diagnostic 2',
+      reason: 'nuclear diagnostic 3',
     );
     expect(
       find.text('[ RUN TRANSMISSION ]'),
