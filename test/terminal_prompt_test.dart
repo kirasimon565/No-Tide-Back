@@ -267,10 +267,19 @@ void main() {
       find.textContaining('(locked)', findRichText: true),
       findsWidgets,
     );
+    final ProviderContainer eContainer = ProviderScope.containerOf(
+      tester.element(find.byType(TerminalScreen)),
+    );
+    expect(
+      eContainer.read(gameStateProvider.notifier).playerEpisode,
+      1,
+      reason: 'Episode 1 save must resolve before the gating asserts',
+    );
     await _submit(tester, './signal_tuner.sh');
     expect(
       find.textContaining('is not available on this relay'),
       findsOneWidget,
+      reason: 'visible texts: ${tester.widgetList<Text>(find.byType(Text)).map((Text w) => w.data ?? '').join(' | ')}',
     );
     expect(find.text('[ RUN TRANSMISSION ]'), findsNothing);
   });
@@ -295,6 +304,7 @@ void main() {
     expect(
       find.textContaining('is not available on this relay'),
       findsOneWidget,
+      reason: 'visible texts: ${tester.widgetList<Text>(find.byType(Text)).map((Text w) => w.data ?? '').join(' | ')}',
     );
     expect(find.text('[ EXECUTE ]'), findsNothing);
 
