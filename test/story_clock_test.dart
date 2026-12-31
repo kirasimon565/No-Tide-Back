@@ -399,7 +399,7 @@ void main() {
       // Beatrice's scratch marks, twelve minutes apart.
       expect(byId('ep2_p1_m055').param('text'), startsWith('04:50'));
       expect(stamps['ep2_p1_m055'], '04:50 AM');
-      expect(byId('ep2_p1_m108').param('text'), contains('05:02'));
+      expect(byId('ep2_p1_m108').param('text'), contains('five o\'two'));
       expect(byId('ep2_p1_m108').param('text'), contains('twelve minutes'));
       expect(stamps['ep2_p1_m108'], '05:02 AM');
       expect(byId('ep2_p1_m195').param('text'), contains('05:30'));
