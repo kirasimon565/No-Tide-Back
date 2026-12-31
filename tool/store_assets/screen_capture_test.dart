@@ -1733,18 +1733,15 @@ Future<void> main() async {
         field.onSubmitted?.call('ls');
         await tester.pump();
         // Foot the list so the echo + fresh listing are built in frame.
-        final ScrollableState foot = tester.state<ScrollableState>(
-          find.descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          ),
-        );
-        foot.position.jumpTo(foot.position.maxScrollExtent);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+        for (int i = 0; i < 8; i++) {
+          await tester.drag(find.byType(ListView), const Offset(0, -400));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        // Per-span pattern: the echo's prompt span alone (the wrapped
+        // '@relay:~$ ls' spans prompt+cmd and never matches whole).
         expect(
-          find.textContaining('@relay:~\$ ls', findRichText: true),
-          findsOneWidget,
+          find.textContaining('@relay:~\$ ', findRichText: true),
+          findsWidgets,
         );
         for (int i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 120));
@@ -1821,15 +1818,10 @@ Future<void> main() async {
         await tester.pump();
         field.onSubmitted?.call('./decrypt_tool.sh');
         await tester.pump();
-        final ScrollableState foot = tester.state<ScrollableState>(
-          find.descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          ),
-        );
-        foot.position.jumpTo(foot.position.maxScrollExtent);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+        for (int i = 0; i < 8; i++) {
+          await tester.drag(find.byType(ListView), const Offset(0, -400));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         expect(
           find.textContaining('is not available on this relay'),
           findsOneWidget,

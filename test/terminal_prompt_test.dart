@@ -142,18 +142,14 @@ Future<void> _submitDirect(WidgetTester tester, String command) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
-/// Scrolls the terminal list to its foot so freshly appended lines
-/// are built before asserting on them.
+/// Drags the terminal list to its foot so freshly appended lines are
+/// built before asserting on them. (A positional jumpTo raced extent
+/// estimation: the appended blocks stayed unbuilt below the fold.)
 Future<void> _scrollToFoot(WidgetTester tester) async {
-  final ScrollableState scrollable = tester.state<ScrollableState>(
-    find.descendant(
-      of: find.byType(ListView),
-      matching: find.byType(Scrollable),
-    ),
-  );
-  scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 100));
+  for (int i = 0; i < 8; i++) {
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 Future<void> _submit(WidgetTester tester, String command) async {
