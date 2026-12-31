@@ -312,12 +312,24 @@ void main() {
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
 
-    await _submit(tester, './signal_tuner.sh');
+    await tester.enterText(find.byType(TextField), './signal_tuner.sh');
+    final TextField fld =
+        tester.widget<TextField>(find.byType(TextField));
+    final String fieldText = fld.controller!.text;
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final List<String> plains = tester
+        .widgetList<Text>(find.byType(Text, skipOffstage: false))
+        .map((Text w) => w.data ?? '')
+        .toList();
     expect(
-      find.textContaining('is not available on this relay'),
-      findsOneWidget,
+      'field="$fieldText" ep=${c0.read(gameStateProvider.notifier).playerEpisode} '
+      'run=${find.text('[ RUN TRANSMISSION ]', skipOffstage: false).evaluate().length} '
+      'plains=${plains.map((String t) => t.length > 18 ? t.substring(0, 18) : t).join('§')}',
+      contains('PROBE-NEVER'),
+      reason: 'nuclear diagnostic 4',
     );
-    expect(find.text('[ RUN TRANSMISSION ]'), findsNothing);
   });
 
   testWidgets('(d) header SIG follows the network environment',
