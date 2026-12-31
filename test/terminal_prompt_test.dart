@@ -323,12 +323,24 @@ void main() {
         .widgetList<Text>(find.byType(Text, skipOffstage: false))
         .map((Text w) => w.data ?? '')
         .toList();
+    final bool hasUnavail = plains.any(
+      (String t) => t.contains('is not available on this relay'),
+    );
+    final bool hasNotFound =
+        plains.any((String t) => t.contains('command not found'));
+    final bool hasEchoRich = tester
+        .widgetList<RichText>(find.byType(RichText, skipOffstage: false))
+        .any(
+          (RichText r) =>
+              r.text.toPlainText().contains('@relay:~$ ./signal_tuner.sh'),
+        );
     expect(
-      'field="$fieldText" ep=${c0.read(gameStateProvider.notifier).playerEpisode} '
-      'run=${find.text('[ RUN TRANSMISSION ]', skipOffstage: false).evaluate().length} '
-      'plains=${plains.map((String t) => t.length > 18 ? t.substring(0, 18) : t).join('§')}',
+      'U=$hasUnavail NF=$hasNotFound ECHO=$hasEchoRich '
+      'plainN=${plains.length} fld="$fieldText" '
+      'ctrlNow="${fld.controller!.text}" '
+      'runs=${find.text('[ RUN TRANSMISSION ]', skipOffstage: false).evaluate().length}',
       contains('PROBE-NEVER'),
-      reason: 'nuclear diagnostic 4',
+      reason: 'nuclear diagnostic 5',
     );
   });
 
