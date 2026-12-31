@@ -319,13 +319,13 @@ void main() {
     _usePhoneSize(tester);
     await _pumpMenu(tester);
 
-    // Probe first: direct garbage submit before any other assert.
-    await _submitDirect(tester, 'garbage');
+    // Probe first: keyboard-path garbage submit before any other assert.
+    await _submit(tester, 'garbage');
     await _scrollToFoot(tester);
     expect(
       find.textContaining('command not found: garbage'),
       findsOneWidget,
-      reason: 'probe-first: direct garbage submit did not append',
+      reason: 'probe-first: keyboard garbage submit did not append',
     );
 
     expect(
