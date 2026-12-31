@@ -332,7 +332,7 @@ void main() {
         .widgetList<RichText>(find.byType(RichText, skipOffstage: false))
         .any(
           (RichText r) =>
-              r.text.toPlainText().contains('@relay:~$ ./signal_tuner.sh'),
+              r.text.toPlainText().contains('@relay:~\$ ./signal_tuner.sh'),
         );
     expect(
       'U=$hasUnavail NF=$hasNotFound ECHO=$hasEchoRich '
