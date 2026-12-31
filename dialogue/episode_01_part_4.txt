@@ -87,9 +87,9 @@ Kathy: still at the desk. did you girls actually eat anything [m149_1]
 Abigail: just drinking water, my lens died completely [m149_2]
 Beatrice: maya's already piled under my blankets [m149_3]
 Kathy: should we call emergency contacts. someone needs to know jess is gone [m149_4]
-Maya: no please don't call my parents [m149_5]
+Maya: no please don't call my aunt she'll freak out [m149_5]
 Beatrice: she's staying put with us kathy [m149_6]
-Kathy: maya's folks should still be notified [m149_7]
+Kathy: maya's family should still be notified [m149_7]
 [choice ack_p4_d]
   > Kathy, Maya stays with Bea tonight  (goto ack_p4_d_r1)
   > leave maya's family out of it for now  (goto ack_p4_d_r2)

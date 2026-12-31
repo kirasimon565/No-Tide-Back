@@ -6,403 +6,403 @@
 :: ep2_p4_scene1
 
 System: Evidence wipe in progress remote archive deletion
-(thought): Wipe. They're wiping the evidence. Everything we found is being deleted while we're standing here.
-Beatrice: theyre wiping the archive i can see it on the lab feed files are vanishing one by one [ep2_p4_m001]
-Abigail: what do we do what do we do [ep2_p4_m002]
-Beatrice: save something anything if we lose the archive we lose all proof [ep2_p4_m003]
-Maya: the keycard log the genome match the crash file which one do we save [ep2_p4_m004]
+(thought): They're scrubbing the system. Everything we managed to pull is disappearing in real time.
+Beatrice: the entire archive is dumping right in front of me docs are just disappearing [ep2_p4_m001]
+Abigail: tell me how to fix it someone please tell me what to do [ep2_p4_m002]
+Beatrice: grab anything fast if this finishes cleaning we have nothing left [ep2_p4_m003]
+Maya: keycard logs or the crash file we can't grab everything at once [ep2_p4_m004]
 [choice ep2_p4_c01]
-  > Save the crash file. That's the one that connects B.H. to Maya's parents.  (goto ep2_p4_c01_r1)
-  > Save the keycard log. That's the one that proves Jessica didn't open the door.  (goto ep2_p4_c01_r2)
-  > [locked · ?] Save all of it. Trigger a full local copy before the wipe finishes.  (goto ep2_p4_c01_r3)
+  > Grab the crash file. That's our only proof linking the company to Maya's parents.  (goto ep2_p4_c01_r1)
+  > Save the keycard log. That clears Jessica right away.  (goto ep2_p4_c01_r2)
+  > [locked · 15] Grab the whole directory. Force a full local dump right now.  (goto ep2_p4_c01_r3)
 
 :: ep2_p4_c01_r1
 
-Beatrice: crash file saved local copy wipe skipped it thats the only one we got [ep2_p4_m005_r1]
+Beatrice: got the crash file saved local copy wipe missed that one its all we managed to pull [ep2_p4_m005_r1]
 ~ [evidence ]
 
 :: ep2_p4_c01_r2
 
-Beatrice: keycard log saved local copy wipe skipped it thats the only one we got [ep2_p4_m005_r2]
+Beatrice: got the keycard log too, wipe missed it somehow so that's saved [ep2_p4_m005_r2]
 ~ [evidence ]
 
 :: ep2_p4_c01_r3
 
-Beatrice: full local copy grabbed everything before the wipe finished crash file keycard log genome match all saved [ep2_p4_m005_r3]
+Beatrice: grabbed the whole local snapshot right before the wipe finished, crash log keycard trail genome file all saved [ep2_p4_m005_r3]
 ~ [evidence ]
 ~ [evidence ]
 ~ [evidence ]
 
 :: ep2_p4_c01_next
 
-Maya: the archive is empty everything else is gone [ep2_p4_m006]
-Abigail: we saved something thats not nothing [ep2_p4_m007]
-Beatrice: one thread is enough we follow the thread [ep2_p4_m008]
-(thought): One file. One thread. It's not enough to prove anything. But it's enough to keep going.
-Maya: wait someone is uploading in the lab channel theres a new file [ep2_p4_m009]
-Abigail: what is it what does it say [ep2_p4_m010]
-Beatrice: its a genome match report with a name on it [ep2_p4_m011]
-Maya: whose name bea whose name [ep2_p4_m012]
-Beatrice: mine the file has my name on it [ep2_p4_m013]
-(thought): The wipe wasn't just deleting evidence. It was planting new evidence. Beatrice's name. On the genome report. This is the frame.
-Abigail: bea thats not u u didnt write that file [ep2_p4_m014]
-Beatrice: i know i didnt but the file says i did and the rest of the archive is gone [ep2_p4_m015]
-Maya: they wiped everything and then pinned it on u [ep2_p4_m016]
-Abigail: worst night of my life and it isnt even over [ep2_p4_m017]
-Beatrice: move now the dock were out of time [ep2_p4_m018]
-Maya: bea i dont believe it for a second i want u to know that [ep2_p4_m019]
-Abigail: neither do i well fix this after we get out [ep2_p4_m020]
-Beatrice: dont promise things u cant guarantee just move [ep2_p4_m021]
-Abigail: moving moving doors open hallways clear [ep2_p4_m022]
-Maya: im right behind u not letting go of the blanket [ep2_p4_m023]
-Beatrice: blanket stays no lights no talking straight to the dock [ep2_p4_m024]
-Abigail: straight to the dock stick to the plan [ep2_p4_m025]
+Maya: everything else is completely gone, nothing's left [ep2_p4_m006]
+Abigail: we managed to save one piece, that counts for something [ep2_p4_m007]
+Beatrice: one thread is all we need to pull this apart [ep2_p4_m008]
+(thought): one file is not enough to clear her name completely. but it is enough to keep us moving forward.
+Maya: wait look at the lab channel, someone just pushed a new file [ep2_p4_m009]
+Abigail: what is it showing, what does it say [ep2_p4_m010]
+Beatrice: it's a genome match report and someone's name is stamped right on it [ep2_p4_m011]
+Maya: whose name bea, tell me whose name is on it [ep2_p4_m012]
+Beatrice: mine, the whole report has my name on it [ep2_p4_m013]
+(thought): they didn't just wipe the drive to hide the truth. they wiped it to plant this. bea's name on the genome report. it's a total frame job.
+Abigail: bea that isn't u, u didn't touch those files [ep2_p4_m014]
+Beatrice: i know i didn't, but the system says otherwise and the rest of the records are wiped clean [ep2_p4_m015]
+Maya: they cleared everything else just to pin this whole thing on u [ep2_p4_m016]
+Abigail: this is the absolute worst night of my life and it's still going [ep2_p4_m017]
+Beatrice: forget it for now, head for the dock right now before we're trapped [ep2_p4_m018]
+Maya: bea i don't believe a word of it for a second, u have to know that [ep2_p4_m019]
+Abigail: none of us do, we'll sort this out as soon as we're off this rock [ep2_p4_m020]
+Beatrice: don't make promises u can't keep, just keep moving [ep2_p4_m021]
+Abigail: moving right now, the hallway is clear let's go [ep2_p4_m022]
+Maya: i'm right behind u, not letting go of this blanket for anything [ep2_p4_m023]
+Beatrice: keep the blanket wrapped tight, no lights, no talking, straight to the dock [ep2_p4_m024]
+Abigail: locked in, we stick right to the plan [ep2_p4_m025]
 
 :: ep2_p4_scene2
 
 System: Official frame: genome sequence assigned to Beatrice lab files
-(thought): The official file. The proof the group was waiting for. It's not proof. It's a frame. But it's been delivered as proof.
-Beatrice: the saved file we copied before the wipe doesnt match this report the markers are different [ep2_p4_m026]
-Beatrice: we have nothing to compare against archives gone only this report is left [ep2_p4_m026]
-Abigail: the locker label with ur name on it thats what it was for someone was building a paper trail [ep2_p4_m027]
-Abigail: someone was building a paper trail and now they finished it [ep2_p4_m027]
+(thought): that file right there is the whole setup. everyone's gonna buy it hook, line, and sinker.
+Beatrice: that's not even my raw data from the cloud backup, the base pairs are totally swapped [ep2_p4_m026]
+Beatrice: and since the whole server archive is wiped clean, we can't pull the original source code to prove it [ep2_p4_m026]
+Abigail: oh god, first jess's locker with the $85,000 and her name on it... now they're doing the exact same thing to you [ep2_p4_m027]
+Abigail: they were setting you up from the very beginning and now they just locked it in [ep2_p4_m027]
 ~ [evidence ]
-Beatrice: lab files put the genome under my name my research my code my file [ep2_p4_m028]
-Maya: bea it means nothing its a frame we know its a frame [ep2_p4_m029]
-Abigail: except if the file says it and the archive is gone [ep2_p4_m030]
+Beatrice: it's my published work from three years ago, they literally copied my old paper and pasted my name on their trash [ep2_p4_m028]
+Maya: bea please listen to me, nobody here thinks you'd actually do this, it's garbage [ep2_p4_m029]
+Abigail: yeah but if the terminal log says it and there's no backup left to check... [ep2_p4_m030]
 [choice ep2_p4_c02]
-  > Bea, we know you. This is a frame. I'm not going to believe it.  (goto ep2_p4_c02_r1)
-  > Bea, I need you to answer this honestly. Did you have anything to do with this?  (goto ep2_p4_c02_r2)
+  > bea, stop panicking. we know you. this is 100 percent a plant.  (goto ep2_p4_c02_r1)
+  > bea, look at me. talk to me straight. did you touch any of those files?  (goto ep2_p4_c02_r2)
 
 :: ep2_p4_c02_r1
 
-Beatrice: thank u i know how it looks thank u for not buying it [ep2_p4_m031_r1]
+Beatrice: thanks i know how bad it looks i really appreciate you not falling for it [ep2_p4_m031_r1]
 
 :: ep2_p4_c02_r2
 
-Beatrice: no i had nothing to do with it ive been locked in the same room with them all night [ep2_p4_m031_r2]
-Abigail: she was with us the whole time door was locked she couldnt have done anything [ep2_p4_m032_r2]
+Beatrice: i didn't touch a single thing, i've been stuck in here with these two all night long [ep2_p4_m031_r2]
+Abigail: she's telling the truth, we were locked in together the whole time so she couldn't have gone anywhere [ep2_p4_m032_r2]
 
 :: ep2_p4_c02_next
 
-Beatrice: then we keep moving the frame can wait the docks closer move [ep2_p4_m033]
-Maya: shes right we can argue about the file on the boat right now we walk [ep2_p4_m034]
-Abigail: walking walking cant feel my legs still walking [ep2_p4_m035]
-Beatrice: hallways clear lights off no footsteps keep going [ep2_p4_m036]
-Maya: how far is the dock [ep2_p4_m037]
-Beatrice: three minutes if were fast longer if were careful we need both [ep2_p4_m038]
-Abigail: fast and careful is what i say right before i trip over nothing [ep2_p4_m039]
-Maya: dont trip please dont trip [ep2_p4_m040]
-Beatrice: two minutes to the main hall then down the service stairs to the dock [ep2_p4_m041]
+Beatrice: we can sort out the logs later, get moving to the water now [ep2_p4_m033]
+Maya: bea's right, we'll argue about files on the boat. let's just go [ep2_p4_m034]
+Abigail: feet moving, brain blank, can't even feel my toes right now [ep2_p4_m035]
+Beatrice: hall is dark and nobody's in sight, keep your pace up [ep2_p4_m036]
+Maya: how much further to the pier [ep2_p4_m037]
+Beatrice: three minutes if we hustle, longer if we trip over ourselves [ep2_p4_m038]
+Abigail: fast and careful is my middle name right before i faceplant [ep2_p4_m039]
+Maya: don't joke about falling, please just keep your footing [ep2_p4_m040]
+Beatrice: hit the main corridor then straight down the service stairs to kai [ep2_p4_m041]
 (thought): This is the turn. The frame, the wipe, the escape. Everything that was hidden is coming out. And I'm still sitting at home with a phone.
-Abigail: two minutes i can count two minutes [ep2_p4_m042]
-Maya: counting makes it feel longer stop counting [ep2_p4_m043]
-Beatrice: both of u stop texting and keep walking quiet [ep2_p4_m044]
-Abigail: quiet walking not counting totally fine everything is fine [ep2_p4_m045]
+Abigail: i can do two minutes, i'm counting every single second [ep2_p4_m042]
+Maya: counting just makes it drag forever, seriously stop [ep2_p4_m043]
+Beatrice: put the phones away and watch your steps, both of u [ep2_p4_m044]
+Abigail: not counting anymore, just walking silently into the void [ep2_p4_m045]
 
 :: ep2_p4_scene3
 
 System: Kathy is online
-Kathy: i found the full recording it's longer than the fragment playing it now [ep2_p4_m046]
-Kathy: listen this clears jessica completely she was never the mole [ep2_p4_m047]
+Kathy: i dug up the full audio file it runs way longer than that little snippet playing it right now [ep2_p4_m046]
+Kathy: listen to this it completely clears jessica she wasn't part of any of it [ep2_p4_m047]
 ~ Unknown: [audio ep2_jessica_full_voice.mp3]
 (thought): That's Jessica. Whole sentences this time. She's saying it herself. She was locked in. She didn't open the door. She didn't do any of this.
-Kathy: the voice note confirms what we thought jessica was never the mole [ep2_p4_m048]
+Kathy: that voice note proves what we were wondering jessica was never the mole [ep2_p4_m048]
 Kathy: the voice note clears jessica she was never the mole [ep2_p4_m048]
-Kathy: she describes the room the blood being dragged through the pipes she's alive but she's hurt [ep2_p4_m049]
-Kathy: she also says 'the mole is close to you' doesn't know who but she knows it's close [ep2_p4_m050]
+Kathy: she's talking about the room and something being dragged down the utility line she's alive down there but hurt [ep2_p4_m049]
+Kathy: she also drops that the mole is sitting right inside the circle doesn't name names yet but she's sure of it [ep2_p4_m050]
 (thought): The mole is close. Close to who? Close to the group? Close to the compound? Close to me?
-Kathy: the girls are moving i can hear them in the service corridor they're going to make it [ep2_p4_m051]
-Kathy: i'm staying in sub-level b need to find jessica not leaving without her [ep2_p4_m052]
+Kathy: the girls are running now i can hear their boots echoing in the utility tunnel they're going to make it to the boat [ep2_p4_m051]
+Kathy: i'm dropping back down to sub-level b got to find jessica not walking away without her [ep2_p4_m052]
 [choice ep2_p4_c03]
-  > Kathy, stay safe. Find Jessica. We'll keep the channel open.  (goto ep2_p4_c03_r1)
-  > Kathy, forget Jessica for now. Get out. Get to the dock with the others.  (goto ep2_p4_c03_r2)
-  > [locked · ?] Send me the full waveform. I want to see the audio details.  (goto ep2_p4_c03_r3)
+  > Kathy, be careful down there. Find Jessica. We'll keep this line live.  (goto ep2_p4_c03_r1)
+  > Kathy, leave her for now. Just get out. Make it to the dock with the others.  (goto ep2_p4_c03_r2)
+  > [locked · 15] Send me the full waveform file. I want to inspect the raw frequencies myself.  (goto ep2_p4_c03_r3)
 
 :: ep2_p4_c03_r1
 
-Kathy: i'm not leaving her signed a contract did what i was told i'm done with that i'm finding her [ep2_p4_m053_r1]
+Kathy: i'm not leaving her i followed their orders long enough i'm going back down [ep2_p4_m053_r1]
 
 :: ep2_p4_c03_r2
 
-Kathy: can't do that if i leave she's alone with them won't leave her alone with them [ep2_p4_m053_r2]
+Kathy: i can't walk away and leave her trapped here with them i won't do it [ep2_p4_m053_r2]
 
 :: ep2_p4_c03_r3
 
-Kathy: sending the full waveform look at the end spike shouldn't be there something hit her or someone [ep2_p4_m053_r3]
-Kathy: [image doc_jessica_full_waveform.jpg] a longer audio waveform the pattern is steady until the end, where a sharp, unnatural spike breaks the rhythm mid-sentence [ep2_p4_m054_prem]
+Kathy: look at this audio trace right here that final jump shouldn't be there something or someone struck her [ep2_p4_m053_r3]
+Kathy: [image doc_jessica_full_waveform.jpg] the sound wave runs flat until the end where a sudden jagged spike cuts her off right in the middle of a word [ep2_p4_m054_prem]
 
 :: ep2_p4_c03_next
 
-Kathy: one more thing recording's timestamped 09:04 that was seven minutes ago she recorded it this morning [ep2_p4_m055]
-Kathy: she's alive right now seven minutes ago she was alive she's still here [ep2_p4_m056]
-Kathy: going dark i'll text when i find her keep the girls moving [ep2_p4_m057]
+Kathy: look at the timestamp on the recording 09:04 that was seven minutes ago she just made it this morning [ep2_p4_m055]
+Kathy: she's alive right now she sent this seven minutes ago she is still here on this island [ep2_p4_m056]
+Kathy: i am going dark to find her i will text when i do keep the girls moving toward the boat [ep2_p4_m057]
 System: Kathy went offline
 
 :: ep2_p4_scene4
 
 System: Maya is online
-Maya: hey are u there i need to say something just u [ep2_p4_m058]
-Maya: hey are u there i need to talk just u [ep2_p4_m058]
-Maya: the frame on beatrice isnt right she didnt do this i dont buy it for a second [ep2_p4_m059]
-Maya: but i keep thinking if its not her who is it and i keep coming back to the same person [ep2_p4_m060]
-Maya: i dont wanna say it i dont wanna think it but ive been quiet this whole time and its eating me alive [ep2_p4_m061]
+Maya: hey u there? i need to tell u something in private [ep2_p4_m058]
+Maya: hey are u awake? i need to talk to u alone [ep2_p4_m058]
+Maya: that genome file on bea is totally wrong she didn't do this i'm not buying it [ep2_p4_m059]
+Maya: but i keep turning it over in my head if it's not her then who actually set it up [ep2_p4_m060]
+Maya: i hate even thinking about it let alone saying it out loud but keeping quiet is killing me [ep2_p4_m061]
 [choice ep2_p4_c04]
-  > Maya, whatever you're thinking, you can tell me. I trust you.  (goto ep2_p4_c04_r1)
-  > Maya, if you know something, tell me. We're past protecting each other.  (goto ep2_p4_c04_r2)
+  > Maya, whatever is on your mind, just tell me. I've got your back.  (goto ep2_p4_c04_r1)
+  > Maya, if you know something, spit it out. We don't have room for secrets right now.  (goto ep2_p4_c04_r2)
 
 :: ep2_p4_c04_r1
 
-Maya: i trust u too thats why im scared i dont wanna be wrong and accuse the wrong person [ep2_p4_m062_r1]
+Maya: that means a lot... i'm just terrified of pointing fingers at the wrong person if i'm off [ep2_p4_m062_r1]
 
 :: ep2_p4_c04_r2
 
-Maya: ur right were past that but i still cant say it yet i need to be sure [ep2_p4_m062_r2]
+Maya: u're right we're past that... but i still can't say it yet, i need to be certain [ep2_p4_m062_r2]
 
 :: ep2_p4_c04_next
 
-Maya: ill tell u when im sure i promise right now i just need to walk and think [ep2_p4_m063]
-Maya: were in the service hall docks close i can hear water [ep2_p4_m064]
-Maya: going quiet for a bit not because somethings wrong just thinking [ep2_p4_m065]
-Maya: thank u for listening for always listening [ep2_p4_m066]
-Maya: if im right about who it is this is gonna hurt if im wrong itll hurt worse [ep2_p4_m067]
-Maya: ill text u when im sure dont let anyone see this chat [ep2_p4_m068]
+Maya: i promise i'll tell u the second i'm certain, just need to clear my head and walk for a sec [ep2_p4_m063]
+Maya: near the service hall docks now, can actually hear the water outside [ep2_p4_m064]
+Maya: going dark for a minute, nothing's wrong i'm just trying to process everything [ep2_p4_m065]
+Maya: seriously though, thanks for always hearing me out [ep2_p4_m066]
+Maya: either way this ends it's going to wreck things, whether i'm right or totally off base [ep2_p4_m067]
+Maya: i'll message u when i know more, keep this between us [ep2_p4_m068]
 System: Maya went offline
 
 :: ep2_p4_scene5
 
 System: Kai is online
-Kai: gas cleared off the dock air is clean i can see the service stairs from here [ep2_p4_m069]
-Kai: docks clear i can see the service stairs from here [ep2_p4_m069]
-Kai: boats ready engine running two lights on if theyre close i can spot them [ep2_p4_m070]
-Kai: boats ready engine running at the inlet tell them run [ep2_p4_m070]
-Kai: see three shapes on the service stairs moving fast theyre coming [ep2_p4_m071]
-Kai: thirty seconds till they hit the dock keeping the engine on [ep2_p4_m072]
+Kai: air by the dock cleared out, i can see the service steps from here [ep2_p4_m069]
+Kai: docks are clear, service stairs are right in my sights [ep2_p4_m069]
+Kai: hull is idling, engine is hot, got two lights running so i can spot them if they are close [ep2_p4_m070]
+Kai: engine is running at the inlet, tell them to run for it [ep2_p4_m070]
+Kai: spot three figures hitting the service steps, moving fast, they are almost here [ep2_p4_m071]
+Kai: thirty seconds max before they reach the slip, keeping the motor hot [ep2_p4_m072]
 [choice ep2_p4_c05]
-  > Kai, get them on the boat. Don't wait for anything else.  (goto ep2_p4_c05_r1)
-  > Kai, wait for Kathy. She's still in Sub-Level B. She's looking for Jessica.  (goto ep2_p4_c05_r2)
+  > Get them on board right now, Kai. Don't wait for anything else.  (goto ep2_p4_c05_r1)
+  > Wait for Kathy, Kai. She's still down in Sub-Level B looking for Jessica.  (goto ep2_p4_c05_r2)
 
 :: ep2_p4_c05_r1
 
-Kai: theyre on the dock pulling them aboard abigail first then maya then beatrice [ep2_p4_m073_r1]
-Kai: all three on deck were moving sorry about kathy cant wait for her [ep2_p4_m074_r1]
+Kai: got them on the boat now. pulled abigail up first then maya then beatrice [ep2_p4_m073_r1]
+Kai: everyone is secure on deck. had to move fast, couldn't wait around for kathy [ep2_p4_m074_r1]
 
 :: ep2_p4_c05_r2
 
-Kai: cant wait for kathy wind is turning if i stay we all go down she told me go [ep2_p4_m073_r2]
-Kai: all three on deck were moving kathy made her call im respecting it [ep2_p4_m074_r2]
+Kai: can't wait on kathy. wind is turning bad and if i stay we're all stuck. she told me to get them out [ep2_p4_m073_r2]
+Kai: all three are safe on deck now. kathy made her choice and i'm sticking to it [ep2_p4_m074_r2]
 
 :: ep2_p4_c05_next
 
-Kai: clear of the dock compounds behind us inlets calm heading southwest [ep2_p4_m075]
-Kai: abigail is crying maya is holding that blanket beatrice is just staring back at the island [ep2_p4_m076]
-Kai: taking them to the mainland theres a harbour town theyll be safe there [ep2_p4_m077]
-Kai: ill text u when we land keep ur phone close this isnt over [ep2_p4_m078]
-Kai: thinking about leo bought the fishing story hope he still trusts me when i tell him the truth [ep2_p4_m079]
+Kai: we cleared the docks. compounds behind us now, water is flattening out as we head southwest [ep2_p4_m075]
+Kai: abigail's crying, maya's huddled in that blanket, and bea is just standing there staring back at the cliffs [ep2_p4_m076]
+Kai: heading for the mainland harbour town. they'll be out of the wind there [ep2_p4_m077]
+Kai: i'll text u when we touch ground, keep ur phone near u. this isn't over yet [ep2_p4_m078]
+Kai: just thinking about leo and the fishing rod i promised. god i hope he still trusts me after all this [ep2_p4_m079]
 System: Kai went offline
 
 :: ep2_p4_scene5b
 
 System: Mom is online
-Mom: You have been awake all night. Your sister finally fell asleep an hour ago. [ep2_p4_x1_m01]
-Mom: Did Beatrice call? She usually rings after a trip, even late. [ep2_p4_x1_m02]
+Mom: you've been up all night. chloe finally dozed off about an hour ago. [ep2_p4_x1_m01]
+Mom: did bea check in? she usually calls after arriving, even if it's late. [ep2_p4_x1_m02]
 [choice ep2_p4_c10]
-  > Not yet. Signal's bad where she is. She's fine, Mom.  (goto ep2_p4_c10_r1)
-  > Something's wrong with the signal on the island. I don't know more than that yet.  (goto ep2_p4_c10_r2)
+  > not yet. service is terrible over there. she's alright, mom.  (goto ep2_p4_c10_r1)
+  > the island signal is completely jammed. that is all i know right now.  (goto ep2_p4_c10_r2)
 
 :: ep2_p4_c10_r1
 
-Mom: You say 'fine' the way you did when you were twelve and the hamster had died. [ep2_p4_x1_m03]
-Mom: I am putting the kettle on. Come down and eat something. You sound thin through the phone. [ep2_p4_x1_m04]
-Mom: And tell your sister her light was on at four. Four in the morning is not homework. [ep2_p4_x1_m05]
+Mom: you say that exactly the way you did when your hamster passed away. [ep2_p4_x1_m03]
+Mom: i'm putting the kettle on right now. come downstairs and get some food in you. you sound hollow through this phone. [ep2_p4_x1_m04]
+Mom: and remind your sister her light was burning at four. four in the morning isn't studying. [ep2_p4_x1_m05]
 
 :: ep2_p4_c10_r2
 
-Mom: Thank you for not lying to me. [ep2_p4_x1_m06]
-Mom: Do not tell your sister that part. She has done enough lying for this house tonight. [ep2_p4_x1_m07]
-Mom: Call me the minute you hear anything. And eat something. Worry is not a meal. [ep2_p4_x1_m08]
+Mom: thanks for telling me the truth. [ep2_p4_x1_m06]
+Mom: keep that part between us. she's done enough hiding things tonight already. [ep2_p4_x1_m07]
+Mom: ring me the second you hear a peep. and go eat. worrying isn't breakfast. [ep2_p4_x1_m08]
 
 :: ep2_p4_c10_next
 
-Mom: Front door is unlocked if you need air. Do not go far, love. [ep2_p4_x1_m09]
-(thought): Mom, downstairs, kettle on, no idea. I wish I could keep it that way.
+Mom: the front door is unlocked if you need a breath of air. just don't wander far, honey. [ep2_p4_x1_m09]
+(thought): she's downstairs putting the kettle on, completely blind to all of this. gods, i wish she could stay that way.
 
 :: ep2_p4_scene6
 
-Sister: i saw the locker photo in ur group chat ur phone was on the table and i saw it [ep2_p4_m080]
-Sister: u told me they were okay u said everything was fine theres a locker with a name and a door [ep2_p4_m081]
-Sister: what is actually happening?? dont say okay dont say fine tell me [ep2_p4_m082]
-Sister: i knew something was wrong i knew it from the start i heard ur phone at three in the morning [ep2_p4_m083_true]
-Sister: i shouldve asked sooner i knew something was off and didnt push [ep2_p4_m083_false]
-Sister: and jessica u told me she was missing shes still not okay is she?? [ep2_p4_m084]
-Sister: and jessica wheres jessica is she okay?? [ep2_p4_m084]
+Sister: i'm still pissed about that locker photo u hid from me last night, and now ur group chat is blowing up again [ep2_p4_m080]
+Sister: u swore everything was fine before i saw that envelope and name tag. don't tell me u're still keeping stuff from me [ep2_p4_m081]
+Sister: what the hell is actually going on?? don't feed me another lie just tell me the truth [ep2_p4_m082]
+Sister: i knew something was messed up from the second your phone started buzzing at three in the morning [ep2_p4_m083_true]
+Sister: i should have kept pushing instead of letting u brush it off [ep2_p4_m083_false]
+Sister: and what about jessica u said she vanished is she even safe right now?? [ep2_p4_m084]
+Sister: and jessica where is she is she actually okay?? tell me [ep2_p4_m084]
 [choice ep2_p4_c06]
-  > Chloe, it's bad. It's really bad. They're in danger. They're on a boat getting out.  (goto ep2_p4_c06_r1)
-  > I can't explain right now. I need you to keep Mom calm. Please.  (goto ep2_p4_c06_r2)
+  > chloe it is bad it is genuinely bad they are in real danger and trying to get out on a boat  (goto ep2_p4_c06_r1)
+  > i can't get into it right now i just need u to keep mom calm please  (goto ep2_p4_c06_r2)
 
 :: ep2_p4_c06_r1
 
-Sister: okay okay bad boats danger im keeping mom calm but youre telling me everything after [ep2_p4_m085_r1]
-Sister: everything every single thing [ep2_p4_m086_r1]
+Sister: fine fine boats danger whatever i'm locking it down with mom but u owe me every single detail later [ep2_p4_m085_r1]
+Sister: i mean it. every last word [ep2_p4_m086_r1]
 
 :: ep2_p4_c06_r2
 
-Sister: im keeping mom calm but im not pretending anymore not after that photo [ep2_p4_m085_r2]
-Sister: when u can talk u talk deal [ep2_p4_m086_r2]
+Sister: im keeping mom calm but im not sugarcoating anything after seeing that locker photo [ep2_p4_m085_r2]
+Sister: you better explain everything when you get a second deal [ep2_p4_m086_r2]
 
 :: ep2_p4_c06_next
 
-Sister: wait i heard something at the front door the handle just moved [ep2_p4_m087]
-Sister: probably nothing moms in the kitchen she didnt go near the door [ep2_p4_m088]
-Sister: it moved again someones at the door im not opening it [ep2_p4_m089]
-(thought): Someone is at the door. At home. While I'm sitting here. While they're escaping.
-Sister: getting mom away from the door turning off the lights taking her to the back room [ep2_p4_m090]
-Sister: dont call the cops yet if they see lights theyll know im handling it [ep2_p4_m091]
-Sister: ill text u when i know anything dont text me back if the screen lights up theyll see [ep2_p4_m092]
+Sister: wait i just heard something out by the porch the handle actually turned [ep2_p4_m087]
+Sister: probably just the wind or a stray cat mom is right here by the stove she didn't move [ep2_p4_m088]
+Sister: it jiggled again someone is standing right outside i am definitely not answering it [ep2_p4_m089]
+(thought): someone's actually standing at their front door right now while i am miles away and helpless
+Sister: pulling mom away from the glass killing all the lights dragging her back toward the hall [ep2_p4_m090]
+Sister: don't call me back yet if they see a screen glowing through the window we're done for [ep2_p4_m091]
+Sister: i'll drop u a line if it's safe do not text me back or the light will give us away [ep2_p4_m092]
 System: Chloe went silent
 
 :: ep2_p4_scene7
 
-Abigail: were on the boat actually on the boat compounds behind us i cant stop crying [ep2_p4_m093]
-Maya: were safe were safe keep saying it like i dont believe it yet [ep2_p4_m094]
-Beatrice: not safe yet were on a boat in open water safety is a harbour [ep2_p4_m095]
-Abigail: bea let us have this were out of the room out of the compound [ep2_p4_m096]
-Beatrice: were out but they framed me wiped the archive and i cant prove a thing [ep2_p4_m097]
-Maya: we know u didnt do it that counts for something [ep2_p4_m098]
-Beatrice: u know but the official report says otherwise thats whats left [ep2_p4_m099]
-Abigail: then well fix it we always figure something out [ep2_p4_m100]
-Beatrice: i dont wanna argue im tired just so tired [ep2_p4_m101]
-Maya: rest we can all rest nothing is chasing us right now [ep2_p4_m102]
-Abigail: wait did anyone just hear that sound like breathing [ep2_p4_m103]
-Maya: its the boat or the engine or the wind its gotta be [ep2_p4_m104]
-Beatrice: water against the hull theres nothing else out here compounds behind us [ep2_p4_m105]
-Abigail: its getting louder i dont think thats water [ep2_p4_m106]
-(thought): Breathing. Through the phone. Or through the speaker. I don't know which. I don't know if it's on the boat with them, or on my end.
-Maya: kai is anyone else on this boat [ep2_p4_m107]
-Beatrice: kais at the wheel he cant hear us over the waves [ep2_p4_m108]
-Abigail: okay nvm it stopped did it stop [ep2_p4_m109]
-Maya: it stopped i cant hear it anymore [ep2_p4_m110]
-Beatrice: stay right next to each other dont split up [ep2_p4_m111]
-Abigail: right im done talking about breathing on a boat [ep2_p4_m112]
-Maya: staying right beside u guys [ep2_p4_m113]
-Beatrice: quiet listen dont talk [ep2_p4_m114]
-Abigail: listening not talking trying not to spiral [ep2_p4_m115]
-Maya: its gone nothing else out here [ep2_p4_m116]
-Beatrice: were not okay yet but were still in one piece [ep2_p4_m117]
-Abigail: almost to shore just keep holding on [ep2_p4_m118]
-Maya: holding on as tight as i can [ep2_p4_m119]
+Abigail: we actually made it onto the boat compound is behind us i can't stop shaking [ep2_p4_m093]
+Maya: we're safe we're safe keep saying it even if i don't quite believe it yet [ep2_p4_m094]
+Beatrice: not safe yet we're just on a boat in open water safety is a real harbour [ep2_p4_m095]
+Abigail: bea please let us have this we're out of that room out of the whole nightmare [ep2_p4_m096]
+Beatrice: we're out but they framed me for everything wiped the archive and i can't prove a damn thing [ep2_p4_m097]
+Maya: we know u didn't do it that has to count for something [ep2_p4_m098]
+Beatrice: u guys know sure but the official system says otherwise and that's what stays [ep2_p4_m099]
+Abigail: then we'll fix it we always figure a way out of these messes [ep2_p4_m100]
+Beatrice: i don't wanna argue right now i'm just so damn tired [ep2_p4_m101]
+Maya: rest then we can all rest nothing is chasing us out here right now [ep2_p4_m102]
+Abigail: wait did anyone else just hear that like someone breathing [ep2_p4_m103]
+Maya: it's just the boat engine or the wind hitting the hull it has to be [ep2_p4_m104]
+Beatrice: just water against metal there's nothing else out here the compound is miles behind us [ep2_p4_m105]
+Abigail: it's getting louder i really don't think that's water [ep2_p4_m106]
+(thought): Breathing through the phone or through the speaker i don't know which i don't know if someone's hiding on that boat with them or if it's coming from my end
+Maya: kai is anyone else supposed to be on this boat with us [ep2_p4_m107]
+Beatrice: kai's up front at the wheel he can't hear us over these waves [ep2_p4_m108]
+Abigail: okay never mind it stopped did it actually stop [ep2_p4_m109]
+Maya: it stopped i can't hear it anymore thank god [ep2_p4_m110]
+Beatrice: stay right next to each other don't split up on that deck [ep2_p4_m111]
+Abigail: yeah i'm officially done talking about strange sounds on this stupid boat [ep2_p4_m112]
+Maya: staying glued right to u guys [ep2_p4_m113]
+Beatrice: shh stop talking [ep2_p4_m114]
+Abigail: not making a peep trying very hard not to panic [ep2_p4_m115]
+Maya: it's gone i don't hear anything else [ep2_p4_m116]
+Beatrice: we aren't safe yet but everyone's in one piece [ep2_p4_m117]
+Abigail: almost at the harbor just hold it together [ep2_p4_m118]
+Maya: holding on as tight as my hands will go [ep2_p4_m119]
 
 :: ep2_p4_scene8
 
-(thought): The relay. Kathy, Beatrice, Abigail, me. No Maya. We need to plan the next move without her hearing it. I hate this.
-Kathy: still in sub-level b found jessica's room she's not here but i found her notes [ep2_p4_m120]
-Beatrice: notes what notes [ep2_p4_m121]
-Kathy: she documented everything the experiments cells gas names dates she kept a journal [ep2_p4_m122]
-Abigail: of course jess keeps a journal three pens and hates mislabeled vials thats so her [ep2_p4_m123]
-Kathy: she's not in the building anymore checked every room but the journal's here plus a second recording [ep2_p4_m124]
-Beatrice: second recording play it we need to hear it [ep2_p4_m125]
-Kathy: not jessica's voice it's a man i think it's b.h. operations giving orders [ep2_p4_m126]
-Abigail: orders to do what frame bea wipe the archive [ep2_p4_m127]
-Kathy: all of it can't hear the whole thing half wiped but i hear enough [ep2_p4_m128]
-Beatrice: kathy get out with the journal and the recording boats gone but find another way [ep2_p4_m129]
-Kathy: no other way dock's locked kai has the only boat and i'm not leaving without jessica [ep2_p4_m130]
-Abigail: kathy u cant save everyone get out first then we come back [ep2_p4_m131]
-Kathy: i'm not leaving her final answer tell the girls i'm staying [ep2_p4_m132]
-Beatrice: not maya not yet shes not ready [ep2_p4_m133]
-Kathy: agreed maya stays off the relay she's fragile needs time [ep2_p4_m134]
-Abigail: the mole is close to us jess said so we have to figure out who [ep2_p4_m135]
-Beatrice: we need more info answers arent in the journal theyre in whoever did this [ep2_p4_m136]
-Kathy: i'll text when i find her keep the girls safe journal and recording are our new proof [ep2_p4_m137]
-Kathy: get to the mainland somewhere safe then we plan the next move [ep2_p4_m138]
-Beatrice: kais taking us to a harbour town well be safe there [ep2_p4_m139]
-Abigail: not really safe until we know who the mole is [ep2_p4_m140]
-Kathy: we'll find out just need a little more time [ep2_p4_m141]
+(thought): just us four now without maya in the loop we need to talk strategy before she asks what's going on and i hate every second of keeping secrets
+Kathy: still down in sub level b. cleared jessica's space and she isn't here, but i found her notes left behind [ep2_p4_m120]
+Beatrice: notes about what exactly [ep2_p4_m121]
+Kathy: she wrote down every single test cells gas names dates she kept a full log [ep2_p4_m122]
+Abigail: classic jess keeping a journal with three pens on hand while obsessing over mislabeled samples [ep2_p4_m123]
+Kathy: she's completely gone from this wing checked everywhere, but the logbook is here along with another audio file [ep2_p4_m124]
+Beatrice: play that recording right now we need to hear it [ep2_p4_m125]
+Kathy: it's not jessica talking it's some man sounds like corporate security calling the shots [ep2_p4_m126]
+Abigail: giving orders to frame bea and scrub the whole archive [ep2_p4_m127]
+Kathy: all of it. half the file is corrupted but I caught enough [ep2_p4_m128]
+Beatrice: kathy grab that journal and tape and get out of there. the boat is gone but find another exit [ep2_p4_m129]
+Kathy: no other way out. kai has the only transport and i'm not walking away without finding jessica [ep2_p4_m130]
+Abigail: you can't save everyone kathy. get yourself safe first and we will figure out a way back [ep2_p4_m131]
+Kathy: i'm staying put. that's final. just let the others know i'm digging deeper [ep2_p4_m132]
+Beatrice: leave maya out of this for now she's too high strung [ep2_p4_m133]
+Kathy: agreed keep her off this channel she's fragile and needs to stay calm [ep2_p4_m134]
+Abigail: jessica said the mole is someone right here with us so we need to figure out who it is [ep2_p4_m135]
+Beatrice: we need actual facts because the answers aren't in that book they're with whoever pulled this off [ep2_p4_m136]
+Kathy: i'll update you when i track her down. keep everyone secure and treat that journal and audio as our leverage [ep2_p4_m137]
+Kathy: reach the mainland and find a secure spot so we can map out the next step [ep2_p4_m138]
+Beatrice: kai is heading for the harbour town. we should be out of range there [ep2_p4_m139]
+Abigail: hardly feels safe when the rat is still breathing on this exact boat [ep2_p4_m140]
+Kathy: just give it some time and the truth will come out [ep2_p4_m141]
 
 :: ep2_p4_scene9
 
-(thought): The channel is quiet. Too quiet. The girls are on the boat. Kathy is in Sub-Level B. Chloe is at home. Something is about to happen.
+(thought): dead silence on the line. way too quiet. the girls are out on the water, kathy is locked down below, and chloe's sitting at home. something's about to blow.
 System: Signal interference detected partial jammer active
-Abigail: anyone elses phone glitching screen keeps going static [ep2_p4_m142]
-Maya: mine too typing indicator keeps freezing and unfreezing [ep2_p4_m143]
-Beatrice: jammer partial theyre trying to cut signal but its not all the way on yet [ep2_p4_m144]
+Abigail: is anyone else's phone freaking out right now my screen keeps blinking to static [ep2_p4_m142]
+Maya: yeah mine too the typing dots keep freezing up and then popping back [ep2_p4_m143]
+Beatrice: it is a partial jammer they are trying to choke our signal but it hasn't fully locked down yet [ep2_p4_m144]
 [choice ep2_p4_c09]
-  > Then don't waste it. Harbour, all three of you.  (goto ep2_p4_c09_r1)
-  > Stay together and stay loud on this channel. No quiet.  (goto ep2_p4_c09_r2)
+  > then don't waste a second. get straight to the harbour, all three of you.  (goto ep2_p4_c09_r1)
+  > stick together and keep this channel alive. i want zero quiet.  (goto ep2_p4_c09_r2)
 
 :: ep2_p4_c09_r1
 
-Beatrice: harbour. we go now [ep2_p4_c09_m1]
+Beatrice: harbour it is. let's move [ep2_p4_c09_m1]
 
 :: ep2_p4_c09_r2
 
-Abigail: no quiet. got it [ep2_p4_c09_m2]
+Abigail: not a peep. crystal clear on my end [ep2_p4_c09_m2]
 
 :: ep2_p4_c09_next
 
-Abigail: so we have a tiny bit of time what do we do with it [ep2_p4_m145]
-Beatrice: get to the harbour get to safety thats all that matters [ep2_p4_m146]
+Abigail: so we have like two minutes what do we do with them [ep2_p4_m145]
+Beatrice: reach the harbour reach the boat that is literally all that matters [ep2_p4_m146]
 [choice ep2_p4_c07]
-  > Text everyone. Tell them the signal is going. Tell them to get to safety.  (goto ep2_p4_c07_r1)
-  > Call Chloe. She needs to know the signal is going before she texts you.  (goto ep2_p4_c07_r2)
+  > Text everyone right now. Tell them the signal is dropping and get to the harbour.  (goto ep2_p4_c07_r1)
+  > Call chloe immediately. she has to know the feed is cutting out before she texts back.  (goto ep2_p4_c07_r2)
 
 :: ep2_p4_c07_r1
 
-Beatrice: getting to safety harbour town kai knows where [ep2_p4_m147_r1]
-Maya: staying on this boat until kai says its safe not letting go of the blanket [ep2_p4_m148_r1]
+Beatrice: hurry up and reach harbour town, kai's waiting there [ep2_p4_m147_r1]
+Maya: i'm glued to this seat until kai says we're good, not dropping this blanket for anything [ep2_p4_m148_r1]
 
 :: ep2_p4_c07_r2
 
-Beatrice: call chloe well keep moving text u at the harbour [ep2_p4_m147_r2]
-Abigail: signals going i can feel it like the phone is holding its breath [ep2_p4_m148_r2]
+Beatrice: text chloe now. we're keeping our heads down and pushing for the harbour [ep2_p4_m147_r2]
+Abigail: service is dying fast, i swear my screen feels hot to the touch [ep2_p4_m148_r2]
 
 :: ep2_p4_c07_next
 
 System: Signal interference increasing partial jammer active
-Maya: boat horn. tell me u heard that too [ep2_p4_x2_m01]
-Abigail: thats kai saying hi in boat language [ep2_p4_x2_m02]
-Maya: tell the horn i said hi back. loudly. marina rules [ep2_p4_x2_m03]
-Abigail: getting worse screens flickering i can barely read [ep2_p4_m149]
-Maya: i can still see ur texts barely [ep2_p4_m150]
-Beatrice: stay together dont scatter kai says ten more minutes to the harbour [ep2_p4_m151]
-Abigail: ten minutes we can survive ten minutes weve survived worse [ep2_p4_m152]
-Maya: weve survived way worse [ep2_p4_m153]
-Beatrice: jammers getting stronger losing the group if we go dark thats why [ep2_p4_m154]
-Abigail: dont say that we literally just got signal back [ep2_p4_m155]
-Maya: signals dying but were still here [ep2_p4_m156]
-Beatrice: stay close dont let go almost there [ep2_p4_m157]
-Abigail: almost i hear the harbour waves and people [ep2_p4_m158]
-Maya: almost there were almost there [ep2_p4_m159]
+Maya: was that a horn? tell me u heard that too [ep2_p4_x2_m01]
+Abigail: thats just kai saying hello in boat [ep2_p4_x2_m02]
+Maya: tell the horn i said hi back. loud enough for the fish [ep2_p4_x2_m03]
+Abigail: my screen is tweaking out i can barely see my own typing [ep2_p4_m149]
+Maya: i can still read ur messages just barely [ep2_p4_m150]
+Beatrice: keep together, don't separate. kai says ten more minutes till we hit the dock [ep2_p4_m151]
+Abigail: ten minutes we can do ten minutes we survived the island we can do this [ep2_p4_m152]
+Maya: we survived worse for sure [ep2_p4_m153]
+Beatrice: the jammer is spiking, if we drop offline now we're flying blind [ep2_p4_m154]
+Abigail: do not say that out loud we just got signal back [ep2_p4_m155]
+Maya: connection is fading but we're right here [ep2_p4_m156]
+Beatrice: hold your ground, almost at the harbour [ep2_p4_m157]
+Abigail: almost. i hear the wood creaking against the pylons [ep2_p4_m158]
+Maya: almost there we're almost there [ep2_p4_m159]
 
 :: ep2_p4_scene10
 
-(thought): The signal is going. The screen is flickering. The jammer is stronger than I can fight. I have one last message in me.
-Sister: i know youre there i know the signal is going i know [ep2_p4_m160]
-Sister: u still there?? screens glitching on my end too [ep2_p4_m160]
+(thought): the connection's dropping out. screen's tearing right down the middle. can't push through this wall. gotta get this last one out
+Sister: i know ur still on the line i can see it dropping out [ep2_p4_m160]
+Sister: hello?? my screen is acting all weird too answer me [ep2_p4_m160]
 System: Signal degrading partial jammer
-Beatrice: at the harbour getting off the boat we made it [ep2_p4_m161]
-Abigail: we made it actually made it im crying again [ep2_p4_m162]
-Maya: we made it were safe were safe [ep2_p4_m163]
+Beatrice: docking at the harbour right now, everyone off the hull, we cleared it [ep2_p4_m161]
+Abigail: we actually pulled it off i'm gonna start crying again [ep2_p4_m162]
+Maya: we did it we're actually off that thing we're safe [ep2_p4_m163]
 [choice ep2_p4_c08]
-  > I'm here. I'm still here. Text me when the signal comes back.  (goto ep2_p4_c08_r1)
-  > Stay together. Don't go quiet. Don't any of you go quiet.  (goto ep2_p4_c08_r2)
+  > i'm right here. holding on. text me the second you get a bar back.  (goto ep2_p4_c08_r1)
+  > stay close together. keep your phones live. none of you drop off.  (goto ep2_p4_c08_r2)
 
 :: ep2_p4_c08_r1
 
-Beatrice: we will soon as signal comes back we promise [ep2_p4_m164_r1]
-Abigail: when signal comes back even one word even just alive [ep2_p4_m165_r1]
+Beatrice: as soon as we catch a bar i'll let you know promise [ep2_p4_m164_r1]
+Abigail: literally just sending a dot or anything to prove we're okay [ep2_p4_m165_r1]
 
 :: ep2_p4_c08_r2
 
-Maya: we wont go quiet promise we wont [ep2_p4_m164_r2]
-Abigail: no quiet absolutely no quiet quiet is banned [ep2_p4_m165_r2]
+Maya: yeah we're staying right here i promise [ep2_p4_m164_r2]
+Abigail: zero quiet allowed nope we are talking non stop [ep2_p4_m165_r2]
 
 :: ep2_p4_c08_next
 
 System: Typing indicator frozen Beatrice
-(thought): The typing indicator is frozen. The signal is cutting out. The last message is frozen mid-sentence. I don't know what it said.
+(thought): that typing dot is stuck. signal's dropping again. last text is just hanging there half finished. no idea what she was trying to type.
 System: Typing indicator frozen Abigail
 System: Typing indicator frozen Maya
 System: Connection Lost
-(thought): They're frozen. The typing indicators. The signal is gone. I'm staring at the same 'Connection Lost' screen as the beginning. But this time I know they're alive.
-(thought): Beatrice framed. Jessica alive. The mole hidden. The journal at Sub-Level B. The recording of B.H. Operations. Chloe at home with someone at the door. And I'm sitting here with a phone and a frozen screen.
-(thought): The signal is lost. The episode is over. But it's not over. It's just paused. And I'm not letting go.
+(thought): bubbles frozen. connection's dead. staring right at that same connection lost screen from before. only this time i know they're actually out there.
+(thought): bea framed. jessica hiding out. the mole still walking around. sub level b's files. that b.h. recording. chloe at home with someone knocking. and i'm stuck here staring at a dead screen.
+(thought): signal's gone. chapter's finished. but we're nowhere near done. it's just holding its breath. and i'm not putting this phone down.

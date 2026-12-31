@@ -124,11 +124,11 @@
 @typing character="kathy" duration="2"
 @message id="m149_4" chat="group_island" sender="kathy" text="Sollen wir Notfallkontakte anrufen. Jemand muss wissen, dass Jess weg ist"
 @typing character="maya" duration="2"
-@message id="m149_5" chat="group_island" sender="maya" text="Nein bitte ruf meine Eltern nicht an"
+@message id="m149_5" chat="group_island" sender="maya" text="Nein bitte ruf meine Tante nicht an, sie wird ausrasten"
 @typing character="beatrice" duration="2"
 @message id="m149_6" chat="group_island" sender="beatrice" text="Sie bleibt bei uns Kathy"
 @typing character="kathy" duration="2"
-@message id="m149_7" chat="group_island" sender="kathy" text="Mayas Eltern sollten trotzdem benachrichtigt werden"
+@message id="m149_7" chat="group_island" sender="kathy" text="Mayas Familie sollte trotzdem benachrichtigt werden"
 @choice id="ack_p4_d"
   @reply text="kathy maya bleibt heute nacht bei bea"
     @goto ack_p4_d_r1
