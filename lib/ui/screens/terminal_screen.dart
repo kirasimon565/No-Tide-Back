@@ -1087,6 +1087,9 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!mounted || _finished) return;
+      // A bypass charge in flight holds the clock (and the drift) until it
+      // settles, so a completed spend is never swallowed by a timeout.
+      if (_charging) return;
       _drift();
       setState(() {
         _secondsLeft--;
@@ -1145,6 +1148,9 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
     bool bypass = false,
     bool abandoned = false,
   }) {
+    // While a bypass charge is in flight, abandon is ignored until it
+    // settles; otherwise the spend lands on an abandoned puzzle.
+    if (abandoned && _charging) return;
     if (_finished) {
       // The close affordance is also available on the result screen. Leaving
       // there must exit once without reporting a second puzzle outcome.
@@ -1276,40 +1282,45 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
 
   Future<void> _autoBypass() async {
     if (_charging || _finished) return;
+    // _charging is held only across the spend itself: the timer and
+    // abandon paths defer to it, so coins are never taken for a puzzle that
+    // has already failed, timed out, or been left. The store sheet (shown
+    // when the balance is short and nothing was spent) runs outside it.
     _charging = true;
+    bool? unlocked;
     try {
       // The unlock is checked by unlockPremiumAction itself; asking again here
       // is what let an already-entitled player be charged for a second grant.
-      final bool? unlocked =
+      unlocked =
           await ref.read(economyProvider.notifier).unlockPremiumAction(10);
-      if (!mounted) return;
-      if (unlocked == true) {
-        _finish(success: true, bypass: true);
-        return;
-      }
-      if (unlocked == null) {
-        final PlayerEconomyState economy = ref.read(economyProvider);
-        final String message = economy.lastErrorKey != null
-            ? context.tr(economy.lastErrorKey!)
-            : (economy.lastError ?? context.tr('economy.signin_reconnect'));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-        return;
-      }
-      await showStoreModalSheet(context, missingCoins: 10);
-      if (!mounted) return;
-      // Opening the store does not grant the bypass. If coins were bought the
-      // player taps again and this runs from the top, charging exactly once.
-      if (ref.read(economyProvider).coins >= 10) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.tr('tool.topped_up')),
-          ),
-        );
-      }
     } finally {
       _charging = false;
+    }
+    if (!mounted || _finished) return;
+    if (unlocked == true) {
+      _finish(success: true, bypass: true);
+      return;
+    }
+    if (unlocked == null) {
+      final PlayerEconomyState economy = ref.read(economyProvider);
+      final String message = economy.lastErrorKey != null
+          ? context.tr(economy.lastErrorKey!)
+          : (economy.lastError ?? context.tr('economy.signin_reconnect'));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+      return;
+    }
+    await showStoreModalSheet(context, missingCoins: 10);
+    if (!mounted) return;
+    // Opening the store does not grant the bypass. If coins were bought the
+    // player taps again and this runs from the top, charging exactly once.
+    if (ref.read(economyProvider).coins >= 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('tool.topped_up')),
+        ),
+      );
     }
   }
 
@@ -1478,7 +1489,11 @@ class _DecryptToolState extends ConsumerState<_DecryptTool>
                           const SizedBox(height: 4),
                           Center(
                             child: GestureDetector(
-                              onTap: () => _finish(success: false),
+                              // Ignored while a bypass charge is settling, so
+                              // the spend is never taken for an aborted puzzle.
+                              onTap: () {
+                                if (!_charging) _finish(success: false);
+                              },
                               behavior: HitTestBehavior.opaque,
                               child: Padding(
                                 padding:
