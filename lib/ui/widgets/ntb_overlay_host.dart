@@ -11,7 +11,7 @@ import '../../providers/game_state_provider.dart';
 import '../../providers/language_provider.dart';
 import '../screens/episode_arrival_screen.dart';
 import '../screens/episode_download_screen.dart';
-import '../screens/hacking_tool_screen.dart';
+import '../screens/terminal_screen.dart';
 import 'common_widgets.dart';
 import 'floating_thought_overlay.dart';
 import 'glitch_effects.dart';
@@ -104,7 +104,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
               // The screen exists: whatever happens in the puzzle now is the
               // player's business, not the watchdog's.
               _watchdog?.cancel();
-              return HackingToolScreen(
+              return TerminalScreen(
                 puzzleId: puzzle.puzzleId,
                 difficulty: puzzle.difficulty,
                 targetFile: puzzle.targetFile,

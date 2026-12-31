@@ -27,7 +27,7 @@ import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
 import '../widgets/typing_indicator_bubble.dart';
 import 'character_profile_screen.dart';
-import 'hacking_tool_screen.dart';
+import 'terminal_screen.dart';
 
 /// Screen 5 — Chat room where the `.ntb` script plays out.
 class ChatRoomScreen extends ConsumerStatefulWidget {
@@ -176,11 +176,12 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   Future<void> _openHacking(String targetFile) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext _) => HackingToolScreen(
+        builder: (BuildContext _) => TerminalScreen(
           puzzleId: 'manual_decrypt_${DateTime.now().millisecondsSinceEpoch}',
           difficulty: 'medium',
           targetFile: targetFile,
           manual: true,
+          forceTool: TerminalTool.decrypt,
         ),
       ),
     );

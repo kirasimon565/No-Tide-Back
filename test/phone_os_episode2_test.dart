@@ -19,7 +19,7 @@ import 'package:no_tide_back/providers/phone_os_provider.dart';
 import 'package:no_tide_back/services/local_store.dart';
 import 'package:no_tide_back/ui/screens/blue_lab_screen.dart';
 import 'package:no_tide_back/ui/screens/notes_screen.dart';
-import 'package:no_tide_back/ui/screens/signal_tuner_screen.dart';
+import 'package:no_tide_back/ui/screens/terminal_screen.dart';
 import 'package:no_tide_back/ui/widgets/chat_room_screen_route.dart';
 import 'package:no_tide_back/ui/widgets/edge_swipe_back.dart';
 import 'package:no_tide_back/ui/widgets/phone_navigator.dart';
@@ -441,7 +441,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(host(
-        const SignalTunerScreen(
+        const TerminalScreen(
           puzzleId: 'ep2_probe',
           difficulty: 'hard',
           targetFile: 'vid_abigail_corrupted_01.mp4',
@@ -449,9 +449,9 @@ void main() {
         ),
       ));
       await tester.pump(const Duration(milliseconds: 350));
-      expect(find.text('TRANSMIT'), findsOneWidget);
-      expect(find.text('FREQUENCY'), findsOneWidget);
-      expect(find.text('AMPLITUDE'), findsOneWidget);
+      expect(find.text('[ RUN TRANSMISSION ]'), findsOneWidget);
+      expect(find.text('[FREQ]'), findsOneWidget);
+      expect(find.text('[AMP]'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));

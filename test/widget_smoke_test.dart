@@ -24,7 +24,7 @@ import 'package:no_tide_back/ui/widgets/episode_stinger.dart';
 import 'package:no_tide_back/ui/screens/episode_arrival_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_download_screen.dart';
 import 'package:no_tide_back/ui/screens/episode_end_screen.dart';
-import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
+import 'package:no_tide_back/ui/screens/terminal_screen.dart';
 import 'package:no_tide_back/engine/ntb_interpreter.dart';
 import 'package:no_tide_back/engine/ntb_parser.dart';
 import 'package:no_tide_back/providers/chat_threads_provider.dart';
@@ -869,7 +869,7 @@ void main() {
 
       final Object? failure = tester.takeException();
       final GameScreenState diag = container.read(gameStateProvider);
-      expect(find.byType(HackingToolScreen), findsOneWidget,
+      expect(find.byType(TerminalScreen), findsOneWidget,
           reason: 'a live request must open the tool without a restart '
               '(request=${diag.puzzleRequest != null} seq=${diag.puzzleRequestSeq} '
               'status=${diag.interpreterStatus} '
@@ -882,7 +882,7 @@ void main() {
 
       // And the same request is not opened twice, however many frames pass.
       await tester.pump(const Duration(seconds: 2));
-      expect(find.byType(HackingToolScreen), findsOneWidget);
+      expect(find.byType(TerminalScreen), findsOneWidget);
 
       // Winning it answers the script.
       container.read(gameStateProvider.notifier).resolvePuzzle('success');
@@ -3150,11 +3150,11 @@ void main() {
 
     testWidgets('medium puzzles render the Ep2 signal tuner', (WidgetTester tester) async {
       // Episode 2 (§5): medium/hard run the dual-axis Signal Tuner inside the
-      // same HackingToolScreen contract; `easy` keeps the legacy grid (the
+      // same TerminalScreen contract; `easy` keeps the legacy grid (the
       // win test below).
       await tester.binding.setSurfaceSize(const Size(400, 900));
       await tester.pumpWidget(_host(
-        const HackingToolScreen(
+        const TerminalScreen(
           puzzleId: 'p_maya_vent',
           difficulty: 'medium',
           targetFile: 'img_maya_vent_hallway.jpg',
@@ -3166,7 +3166,7 @@ void main() {
       // so this test is a mount/unmount smoke check: it must build, then
       // dispose its timer without leaving a pending frame.
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(HackingToolScreen), findsOneWidget);
+      expect(find.byType(TerminalScreen), findsOneWidget);
       expect(find.text('Auto-decrypt · 10 coins'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
@@ -3186,7 +3186,7 @@ void main() {
 
         await tester.pumpWidget(
           _host(
-            const HackingToolScreen(
+            const TerminalScreen(
               puzzleId: 'ep1_vid_frame_01',
               difficulty: 'easy',
               targetFile: 'vid_abigail_corrupted_01.mp4',
@@ -3197,7 +3197,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 300));
         expect(
-          find.byType(HackingToolScreen),
+          find.byType(TerminalScreen),
           findsOneWidget,
           reason: 'legacy tool at $size',
         );
@@ -3209,7 +3209,7 @@ void main() {
 
         await tester.pumpWidget(
           _host(
-            const HackingToolScreen(
+            const TerminalScreen(
               puzzleId: 'p_maya_vent',
               difficulty: 'medium',
               targetFile: 'img_maya_vent_hallway.jpg',
@@ -3220,7 +3220,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 300));
         expect(
-          find.byType(HackingToolScreen),
+          find.byType(TerminalScreen),
           findsOneWidget,
           reason: 'tuner at $size',
         );
@@ -3251,7 +3251,7 @@ void main() {
       await _pumpWatchingLayout(
         tester,
         _host(
-          const HackingToolScreen(
+          const TerminalScreen(
             puzzleId: 'ep1_vid_frame_01',
             difficulty: 'easy',
             targetFile: 'vid_abigail_corrupted_01.mp4',
@@ -3261,7 +3261,7 @@ void main() {
         where: 'mounting',
       );
 
-      expect(find.text('lock'), findsOneWidget,
+      expect(find.text('[ EXECUTE ]'), findsOneWidget,
           reason: 'the lock control has to exist to be pressable');
       expect(
         find.textContaining('attempts left'),
@@ -3296,7 +3296,7 @@ void main() {
         await tester.pump();
         debugPrint('PUZZLE attempt $attempt target=$target '
             'readout=${_puzzleReadout(tester)}');
-        await tester.tap(find.text('lock'));
+        await tester.tap(find.text('[ EXECUTE ]'));
         await tester.pump(const Duration(milliseconds: 60));
         // The headline reports the level's frame count, so match it loosely.
         won = find
@@ -3345,7 +3345,7 @@ void main() {
       );
       rootNavigatorKey.currentState!.push(
         MaterialPageRoute<void>(
-          builder: (BuildContext _) => const HackingToolScreen(
+          builder: (BuildContext _) => const TerminalScreen(
             puzzleId: 'back_after_result',
             difficulty: 'easy',
             targetFile: 'clip.mp4',
@@ -3375,7 +3375,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       // Use bounded pumps: the tool's scanline animation does not settle.
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byType(HackingToolScreen), findsNothing);
+      expect(find.byType(TerminalScreen), findsNothing);
       expect(find.text('phone home'), findsOneWidget);
     });
 

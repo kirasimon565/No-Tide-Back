@@ -23,7 +23,7 @@ import 'blue_lab_screen.dart';
 import 'dead_reckoning_screen.dart';
 import 'wallpaper_picker_screen.dart';
 import 'evidence_vault_screen.dart';
-import 'hacking_tool_screen.dart';
+import 'terminal_screen.dart';
 import 'notes_screen.dart';
 import 'phone_inbox_screen.dart';
 import 'player_profile_screen.dart';
@@ -122,7 +122,7 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         PlayerProfileScreen => 'profile',
         SettingsScreen => 'settings',
         StoreScreen => 'store',
-        HackingToolScreen => 'tunerManual',
+        TerminalScreen => 'tunerManual',
         _ => 'phone_app',
       };
 
@@ -238,12 +238,7 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         label: context.tr('app.terminal'),
         painter: const GlitchTerminalPainter(),
         onTap: () => _openApp(
-          const HackingToolScreen(
-            puzzleId: 'manual_relay_probe',
-            difficulty: 'medium',
-            targetFile: 'vid_abigail_corrupted_01.mp4',
-            manual: true,
-          ),
+          const TerminalScreen.menu(),
         ),
       ),
     ];

@@ -7,7 +7,7 @@ import '../screens/blue_lab_screen.dart';
 import '../screens/character_profile_screen.dart';
 import '../screens/customize_screen.dart';
 import '../screens/evidence_vault_screen.dart';
-import '../screens/hacking_tool_screen.dart';
+import '../screens/terminal_screen.dart';
 import '../screens/notes_screen.dart';
 import '../screens/phone_inbox_screen.dart';
 import '../screens/player_profile_screen.dart';
@@ -207,12 +207,7 @@ Route<dynamic>? routeForDescriptor(String descriptor, List<PlayerNote> notes) {
       // for one is the interpreter's job on resume, not ours.
       return MaterialPageRoute<void>(
         settings: const RouteSettings(name: 'tunerManual'),
-        builder: (BuildContext _) => const HackingToolScreen(
-          puzzleId: 'manual_relay_probe',
-          difficulty: 'medium',
-          targetFile: 'vid_abigail_corrupted_01.mp4',
-          manual: true,
-        ),
+        builder: (BuildContext _) => const TerminalScreen.menu(),
       );
     default:
       return null;

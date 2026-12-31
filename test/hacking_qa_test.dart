@@ -15,7 +15,7 @@ import 'package:no_tide_back/providers/vibration_provider.dart';
 import 'package:no_tide_back/services/audio_service.dart';
 import 'package:no_tide_back/services/game_store.dart';
 import 'package:no_tide_back/services/haptics_service.dart';
-import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
+import 'package:no_tide_back/ui/screens/terminal_screen.dart';
 import 'package:no_tide_back/services/isar_service.dart';
 import 'package:no_tide_back/services/local_store.dart';
 
@@ -24,7 +24,7 @@ import 'stub_firebase.dart';
 /// Block 3 — the hacking tool QA pass.
 ///
 /// One widget test per checklist item, against the REAL screen
-/// ([HackingToolScreen]; easy = legacy alignment grid, medium = Ep2 signal
+/// ([TerminalScreen]; easy = legacy alignment grid, medium = Ep2 signal
 /// tuner), using the same offline store double the smoke suite uses — puzzle
 /// resolution and persistence run for real. Audio calls are null-safe under
 /// `flutter test` (the audio service no-ops its platform players there), so
@@ -146,20 +146,20 @@ Future<void> _lockAtTarget(WidgetTester tester) async {
     Offset(box.left + 16 + (box.width - 32) * (target / 100), box.center.dy),
   );
   await tester.pump();
-  if (find.text('lock').evaluate().isNotEmpty) {
-    await tester.tap(find.text('lock'));
+  if (find.text('[ EXECUTE ]').evaluate().isNotEmpty) {
+    await tester.tap(find.text('[ EXECUTE ]'));
   }
   await tester.pump(const Duration(milliseconds: 60));
 }
 
-HackingToolScreen _easyTool() => const HackingToolScreen(
+TerminalScreen _easyTool() => const TerminalScreen(
       puzzleId: 'ep1_vid_frame_01',
       difficulty: 'easy',
       targetFile: 'vid_abigail_corrupted_01.mp4',
       manual: true,
     );
 
-HackingToolScreen _mediumTool() => const HackingToolScreen(
+TerminalScreen _mediumTool() => const TerminalScreen(
       puzzleId: 'p_maya_vent',
       difficulty: 'medium',
       targetFile: 'img_maya_vent_hallway.jpg',
@@ -248,8 +248,8 @@ void main() {
       // at most one resolution is ever shown.
       final List<int> seen = <int>[];
       for (int i = 0; i < 20; i++) {
-        if (find.text('lock').evaluate().isNotEmpty) {
-          await tester.tap(find.text('lock'));
+        if (find.text('[ EXECUTE ]').evaluate().isNotEmpty) {
+          await tester.tap(find.text('[ EXECUTE ]'));
         }
         await tester.pump(const Duration(milliseconds: 16));
         final ({int attempts, int seconds})? now = _readout(tester);
@@ -281,7 +281,7 @@ void main() {
       await hold.up();
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(find.byType(HackingToolScreen), findsOneWidget);
+      expect(find.byType(TerminalScreen), findsOneWidget);
       await _unmount(tester);
     });
 
@@ -314,7 +314,7 @@ void main() {
       final int left = _readout(tester)!.seconds;
       await tester.binding.setSurfaceSize(const Size(900, 400));
       await tester.pump();
-      expect(find.byType(HackingToolScreen), findsOneWidget);
+      expect(find.byType(TerminalScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.binding.setSurfaceSize(_kPhone);
       await tester.pump();
@@ -340,7 +340,7 @@ void main() {
       // re-kick first-launch asset loads that hang in the fake zone).
       await _pumpTool(tester, _easyTool());
       final ProviderContainer container = ProviderScope.containerOf(
-        tester.element(find.byType(HackingToolScreen)),
+        tester.element(find.byType(TerminalScreen)),
         listen: false,
       );
       container.read(audioServiceProvider).setSfxMuted(true);
@@ -372,7 +372,7 @@ void main() {
       await tester.pump();
       HapticsService.impactCountForTesting = 0;
       for (int i = 0; i < 3 && HapticsService.impactCountForTesting == 0; i++) {
-        await tester.tap(find.text('lock'));
+        await tester.tap(find.text('[ EXECUTE ]'));
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pump();
       }
@@ -393,7 +393,7 @@ void main() {
 
       HapticsService.impactCountForTesting = 0;
       final int attemptsBefore = _readout(tester)!.attempts;
-      await tester.tap(find.text('lock'));
+      await tester.tap(find.text('[ EXECUTE ]'));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
       expect(
@@ -468,7 +468,7 @@ void main() {
 
       for (int i = 0; i < 20; i++) {
         await _pumpTool(tester, _easyTool());
-        expect(find.byType(HackingToolScreen), findsOneWidget);
+        expect(find.byType(TerminalScreen), findsOneWidget);
         await _unmount(tester);
       }
       // Any timer a closed cycle leaked would fire in this window and
@@ -515,7 +515,7 @@ void main() {
       // reports through resolvePuzzle; the manual path is answered-in-
       // manual — either way the player must not re-solve a finished frame.)
       await _pumpTool(tester, _easyTool());
-      expect(find.text('lock'), findsNothing,
+      expect(find.text('[ EXECUTE ]'), findsNothing,
           reason: 'a finished puzzle must not present a fresh grid');
       expect(find.textContaining('recovered'), findsOneWidget);
       expect(tester.takeException(), isNull);
