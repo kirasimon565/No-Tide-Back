@@ -115,22 +115,12 @@ Future<void> _pumpMenu(
 String _plainTail(WidgetTester tester) {
   final List<String> texts = tester
       .widgetList<Text>(find.byType(Text, skipOffstage: false))
-      .map((Text w) => w.data ?? '')
+      .map((Text w) => w.data ?? '<null>')
       .toList();
   final List<String> rich = tester
       .widgetList<RichText>(find.byType(RichText, skipOffstage: false))
       .map((RichText r) => r.text.toPlainText())
       .toList();
-  String pick(List<String> all) => all
-      .where(
-        (String t) =>
-            t.contains('@relay') ||
-            t.contains('available') ||
-            t.contains('EXECUTE') ||
-            t.contains('TRANSMISSION') ||
-            t.contains('command not found'),
-      )
-      .join(' | ');
   String scroll = '';
   try {
     final ScrollableState st = tester.state<ScrollableState>(
@@ -139,9 +129,12 @@ String _plainTail(WidgetTester tester) {
         matching: find.byType(Scrollable),
       ),
     );
-    scroll = ' px=${st.position.pixels.toInt()} max=${st.position.maxScrollExtent.toInt()}';
+    scroll =
+        'px=${st.position.pixels.toInt()} max=${st.position.maxScrollExtent.toInt()}';
   } catch (_) {}
-  return '$scroll PLAIN<${pick(texts)}> RICH<${pick(rich)}>';
+  final String tailT = texts.reversed.take(9).join(' | ');
+  final String tailR = rich.reversed.take(9).join(' | ');
+  return '$scroll TAIL<$tailT> RTAIL<$tailR>';
 }
 
 /// Submits through the field's controller + onSubmitted. The keyboard
