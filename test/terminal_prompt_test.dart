@@ -142,6 +142,11 @@ Future<void> _submitDirect(WidgetTester tester, String command) async {
   );
   field.controller!.text = command;
   await tester.pump();
+  expect(
+    field.controller!.text,
+    command,
+    reason: 'controller lost the submitted text across the pump',
+  );
   field.onSubmitted?.call(command);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
@@ -325,6 +330,14 @@ void main() {
       eContainer.read(gameStateProvider.notifier).playerEpisode,
       1,
       reason: 'Episode 1 save must resolve before the gating asserts',
+    );
+    // Probe: the unknown-command branch appends in this same context?
+    await _submitDirect(tester, 'garbage');
+    await _scrollToFoot(tester);
+    expect(
+      find.textContaining('command not found: garbage'),
+      findsOneWidget,
+      reason: 'probe: direct garbage submit did not append',
     );
     await _submitDirect(tester, './signal_tuner.sh');
     expect(
