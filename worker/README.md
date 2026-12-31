@@ -179,8 +179,9 @@ Remaining follow-ups, in order:
 
 1. Release gate: one real purchase per product type plus a fresh-install
    restore from a Play-delivered build.
-2. Publish stage-2 Firestore rules after the cutover rolls out (client
-   may not raise `coins` or set entitlements) — see `docs/payments.md`.
+2. Publish the stage-2 Firestore rules (prepared in `firestore.rules`)
+   with the January 14, 2027 cutover release (client may not raise
+   `coins` or change entitlements) — see `docs/payments.md`.
 3. Firebase ID-token hardening of `userId` (see Security notes).
 4. Refund/revocation clawback via realtime developer notifications
    (not implemented; purchase state is checked at verification time only).

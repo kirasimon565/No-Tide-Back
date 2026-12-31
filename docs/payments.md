@@ -113,12 +113,14 @@ Stage 1 (checked in; publish via Firebase console or
 fields (its daily-ad mirror is local SharedPreferences), so this cannot break
 the shipped app, and it stops a modified client resetting its ad counter.
 
-Stage 2 (after the cutover build has rolled out — publishing earlier would
-reject purchase grants from still-old app versions): client writes may not
-increase `coins` or set `multimediaUnlocked`/`unlockedEntitlements`; only the
-Worker grants. Until stage 2 is published, a modified client can still write
-its own economy fields — the pre-existing exposure the live game already runs
-with. Do not publish stage 2 before rollout completes.
+Stage 2 is now written into the checked-in `firestore.rules`, ready to
+publish: client updates may not increase `coins` (decreases/spends still
+allowed) and may not change `multimediaUnlocked`/`unlockedEntitlements`;
+only the Worker grants. **Publish it on January 14, 2027 together with the
+cutover/Episode 2 release** — publishing earlier would reject purchase
+grants from the still-live Episode 1 build, which grants client-side.
+Until then, a modified client can still write its own economy fields —
+the pre-existing exposure the live game already runs with.
 
 `GameStore` reports confirmation separately from the local grant through
 `cloudSynced`. If a test or release reports `cloudSynced == false`, the order
