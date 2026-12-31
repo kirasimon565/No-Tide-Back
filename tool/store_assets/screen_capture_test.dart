@@ -1722,26 +1722,23 @@ Future<void> main() async {
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        // Submit through the field's own onSubmitted: the
-        // test-text-input action path does not deliver in this harness
-        // (the prompt widget tests cover the real keyboard path).
-        final TextField field =
-            tester.widget<TextField>(find.byType(TextField));
-        expect(field.onSubmitted, isNotNull);
-        field.controller!.text = 'ls';
+        // Submit through the real keyboard path (enterText + done):
+        // the prompt widget tests prove this delivery lands; calling
+        // onSubmitted directly here never appended a block.
+        await tester.enterText(find.byType(TextField), 'ls');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
         await tester.pump();
-        field.onSubmitted?.call('ls');
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
         // Foot the list so the echo + fresh listing are built in frame.
         for (int i = 0; i < 8; i++) {
           await tester.drag(find.byType(ListView), const Offset(0, -400));
           await tester.pump(const Duration(milliseconds: 100));
         }
-        // Per-span pattern: the echo's prompt span alone (the wrapped
-        // '@relay:~$ ls' spans prompt+cmd and never matches whole).
+        // The typed echo is unique: prompt prefix + 'ls' (boot echo
+        // is 'cat readme.txt'; chips carry no prompt prefix).
         expect(
-          find.textContaining('@relay:~\$ ', findRichText: true),
-          findsWidgets,
+          find.textContaining('@relay:~\$ ls', findRichText: true),
+          findsOneWidget,
         );
         for (int i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 120));
@@ -1811,13 +1808,10 @@ Future<void> main() async {
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        final TextField field =
-            tester.widget<TextField>(find.byType(TextField));
-        expect(field.onSubmitted, isNotNull);
-        field.controller!.text = './decrypt_tool.sh';
+        await tester.enterText(find.byType(TextField), './decrypt_tool.sh');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
         await tester.pump();
-        field.onSubmitted?.call('./decrypt_tool.sh');
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
         try {
           await tester.scrollUntilVisible(
             find.textContaining('is not available on this relay'),
@@ -1834,8 +1828,8 @@ Future<void> main() async {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(
-          find.textContaining('@relay:~\$ ', findRichText: true),
-          findsWidgets,
+          find.textContaining('@relay:~\$ ./decrypt_tool.sh', findRichText: true),
+          findsOneWidget,
           reason: 'ep2 submit echo never appended',
         );
         expect(

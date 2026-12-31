@@ -110,60 +110,6 @@ Future<void> _pumpMenu(
   }
 }
 
-/// Diagnostic tail: every plain [Text] in the tree (offstage included),
-/// filtered to terminal-relevant lines so a failure prints compactly.
-String _plainTail(WidgetTester tester) {
-  final List<String> texts = tester
-      .widgetList<Text>(find.byType(Text, skipOffstage: false))
-      .map((Text w) => w.data ?? '<null>')
-      .toList();
-  final List<String> rich = tester
-      .widgetList<RichText>(find.byType(RichText, skipOffstage: false))
-      .map((RichText r) => r.text.toPlainText())
-      .toList();
-  String scroll = '';
-  try {
-    final ScrollableState st = tester.state<ScrollableState>(
-      find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    scroll =
-        'px=${st.position.pixels.toInt()} max=${st.position.maxScrollExtent.toInt()}';
-  } catch (_) {}
-  final String tailT = texts.reversed.take(9).join(' | ');
-  final String tailR = rich.reversed.take(9).join(' | ');
-  return '$scroll TAIL<$tailT> RTAIL<$tailR>';
-}
-
-/// Submits through the field's controller + onSubmitted. The keyboard
-/// path (enterText + done) delivered an empty command in the gating
-/// tests only, leaving the echo-only trace in the tree.
-Future<void> _submitDirect(WidgetTester tester, String command) async {
-  final TextField field = tester.widget<TextField>(find.byType(TextField));
-  expect(
-    field.onSubmitted,
-    isNotNull,
-    reason: 'prompt field onSubmitted null; controller=${field.controller?.text}',
-  );
-  field.controller!.text = command;
-  await tester.pump();
-  expect(
-    field.controller!.text,
-    command,
-    reason: 'controller lost the submitted text across the pump',
-  );
-  field.onSubmitted?.call(command);
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 100));
-  expect(
-    field.controller!.text,
-    isEmpty,
-    reason: '_execute never entered (controller not cleared by submit)',
-  );
-}
-
 /// Scrolls the terminal list until [target] is built and visible.
 /// (Positional jumpTo raced extent estimation and drags did not engage
 /// on the row-covered list; scrollUntilVisible drives the viewport the
@@ -335,48 +281,7 @@ void main() {
       1,
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
-    List<String> plainsNow() => tester
-        .widgetList<Text>(find.byType(Text, skipOffstage: false))
-        .map((Text w) => w.data ?? '')
-        .toList();
-    String scrollNow() {
-      try {
-        final ScrollableState st = tester.state<ScrollableState>(
-          find.descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          ),
-        );
-        return 'px=${st.position.pixels.toInt()}'
-            '/max=${st.position.maxScrollExtent.toInt()}';
-      } catch (_) {
-        return 'ERR';
-      }
-    }
-
-    final int basePads = tester.widgetList(find.byType(Padding)).length;
-    final int basePlain = plainsNow().length;
-    final String baseScroll = scrollNow();
-    await _submitDirect(tester, 'zzzprobe123');
-    final List<String> mid = plainsNow();
-    final bool midNotFound =
-        mid.any((String t) => t.contains('command not found: zzzprobe123'));
-    final String midScroll = scrollNow();
-    await _scrollToFoot(
-      tester,
-      find.textContaining('command not found: zzzprobe123'),
-    );
-    final List<String> after = plainsNow();
-    expect(
-      'basePads=$basePads basePlain=$basePlain baseScroll=$baseScroll '
-      'midNotFound=$midNotFound midScroll=$midScroll '
-      'afterNotFound=${after.any((String t) => t.contains('command not found: zzzprobe123'))} '
-      'plainN=${after.length} pads=${tester.widgetList(find.byType(Padding)).length} '
-      'endScroll=${scrollNow()} '
-      'plains=${after.map((String t) => t.length > 22 ? t.substring(0, 22) : t).join('§')}',
-      contains('PROBE-NEVER'),
-      reason: 'nuclear diagnostic 3',
-    );
+    await _submit(tester, './signal_tuner.sh');
     expect(
       find.text('[ RUN TRANSMISSION ]'),
       findsNothing,
@@ -386,7 +291,6 @@ void main() {
       tester,
       find.textContaining('is not available on this relay'),
     );
-    expect(_plainTail(tester), contains('is not available on this relay'));
     expect(
       find.textContaining('is not available on this relay'),
       findsOneWidget,
@@ -430,7 +334,7 @@ void main() {
       reason: 'Episode 2 save must resolve before the gating asserts',
     );
 
-    await _submitDirect(tester, './decrypt_tool.sh');
+    await _submit(tester, './decrypt_tool.sh');
     expect(
       find.text('[ EXECUTE ]'),
       findsNothing,
@@ -440,14 +344,13 @@ void main() {
       tester,
       find.textContaining('is not available on this relay'),
     );
-    expect(_plainTail(tester), contains('is not available on this relay'));
     expect(
       find.textContaining('is not available on this relay'),
       findsOneWidget,
     );
     expect(find.text('[ EXECUTE ]'), findsNothing);
 
-    await _submitDirect(tester, './signal_tuner.sh');
+    await _submit(tester, './signal_tuner.sh');
     expect(find.text('[ RUN TRANSMISSION ]'), findsOneWidget);
   });
 
