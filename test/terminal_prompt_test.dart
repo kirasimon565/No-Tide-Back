@@ -92,6 +92,10 @@ Future<void> _pumpMenu(
   String locale = 'en',
   ProviderContainer? container,
 }) async {
+  // Force a fresh mount: pumpWidget with an identical type chain would
+  // otherwise REUSE the previous test's _TerminalMenuState (scrollback,
+  // tutorial step and all), since elements are reused when type+key match.
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
     _host(const TerminalScreen.menu(), locale: locale, container: container),
   );

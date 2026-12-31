@@ -1823,6 +1823,11 @@ Future<void> main() async {
           await tester.pump(const Duration(milliseconds: 100));
         }
         expect(
+          find.textContaining('@relay:~\$ ', findRichText: true),
+          findsWidgets,
+          reason: 'ep2 submit echo never appended',
+        );
+        expect(
           find.text('[ EXECUTE ]'),
           findsNothing,
           reason: 'ep2 submit launched decrypt instead of locking it',
