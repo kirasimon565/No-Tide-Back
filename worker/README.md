@@ -4,6 +4,12 @@ Purchase verification and rewarded-ad rewards for No Tide Back, served from
 `api.eyeswatching-games.pp.ua`. Pure Web APIs (`fetch`, `crypto.subtle`,
 `TextEncoder`) — no Node.js built-ins, no npm dependencies.
 
+**Status:** deployed and live on the custom domain (smoke-tested
+2026-12-31: root JSON, `POST /reward-ad` returned 200). The purchase
+client cutover described at the end of this file shipped in commit
+`a3041a2` and rides the Episode 2 release (January 14, 2027);
+`docs/payments.md` is the full payments model.
+
 ## Endpoints
 
 ### `POST /verify-purchase`
@@ -14,12 +20,12 @@ Purchase verification and rewarded-ad rewards for No Tide Back, served from
 
 Verifies the purchase with the Google Play Developer API, then grants it in
 Firestore **atomically** (receipt + player effect in one transaction),
-mirroring the client's `GameStore._syncLedgerToCloud` exactly. Acknowledges
+using exactly the schema the client's grants used. Acknowledges
 the purchase with Google after the grant commits.
 
 | Response | Meaning |
 |---|---|
-| `200 { ok, coinsGranted }` | Verified and granted |
+| `200 { ok, coinsGranted }` / `200 { ok, multimediaUnlocked: true }` | Verified and granted (packs / `multimedia_pack`) |
 | `200 { ok, alreadyOwned: true }` | Order already granted (restore/retry) — nothing granted twice |
 | `400 { error: "missing_fields" }` | Bad request body |
 | `401 { error: "purchase_not_valid" }` | Google says not purchased (or token/product mismatch) |
@@ -54,9 +60,9 @@ UX mirror only, and a 429 here pins it back to the cap.
 
 | Path | Fields | Source of truth |
 |---|---|---|
-| `players/{uid}` | `coins`, `multimediaUnlocked`, `unlockedEntitlements`, `updatedAt` | `FirestoreFields` (app_config.dart), grant tx in game_store.dart |
+| `players/{uid}` | `coins`, `multimediaUnlocked`, `unlockedEntitlements`, `updatedAt` | `FirestoreFields` (app_config.dart); Worker grant tx (real orders), client tx (simulated/debug) |
 | `players/{uid}` (ads) | `adsWatchedToday`, `lastAdDate` (yyyy-mm-dd UTC) | this Worker (new) |
-| `players/{uid}/purchases/{orderId}` | `sku`, `coins` (packs), `store: "googlePlay"`, `createdAt` | client's purchase transaction |
+| `players/{uid}/purchases/{orderId}` | `sku`, `coins` (packs), `store: "googlePlay"`, `createdAt` | Worker grant tx (real orders); client tx (simulated/debug) |
 
 `{orderId}` follows the client's `_purchaseDocumentId` (URI-encoded iff it
 contains `/`), so Worker-written receipts are found by the client's
@@ -73,10 +79,13 @@ Prerequisites (one-time, Google side):
    Grant access on the project.
 2. Enable the **Google Play Android Developer API** for the project
    (APIs & Services → Library).
-3. In Play Console → Setup → API access, invite the service-account email
-   and grant access to **this app** (underlying permissions include "View
-   financial data" / order management as needed for purchase queries).
-   API access can take a few hours to propagate after the grant.
+3. In Play Console → **Manage account → Users and permissions → Invite
+   new users**, invite the service-account email and grant "View
+   financial data, orders, and cancellation survey responses" plus
+   "Manage orders and subscriptions" for this app. (The old
+   Setup → API access page no longer exists.) Propagation can take up
+   to 24 hours; early 401/403 responses are expected, not
+   misconfiguration.
 
 Cloudflare side:
 
@@ -126,7 +135,10 @@ double-check before committing).
   30 coins/day) or re-submit its purchase tokens (grants are idempotent).
   Hardening path: send the Firebase ID token in `Authorization: Bearer …`
   and verify it against Google's certs (`securetoken.googleapis.com`)
-  before trusting `userId`. Do this before any purchase-flow cutover.
+  before trusting `userId`. The purchase cutover below shipped without
+  it, so this is now the top outstanding hardening item; purchase tokens
+  are bound to the buying Google account and grants are idempotent,
+  which limits (but does not remove) the exposure.
 - Purchases: the grant is transactional and receipt-guarded, so replays
   cannot double-grant. Acknowledgement happens after commit; a missed ack
   heals on the next verify/restore, well inside Play's 3-day window.
@@ -134,16 +146,41 @@ double-check before committing).
   `oauth2.googleapis.com/token`); tokens are cached per-isolate until
   near expiry.
 
-## Client migration (purchases) — not yet switched
+## Client migration (purchases) — done in `a3041a2`
 
-The app still grants purchases through the local ledger
-(`GameStore._syncLedgerToCloud`) with client-side receipt checks. This
-Worker is the trusted replacement: `BackendApi.verifyPurchase` (client)
-already speaks to `/verify-purchase`. Cutover steps when ready:
+The cutover shipped in commit `a3041a2` ("Cut over purchase grants to the
+Worker backend"; CI and APK build green). The live Episode 1 build still
+uses the old client-side grant flow; the cutover rides the Episode 2
+release announced for January 14, 2027, and cannot ship earlier as a
+standalone update (Episode 2's scripts are already in the build and there
+is no date lock or remote flag). See `docs/payments.md` for the full
+model and the release gate.
 
-1. Ship the ID-token hardening above.
-2. In the purchase completion path, call `verifyPurchase` with the Play
-   `purchaseToken`; on 200 mark the ledger row `cloudSynced` (the Worker's
-   receipt makes `_pendingLedgerTotals` agree, so no double display).
-3. Keep `_syncLedgerToCloud` as the offline/retry fallback — its
-   receipt-first transaction is Worker-compatible by design.
+How the client behaves now (`BackendApi.verifyPurchase` →
+`GameStore._confirmEntryWithWorker`):
+
+- Every accepted order is journaled locally **with its purchase token**,
+  then confirmed with this Worker. Only after a `verified` verdict does
+  the app finish the Play order (consume coin packs, acknowledge the
+  Multimedia Package) — the Worker acknowledges but never consumes.
+- `rejected` (404 unknown product / 409 receipt conflict) is definitive:
+  the failure is journaled, excluded from pending balance totals, and
+  the order is finished so Play stops re-delivering it.
+- `unavailable` (transport failure, 5xx, or 401) leaves the order
+  journaled and **unfinished** for replay on launch/restore; finishing
+  early could strand a paid order. HTTP 401 is mapped to `unavailable`
+  deliberately: this Worker also returns 401 when its lookup against
+  Google fails, indistinguishable from a genuinely invalid token.
+- Simulated/`local_` debug orders keep the old client-side Firestore
+  transaction; there is intentionally **no** local-transaction fallback
+  for real orders — the journal replay is the retry path.
+
+Remaining follow-ups, in order:
+
+1. Release gate: one real purchase per product type plus a fresh-install
+   restore from a Play-delivered build.
+2. Publish stage-2 Firestore rules after the cutover rolls out (client
+   may not raise `coins` or set entitlements) — see `docs/payments.md`.
+3. Firebase ID-token hardening of `userId` (see Security notes).
+4. Refund/revocation clawback via realtime developer notifications
+   (not implemented; purchase state is checked at verification time only).
