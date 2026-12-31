@@ -141,7 +141,7 @@ String _plainTail(WidgetTester tester) {
     );
     scroll = ' px=${st.position.pixels.toInt()} max=${st.position.maxScrollExtent.toInt()}';
   } catch (_) {}
-  return 'PLAIN<${pick(texts)}> RICH<${pick(rich)}>$scroll';
+  return '$scroll PLAIN<${pick(texts)}> RICH<${pick(rich)}>';
 }
 
 /// Submits through the field's controller + onSubmitted. The keyboard
@@ -164,6 +164,11 @@ Future<void> _submitDirect(WidgetTester tester, String command) async {
   field.onSubmitted?.call(command);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
+  expect(
+    field.controller!.text,
+    isEmpty,
+    reason: '_execute never entered (controller not cleared by submit)',
+  );
 }
 
 /// Scrolls the terminal list until [target] is built and visible.
