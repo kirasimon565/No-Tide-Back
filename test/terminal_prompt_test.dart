@@ -335,23 +335,38 @@ void main() {
       1,
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
+    final Element elemBefore =
+        tester.element(find.byType(TerminalScreen));
     final TextField fPre =
         tester.widget<TextField>(find.byType(TextField));
+    final String preText = fPre.controller!.text;
     final int padsBefore = tester.widgetList(find.byType(Padding)).length;
-    final int echoBefore =
-        find.text('./signal_tuner.sh', findRichText: true).evaluate().length;
     await _submitDirect(tester, './signal_tuner.sh');
     final TextField f2 = tester.widget<TextField>(find.byType(TextField));
-    final int echoAfter =
-        find.text('./signal_tuner.sh', findRichText: true).evaluate().length;
+    final Element elemAfter = tester.element(find.byType(TerminalScreen));
+    final List<String> plains = tester
+        .widgetList<Text>(find.byType(Text, skipOffstage: false))
+        .map((Text w) => w.data ?? '')
+        .toList();
+    final bool hasUnavail = plains.any(
+      (String t) => t.contains('is not available on this relay'),
+    );
+    final bool hasEcho = tester
+        .widgetList<RichText>(find.byType(RichText, skipOffstage: false))
+        .any(
+          (RichText r) =>
+              r.text.toPlainText().contains('./signal_tuner.sh'),
+        );
     final int padsAfter = tester.widgetList(find.byType(Padding)).length;
     expect(
-      'pre="${fPre.controller!.text}" '
-      'echo=$echoBefore->$echoAfter '
-      'pads=$padsBefore->$padsAfter '
-      'ctrl="${f2.controller!.text}"',
+      'sameElem=${identical(elemBefore, elemAfter)} '
+      'sameCtrl=${identical(fPre.controller, f2.controller)} '
+      'pre="$preText" ctrl="${f2.controller!.text}" '
+      'hasUnavail=$hasUnavail hasEcho=$hasEcho '
+      'plainN=${plains.length} pads=$padsBefore->$padsAfter '
+      'next=${find.text('Next', skipOffstage: false).evaluate().isNotEmpty}',
       contains('PROBE-NEVER'),
-      reason: 'nuclear diagnostic',
+      reason: 'nuclear diagnostic 2',
     );
     expect(
       find.text('[ RUN TRANSMISSION ]'),
