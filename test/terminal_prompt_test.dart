@@ -135,6 +135,11 @@ String _plainTail(WidgetTester tester) {
 /// tests only, leaving the echo-only trace in the tree.
 Future<void> _submitDirect(WidgetTester tester, String command) async {
   final TextField field = tester.widget<TextField>(find.byType(TextField));
+  expect(
+    field.onSubmitted,
+    isNotNull,
+    reason: 'prompt field onSubmitted null; controller=${field.controller?.text}',
+  );
   field.controller!.text = command;
   await tester.pump();
   field.onSubmitted?.call(command);
@@ -322,6 +327,11 @@ void main() {
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
     await _submitDirect(tester, './signal_tuner.sh');
+    expect(
+      find.text('[ RUN TRANSMISSION ]'),
+      findsNothing,
+      reason: 'ep1 submit launched the tuner instead of locking it',
+    );
     await _scrollToFoot(tester);
     expect(_plainTail(tester), contains('is not available on this relay'));
     expect(
@@ -348,6 +358,11 @@ void main() {
     );
 
     await _submitDirect(tester, './decrypt_tool.sh');
+    expect(
+      find.text('[ EXECUTE ]'),
+      findsNothing,
+      reason: 'ep2 submit launched decrypt instead of locking it',
+    );
     await _scrollToFoot(tester);
     expect(_plainTail(tester), contains('is not available on this relay'));
     expect(
