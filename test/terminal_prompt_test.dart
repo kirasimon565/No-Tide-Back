@@ -335,15 +335,20 @@ void main() {
       1,
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
+    final TextField fPre =
+        tester.widget<TextField>(find.byType(TextField));
     final int padsBefore = tester.widgetList(find.byType(Padding)).length;
+    final int echoBefore =
+        find.text('./signal_tuner.sh', findRichText: true).evaluate().length;
     await _submitDirect(tester, './signal_tuner.sh');
     final TextField f2 = tester.widget<TextField>(find.byType(TextField));
+    final int echoAfter =
+        find.text('./signal_tuner.sh', findRichText: true).evaluate().length;
     final int padsAfter = tester.widgetList(find.byType(Padding)).length;
     expect(
-      'LV=${tester.widgetList(find.byType(ListView)).length} '
-      'TF=${tester.widgetList(find.byType(TextField)).length} '
-      'SC=${tester.widgetList(find.byType(Scrollable)).length} '
-      'onSub=${f2.onSubmitted} pads=$padsBefore->$padsAfter '
+      'pre="${fPre.controller!.text}" '
+      'echo=$echoBefore->$echoAfter '
+      'cmd=$cmdSensitive pads=$padsBefore->$padsAfter '
       'ctrl="${f2.controller!.text}"',
       contains('PROBE-NEVER'),
       reason: 'nuclear diagnostic',
