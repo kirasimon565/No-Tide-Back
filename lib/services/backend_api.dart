@@ -18,6 +18,25 @@ enum RewardClaim {
   unavailable,
 }
 
+/// Outcome of a purchase verification against the Worker.
+enum PurchaseVerification {
+  /// The Worker verified the purchase with Google and granted it
+  /// server-side — or found the receipt already granted (restore/retry),
+  /// which is the same success: a grant is never applied twice.
+  verified,
+
+  /// The Worker definitively refused the purchase (unknown product, or the
+  /// order's receipt belongs to a different SKU). Retrying the same
+  /// token/product pairing cannot succeed.
+  rejected,
+
+  /// No verdict: transport failure, a server error, or the Worker could not
+  /// get a verdict from Google. The purchase must be left unfinished and
+  /// retried later. Deliberately also the mapping for HTTP 401 — see
+  /// [BackendApi.verifyPurchase].
+  unavailable,
+}
+
 /// HTTP client for the Cloudflare Worker backend (see `worker/`).
 ///
 /// The Worker is the authority for everything it touches: purchases are
@@ -78,13 +97,24 @@ class BackendApi {
   }
 
   /// Asks the Worker to verify a Play purchase against the Play Developer
-  /// API and grant it server-side. True only on the Worker's 200.
+  /// API and grant it server-side. This is the live grant path
+  /// (`GameStore._confirmEntryWithWorker`); the client no longer writes
+  /// purchase grants to Firestore itself.
   ///
-  /// Not yet the live purchase path — the sheet still grants through the
-  /// local ledger (`GameStore._syncLedgerToCloud`) until the purchase flow
-  /// is cut over; see "Client migration" in worker/README.md. The endpoint
-  /// and this client exist so that switch is a reroute, not a rebuild.
-  Future<bool> verifyPurchase({
+  /// Status mapping mirrors the Worker's contract:
+  ///  * 200 → [PurchaseVerification.verified] (granted now, or the receipt
+  ///    already existed — restore/retry-safe, never granted twice)
+  ///  * 404 (unknown product) / 409 (receipt conflict) →
+  ///    [PurchaseVerification.rejected]: definitive for this token+product
+  ///  * 401 → [PurchaseVerification.unavailable], deliberately NOT rejected:
+  ///    the Worker returns 401 both for a genuinely invalid token and when
+  ///    its lookup against Google fails, so the client cannot tell "bad
+  ///    purchase" from "Google had a hiccup" — and must never strand a paid
+  ///    order on that ambiguity
+  ///  * anything else / transport failure →
+  ///    [PurchaseVerification.unavailable]: retry later, and never finish
+  ///    (consume/acknowledge) the Play purchase on this outcome
+  Future<PurchaseVerification> verifyPurchase({
     required String purchaseToken,
     required String productId,
     required String userId,
@@ -94,7 +124,11 @@ class BackendApi {
       'productId': productId,
       'userId': userId,
     });
-    return status == 200;
+    return switch (status) {
+      200 => PurchaseVerification.verified,
+      404 || 409 => PurchaseVerification.rejected,
+      _ => PurchaseVerification.unavailable,
+    };
   }
 }
 
