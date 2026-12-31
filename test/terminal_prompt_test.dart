@@ -340,7 +340,11 @@ void main() {
     final TextField f2 = tester.widget<TextField>(find.byType(TextField));
     final int padsAfter = tester.widgetList(find.byType(Padding)).length;
     expect(
-      'onSub=${f2.onSubmitted} pads=$padsBefore->$padsAfter ctrl="${f2.controller!.text}"',
+      'LV=${tester.widgetList(find.byType(ListView)).length} '
+      'TF=${tester.widgetList(find.byType(TextField)).length} '
+      'SC=${tester.widgetList(find.byType(Scrollable)).length} '
+      'onSub=${f2.onSubmitted} pads=$padsBefore->$padsAfter '
+      'ctrl="${f2.controller!.text}"',
       contains('PROBE-NEVER'),
       reason: 'nuclear diagnostic',
     );
