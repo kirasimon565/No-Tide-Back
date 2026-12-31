@@ -1722,8 +1722,14 @@ Future<void> main() async {
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        await tester.enterText(find.byType(TextField), 'ls');
-        await tester.testTextInput.receiveAction(TextInputAction.done);
+        // Submit through the field's own onSubmitted: the
+        // test-text-input action path does not deliver in this harness
+        // (the prompt widget tests cover the real keyboard path).
+        final TextField field =
+            tester.widget<TextField>(find.byType(TextField));
+        field.controller!.text = 'ls';
+        await tester.pump();
+        field.onSubmitted?.call('ls');
         for (int i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 120));
         }
@@ -1792,8 +1798,11 @@ Future<void> main() async {
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        await tester.enterText(find.byType(TextField), './decrypt_tool.sh');
-        await tester.testTextInput.receiveAction(TextInputAction.done);
+        final TextField field =
+            tester.widget<TextField>(find.byType(TextField));
+        field.controller!.text = './decrypt_tool.sh';
+        await tester.pump();
+        field.onSubmitted?.call('./decrypt_tool.sh');
         for (int i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 120));
         }
