@@ -73,7 +73,7 @@
 
 @online character="beatrice"
 @typing character="beatrice" duration="5"
-@message id="m004_1" chat="group_island" sender="beatrice" text="Abi, würdest du die Kamera für eine Minute weglegen"
+@message id="m004_1" chat="group_island" sender="beatrice" text="Abi, leg die Kamera für eine Minute weg"
 @typing character="abigail" duration="5"
 @message id="m004_6" chat="group_island" sender="abigail" text="Noch eine Aufnahme... der Nebel sieht gerade so filmreif aus... und irgendwie unheimlich 😅"
 @typing character="beatrice" duration="5"
@@ -748,7 +748,7 @@
 @typing character="beatrice" duration="3"
 @message id="m058_2" chat="group_island" sender="beatrice" text="Warte, warum ist Kai hier drin"
 @typing character="kai" duration="5"
-@message id="m058_3" chat="group_island" sender="kai" text="Abigail sagte, ich soll hier schreiben, wenn das Wetter umschlägt. Mein Fehler fürs Reinspringen"
+@message id="m058_3" chat="group_island" sender="kai" text="Abigail sagte, ich soll hier schreiben, wenn das Wetter umschlägt. Sorry fürs Reinplatzen"
 @typing character="abigail" duration="5"
 @message id="m058_4" chat="group_island" sender="abigail" text="Ich hab ein Foto von deinem Boot gemacht, Kai. Sieht uralt aus"
 @typing character="kai" duration="3"

@@ -326,7 +326,7 @@
 @goto ep2_p4_c10_next
 :: ep2_p4_c10_next
 @typing character="mom" duration="10"
-@message id="ep2_p4_x1_m09" chat="dm_mom" sender="mom" text="die haustür ist entriegelt falls du einen atemzug frische luft brauchst. wandere nur nicht weit, schatz."
+@message id="ep2_p4_x1_m09" chat="dm_mom" sender="mom" text="die haustür ist offen, falls du frische luft brauchst. entferne dich nur nicht zu weit, schatz."
 @thought text="sie ist unten und stellt den wasserkocher auf, komplett blind für all das. gott, ich wünschte sie bliebe so."
 
 :: ep2_p4_scene6
@@ -547,7 +547,7 @@
 @if final_text_to_chloe == true
 @message id="ep2_p4_m160" chat="dm_sister" sender="sister" text="ich weiß du bist immer noch auf der leitung ich sehe es ausfallen"
 @else
-@message id="ep2_p4_m160" chat="dm_sister" sender="sister" text="hallo?? mein bildschirm macht auch komisches sachen antworte mir"
+@message id="ep2_p4_m160" chat="dm_sister" sender="sister" text="hallo?? mein bildschirm macht auch komische sachen, antworte mir"
 @endif
 @sound file="signal_lost_tone.mp3"
 @system_message chat="group_island" text="Signal verschlechtert sich: Teil-Jammer"
@@ -564,7 +564,7 @@
   @reply text="bleibt nah zusammen. haltet eure handys live. keiner von euch fällt ab."
     @goto ep2_p4_c08_r2
 :: ep2_p4_c08_r1
-@message id="ep2_p4_m164_r1" chat="group_island" sender="beatrice" text="sobald wir einen balken fangen lasse ich dich wissen versprochen"
+@message id="ep2_p4_m164_r1" chat="group_island" sender="beatrice" text="sobald wir wieder empfang haben, sage ich dir bescheid, versprochen"
 @message id="ep2_p4_m165_r1" chat="group_island" sender="abigail" text="buchstäblich nur einen punkt schicken oder irgendwas um zu beweisen wir sind okay"
 @goto ep2_p4_c08_next
 :: ep2_p4_c08_r2

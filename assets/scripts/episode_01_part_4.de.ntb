@@ -178,7 +178,7 @@
 @typing character="kathy" duration="5"
 @message id="m149_18" chat="group_island" sender="kathy" text="Hole Jessicas Notfallkontakt gerade aus der Schreibtischakte"
 @typing character="beatrice" duration="5"
-@message id="m149_19" chat="group_island" sender="beatrice" text="Jessicas Mama ist nicht wohl, also tritt sanft auf"
+@message id="m149_19" chat="group_island" sender="beatrice" text="Jessicas Mama ist nicht wohl, also Vorsicht"
 @typing character="kathy" duration="5"
 @message id="m149_20" chat="group_island" sender="kathy" text="Verstanden, ich werde es nicht klingen lassen, als würde die Welt untergehen"
 @delay seconds="3"

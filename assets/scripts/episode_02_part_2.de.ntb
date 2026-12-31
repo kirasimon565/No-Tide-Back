@@ -200,7 +200,7 @@
 @goto ep2_p2_c05_next
 :: ep2_p2_c05_r2
 @message id="ep2_p2_m050_r2" chat="dm_sister" sender="sister" text="danke dass du wenigstens ehrlich bleibst, mama zählt darauf dass ich stabil bleibe, also brauche ich die klare story"
-@message id="ep2_p2_m051_r2" chat="dm_sister" sender="sister" text="hau mich mit was immer los ist zu, im dunkeln gehalten zu werden ist das was wirklich mit meinem kopf schraubt"
+@message id="ep2_p2_m051_r2" chat="dm_sister" sender="sister" text="hau mich mit was immer los ist zu, nicht zu wissen was los ist macht mich wirklich fertig"
 :: ep2_p2_c05_next
 @typing character="sister" duration="4"
 @message id="ep2_p2_m052" chat="dm_sister" sender="sister" text="mama ruft mich gerade, sie will tee"
@@ -249,7 +249,7 @@
     @goto ep2_p2_c06_r2
 :: ep2_p2_c06_r1
 @message id="ep2_p2_m069_r1" chat="group_island" sender="beatrice" text="keine seele gesehen, habe auch nicht über meine schulter geschaut. wenn jemand herumhing blieb er außer sichtlinie"
-@message id="ep2_p2_m070_r1" chat="group_island" sender="abigail" text="stimmt. keine von uns hat nach geheimagenten gescannt während wir nur versuchten kaffee zu überleben"
+@message id="ep2_p2_m070_r1" chat="group_island" sender="abigail" text="stimmt. keine von uns hat nach geheimagenten ausschau gehalten, wir wollten nur den kaffee überleben"
 @goto ep2_p2_c06_next
 :: ep2_p2_c06_r2
 @message id="ep2_p2_m069_r2" chat="group_island" sender="beatrice" text="schau ich bin nicht beleidigt, ich bin nur das bequeme ziel das gerade vor allen sitzt"

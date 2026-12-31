@@ -365,7 +365,7 @@
 @typing character="maya" duration="6"
 @message id="ep2_p1_m099" chat="group_island" sender="maya" text="meine haare fallen mir genau ins gesicht und ich sehe nichts, ich spirale"
 @typing character="abigail" duration="6"
-@message id="ep2_p1_m100" chat="group_island" sender="abigail" text="binde sie einfach zurück, hattest du nicht früher ein haargummi an dir"
+@message id="ep2_p1_m100" chat="group_island" sender="abigail" text="bind sie einfach zurück, hattest du nicht vorhin ein haargummi dabei"
 @typing character="maya" duration="6"
 @message id="ep2_p1_m101" chat="group_island" sender="maya" text="irgendwo verloren, natürlich, weil diese nacht verflucht ist"
 @typing character="beatrice" duration="6"

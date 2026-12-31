@@ -233,7 +233,7 @@
 @typing character="beatrice" duration="6"
 @message id="ep2_p3_m059" chat="group_island" sender="beatrice" text="verliere es unter deinem atem wir sind das schon durchgegangen"
 @typing character="abigail" duration="6"
-@message id="ep2_p3_m060" chat="group_island" sender="abigail" text="silent panikken ist quasi unsere offizielle ästhetik jetzt"
+@message id="ep2_p3_m060" chat="group_island" sender="abigail" text="im stillen panikken ist quasi unsere offizielle ästhetik jetzt"
 @sound file="door_lock_click.mp3"
 @typing character="maya" duration="6"
 @message id="ep2_p3_m061" chat="group_island" sender="maya" text="war das das schloss hat jemand gerade den riegel an der tür gedreht"
@@ -329,7 +329,7 @@
 @if ep2_kathy_found_door == true
 @message id="ep2_p3_m092" chat="secret_relay" sender="kathy" text="der erste zugangspunkt ist immer noch unentriegelt von früher, sub-level b ist frei"
 @else
-@message id="ep2_p3_m092" chat="secret_relay" sender="kathy" text="dieser erste eingang war schon unentriegelt"
+@message id="ep2_p3_m092" chat="secret_relay" sender="kathy" text="die erste eingangstür war schon unverriegelt"
 @endif
 @message id="ep2_p3_m093" chat="secret_relay" sender="beatrice" text="maya ist im dunkeln über das relay, wir müssen sie einweihen bevor wir uns bewegen"
 @message id="ep2_p3_m094" chat="secret_relay" sender="abigail" text="sag es ihr oder behalte es vor ihr, sie wird sowieso bemerken dass wir alle auf unsere bildschirme starren"

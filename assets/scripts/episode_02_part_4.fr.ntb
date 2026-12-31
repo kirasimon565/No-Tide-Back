@@ -307,7 +307,7 @@
 @typing character="mom" duration="6"
 @message id="ep2_p4_x1_m01" chat="dm_mom" sender="mom" text="tu es debout toute la nuit. chloe s’est enfin assoupie il y a environ une heure."
 @typing character="mom" duration="6"
-@message id="ep2_p4_x1_m02" chat="dm_mom" sender="mom" text="bea a-t-elle donné de ses nouvelles ? elle appelle habituellement après l’arrivée, même tard."
+@message id="ep2_p4_x1_m02" chat="dm_mom" sender="mom" text="Bea a donné signe de vie ? Elle appelle toujours après l’arrivée, même tard."
 @delay seconds="4"
 @choice id="ep2_p4_c10"
   @reply text="pas encore. le service est nul là-bas. elle va bien, maman."

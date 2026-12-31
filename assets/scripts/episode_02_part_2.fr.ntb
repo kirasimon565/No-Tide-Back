@@ -200,7 +200,7 @@
 @goto ep2_p2_c05_next
 :: ep2_p2_c05_r2
 @message id="ep2_p2_m050_r2" chat="dm_sister" sender="sister" text="merci de garder ça réel au moins, maman compte sur moi pour rester stable donc j’ai besoin de la vraie histoire"
-@message id="ep2_p2_m051_r2" chat="dm_sister" sender="sister" text="balance-moi ce qui se passe, être gardée dans le noir c’est ce qui me dérange vraiment la tête"
+@message id="ep2_p2_m051_r2" chat="dm_sister" sender="sister" text="balance-moi ce qui se passe, rester dans le noir, c’est ça qui me prend la tête"
 :: ep2_p2_c05_next
 @typing character="sister" duration="4"
 @message id="ep2_p2_m052" chat="dm_sister" sender="sister" text="maman m’appelle là tout de suite elle veut du thé"
@@ -249,7 +249,7 @@
     @goto ep2_p2_c06_r2
 :: ep2_p2_c06_r1
 @message id="ep2_p2_m069_r1" chat="group_island" sender="beatrice" text="je n’ai vu personne, je ne regardais pas non plus par-dessus mon épaule. si quelqu’un traînait il est resté hors de ma ligne de vue"
-@message id="ep2_p2_m070_r1" chat="group_island" sender="abigail" text="vrai. aucune de nous ne scannait pour des agents secrets en essayant juste de survivre au café"
+@message id="ep2_p2_m070_r1" chat="group_island" sender="abigail" text="vrai. on scannait pas les agents secrets, on essayait juste de survivre au café"
 @goto ep2_p2_c06_next
 :: ep2_p2_c06_r2
 @message id="ep2_p2_m069_r2" chat="group_island" sender="beatrice" text="regarde je ne suis pas offensée, je suis juste la cible pratique assise juste devant tout le monde là tout de suite"
@@ -367,7 +367,7 @@
 @if ep2_abigail_hallucinating == true
 @message id="ep2_p2_m109" chat="group_island" sender="abigail" text="le chiffon m’écrase il pèse une tonne me pousse droit à travers le lit"
 @typing character="beatrice" duration="6"
-@message id="ep2_p2_m110" chat="group_island" sender="beatrice" text="c’est juste une serviette mouillée ce n’est rien répète-le-moi"
+@message id="ep2_p2_m110" chat="group_island" sender="beatrice" text="c’est juste une serviette mouillée, c’est rien. répète-le-moi"
 @typing character="abigail" duration="6"
 @message id="ep2_p2_m111" chat="group_island" sender="abigail" text="juste une serviette mouillée… ça ne semble pas léger du tout"
 @else
