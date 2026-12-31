@@ -66,7 +66,7 @@ rule, and script writers own the lift — see `docs/script-reference.md`.)
   (`#8E8E93`; green `#34C759` with a 2s opacity pulse when
   `secret_team_unlocked`). Unread: `#1C1C1E` fill + 6px `#0A84FF` dot
   right of the avatar. No thumbnails, badges or exclamation marks.
-- **Signal Tuner (§5):** inside the unchanged `HackingToolScreen` contract
+- **Signal Tuner (§5):** inside the unchanged `TerminalScreen` contract
   (`HackingRequest`, manual mode, abandon = back, 10-coin bypass,
   `resolvePuzzle`). `difficulty="easy"` keeps the Episode 1 carrier grid
   byte-for-byte — shipped saves interpret its success/fail branches.

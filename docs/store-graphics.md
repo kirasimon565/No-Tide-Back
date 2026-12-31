@@ -12,7 +12,7 @@ has usually failed on that, or on a PNG that still has an alpha channel.
 
 So the screens themselves are rendered: `screen_capture_test.dart` mounts the
 real `ChatRoomScreen`, `PhoneInboxScreen`, `EvidenceVaultScreen`,
-`HackingToolScreen` and the `ChoiceDrawer` against a seeded local mirror, lays
+`TerminalScreen` and the `ChoiceDrawer` against a seeded local mirror, lays
 them out at the app's real 360x640 logical size the way a 1080p phone renders
 them, and rasterises at 3x to exactly **1080x1920** (9:16).
 

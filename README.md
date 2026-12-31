@@ -160,7 +160,7 @@ aliases onto these so nothing can drift back to the old look.
 | 3 | Player identity (name + pronouns) | `ui/screens/player_setup_screen.dart` |
 | 4 | Simulated phone inbox (9 threads) | `ui/screens/phone_inbox_screen.dart` |
 | 5 | Chat room (script playback + choices) | `ui/screens/chat_room_screen.dart` |
-| 6 | Hacking & decryption tool | `ui/screens/hacking_tool_screen.dart` |
+| 6 | Terminal — signal tuner & decryption | `ui/screens/terminal_screen.dart` |
 | 7 | Evidence vault & case board | `ui/screens/evidence_vault_screen.dart` |
 | 8 | Store & Multimedia Package sheet | `ui/widgets/store_modal_sheet.dart` |
 | 9 | Episode end stinger → Episode 2 waiting hub | `ui/screens/episode_end_screen.dart`, `ui/screens/episode_waiting_screen.dart` |
