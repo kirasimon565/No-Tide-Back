@@ -1675,6 +1675,146 @@ Future<void> main() async {
       ),
     );
 
+    // 4b. The terminal shell itself: prompt, tutorial, gating, header
+    // signal, and both tools. The mock prefs start without
+    // `terminal_tutorial_seen`, so the first menu pump is a first launch:
+    // `cat readme.txt` auto-runs behind the guided hint card.
+    await _capture(
+      tester,
+      'review-terminal-tutorial',
+      const TerminalScreen.menu(),
+    );
+
+    final SharedPreferences termPrefs =
+        await SharedPreferences.getInstance();
+    await termPrefs.setBool('terminal_tutorial_seen', true);
+
+    // Returning player: listing, suggestion chips, prompt line.
+    await _capture(
+      tester,
+      'review-terminal-menu',
+      const TerminalScreen.menu(),
+    );
+
+    // Typed `ls`: the echo line and a fresh listing at the foot.
+    await _capture(
+      tester,
+      'review-terminal-typed-ls',
+      const TerminalScreen.menu(),
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.enterText(find.byType(TextField), 'ls');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        for (int i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 120));
+        }
+      },
+    );
+
+    // Tap-to-insert: tapping the row puts `./decrypt_tool.sh` on the
+    // prompt line with the cursor after it — it does not run.
+    await _capture(
+      tester,
+      'review-terminal-insert',
+      const TerminalScreen.menu(),
+      runPrepareAsync: false,
+      prepare: () async {
+        final Finder row = find.descendant(
+          of: find.byType(ListView),
+          matching: find.textContaining('./decrypt_tool.sh'),
+        );
+        await tester.ensureVisible(row.first);
+        await tester.tap(row.first);
+        for (int i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 120));
+        }
+      },
+    );
+
+    // Header SIG under a story jammer: one red bar where four stood.
+    await _capture(
+      tester,
+      'review-terminal-jammer',
+      const TerminalScreen.menu(),
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(TerminalScreen));
+        ProviderScope.containerOf(context)
+            .read(gameStateProvider.notifier)
+            .onEnvironment(network: 'JAMMER');
+      },
+    );
+
+    // Episode 2 relay: decrypt locked, tuner live. Typing the locked
+    // script answers diegetically instead of launching. The active save
+    // is restored exactly after the shot.
+    final GameSaveState? activeBefore = isar.activeSave;
+    await isar.saveActive(
+      (activeBefore ?? const GameSaveState()).copyWith(partNumber: 5),
+    );
+    await _capture(
+      tester,
+      'review-terminal-ep2-locked',
+      const TerminalScreen.menu(),
+      runPrepareAsync: false,
+      prepare: () async {
+        await tester.enterText(find.byType(TextField), './decrypt_tool.sh');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        for (int i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 120));
+        }
+      },
+    );
+    await isar.saveActive(activeBefore ?? const GameSaveState());
+
+    // The tools themselves, as the prompt launches them.
+    await _capture(
+      tester,
+      'review-terminal-decrypt',
+      const TerminalScreen(
+        puzzleId: 'manual_decrypt_home',
+        difficulty: 'easy',
+        targetFile: '',
+        manual: true,
+        forceTool: TerminalTool.decrypt,
+      ),
+    );
+    await _capture(
+      tester,
+      'review-terminal-tuner',
+      const TerminalScreen(
+        puzzleId: 'manual_relay_probe',
+        difficulty: 'medium',
+        targetFile: 'vid_abigail_corrupted_01.mp4',
+        manual: true,
+      ),
+    );
+
+    // Localized prompt screens, and the tuner in German.
+    await _capture(
+      tester,
+      'review-terminal-menu-de',
+      const TerminalScreen.menu(),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'review-terminal-menu-fr',
+      const TerminalScreen.menu(),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'review-terminal-tuner-de',
+      const TerminalScreen(
+        puzzleId: 'manual_relay_probe',
+        difficulty: 'medium',
+        targetFile: 'vid_abigail_corrupted_01.mp4',
+        manual: true,
+      ),
+      hostWrapper: _hostGerman,
+    );
+
     // 5. A one-to-one relay.
     // Choice pending, so the round-6 panel (notched top, anchor avatar
     // in the scoop) is in frame; the seeded hook places the state the
