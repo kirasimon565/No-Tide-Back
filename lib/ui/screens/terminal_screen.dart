@@ -926,7 +926,7 @@ class _TerminalMenuState extends ConsumerState<_TerminalMenu>
               child: ListView(
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                children: _booted ? _out : const <Widget>[],
+                children: _booted ? List<Widget>.of(_out) : const <Widget>[],
               ),
             ),
             if (_tutorialActive) _tutorialCard(),
