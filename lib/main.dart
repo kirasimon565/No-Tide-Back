@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +47,17 @@ Future<void> main() async {
     // as soon as Firebase is available.
     Report.log('Firebase.initializeApp failed: $error');
   }
+
+  // Rewarded ads (store sheet free coins). Fire-and-forget behind its own
+  // failure log: a missing or failed AdMob init must never block boot, and
+  // the store sheet simply keeps its ad button inert until an ad loads.
+  unawaited(() async {
+    try {
+      await MobileAds.instance.initialize();
+    } catch (error) {
+      Report.log('MobileAds.initialize failed: $error');
+    }
+  }());
 
   // Crash reporting starts before anything else can throw, and is awaited so a
   // crash in the first frames is still reported. It swallows its own failures:

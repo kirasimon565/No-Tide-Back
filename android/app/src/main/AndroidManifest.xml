@@ -56,6 +56,12 @@
             </intent-filter>
         </activity>
 
+        <!-- AdMob: rewarded ads in the store sheet. Without the publisher
+             App ID, MobileAds.instance.initialize() fails at startup. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-4711204467923680~8050878119" />
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

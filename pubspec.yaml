@@ -24,6 +24,10 @@ dependencies:
   cloud_firestore: ^5.4.4
   google_sign_in: ^7.2.0
 
+  # Rewarded ads: the free-coin rail in the store sheet. Coins are granted
+  # only by the Cloudflare Worker (worker/), never by the client.
+  google_mobile_ads: ^9.3.0
+
   # Local, offline-first mirror of Firestore state (threads, messages, evidence, saves)
   path_provider: ^2.1.4
   shared_preferences: ^2.3.2

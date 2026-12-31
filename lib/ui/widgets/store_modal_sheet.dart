@@ -12,7 +12,9 @@ import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../services/game_store.dart';
 import '../../services/play_billing.dart';
+import '../../services/backend_api.dart';
 import '../../services/play_verifier.dart';
+import '../../services/reward_ad_service.dart';
 import 'common_widgets.dart';
 
 /// Screen 8 — the relay store surface.
@@ -82,6 +84,13 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
     super.initState();
     unawaited(_loadPrices());
     unawaited(_checkPendingOrders());
+    unawaited(_initRewardAds());
+  }
+
+  @override
+  void dispose() {
+    _rewardAds?.dispose();
+    super.dispose();
   }
 
   /// Ask Play whether a previous payment is still clearing.
@@ -171,6 +180,113 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   /// with no grant. The last version of this screen showed "Error — You already
   /// own this item" for a payment Play had refused, which named neither cause.
   String? _diagnostic;
+
+  /// Rewarded-ad state.
+  ///
+  /// The Worker (see worker/) is the authority for the daily cap and for
+  /// minting the coins; [_adsWatchedToday] is only the local mirror that
+  /// lets the button disable itself without a round trip. A 429 at claim
+  /// time pins the mirror back to the cap.
+  RewardAdService? _rewardAds;
+  int _adsWatchedToday = 0;
+  bool _adBusy = false;
+
+  /// Reads the local mirror and warms the first rewarded ad (Android only;
+  /// elsewhere the service is null and the button stays inert).
+  Future<void> _initRewardAds() async {
+    final int watched = await AdRewardLocal.watchedToday();
+    if (!mounted) return;
+    setState(() => _adsWatchedToday = watched);
+    _rewardAds = RewardAdService.create();
+    unawaited(_rewardAds?.preload());
+  }
+
+  /// Tap target for the ad button: show one rewarded ad; the reward claim
+  /// itself runs through [_claimAdReward] when AdMob reports it earned.
+  Future<void> _onWatchAd(String? uid) async {
+    final RewardAdService? ads = _rewardAds;
+    if (_adBusy || uid == null || ads == null) return;
+    setState(() => _adBusy = true);
+    try {
+      await ads.showRewarded(onReward: () => _claimAdReward(uid));
+    } catch (error) {
+      debugPrint('StoreModalSheet: rewarded ad failed: $error');
+    } finally {
+      if (mounted) setState(() => _adBusy = false);
+    }
+  }
+
+  /// The ONLY path from a watched ad to coins: the Worker re-checks the
+  /// daily cap from Firestore and mints server-side. The economy stream
+  /// then shows the new balance; this sheet only mirrors the outcome.
+  Future<void> _claimAdReward(String uid) async {
+    final RewardClaim result = await const BackendApi().claimAdReward(uid);
+    if (!mounted) return;
+    switch (result) {
+      case RewardClaim.granted:
+        setState(() {
+          _adsWatchedToday += 1;
+          _phase = _Phase.done;
+          _messageIsError = false;
+          _message = context.tr('store.watch_ad_granted');
+          _diagnostic = null;
+        });
+        unawaited(AdRewardLocal.record(_adsWatchedToday));
+      case RewardClaim.limitReached:
+        setState(() {
+          _adsWatchedToday = BackendApi.adDailyLimit;
+          _phase = _Phase.done;
+          _messageIsError = false;
+          _message = context.tr('store.watch_ad_limit');
+          _diagnostic = null;
+        });
+        unawaited(AdRewardLocal.record(_adsWatchedToday));
+      case RewardClaim.unavailable:
+        setState(() {
+          _phase = _Phase.failed;
+          _messageIsError = true;
+          _message = context.tr('store.watch_ad_error');
+          _diagnostic = null;
+        });
+    }
+  }
+
+  /// The free-coins rail under the coin packs. Disabled while an ad, a
+  /// claim, or the daily cap says no; at the cap it carries the limit as a
+  /// tooltip and a caption (spec wording) so the reason is one long-press
+  /// or one glance away.
+  Widget _rewardAdButton(BuildContext context, PlayerEconomyState economy) {
+    final bool limitReached = _adsWatchedToday >= BackendApi.adDailyLimit;
+    final bool disabled = _adBusy || limitReached || !economy.isSignedIn;
+    final ConsoleButton button = ConsoleButton(
+      label: context.tr('store.watch_ad'),
+      icon: Icons.play_circle_outline_rounded,
+      muted: disabled,
+      busy: _adBusy,
+      height: 46,
+      onPressed: disabled ? null : () => _onWatchAd(economy.user?.uid),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (limitReached)
+          Tooltip(message: context.tr('store.watch_ad_limit'), child: button)
+        else
+          button,
+        if (limitReached) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            context.tr('store.watch_ad_limit'),
+            textAlign: TextAlign.center,
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 12.5,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 
   /// The purchase sentence in the reader's language: the billing
   /// layer's keyed message when it brought one, else its raw text,
@@ -470,6 +586,13 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                         : card,
                   );
                 }),
+              ],
+
+              // Free coins, honestly slow: three rewarded ads a day, minted
+              // by the Worker only. Below the packs so paid remains primary.
+              if (StoreSkus.paidEconomyEnabled) ...<Widget>[
+                const SizedBox(height: 4),
+                _rewardAdButton(context, economy),
               ],
 
               if (_busySku != null) ...<Widget>[

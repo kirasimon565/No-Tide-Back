@@ -1,0 +1,17 @@
+# No Tide Back API — purchase verification + rewarded-ad rewards.
+# Deploy instructions: see README.md in this folder.
+name = "no-tide-back-api"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Custom domain: Cloudflare provisions the DNS record automatically when
+# the zone (pp.ua) is on this account. Set workers_dev=false so the
+# *.workers.dev URL stays disabled and this domain is the only entry point.
+workers_dev = false
+
+# Web APIs only (fetch, crypto.subtle, TextEncoder, URLSearchParams).
+# Deliberately NO nodejs_compat flag: worker.js must never import Node
+# built-ins, and this config keeps it that way by construction.
+[[routes]]
+pattern = "api.eyeswatching-games.pp.ua"
+custom_domain = true
