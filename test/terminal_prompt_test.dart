@@ -287,10 +287,32 @@ void main() {
       findsNothing,
       reason: 'ep1 submit launched the tuner instead of locking it',
     );
-    await _scrollToFoot(
-      tester,
+    expect(
       find.textContaining('is not available on this relay'),
+      findsOneWidget,
     );
+    expect(find.text('[ RUN TRANSMISSION ]'), findsNothing);
+  });
+
+  testWidgets('(e0) EN locked tuner, DE-test twin with pre-asserts',
+      (tester) async {
+    _usePhoneSize(tester);
+    await _pumpMenu(tester);
+
+    expect(
+      find.textContaining('(locked)', findRichText: true),
+      findsWidgets,
+    );
+    final ProviderContainer c0 = ProviderScope.containerOf(
+      tester.element(find.byType(TerminalScreen)),
+    );
+    expect(
+      c0.read(gameStateProvider.notifier).playerEpisode,
+      1,
+      reason: 'Episode 1 save must resolve before the gating asserts',
+    );
+
+    await _submit(tester, './signal_tuner.sh');
     expect(
       find.textContaining('is not available on this relay'),
       findsOneWidget,
