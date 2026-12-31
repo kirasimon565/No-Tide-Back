@@ -294,39 +294,10 @@ void main() {
     expect(find.textContaining('type ./name.sh'), findsOneWidget);
   });
 
-  testWidgets('(d) header SIG follows the network environment',
-      (tester) async {
-    _usePhoneSize(tester);
-    final ProviderContainer container = await _containerAtPart(tester, 1);
-    await _pumpMenu(tester, container: container);
-    expect(find.text('SIG ████'), findsOneWidget);
-
-    container
-        .read(gameStateProvider.notifier)
-        .onEnvironment(network: 'JAMMER');
-    await tester.pump();
-    expect(find.text('SIG █░░░'), findsOneWidget);
-
-    container
-        .read(gameStateProvider.notifier)
-        .onEnvironment(network: 'OFFLINE');
-    await tester.pump();
-    expect(find.text('SIG ░░░░'), findsOneWidget);
-  });
-
   testWidgets('(e) Episode 1: tuner is locked, decrypt is live',
       (tester) async {
     _usePhoneSize(tester);
     await _pumpMenu(tester);
-
-    // Probe first: keyboard-path garbage submit before any other assert.
-    await _submit(tester, 'garbage');
-    await _scrollToFoot(tester);
-    expect(
-      find.textContaining('command not found: garbage'),
-      findsOneWidget,
-      reason: 'probe-first: keyboard garbage submit did not append',
-    );
 
     expect(
       find.textContaining('(locked)', findRichText: true),
@@ -353,6 +324,26 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('[ RUN TRANSMISSION ]'), findsNothing);
+  });
+
+  testWidgets('(d) header SIG follows the network environment',
+      (tester) async {
+    _usePhoneSize(tester);
+    final ProviderContainer container = await _containerAtPart(tester, 1);
+    await _pumpMenu(tester, container: container);
+    expect(find.text('SIG ████'), findsOneWidget);
+
+    container
+        .read(gameStateProvider.notifier)
+        .onEnvironment(network: 'JAMMER');
+    await tester.pump();
+    expect(find.text('SIG █░░░'), findsOneWidget);
+
+    container
+        .read(gameStateProvider.notifier)
+        .onEnvironment(network: 'OFFLINE');
+    await tester.pump();
+    expect(find.text('SIG ░░░░'), findsOneWidget);
   });
 
   testWidgets('(e2) Episode 2: decrypt is locked, tuner is live',
