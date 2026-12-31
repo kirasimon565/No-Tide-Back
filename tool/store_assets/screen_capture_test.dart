@@ -2,7 +2,7 @@
 //
 // Not a test: a renderer, run from .github/workflows/store-assets.yml. It mounts
 // the actual screens the player gets - ChatRoomScreen, PhoneInboxScreen,
-// EvidenceVaultScreen, HackingToolScreen, CharacterProfileScreen - against a
+// EvidenceVaultScreen, TerminalScreen, CharacterProfileScreen - against a
 // seeded local mirror, so the store shows the app rather than a mockup of it.
 //
 // Everything here exists to get round one fact of the Flutter test host: async
@@ -52,7 +52,7 @@ import 'package:no_tide_back/ui/screens/character_profile_screen.dart';
 import 'package:no_tide_back/ui/screens/chat_room_screen.dart';
 import 'package:no_tide_back/ui/screens/dead_reckoning_screen.dart';
 import 'package:no_tide_back/ui/screens/evidence_vault_screen.dart';
-import 'package:no_tide_back/ui/screens/hacking_tool_screen.dart';
+import 'package:no_tide_back/ui/screens/terminal_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_home_screen.dart';
 import 'package:no_tide_back/ui/screens/phone_inbox_screen.dart';
 import 'package:no_tide_back/ui/screens/player_setup_screen.dart';
@@ -1667,7 +1667,7 @@ Future<void> main() async {
     await _capture(
       tester,
       'phone-4',
-      const HackingToolScreen(
+      const TerminalScreen(
         puzzleId: 'p_maya_vent',
         difficulty: 'medium',
         targetFile: 'img_maya_vent_hallway.jpg',
