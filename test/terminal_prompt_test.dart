@@ -151,7 +151,7 @@ Future<void> _scrollToFoot(WidgetTester tester) async {
       matching: find.byType(Scrollable),
     ),
   );
-  scrollable.jumpTo(scrollable.position.maxScrollExtent);
+  scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
 }

@@ -1739,7 +1739,7 @@ Future<void> main() async {
             matching: find.byType(Scrollable),
           ),
         );
-        foot.jumpTo(foot.position.maxScrollExtent);
+        foot.position.jumpTo(foot.position.maxScrollExtent);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(
@@ -1827,7 +1827,7 @@ Future<void> main() async {
             matching: find.byType(Scrollable),
           ),
         );
-        foot.jumpTo(foot.position.maxScrollExtent);
+        foot.position.jumpTo(foot.position.maxScrollExtent);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(
