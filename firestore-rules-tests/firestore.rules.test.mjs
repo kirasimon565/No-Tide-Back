@@ -51,29 +51,58 @@ async function seedPlayer(uid, extra = {}) {
   });
 }
 
-test('owners can write their player economy fields; other users cannot', async () => {
+test('stage 2: client cannot mint coins/entitlements; spends and profile writes pass; other users cannot', async () => {
   const alice = testEnv.authenticatedContext('alice').firestore();
   const player = playerDoc(alice, 'alice');
 
+  // Create at zero economy passes (matches ensurePlayerDocument: coins 0,
+  // multimediaUnlocked false).
   await assertSucceeds(setDoc(player, {
+    coins: 0,
+    multimediaUnlocked: false,
+    displayName: 'Alice',
+    updatedAt: serverTimestamp(),
+  }));
+
+  // Minting at create time is denied.
+  await assertFails(setDoc(playerDoc(alice, 'alice2'), {
     coins: 750,
     multimediaUnlocked: true,
     unlockedEntitlements: ['multimedia'],
-    clientMetadata: { source: 'play-purchase' },
-    updatedAt: serverTimestamp(),
   }));
-  const created = await assertSucceeds(getDoc(player));
-  assert.equal(created.data().coins, 750);
-  assert.equal(created.data().multimediaUnlocked, true);
+  await assertFails(setDoc(playerDoc(alice, 'alice3'), {
+    coins: 0,
+    adsWatchedToday: 3,
+    lastAdDate: '2026-01-01',
+  }));
 
+  // Seed a Worker-granted balance (rules disabled, as the Worker bypasses
+  // them via IAM), then exercise the client-side paths.
+  await seedPlayer('alice', { coins: 750 });
+
+  // Spending (decrease) passes; the balance really moves.
   await assertSucceeds(updateDoc(player, {
-    coins: 1200,
-    multimediaUnlocked: false,
+    coins: 650,
     updatedAt: serverTimestamp(),
   }));
-  const updated = await assertSucceeds(getDoc(player));
-  assert.equal(updated.data().coins, 1200);
-  assert.equal(updated.data().multimediaUnlocked, false);
+  assert.equal((await assertSucceeds(getDoc(player))).data().coins, 650);
+
+  // Same-value economy rewrites alongside profile writes pass (diff-based).
+  await assertSucceeds(updateDoc(player, {
+    coins: 650,
+    multimediaUnlocked: false,
+    profile: { displayName: 'Alice' },
+    updatedAt: serverTimestamp(),
+  }));
+
+  // Increases and entitlement/ad-counter changes are denied.
+  await assertFails(updateDoc(player, { coins: 651 }));
+  await assertFails(updateDoc(player, { coins: 1200, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(player, { multimediaUnlocked: true }));
+  await assertFails(updateDoc(player, { unlockedEntitlements: ['multimedia_pack'] }));
+  await assertFails(updateDoc(player, { adsWatchedToday: 1 }));
+  await assertFails(updateDoc(player, { lastAdDate: '2026-01-02' }));
+  assert.equal((await assertSucceeds(getDoc(player))).data().coins, 650);
 
   const bob = testEnv.authenticatedContext('bob').firestore();
   await assertFails(getDoc(playerDoc(bob, 'alice')));
