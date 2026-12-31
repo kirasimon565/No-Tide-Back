@@ -312,6 +312,31 @@ void main() {
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
 
+    int delegateLen() {
+      final SliverList sl =
+          tester.widget<SliverList>(find.byType(SliverList));
+      final SliverChildListDelegate d =
+          sl.delegate as SliverChildListDelegate;
+      return d.children.length;
+    }
+
+    Object delegateList() {
+      final SliverList sl =
+          tester.widget<SliverList>(find.byType(SliverList));
+      final SliverChildListDelegate d =
+          sl.delegate as SliverChildListDelegate;
+      return d.children;
+    }
+
+    final Object listBefore = delegateList();
+    final int lenBefore = delegateLen();
+    final int builtBefore = find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Padding, skipOffstage: false),
+        )
+        .evaluate()
+        .length;
     await tester.enterText(find.byType(TextField), './signal_tuner.sh');
     final TextField fld =
         tester.widget<TextField>(find.byType(TextField));
@@ -340,15 +365,22 @@ void main() {
     final bool anyOffstage = tester
         .widgetList<Offstage>(find.byType(Offstage, skipOffstage: false))
         .any((Offstage o) => o.offstage);
+    final int builtAfter = find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Padding, skipOffstage: false),
+        )
+        .evaluate()
+        .length;
     expect(
-      'U=$hasUnavail NF=$hasNotFound ECHO=$hasEchoRich '
-      'plainN=${plains.length} ctrlNow="${fld.controller!.text}" '
-      'routeCur=${route?.isCurrent} routeOff=${route?.offstage} '
-      'routeActive=${route?.isActive} anyOffstage=$anyOffstage '
-      'offN=${tester.widgetList(find.byType(Offstage, skipOffstage: false)).length} '
-      'navs=${tester.widgetList(find.byType(Navigator)).length}',
+      'U=$hasUnavail ECHO=$hasEchoRich plainN=${plains.length} '
+      'ctrlNow="${fld.controller!.text}" '
+      'len=$lenBefore->${delegateLen()} '
+      'sameList=${identical(listBefore, delegateList())} '
+      'built=$builtBefore->$builtAfter '
+      'routeCur=${route?.isCurrent}',
       contains('PROBE-NEVER'),
-      reason: 'nuclear diagnostic 6',
+      reason: 'nuclear diagnostic 7',
     );
   });
 
