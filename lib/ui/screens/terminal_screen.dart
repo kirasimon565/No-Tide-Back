@@ -1503,6 +1503,7 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
   bool _succeeded = false;
   bool _bypassed = false;
   bool _charging = false;
+  bool _abandonPopped = false;
   double _lastAudioAt = 0;
 
   // Captured in initState: `ref` is not safe to read inside dispose().
@@ -1568,16 +1569,22 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
     if (!mounted || _finished) return;
 
     _elapsed += dt;
+    // The clock runs through lockouts (only the controls are frozen), so
+    // the readout and the timeout derive from _elapsed every tick. A
+    // bypass charge in flight defers the timeout until it settles, so a
+    // completed spend is never swallowed by an already-finished puzzle.
+    _secondsLeft = math.max(
+      0,
+      SignalTunerMath.secondsFor(widget.difficulty) - _elapsed.floor(),
+    );
+    if (_secondsLeft <= 0 && !_charging) {
+      _finish(success: false);
+      return;
+    }
     if (_locked) {
       _lockoutLeft = math.max(0, _lockoutLeft - dt);
       if (_lockoutLeft == 0) {
         setState(() => _log.add(context.tr('sig.log_unlocked')));
-      }
-    } else {
-      _secondsLeft = SignalTunerMath.secondsFor(widget.difficulty) - _elapsed.floor();
-      if (_secondsLeft <= 0) {
-        _finish(success: false);
-        return;
       }
     }
 
@@ -1649,8 +1656,13 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
   }
 
   void _finish({required bool success, bool bypass = false, bool abandoned = false}) {
+    // While a bypass charge is in flight, abandon is ignored until it
+    // settles; otherwise the spend lands on an abandoned puzzle.
+    if (abandoned && _charging) return;
     if (_finished) {
-      if (abandoned && mounted) Navigator.of(context).pop();
+      // A finished puzzle can still be left via abandon (e.g. the header
+      // close on the result screen), but only ever pop once.
+      if (abandoned) _popOnce();
       return;
     }
     setState(() {
@@ -1680,32 +1692,43 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
         notifier.resolvePuzzle(success ? 'success' : 'fail');
       }
     }
-    if (abandoned && mounted) Navigator.of(context).pop();
+    if (abandoned) _popOnce();
+  }
+
+  void _popOnce() {
+    if (_abandonPopped || !mounted) return;
+    _abandonPopped = true;
+    Navigator.of(context).pop();
   }
 
   Future<void> _autoBypass() async {
     if (_charging || _finished) return;
+    // _charging is held only across the spend itself: the timeout and
+    // abandon paths defer to it, so coins are never taken for a puzzle that
+    // has already failed, timed out, or been left. The store sheet (shown
+    // when the balance is short and nothing was spent) runs outside it.
     _charging = true;
+    bool? unlocked;
     try {
-      final bool? unlocked =
+      unlocked =
           await ref.read(economyProvider.notifier).unlockPremiumAction(10);
-      if (!mounted) return;
-      if (unlocked == true) {
-        _finish(success: true, bypass: true);
-        return;
-      }
-      if (unlocked == null) {
-        final PlayerEconomyState economy = ref.read(economyProvider);
-        final String message = economy.lastErrorKey != null
-            ? context.tr(economy.lastErrorKey!)
-            : (economy.lastError ?? context.tr('economy.signin_reconnect'));
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-        return;
-      }
-      await showStoreModalSheet(context, missingCoins: 10);
     } finally {
       _charging = false;
     }
+    if (!mounted || _finished) return;
+    if (unlocked == true) {
+      _finish(success: true, bypass: true);
+      return;
+    }
+    if (unlocked == null) {
+      final PlayerEconomyState economy = ref.read(economyProvider);
+      final String message = economy.lastErrorKey != null
+          ? context.tr(economy.lastErrorKey!)
+          : (economy.lastError ?? context.tr('economy.signin_reconnect'));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    await showStoreModalSheet(context, missingCoins: 10);
   }
 
   Widget _cmdLine(String text) {
@@ -1953,7 +1976,11 @@ class _SignalTunerToolState extends ConsumerState<_SignalTunerTool>
                       const SizedBox(height: 4),
                       Center(
                         child: GestureDetector(
-                          onTap: () => _finish(success: false),
+                          // Ignored while a bypass charge is settling, so
+                          // the spend is never taken for an aborted puzzle.
+                          onTap: () {
+                            if (!_charging) _finish(success: false);
+                          },
                           behavior: HitTestBehavior.opaque,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),
