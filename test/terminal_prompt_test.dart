@@ -348,7 +348,7 @@ void main() {
     expect(
       'pre="${fPre.controller!.text}" '
       'echo=$echoBefore->$echoAfter '
-      'cmd=$cmdSensitive pads=$padsBefore->$padsAfter '
+      'pads=$padsBefore->$padsAfter '
       'ctrl="${f2.controller!.text}"',
       contains('PROBE-NEVER'),
       reason: 'nuclear diagnostic',
