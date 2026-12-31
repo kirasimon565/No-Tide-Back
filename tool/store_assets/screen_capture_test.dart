@@ -1727,9 +1727,25 @@ Future<void> main() async {
         // (the prompt widget tests cover the real keyboard path).
         final TextField field =
             tester.widget<TextField>(find.byType(TextField));
+        expect(field.onSubmitted, isNotNull);
         field.controller!.text = 'ls';
         await tester.pump();
         field.onSubmitted?.call('ls');
+        await tester.pump();
+        // Foot the list so the echo + fresh listing are built in frame.
+        final ScrollableState foot = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        foot.jumpTo(foot.position.maxScrollExtent);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.textContaining('@relay:~\$ ls', findRichText: true),
+          findsOneWidget,
+        );
         for (int i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 120));
         }
@@ -1800,9 +1816,24 @@ Future<void> main() async {
         }
         final TextField field =
             tester.widget<TextField>(find.byType(TextField));
+        expect(field.onSubmitted, isNotNull);
         field.controller!.text = './decrypt_tool.sh';
         await tester.pump();
         field.onSubmitted?.call('./decrypt_tool.sh');
+        await tester.pump();
+        final ScrollableState foot = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        foot.jumpTo(foot.position.maxScrollExtent);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          find.textContaining('is not available on this relay'),
+          findsOneWidget,
+        );
         for (int i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 120));
         }

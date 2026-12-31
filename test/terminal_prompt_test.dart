@@ -130,6 +130,32 @@ String _plainTail(WidgetTester tester) {
   return 'PLAIN<${pick(texts)}> RICH<${pick(rich)}>';
 }
 
+/// Submits through the field's controller + onSubmitted. The keyboard
+/// path (enterText + done) delivered an empty command in the gating
+/// tests only, leaving the echo-only trace in the tree.
+Future<void> _submitDirect(WidgetTester tester, String command) async {
+  final TextField field = tester.widget<TextField>(find.byType(TextField));
+  field.controller!.text = command;
+  await tester.pump();
+  field.onSubmitted?.call(command);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+/// Scrolls the terminal list to its foot so freshly appended lines
+/// are built before asserting on them.
+Future<void> _scrollToFoot(WidgetTester tester) async {
+  final ScrollableState scrollable = tester.state<ScrollableState>(
+    find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  scrollable.jumpTo(scrollable.position.maxScrollExtent);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
 Future<void> _submit(WidgetTester tester, String command) async {
   await tester.enterText(find.byType(TextField), command);
   await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -299,8 +325,13 @@ void main() {
       1,
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
-    await _submit(tester, './signal_tuner.sh');
+    await _submitDirect(tester, './signal_tuner.sh');
+    await _scrollToFoot(tester);
     expect(_plainTail(tester), contains('is not available on this relay'));
+    expect(
+      find.textContaining('is not available on this relay'),
+      findsOneWidget,
+    );
     expect(find.text('[ RUN TRANSMISSION ]'), findsNothing);
   });
 
@@ -320,11 +351,16 @@ void main() {
       reason: 'Episode 2 save must resolve before the gating asserts',
     );
 
-    await _submit(tester, './decrypt_tool.sh');
+    await _submitDirect(tester, './decrypt_tool.sh');
+    await _scrollToFoot(tester);
     expect(_plainTail(tester), contains('is not available on this relay'));
+    expect(
+      find.textContaining('is not available on this relay'),
+      findsOneWidget,
+    );
     expect(find.text('[ EXECUTE ]'), findsNothing);
 
-    await _submit(tester, './signal_tuner.sh');
+    await _submitDirect(tester, './signal_tuner.sh');
     expect(find.text('[ RUN TRANSMISSION ]'), findsOneWidget);
   });
 
