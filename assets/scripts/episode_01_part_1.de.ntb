@@ -452,7 +452,7 @@
 @typing character="abigail" duration="3"
 @message id="m032_10" chat="dm_abigail" sender="abigail" text="maya nickt bea ständig zu"
 @typing character="abigail" duration="5"
-@message id="st_p1_008" chat="dm_abigail" sender="abigail" text="Sie ist einfach höflich, ich kann es total erkennen"
+@message id="st_p1_008" chat="dm_abigail" sender="abigail" text="Die ist nur höflich, das seh ich ihr doch an"
 
 @delay seconds="3"
 @choice id="c006"
@@ -871,7 +871,7 @@
 @typing character="maya" duration="3"
 @message id="m064_7" chat="group_island" sender="maya" text="Hab ich. Wie dreimal. Null"
 @typing character="beatrice" duration="5"
-@message id="m064_8" chat="group_island" sender="beatrice" text="Sie ist allein in ihr Quartier gegangen, Maya"
+@message id="m064_8" chat="group_island" sender="beatrice" text="Sie ist allein in ihre Kabine gegangen, Maya"
 @typing character="maya" duration="5"
 @message id="m064_9" chat="group_island" sender="maya" text="Und sie ghostet immer noch. Genau das macht mir Angst"
 @typing character="abigail" duration="5"

@@ -354,7 +354,7 @@
 @typing character="abigail" duration="3"
 @message id="m105_3" chat="group_island" sender="abigail" text="jess antwort bitte"
 @typing character="maya" duration="3"
-@message id="m105_4" chat="group_island" sender="maya" text="Sie hat mich wieder gelesen gelassen"
+@message id="m105_4" chat="group_island" sender="maya" text="Sie hat mich schon wieder auf „Gelesen“ sitzen lassen"
 @offline character="jessica"
 @typing character="kathy" duration="3"
 @message id="m105_5" chat="group_island" sender="kathy" text="sorry beschäftigt was ist"

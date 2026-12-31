@@ -1,5 +1,5 @@
 @version 1.0
-@metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
+@metadata title="No Tide Back - Épisode 2 : Effets secondaires" author="EyesWatching Games" episode="2"
 @comment Part 3 Kathy Protector, Kai, Maya Secret v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave NOT used in Part 3. Ends with @fade_out + @goto ep2_p4_scene1.
 @comment Every @choice_locked = cost="15", bypassed by multimedia_package_owned (engine rule).
@@ -14,9 +14,9 @@
 @character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
 
 :: ep2_p3_scene1
-@environment location="Home - Bedroom" time="07:05 AM"
+@environment location="Domicile - Chambre" time="07:05 AM"
 @ui open="dm_kathy"
-@system_message chat="dm_kathy" text="Kathy is online"
+@system_message chat="dm_kathy" text="Kathy est en ligne"
 @online character="kathy"
 @typing character="kathy" duration="6"
 @message id="ep2_p3_m001" chat="dm_kathy" sender="kathy" text="je suis descendue au sous-sol b et j’ai vérifié derrière cette porte"
@@ -54,12 +54,12 @@
 @message id="ep2_p3_m010" chat="dm_kathy" sender="kathy" text="j’envoie un message à kai là tout de suite pour qu’il sache à quoi on a affaire ici"
 @typing character="kathy" duration="6"
 @message id="ep2_p3_m011" chat="dm_kathy" sender="kathy" text="garde ton téléphone près parce que ça va devenir messy"
-@system_message chat="dm_kathy" text="Kathy went offline"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
 
 :: ep2_p3_scene2
-@environment location="Home - Bedroom" time="07:12 AM"
+@environment location="Domicile - Chambre" time="07:12 AM"
 @ui open="dm_kai"
-@system_message chat="dm_kai" text="Kai is online"
+@system_message chat="dm_kai" text="Kai est en ligne"
 @online character="kai"
 @typing character="kai" duration="10"
 @message id="ep2_p3_m012" chat="dm_kai" sender="kai" text="kathy m’a mis au courant de ce qui se passe, {player_name}. je suis toujours attaché au bateau"
@@ -124,12 +124,12 @@
 @message id="ep2_p3_x1_m10" chat="dm_kai" sender="kai" text="le vent commence à hurler un peu plus. rien à transpirer, juste un heads up"
 @typing character="kai" duration="6"
 @message id="ep2_p3_m024" chat="dm_kai" sender="kai" text="je crierai si quelque chose change. garde ton téléphone près"
-@system_message chat="dm_kai" text="Kai went offline"
+@system_message chat="dm_kai" text="Kai est hors ligne"
 
 :: ep2_p3_scene3
-@environment location="Home - Bedroom" time="07:20 AM"
+@environment location="Domicile - Chambre" time="07:20 AM"
 @ui open="dm_maya"
-@system_message chat="dm_maya" text="Maya is online"
+@system_message chat="dm_maya" text="Maya est en ligne"
 @online character="maya"
 @typing character="maya" duration="6"
 @message id="ep2_p3_m025" chat="dm_maya" sender="maya" text="hey tu es là je dois te dire quelque chose en privé juste entre nous"
@@ -179,10 +179,10 @@
 @typing character="maya" duration="6"
 @message id="ep2_p3_m036" chat="dm_maya" sender="maya" text="garde ça entre nous pour l’instant je le lancerai quand le moment sera venu"
 @message id="ep2_p3_m037" chat="dm_maya" sender="maya" text="je retourne avec eux là maintenant temps de jouer cool j’ai eu largement assez de pratique"
-@system_message chat="dm_maya" text="Maya went offline"
+@system_message chat="dm_maya" text="Maya est hors ligne"
 
 :: ep2_p3_scene4
-@environment location="Home - Bedroom" time="07:30 AM"
+@environment location="Domicile - Chambre" time="07:30 AM"
 @ui open="secret_relay"
 @thought text="un canal séparé. kathy, bea, abi et moi. exclure maya semble mal, mais si l’une d’elles fuit ce chat doit être scellé bien serré"
 @message id="ep2_p3_m038" chat="secret_relay" sender="kathy" text="juste nous quatre sur cette ligne, pas de maya"
@@ -214,7 +214,7 @@
 @ui open="group_island"
 
 :: ep2_p3_scene5
-@environment location="Home - Bedroom" time="07:40 AM"
+@environment location="Domicile - Chambre" time="07:40 AM"
 @ui open="group_island"
 @typing character="maya" duration="4"
 @message id="ep2_p3_m052" chat="group_island" sender="maya" text="un mot de kathy déjà"
@@ -245,7 +245,7 @@
 @message id="ep2_p3_m064" chat="group_island" sender="maya" text="ça pourrait être kathy qui essaie d’entrer depuis le couloir"
 @delay seconds="4"
 @choice id="ep2_p3_c06"
-  @reply text="Restez là où vous êtes. Touchez pas la porte. Attendez Kathy."
+  @reply text="Restez où vous êtes. Touchez pas à la porte. Attendez Kathy."
     @goto ep2_p3_c06_r1
   @reply text="Vérifiez la poignée. Si elle est déverrouillée, on l’ouvre. Si elle est verrouillée, on attend."
     @goto ep2_p3_c06_r2
@@ -275,9 +275,9 @@
 @message id="ep2_p3_m074" chat="group_island" sender="abigail" text="toujours là, toujours à faire des blagues nulles, toujours debout"
 
 :: ep2_p3_scene6
-@environment location="Home - Bedroom" time="07:52 AM"
+@environment location="Domicile - Chambre" time="07:52 AM"
 @ui open="dm_kathy"
-@system_message chat="dm_kathy" text="Kathy is online"
+@system_message chat="dm_kathy" text="Kathy est en ligne"
 @online character="kathy"
 @typing character="kathy" duration="6"
 @message id="ep2_p3_m075" chat="dm_kathy" sender="kathy" text="le terminal est de nouveau actif, enfin le capteur a lu ma main"
@@ -307,10 +307,10 @@
 @message id="ep2_p3_m082" chat="dm_kathy" sender="kathy" text="j’ai tiré un journal audio du bloc cellulaire c’est jessica qui parle même si c’est rauque"
 @message id="ep2_p3_m083" chat="dm_kathy" sender="kathy" text="je le transmets là maintenant joue-le avant d’aller plus loin"
 @message id="ep2_p3_m084" chat="dm_kathy" sender="kathy" text="elle respire jessica est là dehors et on va la récupérer"
-@system_message chat="dm_kathy" text="Kathy found a recording playback pending"
+@system_message chat="dm_kathy" text="Kathy a trouvé un enregistrement en attente de lecture"
 
 :: ep2_p3_scene7
-@environment location="Home - Bedroom" time="08:05 AM"
+@environment location="Domicile - Chambre" time="08:05 AM"
 @ui open="secret_relay"
 @message id="ep2_p3_m085" chat="secret_relay" sender="kathy" text="debout juste devant le panneau de la colonne ouest là tout de suite"
 @message id="ep2_p3_m086" chat="secret_relay" sender="beatrice" text="on est alignées près de la porte, maya est avec nous et elle sait que quelque chose se passe"
@@ -355,7 +355,7 @@
 @ui open="dm_kai"
 
 :: ep2_p3_scene8
-@environment location="Home - Bedroom" time="08:15 AM"
+@environment location="Domicile - Chambre" time="08:15 AM"
 @if ep2_code_half_two == false
 @ui open="dm_kathy"
 @message id="ep2_p3_m_recovery_01" chat="dm_kathy" sender="kathy" text="entrée dans le terminal au deuxième essai je lis le reste là maintenant"
@@ -369,7 +369,7 @@
 @endif
 @endif
 @ui open="dm_kai"
-@system_message chat="dm_kai" text="Kai is online"
+@system_message chat="dm_kai" text="Kai est en ligne"
 @online character="kai"
 @if ep2_kai_aware_of_gas == true
 @message id="ep2_p3_m102" chat="dm_kai" sender="kai" text="l’air s’éclaircit je peux sentir le sel encore l’entrée a l’air ouverte"
@@ -406,12 +406,12 @@
 @typing character="kai" duration="6"
 @message id="ep2_p3_m110" chat="dm_kai" sender="kai" text="madame a appelé pour demander si je rentrerai pour dîner. je lui ai dit oui et j’ai l’intention de le faire"
 @message id="ep2_p3_m111" chat="dm_kai" sender="kai" text="je t’écrirai la seconde où elles monteront à bord. garde ton téléphone près"
-@system_message chat="dm_kai" text="Kai went offline"
+@system_message chat="dm_kai" text="Kai est hors ligne"
 
 :: ep2_p3_scene9
-@environment location="Home - Bedroom" time="08:25 AM"
+@environment location="Domicile - Chambre" time="08:25 AM"
 @ui open="dm_kathy"
-@system_message chat="dm_kathy" text="Kathy is online"
+@system_message chat="dm_kathy" text="Kathy est en ligne"
 @online character="kathy"
 @typing character="kathy" duration="10"
 @message id="ep2_p3_m112" chat="dm_kathy" sender="kathy" text="je suis tapie dans la pièce de la colonne ouest. j’ai trouvé une vieille installation radio avec un enregistreur juste sur le bureau en bois"
@@ -454,10 +454,10 @@
 @typing character="kathy" duration="6"
 @message id="ep2_p3_m122" chat="dm_kathy" sender="kathy" text="et dis-leur que le loquet s’est dégagé on sort d’ici"
 @message id="ep2_p3_m123" chat="dm_kathy" sender="kathy" text="le signal dans cette baie radio est nul je dois couper du réseau"
-@system_message chat="dm_kathy" text="Kathy went offline"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
 
 :: ep2_p3_scene10
-@environment location="Home - Bedroom" time="08:40 AM"
+@environment location="Domicile - Chambre" time="08:40 AM"
 @ui open="group_island"
 @thought text="jess respire. le loquet s’est enfin dégagé. kai attend. tout se met en place, mais mon estomac fait toujours des saltos."
 @typing character="maya" duration="6"

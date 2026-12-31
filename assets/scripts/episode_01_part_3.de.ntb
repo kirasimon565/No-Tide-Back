@@ -50,7 +50,7 @@
 @typing character="beatrice" duration="3"
 @message id="m111_17" chat="group_island" sender="beatrice" text="öffne sie, kathy. bitte."
 @typing character="maya" duration="5"
-@message id="m111_18" chat="group_island" sender="maya" text="Ihr Bett ist total gemacht, sie hat nicht mal darin geschlafen"
+@message id="m111_18" chat="group_island" sender="maya" text="Ihr Bett ist total ordentlich gemacht, sie hat nicht mal drin geschlafen"
 @typing character="beatrice" duration="3"
 @message id="m111_19" chat="group_island" sender="beatrice" text="Ihre Tasche ist aber genau hier"
 @delay seconds="3"

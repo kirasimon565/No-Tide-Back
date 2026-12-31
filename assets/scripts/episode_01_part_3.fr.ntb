@@ -19,7 +19,7 @@
 @typing character="kathy" duration="5"
 @message id="st_p3_001" chat="group_island" sender="kathy" text="bonjour, désolée, j'étais bloquée au bureau toute la nuit"
 @typing character="kathy" duration="3"
-@message id="m111_5" chat="group_island" sender="kathy" text="essaie vos portes maintenant le système vient de se réinitialiser"
+@message id="m111_5" chat="group_island" sender="kathy" text="essayez vos portes maintenant, le système vient de se réinitialiser"
 @typing character="beatrice" duration="3"
 @message id="m111_6" chat="group_island" sender="beatrice" text="la mienne s’est ouverte."
 @typing character="maya" duration="5"

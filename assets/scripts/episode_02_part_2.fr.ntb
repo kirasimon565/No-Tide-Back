@@ -1,5 +1,5 @@
 @version 1.0
-@metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
+@metadata title="No Tide Back - Épisode 2 : Effets secondaires" author="EyesWatching Games" episode="2"
 @comment Part 2 Jessica Clears, Beatrice Suspect v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave NOT used in Part 2. Ends with @fade_out + @goto ep2_p3_scene1.
 @comment Every @choice_locked = cost="15", bypassed by multimedia_package_owned (engine rule).
@@ -14,7 +14,7 @@
 @character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
 
 :: ep2_p2_scene1
-@environment location="Home - Bedroom" time="05:38 AM"
+@environment location="Domicile - Chambre" time="05:38 AM"
 @ui open="dm_kathy"
 @if locker_photo_saved == true
 @thought text="cette photo du casier traîne toujours là dans mes fichiers. cette étiquette de nom continue de me tracasser."
@@ -22,7 +22,7 @@
 @if sender_number_saved == true
 @thought text="si le numéro de l’expéditeur que j’ai attrapé plus tôt correspond au système de cartes, alors on a notre pont."
 @endif
-@system_message chat="dm_kathy" text="Kathy is online"
+@system_message chat="dm_kathy" text="Kathy est en ligne"
 @online character="kathy"
 @typing character="kathy" duration="4"
 @message id="ep2_p2_m001" chat="dm_kathy" sender="kathy" text="{player_name} je suis de retour reste calme"
@@ -57,10 +57,10 @@
 @image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="le journal de cartes du sous-sol b montre deux entrées à 22:03 id de carte 0417 avec le nom de jessica sur le premier swipe"
 @message id="ep2_p2_m011" chat="dm_kathy" sender="kathy" text="garde cette première moitié parce qu’on aura besoin de la deuxième moitié du journal de bureau plus tard"
 @message id="ep2_p2_m012" chat="dm_kathy" sender="kathy" text="je passe hors ligne un moment si quelqu’un demande dis-lui que je suis toujours en bas au sous-sol b"
-@system_message chat="dm_kathy" text="Kathy went offline"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
 
 :: ep2_p2_scene2
-@environment location="Home - Bedroom" time="05:44 AM"
+@environment location="Domicile - Chambre" time="05:44 AM"
 @ui open="group_island"
 @thought text="deux swipes de carte à quatre secondes d’écart. si je dis ça aux autres ça fait tout exploser au grand jour. soit elle est revenue soit quelqu’un d’autre a cloné sa carte."
 @message id="ep2_p2_m013" chat="group_island" sender="beatrice" text="quelque chose de kathy ?"
@@ -139,9 +139,9 @@
 @message id="ep2_p2_m037" chat="group_island" sender="maya" text="ouais, s’il te plaît. respirons une seconde"
 
 :: ep2_p2_scene3
-@environment location="Home - Bedroom" time="05:51 AM"
+@environment location="Domicile - Chambre" time="05:51 AM"
 @ui open="dm_kathy"
-@system_message chat="dm_kathy" text="Kathy is online"
+@system_message chat="dm_kathy" text="Kathy est en ligne"
 @online character="kathy"
 @typing character="kathy" duration="10"
 @message id="ep2_p2_m038" chat="dm_kathy" sender="kathy" text="je dois essayer autre chose parce que la mère de jessica appelle la ligne principale du compound sans arrêt depuis une heure"
@@ -167,10 +167,10 @@
 @thought text="elle avait besoin du cash pour la chimio de sa mère ça explique beaucoup de choses mais pas ce qui se passe ici bordel"
 @message id="ep2_p2_m044" chat="dm_kathy" sender="kathy" text="qui que ce soit qui fuit des trucs c’est quelqu’un d’autre parce que les raisons de jessica n’ont aucun sens pour ça"
 @message id="ep2_p2_m045" chat="dm_kathy" sender="kathy" text="garde ça entre nous pour l’instant, le groupe tient à peine déjà."
-@system_message chat="dm_kathy" text="Kathy went offline"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
 
 :: ep2_p2_scene4
-@environment location="Home - Bedroom" time="05:58 AM"
+@environment location="Domicile - Chambre" time="05:58 AM"
 @ui open="dm_sister"
 @if chloe_knows_jess_missing == true
 @message id="ep2_p2_m046_true" chat="dm_sister" sender="sister" text="tu n’as toujours pas dormi je t’entends faire les cent pas et je sais que c’est à cause de jessica"
@@ -220,7 +220,7 @@
 @message id="ep2_p2_m059" chat="dm_sister" sender="sister" text="je le pense vraiment, quelque chose de réel pas une version aseptisée"
 
 :: ep2_p2_scene5
-@environment location="Home - Bedroom" time="06:05 AM"
+@environment location="Domicile - Chambre" time="06:05 AM"
 @ui open="group_island"
 @thought text="jess ne colle pas avec ça. mais quelqu’un d’autre dans ce compound connaît chaque conduit, chaque journal, chaque verrou. je fixe le mur en essayant de ne pas épeler son nom."
 @typing character="abigail" duration="6"
@@ -289,7 +289,7 @@
 @message id="ep2_p2_m084" chat="group_island" sender="beatrice" text="des miettes et une timeline, ça fera l’affaire."
 
 :: ep2_p2_scene6
-@environment location="Home - Bedroom" time="06:12 AM"
+@environment location="Domicile - Chambre" time="06:12 AM"
 @ui open="group_island"
 @typing character="maya" duration="4"
 @message id="ep2_p2_m085" chat="group_island" sender="maya" text="attendez, quelqu’un d’autre sent ça ?"
@@ -355,7 +355,7 @@
 @message id="ep2_p2_m105" chat="group_island" sender="beatrice" text="c’est juste la panique, couvre-la bien"
 
 :: ep2_p2_scene7
-@environment location="Home - Bedroom" time="06:20 AM"
+@environment location="Domicile - Chambre" time="06:20 AM"
 @ui open="group_island"
 @typing character="maya" duration="6"
 @message id="ep2_p2_m106" chat="group_island" sender="maya" text="elle déraille répète sans cesse que le plafond s’effondre"
@@ -420,7 +420,7 @@
 @message id="ep2_p2_m126" chat="group_island" sender="beatrice" text="tu n’as pas besoin de parler de rien de tout ça concentre-toi juste sur la respiration on t’a"
 
 :: ep2_p2_scene8
-@environment location="Home - Bedroom" time="06:30 AM"
+@environment location="Domicile - Chambre" time="06:30 AM"
 @ui open="group_island"
 @thought text="le courant d’air a bougé. cette lourde piqûre chimique s’éclaircit enfin."
 @typing character="beatrice" duration="6"
@@ -479,7 +479,7 @@
 @message id="ep2_p2_m147" chat="group_island" sender="maya" text="marché, on reste éveillées ensemble"
 
 :: ep2_p2_scene9
-@environment location="Home - Bedroom" time="06:42 AM"
+@environment location="Domicile - Chambre" time="06:42 AM"
 @ui open="group_island"
 @typing character="beatrice" duration="6"
 @message id="ep2_p2_m148" chat="group_island" sender="beatrice" text="avant qu’on fixe juste le mur je dois vérifier un truc"
@@ -557,7 +557,7 @@
 @message id="ep2_p2_m175" chat="group_island" sender="abigail" text="ouais si le pire puzzle jamais fait"
 
 :: ep2_p2_scene9b
-@environment location="Home - Bedroom" time="06:47 AM"
+@environment location="Domicile - Chambre" time="06:47 AM"
 @ui open="group_island"
 @typing character="maya" duration="6"
 @message id="ep2_p2_x1_m01" chat="group_island" sender="maya" text="nouvelle règle. soixante secondes entières où personne ne mentionne un seul indice"
@@ -571,7 +571,7 @@
 @message id="ep2_p2_x1_m05" chat="group_island" sender="maya" text="c’est le cas maintenant. miettes bénies. prends-en un bea"
 @delay seconds="4"
 @choice id="ep2_p2_c13"
-  @reply text="Mangez. Vous toutes, chaque. Du sucre d’abord, panique après."
+  @reply text="Mangez. Vous toutes, chacune. Du sucre d’abord, la panique après."
     @goto ep2_p2_c13_r1
   @reply text="Qui tourne à zéro absolu là tout de suite ? Le perdant se fait porter jusqu’au bateau."
     @goto ep2_p2_c13_r2
@@ -599,7 +599,7 @@
 
 
 :: ep2_p2_scene10
-@environment location="Home - Bedroom" time="06:52 AM"
+@environment location="Domicile - Chambre" time="06:52 AM"
 @ui open="group_island"
 @typing character="maya" duration="6"
 @message id="ep2_p2_m176" chat="group_island" sender="maya" text="attends, à part le casier de jess avec le cash, quelqu’un a vérifié les autres ?"

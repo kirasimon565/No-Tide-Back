@@ -1,5 +1,5 @@
 @version 1.0
-@metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
+@metadata title="No Tide Back - Épisode 2 : Effets secondaires" author="EyesWatching Games" episode="2"
 @comment Part 1 Signal Return v2.3. 10 scenes. Player location = Home - Bedroom throughout.
 @comment Autosave NOT used in Part 1. Ends with @fade_out + @goto ep2_p2_scene1.
 @comment Every @choice_locked = cost="15", bypassed by multimedia_package_owned (engine rule).
@@ -14,12 +14,12 @@
 @character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
 
 :: ep2_p1_scene1
-@environment location="Home - Bedroom" time="04:15 AM"
+@environment location="Domicile - Chambre" time="04:15 AM"
 @ui open="group_island"
-@system_message chat="group_island" text="Connection Lost"
+@system_message chat="group_island" text="Connexion perdue"
 @thought floating="true" text="bordel, ça fait déjà 3 heures… 3 putains d’heures ?? qu’est-ce qui se passe là-bas ? j’espère qu’il ne leur est rien arrivé de grave"
 @sound file="phone_vibrate_desk.mp3"
-@system_message chat="dm_kathy" text="Private Relay Restored: Kathy is online"
+@system_message chat="dm_kathy" text="Relais privé restauré : Kathy est en ligne"
 @ui open="dm_kathy"
 @online character="kathy"
 @typing character="kathy" duration="4"
@@ -95,12 +95,12 @@
 @message id="ep2_p1_m017" chat="dm_kathy" sender="kathy" text="j’entre dedans, garde les yeux ouverts"
 @set ep2_kathy_found_door = true
 @thought text="elle est dans la pièce maintenant. je ne vois rien. je ne peux rien faire. allez, kathy."
-@system_message chat="dm_kathy" text="Kathy went offline"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
 
 :: ep2_p1_scene2
-@environment location="Home - Bedroom" time="04:30 AM"
+@environment location="Domicile - Chambre" time="04:30 AM"
 @ui open="group_island"
-@system_message chat="group_island" text="Beatrice, Abigail, and Maya have reconnected"
+@system_message chat="group_island" text="Beatrice, Abigail et Maya sont reconnectées"
 @thought text="ils sont de retour. oh mon dieu, ils sont vraiment de retour"
 @message id="ep2_p1_m018" chat="group_island" sender="abigail" text="on est vivantes. enfin à peine."
 @message id="ep2_p1_m019" chat="group_island" sender="maya" text="oh mon dieu merci, je pensais que mon téléphone était complètement grillé"
@@ -163,7 +163,7 @@
 :: ep2_p1_c04_next
 
 :: ep2_p1_scene3
-@environment location="Home - Bedroom" time="04:42 AM"
+@environment location="Domicile - Chambre" time="04:42 AM"
 @ui open="group_island"
 @typing character="abigail" duration="6"
 @message id="ep2_p1_m036" chat="group_island" sender="abigail" text="toujours là et ça n’a pas bougé d’un centimètre depuis que je regarde"
@@ -240,7 +240,7 @@
 @message id="ep2_p1_m063" chat="group_island" sender="abigail" text="alors je vais juste continuer à faire des blagues pourries jusqu’à ce que quelqu’un me fasse taire pour de bon"
 
 :: ep2_p1_scene4
-@environment location="Home - Bedroom" time="04:51 AM"
+@environment location="Domicile - Chambre" time="04:51 AM"
 @ui open="dm_sister"
 @if sister_suspicious == true
 @message id="ep2_p1_m064_true" chat="dm_sister" sender="sister" text="je vois ta lumière briller sous ta porte"
@@ -344,7 +344,7 @@
 
 
 :: ep2_p1_scene5
-@environment location="Home - Bedroom" time="04:57 AM"
+@environment location="Domicile - Chambre" time="04:57 AM"
 @ui open="group_island"
 @typing character="abigail" duration="10"
 @message id="ep2_p1_m091" chat="group_island" sender="abigail" text="attends ça s’éloigne de la porte, tenez bon avant de perdre les pédales, ça repart"
@@ -432,14 +432,14 @@
 @message id="ep2_p1_m120" chat="group_island" sender="maya" text="juste ici ensemble je tiens le coup"
 
 :: ep2_p1_scene6
-@environment location="Home - Bedroom" time="05:03 AM"
+@environment location="Domicile - Chambre" time="05:03 AM"
 @ui open="dm_kathy"
 @if final_text_to_chloe == true
 @thought text="j’ai envoyé un petit avertissement à chloe juste avant que tout s’éteigne. rien en retour pour l’instant. elle fixe sûrement son écran en ce moment même."
 @endif
-@system_message chat="dm_kathy" text="Kathy is offline"
-@system_message chat="dm_kathy" text="Last seen: Sub-Level B"
-@system_message chat="dm_kathy" text="Message not delivered"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
+@system_message chat="dm_kathy" text="Dernière présence : Sub-Level B"
+@system_message chat="dm_kathy" text="Message non délivré"
 @thought text="toujours rien de kathy. elle est entrée droit dans cette aile sombre et a juste disparu. je tape sans arrêt sur son chat comme si le fixer allait la passer au vert."
 @delay seconds="4"
 @choice id="ep2_p1_c08"
@@ -448,21 +448,21 @@
   @reply text="J’attendrai. Reviens juste en ligne."
     @goto ep2_p1_c08_r2
 :: ep2_p1_c08_r1
-@system_message chat="dm_kathy" text="Message not delivered"
+@system_message chat="dm_kathy" text="Message non délivré"
 @thought text="bien sûr que ça a rebondi. son téléphone est probablement jeté juste à côté de celui de jessica."
 @goto ep2_p1_c08_next
 :: ep2_p1_c08_r2
-@system_message chat="dm_kathy" text="Waiting"
+@system_message chat="dm_kathy" text="En attente"
 @thought text="rester ici à fixer un nom gris mort me rend folle."
 :: ep2_p1_c08_next
 @typing character="kathy" duration="4"
-@system_message chat="dm_kathy" text="Signal weak no response"
-@system_message chat="dm_kathy" text="Typing indicator frozen"
+@system_message chat="dm_kathy" text="Signal faible, pas de réponse"
+@system_message chat="dm_kathy" text="Indicateur de frappe figé"
 @thought text="ce point d’écriture ne part pas. juste là gelé. le téléphone de kathy ? ou ce qui vient de sortir de cette pièce"
-@system_message chat="dm_kathy" text="Kathy is offline"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
 
 :: ep2_p1_scene7
-@environment location="Home - Bedroom" time="05:09 AM"
+@environment location="Domicile - Chambre" time="05:09 AM"
 @ui open="group_island"
 @if dresser_photo_taken == true
 @message id="ep2_p1_m_pre_dresser" chat="group_island" sender="abigail" text="on a déjà la photo de la commode sauvegardée, pas besoin de la refaire"
@@ -529,7 +529,7 @@
 @typing character="abigail" duration="6"
 @message id="ep2_p1_m142" chat="group_island" sender="abigail" text="pas de griffures, pas d’ombres bizarres. on dirait presque une soirée pyjama normale 😅"
 @typing character="maya" duration="4"
-@message id="ep2_p1_m143" chat="group_island" sender="maya" text="j’adore le bon silence. encore plus s’il vous plaît"
+@message id="ep2_p1_m143" chat="group_island" sender="maya" text="j’adore ce silence. encore plus comme ça, svp"
 @typing character="beatrice" duration="6"
 @message id="ep2_p1_m144" chat="group_island" sender="beatrice" text="vous deux reposez vos yeux. je garde l’œil sur la porte"
 @typing character="abigail" duration="6"
@@ -546,7 +546,7 @@
 @message id="ep2_p1_m150" chat="group_island" sender="abigail" text="pareil ici, j’écoute juste les yeux bien fermés"
 
 :: ep2_p1_scene8
-@environment location="Home - Bedroom" time="05:16 AM"
+@environment location="Domicile - Chambre" time="05:16 AM"
 @ui open="group_island"
 @typing character="beatrice" duration="6"
 @message id="ep2_p1_m151" chat="group_island" sender="beatrice" text="04:50 et 05:02 exact. des tapotements doux contre le mur du bureau les deux fois"
@@ -640,7 +640,7 @@
 @message id="ep2_p1_m180" chat="group_island" sender="beatrice" text="tiens juste le coup jusqu’à ce que kathy se manifeste"
 
 :: ep2_p1_scene9
-@environment location="Home - Bedroom" time="05:24 AM"
+@environment location="Domicile - Chambre" time="05:24 AM"
 @ui open="dm_sister"
 @typing character="sister" duration="10"
 @message id="ep2_p1_m181" chat="dm_sister" sender="sister" text="tu as arrêté de me répondre après m’avoir dit quoi faire et ça veut dire que quelque chose ne va pas"
@@ -736,10 +736,10 @@
 @message id="ep2_p1_m215" chat="group_island" sender="abigail" text="dis-lui qu’on tient bon, fais-lui juste savoir qu’on est encore là"
 
 :: ep2_p1_scene10
-@environment location="Home - Bedroom" time="05:31 AM"
+@environment location="Domicile - Chambre" time="05:31 AM"
 @ui open="dm_kathy"
-@system_message chat="dm_kathy" text="West column panel reconnected"
-@system_message chat="dm_kathy" text="Code prompt detected"
+@system_message chat="dm_kathy" text="Panneau de la colonne ouest reconnecté"
+@system_message chat="dm_kathy" text="Demande de code détectée"
 @thought text="super. le panneau ouest veut un code. six emplacements et je n’ai pas un seul chiffre"
 @delay seconds="4"
 @choice id="ep2_p1_c13"
@@ -748,13 +748,13 @@
   @reply text="attends. ne touche à rien tant que kathy n’est pas de retour."
     @goto ep2_p1_c13_r2
 :: ep2_p1_c13_r1
-@system_message chat="dm_kathy" text="Terminal locked Kathy's desk access required"
+@system_message chat="dm_kathy" text="Terminal verrouillé : accès au bureau de Kathy requis"
 @thought text="verrouillé. bien sûr que c’est verrouillé. il faut l’override du terminal de kathy, et kathy est loin de son bureau là tout de suite."
 @goto ep2_p1_c13_next
 :: ep2_p1_c13_r2
 @thought text="mieux vaut le laisser tranquille que le forcer. kathy me dirait de ne toucher à rien du tout. si elle était vraiment là"
 :: ep2_p1_c13_next
-@system_message chat="dm_kathy" text="Kathy is offline"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
 @thought text="elle est entrée là-dedans et a juste disparu. le cadre est ouvert, l’invite clignote sur moi, et je suis à des kilomètres à fixer du vide."
 @ui open="group_island"
 @message id="ep2_p1_m216" chat="group_island" sender="beatrice" text="kathy s’est-elle manifestée du tout ?? ce verrou de cage d’escalier est toujours bloqué"

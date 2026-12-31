@@ -1,5 +1,5 @@
 @version 1.0
-@metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
+@metadata title="No Tide Back - Épisode 2 : Effets secondaires" author="EyesWatching Games" episode="2"
 @comment Part 4 The Wipe, The Frame, The Cliffhanger v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave ONLY in Part 4 Scene 10 at episode end. Parts 1-3 ended with @fade_out + @goto.
 @comment Every @choice_locked = cost="15", bypassed by multimedia_package_owned (engine rule).
@@ -14,14 +14,14 @@
 @character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
 
 :: ep2_p4_scene1
-@environment location="Home - Bedroom" time="08:47 AM"
+@environment location="Domicile - Chambre" time="08:47 AM"
 @ui open="group_island"
-@system_message chat="group_island" text="Evidence wipe in progress remote archive deletion"
+@system_message chat="group_island" text="Effacement des preuves en cours : suppression de l'archive distante"
 @thought text="ils sont en train de récurer le système. tout ce qu’on a réussi à extraire disparaît en temps réel."
 @typing character="beatrice" duration="6"
 @message id="ep2_p4_m001" chat="group_island" sender="beatrice" text="toute l’archive se vide là devant moi les docs disparaissent juste"
 @typing character="abigail" duration="6"
-@message id="ep2_p4_m002" chat="group_island" sender="abigail" text="dis-moi comment réparer ça quelqu’un s’il vous plaît dites-moi quoi faire"
+@message id="ep2_p4_m002" chat="group_island" sender="abigail" text="dites-moi comment réparer ça, quelqu’un, svp, dites-moi quoi faire"
 @typing character="beatrice" duration="6"
 @message id="ep2_p4_m003" chat="group_island" sender="beatrice" text="attrape tout vite si ce nettoyage se termine on n’a plus rien"
 @typing character="maya" duration="6"
@@ -95,9 +95,9 @@
 @message id="ep2_p4_m025" chat="group_island" sender="abigail" text="verrouillées ensemble, on s’en tient au plan"
 
 :: ep2_p4_scene2
-@environment location="Home - Bedroom" time="08:55 AM"
+@environment location="Domicile - Chambre" time="08:55 AM"
 @ui open="group_island"
-@system_message chat="group_island" text="Official frame: genome sequence assigned to Beatrice lab files"
+@system_message chat="group_island" text="Cadre officiel : séquence génomique assignée aux fichiers du labo de Beatrice"
 @thought text="ce fichier juste là c’est tout le montage. tout le monde va avaler ça, ligne, hameçon et plomb."
 @if ep2_saved_evidence_file == true
 @message id="ep2_p4_m026" chat="group_island" sender="beatrice" text="ce ne sont même pas mes données brutes du backup cloud, les paires de bases sont totalement inversées"
@@ -158,9 +158,9 @@
 @message id="ep2_p4_m045" chat="group_island" sender="abigail" text="je ne compte plus, je marche juste silencieusement dans le vide"
 
 :: ep2_p4_scene3
-@environment location="Home - Bedroom" time="09:05 AM"
+@environment location="Domicile - Chambre" time="09:05 AM"
 @ui open="dm_kathy"
-@system_message chat="dm_kathy" text="Kathy is online"
+@system_message chat="dm_kathy" text="Kathy est en ligne"
 @online character="kathy"
 @typing character="kathy" duration="10"
 @message id="ep2_p4_m046" chat="dm_kathy" sender="kathy" text="j’ai déterré le fichier audio entier il dure bien plus longtemps que ce petit extrait je le joue là tout de suite"
@@ -208,12 +208,12 @@
 @message id="ep2_p4_m056" chat="dm_kathy" sender="kathy" text="elle est en vie là tout de suite elle a envoyé ça il y a sept minutes elle est toujours sur cette île"
 @typing character="kathy" duration="10"
 @message id="ep2_p4_m057" chat="dm_kathy" sender="kathy" text="je passe dans le noir pour la trouver je t’écrirai quand ce sera fait garde les filles en mouvement vers le bateau"
-@system_message chat="dm_kathy" text="Kathy went offline"
+@system_message chat="dm_kathy" text="Kathy est hors ligne"
 
 :: ep2_p4_scene4
-@environment location="Home - Bedroom" time="09:12 AM"
+@environment location="Domicile - Chambre" time="09:12 AM"
 @ui open="dm_maya"
-@system_message chat="dm_maya" text="Maya is online"
+@system_message chat="dm_maya" text="Maya est en ligne"
 @online character="maya"
 @if ep2_maya_trusted_alone == true
 @message id="ep2_p4_m058" chat="dm_maya" sender="maya" text="hey tu es là ? je dois te dire quelque chose en privé"
@@ -252,12 +252,12 @@
 @message id="ep2_p4_m067" chat="dm_maya" sender="maya" text="peu importe comment ça se termine ça va briser des choses, que j’aie raison ou que je sois totalement à côté"
 @typing character="maya" duration="6"
 @message id="ep2_p4_m068" chat="dm_maya" sender="maya" text="je t’écrirai quand j’en saurai plus, garde ça entre nous"
-@system_message chat="dm_maya" text="Maya went offline"
+@system_message chat="dm_maya" text="Maya est hors ligne"
 
 :: ep2_p4_scene5
-@environment location="Home - Bedroom" time="09:20 AM"
+@environment location="Domicile - Chambre" time="09:20 AM"
 @ui open="dm_kai"
-@system_message chat="dm_kai" text="Kai is online"
+@system_message chat="dm_kai" text="Kai est en ligne"
 @online character="kai"
 @if ep2_kai_aware_of_gas == true
 @message id="ep2_p4_m069" chat="dm_kai" sender="kai" text="l’air près du quai s’est dégagé, je peux voir les marches de service depuis ici"
@@ -297,13 +297,13 @@
 @message id="ep2_p4_m078" chat="dm_kai" sender="kai" text="je t’écrirai quand on touchera terre, garde ton téléphone près de toi. ce n’est pas encore fini"
 @typing character="kai" duration="10"
 @message id="ep2_p4_m079" chat="dm_kai" sender="kai" text="je pense juste à leo et à la canne à pêche que je lui ai promise. mon dieu j’espère qu’il me fait toujours confiance après tout ça"
-@system_message chat="dm_kai" text="Kai went offline"
+@system_message chat="dm_kai" text="Kai est hors ligne"
 
 
 :: ep2_p4_scene5b
-@environment location="Home - Bedroom" time="09:25 AM"
+@environment location="Domicile - Chambre" time="09:25 AM"
 @ui open="dm_mom"
-@system_message chat="dm_mom" text="Mom is online"
+@system_message chat="dm_mom" text="Maman est en ligne"
 @typing character="mom" duration="6"
 @message id="ep2_p4_x1_m01" chat="dm_mom" sender="mom" text="tu es debout toute la nuit. chloe s’est enfin assoupie il y a environ une heure."
 @typing character="mom" duration="6"
@@ -330,7 +330,7 @@
 @thought text="elle est en bas en train de mettre la bouilloire, complètement aveugle à tout ça. mon dieu, je voudrais qu’elle reste comme ça."
 
 :: ep2_p4_scene6
-@environment location="Home - Bedroom" time="09:30 AM"
+@environment location="Domicile - Chambre" time="09:30 AM"
 @ui open="dm_sister"
 @typing character="sister" duration="10"
 @message id="ep2_p4_m080" chat="dm_sister" sender="sister" text="je suis toujours énervée par cette photo de casier que tu m’as cachée hier soir, et maintenant ton groupe chat explose encore"
@@ -376,10 +376,10 @@
 @message id="ep2_p4_m091" chat="dm_sister" sender="sister" text="ne me rappelle pas encore s’ils voient un écran briller à travers la fenêtre on est foutues"
 @typing character="sister" duration="10"
 @message id="ep2_p4_m092" chat="dm_sister" sender="sister" text="je te laisserai un mot si c’est sûr ne me réponds pas ou la lumière nous trahira"
-@system_message chat="dm_sister" text="Chloe went silent"
+@system_message chat="dm_sister" text="Chloe ne répond plus"
 
 :: ep2_p4_scene7
-@environment location="Home - Bedroom" time="09:42 AM"
+@environment location="Domicile - Chambre" time="09:42 AM"
 @ui open="group_island"
 @typing character="abigail" duration="6"
 @message id="ep2_p4_m093" chat="group_island" sender="abigail" text="on a vraiment réussi à monter sur le bateau le compound est derrière nous je n’arrête pas de trembler"
@@ -439,7 +439,7 @@
 @message id="ep2_p4_m119" chat="group_island" sender="maya" text="je tiens aussi fort que mes mains le peuvent"
 
 :: ep2_p4_scene8
-@environment location="Home - Bedroom" time="09:55 AM"
+@environment location="Domicile - Chambre" time="09:55 AM"
 @ui open="secret_relay"
 @thought text="juste nous quatre maintenant sans maya dans la boucle on doit parler stratégie avant qu’elle demande ce qui se passe et je déteste chaque seconde de garder des secrets"
 @message id="ep2_p4_m120" chat="secret_relay" sender="kathy" text="toujours en bas au sous-sol b. j’ai dégagé l’espace de jessica et elle n’est pas là, mais j’ai trouvé ses notes laissées derrière"
@@ -467,11 +467,11 @@
 @ui open="group_island"
 
 :: ep2_p4_scene9
-@environment location="Home - Bedroom" time="10:05 AM" network="JAMMER"
+@environment location="Domicile - Chambre" time="10:05 AM" network="JAMMER"
 @ui open="group_island"
 @thought text="silence mort sur la ligne. bien trop calme. les filles sont sur l’eau, kathy est verrouillée en bas, et chloe est assise à la maison. quelque chose est sur le point d’exploser."
 @sound file="static_glitch.mp3"
-@system_message chat="group_island" text="Signal interference detected partial jammer active"
+@system_message chat="group_island" text="Interférences détectées : brouilleur partiel actif"
 @typing character="abigail" duration="6"
 @message id="ep2_p4_m142" chat="group_island" sender="abigail" text="le téléphone de quelqu’un d’autre pète les plombs là tout de suite mon écran continue de clignoter en statique"
 @typing character="maya" duration="6"
@@ -510,7 +510,7 @@
 @message id="ep2_p4_m148_r2" chat="group_island" sender="abigail" text="le service meurt vite, je jure mon écran semble chaud au toucher"
 :: ep2_p4_c07_next
 @sound file="static_glitch.mp3"
-@system_message chat="group_island" text="Signal interference increasing partial jammer active"
+@system_message chat="group_island" text="Interférences croissantes : brouilleur partiel actif"
 @typing character="maya" duration="6"
 @message id="ep2_p4_x2_m01" chat="group_island" sender="maya" text="c’était une corne ? dis-moi que tu as entendu ça aussi"
 @typing character="abigail" duration="4"
@@ -541,7 +541,7 @@
 @message id="ep2_p4_m159" chat="group_island" sender="maya" text="presque arrivées, on est presque arrivées"
 
 :: ep2_p4_scene10
-@environment location="Home - Bedroom" time="10:15 AM" network="JAMMER"
+@environment location="Domicile - Chambre" time="10:15 AM" network="JAMMER"
 @ui open="group_island"
 @thought text="la connexion tombe. l’écran se déchire juste au milieu. je ne peux pas passer à travers ce mur. je dois faire sortir cette dernière"
 @if final_text_to_chloe == true
@@ -550,7 +550,7 @@
 @message id="ep2_p4_m160" chat="dm_sister" sender="sister" text="allô ?? mon écran fait aussi des trucs bizarres réponds-moi"
 @endif
 @sound file="signal_lost_tone.mp3"
-@system_message chat="group_island" text="Signal degrading partial jammer"
+@system_message chat="group_island" text="Signal dégradé : brouilleur partiel"
 @typing character="beatrice" duration="6"
 @message id="ep2_p4_m161" chat="group_island" sender="beatrice" text="on accoste au port là tout de suite, tout le monde descend de la coque, on l’a dégagé"
 @typing character="abigail" duration="6"
@@ -572,17 +572,17 @@
 @message id="ep2_p4_m165_r2" chat="group_island" sender="abigail" text="zéro silence autorisé non on parle sans arrêt"
 :: ep2_p4_c08_next
 @typing character="beatrice" duration="4"
-@system_message chat="group_island" text="Typing indicator frozen Beatrice"
+@system_message chat="group_island" text="Indicateur de frappe figé — Beatrice"
 @thought text="ce point d’écriture est coincé. le signal retombe encore. le dernier message pend juste là à moitié fini. aucune idée de ce qu’elle essayait d’écrire."
 @typing character="abigail" duration="4"
-@system_message chat="group_island" text="Typing indicator frozen Abigail"
+@system_message chat="group_island" text="Indicateur de frappe figé — Abigail"
 @typing character="maya" duration="4"
-@system_message chat="group_island" text="Typing indicator frozen Maya"
-@system_message chat="group_island" text="Connection Lost"
+@system_message chat="group_island" text="Indicateur de frappe figé — Maya"
+@system_message chat="group_island" text="Connexion perdue"
 @thought text="bulles gelées. connexion morte. je fixe ce même écran de connexion perdue d’avant. seulement cette fois je sais qu’elles sont vraiment là dehors."
 @thought text="bea montée. jessica cachée. la taupe marche toujours. les fichiers du sous-sol b. cet enregistrement b.h. chloe à la maison avec quelqu’un qui cogne. et je suis coincée ici à fixer un écran mort."
 @thought text="le signal est parti. le chapitre est fini. mais on est loin d’avoir fini. c’est juste en train de retenir son souffle. et je ne lâcherai pas ce téléphone."
 @autosave slot="ep2_complete"
-@unlock_achievement id="ach_ep2_clear" title="Side Effects" description="Completed Episode 2."
+@unlock_achievement id="ach_ep2_clear" title="Effets secondaires" description="Épisode 2 terminé."
 @fade_out duration="2"
-@end_scene title="END OF EPISODE 2: SIDE EFFECTS" next_episode="episode_03_part_1.ntb"
+@end_scene title="FIN DE L'ÉPISODE 2 : EFFETS SECONDAIRES" next_episode="episode_03_part_1.ntb"

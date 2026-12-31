@@ -360,7 +360,7 @@
     @goto ack_p4_k_r2
 :: ack_p4_k_r1
 @typing character="beatrice" duration="5"
-@message id="m151_18" chat="group_island" sender="beatrice" text="Sie ist unmöglich für sie zu arbeiten, aber sie ist keine Diebin"
+@message id="m151_18" chat="group_island" sender="beatrice" text="Mit ihr zu arbeiten ist unmöglich, aber eine Diebin ist sie nicht"
 @goto ep1_p4_s4_done
 :: ack_p4_k_r2
 @typing character="maya" duration="5"

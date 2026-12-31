@@ -1,5 +1,5 @@
 @version 1.0
-@metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
+@metadata title="No Tide Back - Episode 2: Nebenwirkungen" author="EyesWatching Games" episode="2"
 @comment Part 2 Jessica Clears, Beatrice Suspect v2.3. 10 scenes. Player location = Home - Bedroom.
 @comment Autosave NOT used in Part 2. Ends with @fade_out + @goto ep2_p3_scene1.
 @comment Every @choice_locked = cost="15", bypassed by multimedia_package_owned (engine rule).
@@ -14,7 +14,7 @@
 @character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
 
 :: ep2_p2_scene1
-@environment location="Home - Bedroom" time="05:38 AM"
+@environment location="Zuhause - Schlafzimmer" time="05:38 AM"
 @ui open="dm_kathy"
 @if locker_photo_saved == true
 @thought text="dieses locker-foto sitzt immer noch genau da in meinen dateien. dieses namensschild geht mir nicht aus dem kopf."
@@ -22,7 +22,7 @@
 @if sender_number_saved == true
 @thought text="wenn die sender-nummer die ich früher geschnappt habe zum keycard-system passt, dann haben wir unsere brücke."
 @endif
-@system_message chat="dm_kathy" text="Kathy is online"
+@system_message chat="dm_kathy" text="Kathy ist online"
 @online character="kathy"
 @typing character="kathy" duration="4"
 @message id="ep2_p2_m001" chat="dm_kathy" sender="kathy" text="{player_name} ich bin zurück bleib ruhig"
@@ -57,10 +57,10 @@
 @image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="sub-level b keycard-log zeigt zwei einträge um 22:03, karten-id 0417 mit jessicas namen auf dem ersten swipe"
 @message id="ep2_p2_m011" chat="dm_kathy" sender="kathy" text="behalte diese erste hälfte weil wir die zweite hälfte später aus dem schreibtisch-log brauchen"
 @message id="ep2_p2_m012" chat="dm_kathy" sender="kathy" text="gehe für eine weile offline, wenn jemand fragt sag ihnen ich bin immer noch unten im sub-level b"
-@system_message chat="dm_kathy" text="Kathy went offline"
+@system_message chat="dm_kathy" text="Kathy ist offline gegangen"
 
 :: ep2_p2_scene2
-@environment location="Home - Bedroom" time="05:44 AM"
+@environment location="Zuhause - Schlafzimmer" time="05:44 AM"
 @ui open="group_island"
 @thought text="zwei karten-swipes vier sekunden auseinander. wenn ich den anderen das erzähle sprengt das alles weit auf. entweder kam sie zurück oder jemand hat ihre karte geklont."
 @message id="ep2_p2_m013" chat="group_island" sender="beatrice" text="was von kathy?"
@@ -139,9 +139,9 @@
 @message id="ep2_p2_m037" chat="group_island" sender="maya" text="ja, bitte. lass uns eine sekunde durchatmen"
 
 :: ep2_p2_scene3
-@environment location="Home - Bedroom" time="05:51 AM"
+@environment location="Zuhause - Schlafzimmer" time="05:51 AM"
 @ui open="dm_kathy"
-@system_message chat="dm_kathy" text="Kathy is online"
+@system_message chat="dm_kathy" text="Kathy ist online"
 @online character="kathy"
 @typing character="kathy" duration="10"
 @message id="ep2_p2_m038" chat="dm_kathy" sender="kathy" text="ich muss etwas anderes versuchen weil jessicas mama seit einer stunde pausenlos die haupt-compound-leitung anruft"
@@ -167,10 +167,10 @@
 @thought text="sie brauchte das bargeld für die chemo ihrer mama, das erklärt viel aber nicht was zum henker hier passiert"
 @message id="ep2_p2_m044" chat="dm_kathy" sender="kathy" text="wer auch immer dinge leakt ist jemand anderes weil jessicas gründe dafür null sinn ergeben"
 @message id="ep2_p2_m045" chat="dm_kathy" sender="kathy" text="behalt das erstmal für uns. die gruppe hält schon kaum durch."
-@system_message chat="dm_kathy" text="Kathy went offline"
+@system_message chat="dm_kathy" text="Kathy ist offline gegangen"
 
 :: ep2_p2_scene4
-@environment location="Home - Bedroom" time="05:58 AM"
+@environment location="Zuhause - Schlafzimmer" time="05:58 AM"
 @ui open="dm_sister"
 @if chloe_knows_jess_missing == true
 @message id="ep2_p2_m046_true" chat="dm_sister" sender="sister" text="du hast immer noch nicht geschlafen, ich höre dich herumschreiten und weiß es geht um jessica"
@@ -220,7 +220,7 @@
 @message id="ep2_p2_m059" chat="dm_sister" sender="sister" text="ich meine es ernst, etwas echtes, nicht irgendeine bereinigte version"
 
 :: ep2_p2_scene5
-@environment location="Home - Bedroom" time="06:05 AM"
+@environment location="Zuhause - Schlafzimmer" time="06:05 AM"
 @ui open="group_island"
 @thought text="jess passt nicht dazu. aber jemand anderes in diesem compound kennt jede lüftung, jedes log, jedes schloss. ich starre auf die wand und versuche ihren namen nicht auszusprechen."
 @typing character="abigail" duration="6"
@@ -289,7 +289,7 @@
 @message id="ep2_p2_m084" chat="group_island" sender="beatrice" text="krümel und eine zeitleiste. muss reichen."
 
 :: ep2_p2_scene6
-@environment location="Home - Bedroom" time="06:12 AM"
+@environment location="Zuhause - Schlafzimmer" time="06:12 AM"
 @ui open="group_island"
 @typing character="maya" duration="4"
 @message id="ep2_p2_m085" chat="group_island" sender="maya" text="wartet, riecht das noch jemand?"
@@ -355,7 +355,7 @@
 @message id="ep2_p2_m105" chat="group_island" sender="beatrice" text="das ist nur die panik, deck sie fest zu"
 
 :: ep2_p2_scene7
-@environment location="Home - Bedroom" time="06:20 AM"
+@environment location="Zuhause - Schlafzimmer" time="06:20 AM"
 @ui open="group_island"
 @typing character="maya" duration="6"
 @message id="ep2_p2_m106" chat="group_island" sender="maya" text="sie dreht durch sagt immer wieder die decke fällt ein"
@@ -420,7 +420,7 @@
 @message id="ep2_p2_m126" chat="group_island" sender="beatrice" text="du musst über nichts davon reden fokus einfach aufs atmen wir haben dich"
 
 :: ep2_p2_scene8
-@environment location="Home - Bedroom" time="06:30 AM"
+@environment location="Zuhause - Schlafzimmer" time="06:30 AM"
 @ui open="group_island"
 @thought text="die zugluft hat sich verschoben. dieser schwere chemische stich lichtet sich endlich."
 @typing character="beatrice" duration="6"
@@ -479,7 +479,7 @@
 @message id="ep2_p2_m147" chat="group_island" sender="maya" text="deal, wir bleiben zusammen wach"
 
 :: ep2_p2_scene9
-@environment location="Home - Bedroom" time="06:42 AM"
+@environment location="Zuhause - Schlafzimmer" time="06:42 AM"
 @ui open="group_island"
 @typing character="beatrice" duration="6"
 @message id="ep2_p2_m148" chat="group_island" sender="beatrice" text="bevor wir einfach auf die wand starren muss ich eine sache prüfen"
@@ -557,7 +557,7 @@
 @message id="ep2_p2_m175" chat="group_island" sender="abigail" text="ja wenn das schlimmste puzzle aller zeiten gemacht wurde"
 
 :: ep2_p2_scene9b
-@environment location="Home - Bedroom" time="06:47 AM"
+@environment location="Zuhause - Schlafzimmer" time="06:47 AM"
 @ui open="group_island"
 @typing character="maya" duration="6"
 @message id="ep2_p2_x1_m01" chat="group_island" sender="maya" text="neue regel. sechzig ganze sekunden wo niemand einen einzigen hinweis erwähnt"
@@ -599,7 +599,7 @@
 
 
 :: ep2_p2_scene10
-@environment location="Home - Bedroom" time="06:52 AM"
+@environment location="Zuhause - Schlafzimmer" time="06:52 AM"
 @ui open="group_island"
 @typing character="maya" duration="6"
 @message id="ep2_p2_m176" chat="group_island" sender="maya" text="warte, außer jess locker mit dem bargeld, hat jemand die anderen geprüft?"
