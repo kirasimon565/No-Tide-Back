@@ -1685,7 +1685,7 @@ Future<void> main() async {
       const TerminalScreen.menu(),
       prepare: () async {
         for (int i = 0;
-            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i < 30 && find.textContaining('ls -l ~', findRichText: true).evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -1703,7 +1703,7 @@ Future<void> main() async {
       const TerminalScreen.menu(),
       prepare: () async {
         for (int i = 0;
-            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i < 30 && find.textContaining('ls -l ~', findRichText: true).evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -1718,7 +1718,7 @@ Future<void> main() async {
       runPrepareAsync: false,
       prepare: () async {
         for (int i = 0;
-            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i < 30 && find.textContaining('ls -l ~', findRichText: true).evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -1739,13 +1739,13 @@ Future<void> main() async {
       runPrepareAsync: false,
       prepare: () async {
         for (int i = 0;
-            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i < 30 && find.textContaining('ls -l ~', findRichText: true).evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
         final Finder row = find.descendant(
           of: find.byType(ListView),
-          matching: find.textContaining('./decrypt_tool.sh'),
+          matching: find.textContaining('./decrypt_tool.sh', findRichText: true),
         );
         await tester.ensureVisible(row.first);
         await tester.tap(row.first);
@@ -1762,7 +1762,7 @@ Future<void> main() async {
       const TerminalScreen.menu(),
       prepare: () async {
         for (int i = 0;
-            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i < 30 && find.textContaining('ls -l ~', findRichText: true).evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -1788,7 +1788,7 @@ Future<void> main() async {
       runPrepareAsync: false,
       prepare: () async {
         for (int i = 0;
-            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i < 30 && find.textContaining('ls -l ~', findRichText: true).evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -1832,7 +1832,7 @@ Future<void> main() async {
       hostWrapper: _hostGerman,
       prepare: () async {
         for (int i = 0;
-            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i < 30 && find.textContaining('ls -l ~', findRichText: true).evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
@@ -1845,7 +1845,7 @@ Future<void> main() async {
       hostWrapper: _hostFrench,
       prepare: () async {
         for (int i = 0;
-            i < 30 && find.textContaining('ls -l ~').evaluate().isEmpty;
+            i < 30 && find.textContaining('ls -l ~', findRichText: true).evaluate().isEmpty;
             i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }

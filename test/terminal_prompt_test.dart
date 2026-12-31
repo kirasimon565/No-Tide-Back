@@ -98,9 +98,10 @@ Future<void> _pumpMenu(
   await tester.pump();
   // The shell boots async (prefs -> tutorial flag -> first listing); on a
   // cold first pump that lands after the opening frames, so wait (bounded)
-  // for the listing instead of asserting against a pre-boot tree.
+  // for the listing instead of asserting against a pre-boot tree. The echo
+  // and file rows are RichText spans, hence findRichText throughout.
   for (int i = 0; i < 30; i++) {
-    if (find.textContaining('ls -l ~').evaluate().isNotEmpty) break;
+    if (find.textContaining('ls -l ~', findRichText: true).evaluate().isNotEmpty) break;
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
@@ -158,9 +159,9 @@ void main() {
     _usePhoneSize(tester);
     await _pumpMenu(tester);
 
-    expect(find.textContaining('ls -l ~'), findsOneWidget);
+    expect(find.textContaining('ls -l ~', findRichText: true), findsOneWidget);
     await _submit(tester, 'ls');
-    expect(find.textContaining('ls -l ~'), findsNWidgets(2));
+    expect(find.textContaining('ls -l ~', findRichText: true), findsNWidgets(2));
     expect(find.textContaining('decrypt_tool.sh'), findsWidgets);
   });
 
@@ -173,7 +174,7 @@ void main() {
 
     final Finder row = find.descendant(
       of: find.byType(ListView),
-      matching: find.textContaining('./decrypt_tool.sh'),
+      matching: find.textContaining('./decrypt_tool.sh', findRichText: true),
     );
     await tester.ensureVisible(row.first);
     await tester.tap(row.first);
@@ -326,7 +327,7 @@ void main() {
 
     final Finder row = find.descendant(
       of: find.byType(ListView),
-      matching: find.textContaining('./decrypt_tool.sh'),
+      matching: find.textContaining('./decrypt_tool.sh', findRichText: true),
     );
     await tester.ensureVisible(row.first);
     await tester.tap(row.first);
