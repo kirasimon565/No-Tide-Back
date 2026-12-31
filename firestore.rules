@@ -3,10 +3,16 @@ rules_version = '2';
 // No Tide Back — economy + cloud saves.
 // Deploy with: firebase deploy --only firestore:rules
 //
-// Spark-plan architecture: Play purchase callbacks are checked on-device, and
-// the client writes coins / multimediaUnlocked directly. Firestore trusts the
-// signed-in owner for economy fields; there is no trusted server verification
-// backend on the current plan.
+// Trust model: the signed-in owner may write their own player document, except
+// the Worker-owned rewarded-ad fields (adsWatchedToday / lastAdDate), which the
+// Cloudflare Worker (worker/worker.js) maintains server-side — see the
+// players/{uid} match below.
+//
+// Play purchase callbacks are still checked on-device and the client writes
+// coins / multimediaUnlocked directly. Locking those fields down to the Worker
+// ships together with the purchase-verification cutover to POST
+// /verify-purchase (see worker/README.md); until then, do not deny client
+// writes to them or the shipped purchase + spend flows break.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -29,7 +35,20 @@ service cloud.firestore {
     // players/{uid}/messages/{threadId}    chat history the player has seen
     // players/{uid}/purchases/{orderId}    idempotent purchase ledger
     match /players/{uid} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid);
+
+      // Worker-owned rewarded-ad fields. The Cloudflare Worker
+      // (worker/worker.js) maintains adsWatchedToday / lastAdDate and mints
+      // ad coins server-side; the client keeps only a SharedPreferences
+      // mirror and must never write these fields to Firestore. Reject any
+      // client write that changes them (a merge-write that leaves them
+      // untouched is unaffected). The Worker itself authenticates via Google
+      // Cloud IAM and bypasses these rules entirely.
+      allow update: if isOwner(uid)
+        && !request.resource.data.diff(resource.data)
+             .affectedKeys().hasAny(['adsWatchedToday', 'lastAdDate']);
+      allow delete: if isOwner(uid);
 
       match /saves/{slotId} {
         allow read, write: if isOwner(uid);
