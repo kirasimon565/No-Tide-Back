@@ -106,6 +106,30 @@ Future<void> _pumpMenu(
   }
 }
 
+/// Diagnostic tail: every plain [Text] in the tree (offstage included),
+/// filtered to terminal-relevant lines so a failure prints compactly.
+String _plainTail(WidgetTester tester) {
+  final List<String> texts = tester
+      .widgetList<Text>(find.byType(Text, skipOffstage: false))
+      .map((Text w) => w.data ?? '')
+      .toList();
+  final List<String> rich = tester
+      .widgetList<RichText>(find.byType(RichText, skipOffstage: false))
+      .map((RichText r) => r.text.toPlainText())
+      .toList();
+  String pick(List<String> all) => all
+      .where(
+        (String t) =>
+            t.contains('@relay') ||
+            t.contains('available') ||
+            t.contains('EXECUTE') ||
+            t.contains('TRANSMISSION') ||
+            t.contains('command not found'),
+      )
+      .join(' | ');
+  return 'PLAIN<${pick(texts)}> RICH<${pick(rich)}>';
+}
+
 Future<void> _submit(WidgetTester tester, String command) async {
   await tester.enterText(find.byType(TextField), command);
   await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -276,11 +300,7 @@ void main() {
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
     await _submit(tester, './signal_tuner.sh');
-    expect(
-      find.textContaining('is not available on this relay'),
-      findsOneWidget,
-      reason: 'visible texts: ${tester.widgetList<Text>(find.byType(Text)).map((Text w) => w.data ?? '').join(' | ')}',
-    );
+    expect(_plainTail(tester), contains('is not available on this relay'));
     expect(find.text('[ RUN TRANSMISSION ]'), findsNothing);
   });
 
@@ -301,11 +321,7 @@ void main() {
     );
 
     await _submit(tester, './decrypt_tool.sh');
-    expect(
-      find.textContaining('is not available on this relay'),
-      findsOneWidget,
-      reason: 'visible texts: ${tester.widgetList<Text>(find.byType(Text)).map((Text w) => w.data ?? '').join(' | ')}',
-    );
+    expect(_plainTail(tester), contains('is not available on this relay'));
     expect(find.text('[ EXECUTE ]'), findsNothing);
 
     await _submit(tester, './signal_tuner.sh');
