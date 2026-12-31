@@ -335,7 +335,15 @@ void main() {
       1,
       reason: 'Episode 1 save must resolve before the gating asserts',
     );
+    final int padsBefore = tester.widgetList(find.byType(Padding)).length;
     await _submitDirect(tester, './signal_tuner.sh');
+    final TextField f2 = tester.widget<TextField>(find.byType(TextField));
+    final int padsAfter = tester.widgetList(find.byType(Padding)).length;
+    expect(
+      'onSub=${f2.onSubmitted} pads=$padsBefore->$padsAfter ctrl="${f2.controller!.text}"',
+      contains('PROBE-NEVER'),
+      reason: 'nuclear diagnostic',
+    );
     expect(
       find.text('[ RUN TRANSMISSION ]'),
       findsNothing,
