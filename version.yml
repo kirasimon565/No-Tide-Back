@@ -5,7 +5,10 @@
 # `--dart-define=NTB_VERSION=…` (read by AppConfig.version). The splash screen,
 # the studio intro footer, the APK's versionName and the CI artifact names all
 # read from here, so nothing else in the repository needs touching.
-version: 2.0.0
+# 2.0.0 was the Episode 1 release. 3.0.0 is the Episode 2 release: Ep2 content,
+# the Worker-verified economy (Play Developer API backend, rewarded ads),
+# the Terminal app, and lifecycle-paused chat — a major bump, not a patch.
+version: 3.0.0
 
 # 1.0.2 was the sign-in fix (code 830 is already on the closed test and Play
 # refuses a versionCode it has seen). 1.0.4 is the tester batch: sound switches,
