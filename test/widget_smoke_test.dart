@@ -607,6 +607,22 @@ void main() {
         listen: false,
       ).read(gameStateProvider.notifier);
 
+      ChatMessage line(String id, String body, int seq) => ChatMessage(
+            scriptMessageId: id,
+            threadId: 'dm_maya',
+            senderId: 'abigail',
+            messageType: MessageType.text,
+            bodyText: body,
+            sequenceOrder: seq,
+          );
+
+      // One anchor line first, so the opened-at snapshot exists before the
+      // pause: on a thread that starts empty, the first build with bubbles
+      // would otherwise snapshot the post-resume run itself and no divider
+      // could form (same guard as the divider test below).
+      notifier.onMessage(line('before_pause', 'before the shade', 9501));
+      await tester.pump(const Duration(milliseconds: 400));
+
       // Typing is live, then the shade comes down: the indicator freezes.
       notifier.onThreadUpdate('dm_maya',
           status: ThreadStatus.typing, typingCharacter: 'abigail');
@@ -618,24 +634,24 @@ void main() {
       expect(notifier.typingNamesFor('dm_maya'), isEmpty,
           reason: 'typing indicators freeze while paused');
 
-      // Lines landing during the pause are held back entirely.
-      notifier.onMessage(ChatMessage(
-        scriptMessageId: 'paused1',
-        threadId: 'dm_maya',
-        senderId: 'abigail',
-        messageType: MessageType.text,
-        bodyText: 'while you were gone',
-        sequenceOrder: 9501,
-      ));
+      // Lines landing during the pause are held back entirely — not in
+      // thread state, not on screen.
+      notifier.onMessage(line('paused1', 'while you were gone', 9502));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('while you were gone'), findsNothing);
+      expect(
+        notifier
+            .messagesFor('dm_maya')
+            .any((ChatMessage m) => m.bodyText == 'while you were gone'),
+        isFalse,
+        reason: 'a paused stream must not reach thread state',
+      );
 
       // Back in front: typing restores, the held line delivers, and the
       // NEW MESSAGES divider marks what was missed.
       notifier.setChatPaused(false);
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(notifier.typingNamesFor('dm_maya'), isNotEmpty);
-      // Delivered into thread state...
       expect(
         notifier
             .messagesFor('dm_maya')
@@ -643,11 +659,10 @@ void main() {
         isTrue,
         reason: 'the held line must deliver on resume',
       );
-      // ...and rendered (the thread is pinned to its newest line).
       expect(find.text('while you were gone'), findsOneWidget);
 
       // The thread sits pinned to its newest line, so the divider above
-      // the delivered bubble starts outside the built range — walk up
+      // the delivered bubble may start outside the built range — walk up
       // until the list builds it (same pattern as the divider test).
       bool dividerBuilt() =>
           find.textContaining('NEW MESSAGES').evaluate().isNotEmpty;
