@@ -424,10 +424,15 @@ void main() {
       await container
           .read(languageProvider.notifier)
           .setLanguage(const Locale('de'));
+      // The status alone is stale during the swap (the outgoing run is
+      // also parked at its gate), so wait for the remapped German history
+      // too: that pair means the NEW run is the one parked at the gate,
+      // with its own input completer armed for the tap.
       await _poll(
         () =>
             notifier.state.interpreterStatus ==
-            InterpreterStatus.awaitingInput,
+                InterpreterStatus.awaitingInput &&
+            _bodies(notifier).contains('vor dem Tor'),
       );
 
       // Pre-fix the new interpreter awaited the previous run's input
