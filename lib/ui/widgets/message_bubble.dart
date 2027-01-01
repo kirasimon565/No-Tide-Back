@@ -239,9 +239,10 @@ class _Incoming extends StatelessWidget {
           // IntrinsicWidth shrink-wraps the column to the bubble, and the
           // `end` alignment pins the timestamp's right edge to the bubble's
           // right edge even when the stamp is the wider of the two.
-          IntrinsicWidth(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+          Flexible(
+            child: IntrinsicWidth(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
           Container(
             constraints: const BoxConstraints(maxWidth: 320),
@@ -302,6 +303,7 @@ class _Incoming extends StatelessWidget {
               ),
             ),
         ],
+              ),
             ),
           ),
         ],
