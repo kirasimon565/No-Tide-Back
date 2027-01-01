@@ -29,7 +29,8 @@ any request in this document.
   devices and can be recovered.
 * We do not sell data, and we run no analytics on your gameplay beyond crash
   reporting. The only ads are optional rewarded ads in the store (watch one,
-  earn 10 coins); in the EEA and UK they load only after you consent.
+  earn 10 coins); in the EEA and UK, Google asks for your ad-privacy choices
+  before any ad loads.
 * Deleting your account from inside the game deletes your data. You do not
   have to email us.
 
@@ -41,7 +42,7 @@ any request in this document.
 | Game progress — chapter position, choices made, collected evidence, achievements | While you play | Saving and syncing your game |
 | Coin balance and purchase records (product id, order id, purchase token, timestamp) | When you buy an in-app product or restore one | Verifying the purchase with Google Play on our server, granting what you bought, and stopping double-grants on restore |
 | Rewarded-ad records (how many ads you watched today, and the date) | When you claim coins for watching an ad | Enforcing the limit of three rewarded ads per day, on our server |
-| Advertising ID and ad data — device model, OS version, IP address, and whether ads were shown, tapped, or rewarded | When you open the store's rewarded ads; in the EEA/UK only after you consent | Google AdMob delivering and measuring the ad, and reporting a completed reward so we can grant your coins |
+| Advertising ID and ad data — device model, OS version, IP address, and whether ads were shown, tapped, or rewarded | When a rewarded ad is requested; in the EEA/UK, only once Google's consent form has been answered (consent or decline both count — declining means limited, non-personalised ads) | Google AdMob delivering and measuring the ad, and reporting a completed reward so we can grant your coins |
 | Ad consent choices | When Google's consent form is shown, or when you change them in Settings | Remembering your ad-privacy choices. Stored on your device by Google's UMP SDK and shared with Google's advertising partners |
 | Display name you type | If you set one | Showing your name in the game's own interface |
 | **Profile photo** — the single image you pick from your gallery or take with your camera | Only when you choose an avatar | Showing your avatar in the game's own interface |
@@ -122,8 +123,10 @@ believe a child has created an account, write to us and we will delete it.
 * **Ad privacy:** in the EEA and UK, Google's consent form appears the first
   time you open the store, and you can change your mind anytime in
   **Settings → Manage Ad Consent** (that row only appears where Google
-  requires it). If you decline, rewarded ads simply do not load; everything
-  else in the game works as before. Rewarded ads are always optional — they
+  requires it). If you decline, rewarded ads still load, but without
+  personalisation (limited ads); ads only stay off while no choice has been
+  made yet. Everything else in the game works as before. Rewarded ads are
+  always optional — they
   only exist in the store, and only if you choose to watch one.
 * **Delete your account** at any time, from inside the game.
 * **Ask us what we hold** by emailing the address above.
