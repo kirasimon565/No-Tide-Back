@@ -426,7 +426,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('bubbles: name on the run head only, timestamp on every bubble',
+    testWidgets('bubbles: no sender name in DM bubbles, timestamp on every bubble',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -466,11 +466,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('second consecutive line'), findsOneWidget);
-      // The sender name rides only the first bubble of the run.
-      expect(find.text('Abigail'), findsOneWidget);
+      // DM bubbles carry no sender name at all — the header owns the
+      // identity; the name must not reappear anywhere in the thread.
+      expect(find.text('Abigail'), findsNothing);
       // The outside timestamp rides every bubble, tucked under its own
-      // (one-minute gaps keep the cluster together for the NAME, but the
-      // stamps are per-message now).
+      // (stamps are per-message even inside one consecutive run).
       final Finder bubbles = find.byType(MessageBubble);
       // onMessage stamps each line onto the story clock, so read the
       // stamps back from state instead of trusting the injected literals.
@@ -499,12 +499,12 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a long story gap re-shows the sender name on the next bubble',
+    testWidgets('a long story gap: still no sender name on the next bubble',
         (WidgetTester tester) async {
-      // The name hides on follow-on bubbles only while the run is one
-      // cluster. Four story-hours later — nobody else speaking in
-      // between — the same sender opens a new cluster and the name
-      // rides again.
+      // Four story-hours later — nobody else speaking in between — the
+      // same sender opens a new cluster. Bubbles carry no sender name
+      // any more (group shows an avatar, DM shows nothing), so the seam
+      // must read clean on both sides of the gap.
       await tester.binding.setSurfaceSize(const Size(400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(_host(
@@ -540,9 +540,56 @@ void main() {
 
       expect(find.text('first line before the gap'), findsOneWidget);
       expect(find.text('second line after the gap'), findsOneWidget);
-      // One name per cluster head: the pre-gap bubble and the post-gap
-      // bubble, and no name anywhere else.
-      expect(find.text('Abigail'), findsNWidgets(2));
+      expect(find.text('Abigail'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('group bubbles carry an avatar and no sender name',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'group_island'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      final GameStateNotifier notifier = ProviderScope.containerOf(
+        tester.element(find.byType(ChatRoomScreen)),
+        listen: false,
+      ).read(gameStateProvider.notifier);
+
+      ChatMessage line(String id, String body, int seq) => ChatMessage(
+            scriptMessageId: id,
+            threadId: 'group_island',
+            senderId: 'abigail',
+            messageType: MessageType.text,
+            bodyText: body,
+            sequenceOrder: seq,
+          );
+      notifier.onMessage(line('grpava1', 'avatar line one', 9401));
+      notifier.onMessage(line('grpava2', 'avatar line two', 9402));
+      for (int i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.scrollUntilVisible(
+        find.text('avatar line two'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final Finder bubbles = find.byType(MessageBubble);
+      // The name label is gone from group bubbles too...
+      expect(
+        find.descendant(of: bubbles, matching: find.text('Abigail')),
+        findsNothing,
+      );
+      // ...and each incoming bubble carries the sender avatar instead
+      // (Image widget, with its initial-disc fallback on load failure).
+      expect(
+        find.descendant(of: bubbles, matching: find.byType(Image)),
+        findsAtLeastNWidgets(2),
+      );
       expect(tester.takeException(), isNull);
     });
 
