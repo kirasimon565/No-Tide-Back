@@ -3,6 +3,11 @@
     <!-- Chat relay, cloud save sync and store SDKs -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- AdMob rewarded ads: without this Play declaration-linked permission
+         the Advertising ID is zeroed out at runtime, which breaks ad
+         serving/measurement. Keep in sync with the Advertising ID
+         declaration in Play Console (App content). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
     <!-- Haptics for @vibration / @camera shake -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Profile portrait taken with the device camera. Declared but NOT
