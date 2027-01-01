@@ -2907,6 +2907,20 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }
 
   @override
+  void onClearHallucination() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    // Explicit clear (spec §7, `clear="true"`): end the beat now instead of
+    // waiting for the duration timer — cancel it, clear the glitch state,
+    // and stop the tinnitus ring.
+    _hallucinationTimer?.cancel();
+    _hallucinationTimer = null;
+    state = state.copyWith(clearHallucination: true);
+    if (AudioService.canUsePlatform) {
+      unawaited(ref.read(audioServiceProvider).stopTinnitus());
+    }
+  }
+
+  @override
   void onFloatingThought(String text) {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (text.trim().isEmpty) return;

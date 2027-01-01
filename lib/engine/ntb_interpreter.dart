@@ -80,6 +80,12 @@ abstract class NtbRuntime {
   /// real one) override it.
   void onHallucination(String character, double durationSeconds) {}
 
+  /// `@hallucination character="abigail" clear="true"` (Episode 2, spec §7):
+  /// ends a running hallucination beat immediately (timer + ring + glitch)
+  /// instead of letting the `duration=` timer expire. Concrete like
+  /// [onHallucination] so hand-written test runtimes keep compiling.
+  void onClearHallucination() {}
+
   /// `@thought floating="true" text="…"` (spec §9): bypasses the chat UI
   /// entirely — no thread line is written.
   void onFloatingThought(String text) {}
@@ -532,7 +538,13 @@ class NtbInterpreter {
         // Episode 2 glitch beat (spec §7). Fire-and-forget: the effect lives
         // for `duration=` seconds on the host, the script carries on — a
         // hallucination that paused the story to be looked at would stop
-        // being one.
+        // being one. `clear="true"` ends the beat now (episode_02_part_2
+        // uses it when Abigail comes back to herself) instead of starting
+        // a fresh one.
+        if (node.boolParam('clear', false)) {
+          runtime.onClearHallucination();
+          return null;
+        }
         runtime.onHallucination(
           node.param('character'),
           node.doubleParam('duration', 5),

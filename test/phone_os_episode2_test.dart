@@ -381,6 +381,7 @@ void main() {
 @location character="maya" place="the Lab" time="9 PM"
 @thought floating="true" text="the tide is coming in"
 @hallucination character="kai"
+@hallucination character="abigail" clear="true"
 ''';
       final _Ep2Runtime runtime = _Ep2Runtime();
       final NtbInterpreter interpreter = NtbInterpreter(
@@ -395,6 +396,8 @@ void main() {
         (character: 'abigail', seconds: 5.0),
         (character: 'kai', seconds: 5.0), // default duration
       ]);
+      expect(runtime.hallucinationClears, 1,
+          reason: 'clear="true" ends the beat, it must not re-trigger it');
       expect(runtime.locations, <({String character, String location, String time})>[
         (character: 'abigail', location: 'Sub-Level B', time: '01:15 AM'),
         (character: 'maya', location: 'the Lab', time: '9 PM'), // place= alias
@@ -805,6 +808,7 @@ class _Ep2Runtime implements NtbRuntime {
   final List<({String character, String location, String time})> locations =
       <({String character, String location, String time})>[];
   final List<String> floatingThoughts = <String>[];
+  int hallucinationClears = 0;
 
   @override
   StoryClockWindow? get sceneWindow => null;
@@ -831,6 +835,9 @@ class _Ep2Runtime implements NtbRuntime {
   @override
   void onCharacterLocation(String character, String location, String time) =>
       locations.add((character: character, location: location, time: time));
+
+  @override
+  void onClearHallucination() => hallucinationClears++;
 
   @override
   void onFloatingThought(String text) => floatingThoughts.add(text);
