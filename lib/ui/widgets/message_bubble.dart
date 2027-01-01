@@ -221,26 +221,19 @@ class _Incoming extends StatelessWidget {
     // The timestamp sits OUTSIDE below, right-aligned to the bubble's
     // edge, on every message. While the sender hallucinates, red/blue
     // glow shadows stand in for a channel-split shader.
+    // The avatar sits in a 36px gutter reserved by padding inside the
+    // IntrinsicWidth (Stack-positioned, top-left aligned with the bubble).
+    // IntrinsicWidth must stay directly under the Padding with the list's
+    // tight width: inside a Row/Flexible it gets loose constraints, queries
+    // intrinsic widths, and explodes on LayoutBuilder descendants (the
+    // audio waveform) — the capture suite caught exactly that.
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, right: 44),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: <Widget>[
-          if (isGroup) ...<Widget>[
-            GestureDetector(
-              onTap: onOpenSender == null
-                  ? null
-                  : () => onOpenSender!(message.senderId),
-              behavior: HitTestBehavior.opaque,
-              child: _SenderAvatar(senderId: message.senderId, name: name),
-            ),
-            const SizedBox(width: 8),
-          ],
-          // IntrinsicWidth shrink-wraps the column to the bubble, and the
-          // `end` alignment pins the timestamp's right edge to the bubble's
-          // right edge even when the stamp is the wider of the two.
-          Flexible(
-            child: IntrinsicWidth(
+          IntrinsicWidth(
+            child: Padding(
+              padding: EdgeInsets.only(left: isGroup ? 36 : 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
@@ -302,10 +295,22 @@ class _Incoming extends StatelessWidget {
                 ),
               ),
             ),
-        ],
+                ],
               ),
             ),
           ),
+          if (isGroup)
+            Positioned(
+              left: 0,
+              top: 0,
+              child: GestureDetector(
+                onTap: onOpenSender == null
+                    ? null
+                    : () => onOpenSender!(message.senderId),
+                behavior: HitTestBehavior.opaque,
+                child: _SenderAvatar(senderId: message.senderId, name: name),
+              ),
+            ),
         ],
       ),
     );
