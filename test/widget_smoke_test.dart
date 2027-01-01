@@ -642,7 +642,17 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('while you were gone'), findsOneWidget);
-      expect(find.text('NEW MESSAGES'), findsOneWidget);
+
+      // The thread sits pinned to its newest line, so the divider above
+      // the delivered bubble starts outside the built range — walk up
+      // until the list builds it (same pattern as the divider test).
+      bool dividerBuilt() =>
+          find.textContaining('NEW MESSAGES').evaluate().isNotEmpty;
+      for (int i = 0; i < 20 && !dividerBuilt(); i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.textContaining('NEW MESSAGES'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
