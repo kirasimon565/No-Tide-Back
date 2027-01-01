@@ -1563,17 +1563,6 @@ class GameStore {
       );
     }
 
-    // A release build without the licensing key disables checkout because the
-    // local signature diagnostic is not configured. A key's presence does not
-    // provide trusted server verification or secure Firestore economy writes.
-    if (!PlayVerifier.isConfigured && !kDebugMode) {
-      return PurchaseResult.failure(
-        'This build cannot confirm a purchase yet, so the store is closed. '
-        'Nothing was charged. Please update the game when a fixed version is '
-        'available.',
-      );
-    }
-
     final PurchaseResult? played =
         await _buyWithPlayBilling(sku, accountUid: accountUid);
     if (played != null) return played;

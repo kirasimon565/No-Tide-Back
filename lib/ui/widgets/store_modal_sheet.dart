@@ -13,7 +13,6 @@ import '../../providers/auth_store_provider.dart';
 import '../../services/game_store.dart';
 import '../../services/play_billing.dart';
 import '../../services/backend_api.dart';
-import '../../services/play_verifier.dart';
 import '../../services/reward_ad_service.dart';
 import 'common_widgets.dart';
 
@@ -139,11 +138,12 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
     }
   }
 
-  /// One predicate for the notice and every buy button, so they can never
-  /// disagree. Release checkout requires the configured Play licensing key for
-  /// the client-side receipt checks used by this purchase flow.
-  bool get _canVerifyReceipts =>
-      StoreSkus.paidEconomyEnabled && PlayVerifier.isConfigured;
+  /// One predicate for every buy button, so they can never disagree.
+  /// Purchases are verified server-side by the Worker (the Play Developer
+  /// API is the only grant authority), so checkout does not depend on the
+  /// locally compiled Play licensing key — that signature check is a
+  /// diagnostic trace only and must never close the store.
+  bool get _canVerifyReceipts => StoreSkus.paidEconomyEnabled;
 
   Future<void> _loadPrices() async {
     if (!StoreSkus.paidEconomyEnabled) {
@@ -512,23 +512,6 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   text: context.tr('store.no_products_note'),
                 ),
               ],
-              // Products are listed but this build cannot verify a receipt.
-              // Showing the prices and letting a payment through would take
-              // money for something the app must refuse to grant, so it is said
-              // plainly and the buy buttons are disabled below.
-              if (StoreSkus.paidEconomyEnabled &&
-                  _catalogueChecked &&
-                  _prices.isNotEmpty &&
-                  !_canVerifyReceipts)
-                const SizedBox(height: 12),
-              if (StoreSkus.paidEconomyEnabled &&
-                  _catalogueChecked &&
-                  _prices.isNotEmpty &&
-                  !_canVerifyReceipts)
-                _Notice(
-                  tone: _Tone.danger,
-                  text: context.tr('store.unavailable_note'),
-                ),
               if (StoreSkus.paidEconomyEnabled && widget.missingCoins != null) ...<Widget>[
                 const SizedBox(height: 12),
                 _Notice(
