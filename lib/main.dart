@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -48,16 +47,10 @@ Future<void> main() async {
     Report.log('Firebase.initializeApp failed: $error');
   }
 
-  // Rewarded ads (store sheet free coins). Fire-and-forget behind its own
-  // failure log: a missing or failed AdMob init must never block boot, and
-  // the store sheet simply keeps its ad button inert until an ad loads.
-  unawaited(() async {
-    try {
-      await MobileAds.instance.initialize();
-    } catch (error) {
-      Report.log('MobileAds.initialize failed: $error');
-    }
-  }());
+  // Rewarded ads are deliberately NOT initialized here. UMP consent is
+  // gathered lazily the first time the player opens the store sheet (see
+  // RewardAdService), so the horror intro never starts behind a consent
+  // wall or an ads-SDK boot, and no ad is ever requested pre-consent.
 
   // Crash reporting starts before anything else can throw, and is awaited so a
   // crash in the first frames is still reported. It swallows its own failures:

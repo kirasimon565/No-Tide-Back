@@ -33,6 +33,7 @@
   "settings.playback.pace_detail": "la vitesse d’arrivée des messages",
   "settings.playback.pace_sheet_title": "Rythme des messages",
   "settings.language": "Langue",
+  "settings.manage_ad_consent": "Gérer le consentement publicitaire",
   "settings.language_detail": "langue de l’interface — appliquée immédiatement",
   "picker.eyebrow": "the relay terminal",
   "picker.confirm": "Continuer",

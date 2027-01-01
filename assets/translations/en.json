@@ -33,6 +33,7 @@
   "settings.playback.pace_detail": "how fast messages arrive",
   "settings.playback.pace_sheet_title": "Message pace",
   "settings.language": "Language",
+  "settings.manage_ad_consent": "Manage Ad Consent",
   "settings.language_detail": "interface language — changes instantly",
   "picker.eyebrow": "the relay terminal",
   "picker.confirm": "Continue",

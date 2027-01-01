@@ -3010,6 +3010,9 @@ void main() {
 
       expect(find.text('Vibration'), findsOneWidget);
       expect(find.text('haptic feedback and system vibration'), findsOneWidget);
+      // The UMP privacy row only exists where Google requires the entry
+      // point; with no platform consent runtime it stays hidden.
+      expect(find.text('Manage Ad Consent'), findsNothing);
       final Finder row = find
           .ancestor(of: find.text('Vibration'), matching: find.byType(Row))
           .first;

@@ -15,6 +15,13 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 /// Non-Android hosts (widget tests, store captures, desktop) never get a
 /// service: [create] returns null there, so the sheet's ad button stays
 /// inert instead of touching a method channel that does not exist.
+///
+/// Consent (UMP) is deferred by design: the Mobile Ads SDK is not
+/// initialized at app launch, so the horror intro never opens behind a
+/// consent wall. The first [preload]/[showRewarded] runs the UMP flow
+/// (consent-info update → consent form when required → `canRequestAds()`)
+/// and only then calls `MobileAds.initialize()` — once per process —
+/// before any ad is requested.
 class RewardAdService {
   RewardAdService._();
 
@@ -24,6 +31,122 @@ class RewardAdService {
 
   /// The rewarded unit configured in AdMob for this app.
   static const String adUnitId = 'ca-app-pub-4711204467923680/7572042564';
+
+  /// Whether the Mobile Ads SDK has been initialized this process. UMP
+  /// consent gates the one `MobileAds.initialize()` call: nothing is
+  /// initialized (and no ad requested) until consent allows it.
+  static bool _adsInitialized = false;
+
+  /// The in-flight consent flow, shared so a [preload] racing a tap (or
+  /// two sheet opens in quick succession) runs UMP exactly once at a time.
+  static Future<bool>? _consentFlowInFlight;
+
+  /// Refreshes UMP consent info without showing any UI. The plugin API is
+  /// callback-based, so this bridges through a completer bounded by
+  /// [timeout]; every failure path (offline first run, plugin missing in
+  /// tests) resolves false instead of hanging.
+  static Future<bool> _refreshConsentInfo({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    final Completer<bool> done = Completer<bool>();
+    try {
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () {
+          if (!done.isCompleted) done.complete(true);
+        },
+        (FormError error) {
+          debugPrint('RewardAdService: consent update failed: $error');
+          if (!done.isCompleted) done.complete(false);
+        },
+      );
+    } catch (error) {
+      debugPrint('RewardAdService: consent update threw: $error');
+      return false;
+    }
+    return done.future.timeout(timeout, onTimeout: () => false);
+  }
+
+  /// True when the player's region requires a privacy-options entry point
+  /// (EEA/UK once consent info is known), so Settings can show the
+  /// "Manage Ad Consent" row. The status is meaningless (`unknown`) until
+  /// a consent-info update has run, so this refreshes best-effort first;
+  /// any failure resolves false and the row stays hidden.
+  static Future<bool> isPrivacyOptionsRequired() async {
+    try {
+      await _refreshConsentInfo(timeout: const Duration(seconds: 5));
+      return await ConsentInformation.instance
+              .getPrivacyOptionsRequirementStatus() ==
+          PrivacyOptionsRequirementStatus.required;
+    } catch (error) {
+      debugPrint('RewardAdService: privacy options status failed: $error');
+      return false;
+    }
+  }
+
+  /// Shows the UMP privacy-options form so players who must be offered
+  /// one can revisit their ad-consent choices at any time. Fire-and-
+  /// forget from the caller's side; errors are logged, never thrown
+  /// into the settings UI.
+  static void showPrivacyOptionsForm() {
+    try {
+      ConsentForm.showPrivacyOptionsForm((FormError? error) {
+        if (error != null) {
+          debugPrint('RewardAdService: privacy options form error: $error');
+        }
+      });
+    } catch (error) {
+      debugPrint('RewardAdService: privacy options form threw: $error');
+    }
+  }
+
+  /// The deferred-consent gate every ad request passes through: runs the
+  /// UMP flow once (shared while in flight), initializes the Mobile Ads
+  /// SDK on success, and reports whether ads may be requested. Failures
+  /// resolve false without latching — the next tap retries.
+  static Future<bool> _ensureConsentAndInitialize() {
+    if (_adsInitialized) return Future<bool>.value(true);
+    return _consentFlowInFlight ??= _runConsentFlow().whenComplete(() {
+      _consentFlowInFlight = null;
+    });
+  }
+
+  /// requestConsentInfoUpdate → consent form (only when the refresh
+  /// succeeded) → canRequestAds → initialize. Offline, a failed refresh
+  /// still consults `canRequestAds()`, so a returning EEA player with
+  /// cached consent keeps working ads; a first-run offline player simply
+  /// gets no ads until a later tap succeeds.
+  static Future<bool> _runConsentFlow() async {
+    try {
+      if (await _refreshConsentInfo()) {
+        // Bounded wait: a player reading the form for a long while must
+        // not wedge the shop's busy state forever. A timeout falls
+        // through to canRequestAds (still false until dismissed), and
+        // the next tap re-runs the flow.
+        final Completer<void> formDone = Completer<void>();
+        ConsentForm.loadAndShowConsentFormIfRequired((FormError? error) {
+          if (error != null) {
+            debugPrint('RewardAdService: consent form error: $error');
+          }
+          if (!formDone.isCompleted) formDone.complete();
+        });
+        await formDone.future.timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {},
+        );
+      }
+      if (!await ConsentInformation.instance.canRequestAds()) {
+        debugPrint('RewardAdService: consent does not allow ads yet');
+        return false;
+      }
+      await MobileAds.instance.initialize();
+      _adsInitialized = true;
+      return true;
+    } catch (error) {
+      debugPrint('RewardAdService: consent flow failed: $error');
+      return false;
+    }
+  }
 
   RewardedAd? _ad;
   bool _loading = false;
@@ -35,6 +158,12 @@ class RewardAdService {
     if (_disposed || _ad != null || _loading) return;
     _loading = true;
     try {
+      // Deferred UMP: no consent, no SDK init, no ad request. A failed
+      // gate simply leaves the preload for a later tap to retry.
+      if (!await _ensureConsentAndInitialize()) {
+        _loading = false;
+        return;
+      }
       await RewardedAd.load(
         adUnitId: adUnitId,
         request: const AdRequest(),
@@ -68,6 +197,7 @@ class RewardAdService {
     required Future<void> Function() onReward,
   }) async {
     if (_disposed) return;
+    if (!await _ensureConsentAndInitialize()) return;
     RewardedAd? ad = _ad;
     _ad = null;
     ad ??= await _loadOnce();

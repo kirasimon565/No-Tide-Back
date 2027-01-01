@@ -12,6 +12,7 @@ import '../../providers/phone_os_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/vibration_provider.dart';
 import '../../services/account_deletion.dart';
+import '../../services/reward_ad_service.dart';
 import '../widgets/edge_swipe_back.dart';
 import '../widgets/gesture_bar.dart';
 import '../widgets/ntb_status_bar.dart';
@@ -35,6 +36,24 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _busy = false;
+
+  /// UMP privacy-options entry point, shown only where Google requires
+  /// one (EEA/UK). Resolved asynchronously when Settings opens; stays
+  /// hidden everywhere else and on any consent-runtime failure.
+  bool _privacyOptionsRequired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPrivacyOptionsRequirement());
+  }
+
+  Future<void> _loadPrivacyOptionsRequirement() async {
+    final bool required = await RewardAdService.isPrivacyOptionsRequired();
+    if (mounted && required) {
+      setState(() => _privacyOptionsRequired = true);
+    }
+  }
 
   Future<void> _confirmSignOut() async {
     if (_busy) return;
@@ -411,6 +430,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               value: AppLocalizations.nativeName(language),
                               onTap: () => _showLanguageSheet(language),
                             ),
+                            if (_privacyOptionsRequired)
+                              _NavRow(
+                                label: context.tr('settings.manage_ad_consent'),
+                                onTap: RewardAdService.showPrivacyOptionsForm,
+                              ),
                           ],
                         ),
                         if (economy.isSignedIn) ...<Widget>[
@@ -572,13 +596,13 @@ class _ToggleRow extends StatelessWidget {
 class _NavRow extends StatelessWidget {
   const _NavRow({
     required this.label,
-    required this.detail,
+    this.detail,
     required this.onTap,
     this.value,
   });
 
   final String label;
-  final String detail;
+  final String? detail;
   final String? value;
   final VoidCallback onTap;
 
@@ -605,16 +629,18 @@ class _NavRow extends StatelessWidget {
                         color: Color(0xFFFFFFFF),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      detail,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                        color: Color(0xFF6E6E73),
+                    if (detail != null) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text(
+                        detail!,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
+                          color: Color(0xFF6E6E73),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
