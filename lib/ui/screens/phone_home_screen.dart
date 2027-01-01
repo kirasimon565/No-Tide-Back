@@ -322,36 +322,19 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
                       },
                       onPointerCancel: (PointerCancelEvent _) =>
                           _drawerDragStart = null,
-                      child: Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              // Spec §1 (revised again): the home grid carries
-                              // Blue, Profile, Settings, Store and Dead
-                              // Reckoning. The other four apps ride the dock
-                              // below; everything lives in the drawer (swipe
-                              // up). A Wrap, not a Row: five tiles at 64px
-                              // plus up-to-96px labels overflow a narrow
-                              // phone in one line — wrapped rows stay
-                              // centred and let long DE/FR labels breathe.
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                spacing: 16,
-                                runSpacing: 18,
-                                children: <Widget>[
-                                  for (final _OsAppEntry app in gridApps)
-                                    _OsAppIcon(
-                                      label: app.label,
-                                      badge: app.badge,
-                                      painter: app.painter,
-                                      onTap: app.onTap,
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
+                      // Launcher-style grid, top-aligned under the
+                      // profile disc like a real phone home screen:
+                      // four fixed columns fill left-to-right, and
+                      // when a row is full the next icon takes the
+                      // first cell of the row beneath it (Dead
+                      // Reckoning, fifth in line, wraps under Blue) — columns
+                      // stay aligned on every screen width, in every
+                      // language.
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(0, 20, 0, 16),
+                        child: _LauncherIconGrid(
+                          apps: gridApps,
+                          onSelect: (_OsAppEntry app) => app.onTap(),
                         ),
                       ),
                     ),
@@ -452,7 +435,12 @@ class _OsAppIcon extends StatefulWidget {
     required this.onTap,
     required this.painter,
     this.badge = 0,
+    this.width,
   });
+
+  /// Fixed cell width when the icon rides the launcher grid; null lets
+  /// the column shrink-wrap its label (legacy rows/dock callers).
+  final double? width;
 
   final String label;
   final VoidCallback onTap;
@@ -469,82 +457,160 @@ class _OsAppIconState extends State<_OsAppIcon> {
   @override
   Widget build(BuildContext context) {
     const double side = 64;
+    // In a grid cell the label wraps inside the cell; outside one it
+    // keeps the legacy 96px cap. Either way the icon stays centred over
+    // the label column, never pushed sideways by a long DE/FR name.
+    final double labelMaxWidth = widget.width == null
+        ? 96
+        : (widget.width! < 96 ? widget.width! : 96);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
       onTap: widget.onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          AnimatedScale(
-            scale: _pressed ? 0.90 : 1.0,
-            duration: const Duration(milliseconds: 110),
-            curve: Curves.easeOut,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                Container(
-                  width: side,
-                  height: side,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF141B21).withValues(alpha: 0.72),
-                    // Quarter-side corners: 16px on the 64px tile, no shadow.
-                    borderRadius: BorderRadius.circular(side * 0.25),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      child: SizedBox(
+        width: widget.width,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            AnimatedScale(
+              scale: _pressed ? 0.90 : 1.0,
+              duration: const Duration(milliseconds: 110),
+              curve: Curves.easeOut,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Container(
+                    width: side,
+                    height: side,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF141B21).withValues(alpha: 0.72),
+                      // Quarter-side corners: 16px on the 64px tile, no shadow.
+                      borderRadius: BorderRadius.circular(side * 0.25),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                    ),
+                    child: CustomPaint(painter: widget.painter),
                   ),
-                  child: CustomPaint(painter: widget.painter),
-                ),
-                if (widget.badge > 0)
-                  Positioned(
-                    top: -6,
-                    right: -6,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE5484D),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        widget.badge > 99 ? '99+' : '${widget.badge}',
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                  if (widget.badge > 0)
+                    Positioned(
+                      top: -6,
+                      right: -6,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE5484D),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          widget.badge > 99 ? '99+' : '${widget.badge}',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          // Capped so a long catalogue label (Dead Reckoning) wraps to
-          // two lines inside its drawer row instead of pushing the row
-          // past the screen edge.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 96),
-            child: Text(
-              widget.label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-                shadows: const <Shadow>[Shadow(color: Colors.black87, blurRadius: 6)],
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            // Capped so a long catalogue label (Dead Reckoning) wraps to
+            // two lines inside its cell instead of pushing the grid
+            // past the screen edge.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: labelMaxWidth),
+              child: Text(
+                widget.label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  shadows: const <Shadow>[Shadow(color: Colors.black87, blurRadius: 6)],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+
+/// A launcher-style icon grid, the way real phone home screens lay
+/// icons out (Pixel/One UI: a 4-column catalogue grid; iOS: four
+/// columns under the status bar): every cell is the same width, icons
+/// fill a row left-to-right, and when the row is full the next icon
+/// drops into the first cell of the row underneath — so the columns
+/// always line up vertically instead of centring per row. Riding
+/// inside the home screen's scroll view it stays shrink-wrapped and
+/// non-scrollable itself; the outer scroll still owns the swipe-up
+/// drawer gesture zone.
+class _LauncherIconGrid extends StatelessWidget {
+  const _LauncherIconGrid({
+    required this.apps,
+    required this.onSelect,
+    this.horizontalPadding = 16,
+  });
+
+  final List<_OsAppEntry> apps;
+  final ValueChanged<_OsAppEntry> onSelect;
+
+  /// Side inset inside the grid (the drawer scroll view already pads,
+  /// so it passes 0).
+  final double horizontalPadding;
+
+  static const int columns = 4;
+  static const double spacing = 8;
+  static const double runSpacing = 20;
+
+  /// 64px tile + 8px gap + up to two 13px label lines, with air.
+  static const double cellExtent = 112;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double cellWidth = (constraints.maxWidth -
+                horizontalPadding * 2 -
+                spacing * (columns - 1)) /
+            columns;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: runSpacing,
+            mainAxisExtent: cellExtent,
+          ),
+          itemCount: apps.length,
+          itemBuilder: (BuildContext context, int index) {
+            final _OsAppEntry app = apps[index];
+            return Align(
+              alignment: Alignment.topCenter,
+              child: _OsAppIcon(
+                width: cellWidth,
+                label: app.label,
+                badge: app.badge,
+                painter: app.painter,
+                onTap: () => onSelect(app),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -601,11 +667,6 @@ class _AppDrawerScreenState extends State<_AppDrawerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<List<_OsAppEntry>> rows = <List<_OsAppEntry>>[];
-    for (int i = 0; i < widget.apps.length; i += 3) {
-      final int end = i + 3 > widget.apps.length ? widget.apps.length : i + 3;
-      rows.add(widget.apps.sublist(i, end));
-    }
     return Scaffold(
       key: const Key('os-app-drawer'),
       backgroundColor: const Color(0xFF0B1116),
@@ -632,34 +693,15 @@ class _AppDrawerScreenState extends State<_AppDrawerScreen> {
             ),
             SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 34, 24, 40),
-                child: Column(
-                  children: <Widget>[
-                    for (int r = 0; r < rows.length; r++) ...<Widget>[
-                      if (r > 0) const SizedBox(height: 30),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          for (int i = 0; i < rows[r].length; i++) ...<Widget>[
-                            if (i > 0) const SizedBox(width: 30),
-                            _OsAppIcon(
-                              label: rows[r][i].label,
-                              badge: rows[r][i].badge,
-                              painter: rows[r][i].painter,
-                              onTap: () {
-                                final _OsAppEntry app = rows[r][i];
-                                Navigator.of(context).pop();
-                                WidgetsBinding.instance
-                                    .addPostFrameCallback(
-                                  (_) => app.onTap(),
-                                );
-                              },
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ],
+                padding: const EdgeInsets.fromLTRB(16, 34, 16, 40),
+                child: _LauncherIconGrid(
+                  apps: widget.apps,
+                  horizontalPadding: 0,
+                  onSelect: (_OsAppEntry app) {
+                    Navigator.of(context).pop();
+                    WidgetsBinding.instance
+                        .addPostFrameCallback((_) => app.onTap());
+                  },
                 ),
               ),
             ),
