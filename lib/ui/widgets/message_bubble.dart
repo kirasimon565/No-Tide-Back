@@ -229,10 +229,10 @@ class _Incoming extends StatelessWidget {
     // audio waveform) — the capture suite caught exactly that.
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, right: 44),
-      child: Stack(
-        children: <Widget>[
-          IntrinsicWidth(
-            child: Padding(
+      child: IntrinsicWidth(
+        child: Stack(
+          children: <Widget>[
+            Padding(
               padding: EdgeInsets.only(left: isGroup ? 36 : 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -298,8 +298,7 @@ class _Incoming extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-          if (isGroup)
+            if (isGroup)
             Positioned(
               left: 0,
               top: 0,
@@ -311,7 +310,8 @@ class _Incoming extends StatelessWidget {
                 child: _SenderAvatar(senderId: message.senderId, name: name),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
