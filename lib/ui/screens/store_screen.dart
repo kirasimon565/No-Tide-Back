@@ -9,8 +9,11 @@ import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../../providers/phone_os_provider.dart';
+import '../../services/backend_api.dart';
 import '../../services/game_store.dart';
 import '../../services/play_billing.dart';
+import '../../services/reward_ad_service.dart';
+import '../widgets/common_widgets.dart';
 import '../widgets/edge_swipe_back.dart';
 import '../widgets/gesture_bar.dart';
 import '../widgets/ntb_status_bar.dart';
@@ -21,7 +24,11 @@ import '../widgets/ntb_status_bar.dart';
 ///
 /// Purchases run through the same rail as the store sheet
 /// (`economyProvider.purchase`), with Play's real localised prices loaded
-/// the same way. No coins are ever invented by this screen.
+/// the same way. No coins are ever invented by this screen. Rewarded ads
+/// and restore live here too, on the sheet's exact paths: the Worker mints
+/// ad coins (`BackendApi.claimAdReward`, daily cap enforced server-side,
+/// `AdRewardLocal` only mirrors it for the button state) and restore
+/// settles anything Play still holds (`economyProvider.restore`).
 class StoreScreen extends ConsumerStatefulWidget {
   const StoreScreen({super.key});
 
@@ -33,11 +40,140 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
   String? _busySku;
   bool _catalogueChecked = false;
   Map<String, PlayProduct> _prices = const <String, PlayProduct>{};
+  RewardAdService? _rewardAds;
+  int _adsWatchedToday = 0;
+  bool _adBusy = false;
+  bool _restoreBusy = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_loadPrices());
+    unawaited(_initRewardAds());
+    unawaited(_restoreOnOpen());
+  }
+
+  @override
+  void dispose() {
+    _rewardAds?.dispose();
+    super.dispose();
+  }
+
+  /// Reads the local ad mirror and warms the first rewarded ad (Android
+  /// only; elsewhere the service is null and the button stays inert).
+  /// Mirrors the store sheet exactly — one service per surface is fine
+  /// because `preload`/`showRewarded` are idempotent per instance and the
+  /// Worker, not the client, is the grant authority.
+  Future<void> _initRewardAds() async {
+    final int watched = await AdRewardLocal.watchedToday();
+    if (!mounted) return;
+    setState(() => _adsWatchedToday = watched);
+    _rewardAds = RewardAdService.create();
+    unawaited(_rewardAds?.preload());
+  }
+
+  /// Opening the Store settles any completed-but-unfinished Play order
+  /// (killed mid-purchase, reinstall), the same silent recovery the sheet
+  /// runs on open. Failures are swallowed: the manual Restore button
+  /// below is the visible retry, and a failed auto-restore must never
+  /// break simply opening the store.
+  Future<void> _restoreOnOpen() async {
+    if (!StoreSkus.paidEconomyEnabled) return;
+    try {
+      await ref.read(economyProvider.notifier).restore();
+    } catch (error) {
+      debugPrint('StoreScreen: auto-restore on open failed: $error');
+    }
+  }
+
+  /// Tap target for the ad button: show one rewarded ad; the reward claim
+  /// itself runs through [_claimAdReward] when AdMob reports it earned.
+  Future<void> _onWatchAd(String? uid) async {
+    final RewardAdService? ads = _rewardAds;
+    if (_adBusy || uid == null || ads == null) return;
+    setState(() => _adBusy = true);
+    try {
+      await ads.showRewarded(onReward: () => _claimAdReward(uid));
+    } catch (error) {
+      debugPrint('StoreScreen: rewarded ad failed: $error');
+    } finally {
+      if (mounted) setState(() => _adBusy = false);
+    }
+  }
+
+  /// The ONLY path from a watched ad to coins: the Worker re-checks the
+  /// daily cap from Firestore and mints server-side. The economy stream
+  /// then shows the new balance; this screen only mirrors the outcome.
+  Future<void> _claimAdReward(String uid) async {
+    final RewardClaim result = await const BackendApi().claimAdReward(uid);
+    if (!mounted) return;
+    switch (result) {
+      case RewardClaim.granted:
+        setState(() => _adsWatchedToday += 1);
+        unawaited(AdRewardLocal.record(_adsWatchedToday));
+        _say(context.tr('store.watch_ad_granted'));
+      case RewardClaim.limitReached:
+        setState(() => _adsWatchedToday = BackendApi.adDailyLimit);
+        unawaited(AdRewardLocal.record(_adsWatchedToday));
+        _say(context.tr('store.watch_ad_limit'));
+      case RewardClaim.unavailable:
+        _say(context.tr('store.watch_ad_error'));
+    }
+  }
+
+  /// Manual restore: settles anything Play reports as purchased for this
+  /// account, through the same journal -> Worker -> finish path as a
+  /// fresh purchase. Idempotent per order, so a second tap grants nothing
+  /// twice.
+  Future<void> _restorePurchases() async {
+    if (_restoreBusy) return;
+    setState(() => _restoreBusy = true);
+    bool restored = false;
+    try {
+      restored = await ref.read(economyProvider.notifier).restore();
+    } catch (error) {
+      debugPrint('StoreScreen: restore failed: $error');
+    }
+    if (!mounted) return;
+    setState(() => _restoreBusy = false);
+    _say(context.tr(restored ? 'store.restored_ok' : 'store.restored_none'));
+  }
+
+  /// The free-coins rail under the coin packs, as on the sheet. Disabled
+  /// while an ad runs, at the daily cap, or signed out; at the cap it
+  /// carries the limit as a tooltip and a caption.
+  Widget _rewardAdButton(PlayerEconomyState economy) {
+    final bool limitReached = _adsWatchedToday >= BackendApi.adDailyLimit;
+    final bool disabled = _adBusy || limitReached || !economy.isSignedIn;
+    final ConsoleButton button = ConsoleButton(
+      label: context.tr('store.watch_ad'),
+      icon: Icons.play_circle_outline_rounded,
+      muted: disabled,
+      busy: _adBusy,
+      height: 46,
+      onPressed: disabled ? null : () => _onWatchAd(economy.user?.uid),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (limitReached)
+          Tooltip(message: context.tr('store.watch_ad_limit'), child: button)
+        else
+          button,
+        if (limitReached) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            context.tr('store.watch_ad_limit'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              color: Color(0xFF8E8E93),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   Future<void> _loadPrices() async {
@@ -350,6 +486,32 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
+                        ],
+                        // Free coins, honestly slow: three rewarded ads a
+                        // day, minted by the Worker only. Below the packs
+                        // so paid remains primary — same placement as the
+                        // store sheet.
+                        if (StoreSkus.paidEconomyEnabled) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16),
+                            child: _rewardAdButton(economy),
+                          ),
+                          const SizedBox(height: 12),
+                          Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16),
+                            child: ConsoleButton(
+                              label: context.tr('store.restore_purchases'),
+                              icon: Icons.restore_rounded,
+                              muted: true,
+                              busy: _restoreBusy,
+                              height: 46,
+                              onPressed:
+                                  _restoreBusy ? null : _restorePurchases,
+                            ),
+                          ),
                         ],
                       ],
                     ),
