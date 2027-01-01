@@ -41,6 +41,14 @@ class RewardAdService {
   /// two sheet opens in quick succession) runs UMP exactly once at a time.
   static Future<bool>? _consentFlowInFlight;
 
+  /// True under `flutter test`, where no Android UMP runtime exists:
+  /// plugin callbacks never fire and their internal futures error
+  /// unhandled, dangling timers in fake-async widget tests. The
+  /// callback-based entry points short-circuit there; the Future-based
+  /// SDK calls are already awaited inside try/catch.
+  static bool get _hostTest =>
+      Platform.environment['FLUTTER_TEST'] == 'true';
+
   /// Refreshes UMP consent info without showing any UI. The plugin API is
   /// callback-based, so this bridges through a completer bounded by
   /// [timeout]; every failure path (offline first run, plugin missing in
@@ -48,6 +56,7 @@ class RewardAdService {
   static Future<bool> _refreshConsentInfo({
     Duration timeout = const Duration(seconds: 10),
   }) {
+    if (_hostTest) return Future<bool>.value(false);
     final Completer<bool> done = Completer<bool>();
     void finish(bool ok) {
       if (!done.isCompleted) done.complete(ok);
@@ -97,6 +106,7 @@ class RewardAdService {
   /// forget from the caller's side; errors are logged, never thrown
   /// into the settings UI.
   static void showPrivacyOptionsForm() {
+    if (_hostTest) return;
     // Zone-guarded for the same reason as _refreshConsentInfo: the
     // plugin's internal future must never surface as an unhandled error.
     runZonedGuarded(() {
