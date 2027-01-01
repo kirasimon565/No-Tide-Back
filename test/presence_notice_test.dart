@@ -180,6 +180,9 @@ class _PresenceRuntime implements NtbRuntime {
   void onHallucination(String character, double durationSeconds) {}
 
   @override
+  void onClearHallucination() {}
+
+  @override
   void onFloatingThought(String text) {}
 
   @override

@@ -23,6 +23,9 @@ class _Counting implements NtbRuntime, ThreadEntryAware {
   void onHallucination(String character, double durationSeconds) {}
 
   @override
+  void onClearHallucination() {}
+
+  @override
   void onFloatingThought(String text) {}
 
   @override
