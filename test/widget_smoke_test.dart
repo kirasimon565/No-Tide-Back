@@ -601,7 +601,7 @@ void main() {
         const ChatRoomScreen(threadId: 'dm_maya'),
         store: offlineStore,
       ));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 600));
       final GameStateNotifier notifier = ProviderScope.containerOf(
         tester.element(find.byType(ChatRoomScreen)),
         listen: false,
@@ -635,12 +635,15 @@ void main() {
       notifier.setChatPaused(false);
       await tester.pump(const Duration(milliseconds: 300));
       expect(notifier.typingNamesFor('dm_maya'), isNotEmpty);
-      await tester.scrollUntilVisible(
-        find.text('while you were gone'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+      // Delivered into thread state...
+      expect(
+        notifier
+            .messagesFor('dm_maya')
+            .any((ChatMessage m) => m.bodyText == 'while you were gone'),
+        isTrue,
+        reason: 'the held line must deliver on resume',
       );
-      await tester.pump(const Duration(milliseconds: 200));
+      // ...and rendered (the thread is pinned to its newest line).
       expect(find.text('while you were gone'), findsOneWidget);
 
       // The thread sits pinned to its newest line, so the divider above
