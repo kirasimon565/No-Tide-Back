@@ -180,7 +180,7 @@ class _SenderAvatar extends StatelessWidget {
         fit: BoxFit.cover,
         cacheWidth: (size * 3).round(),
         errorBuilder:
-            (BuildContext context, Object error, StackTrace stack) => fallback,
+            (BuildContext context, Object error, StackTrace? stack) => fallback,
       ),
     );
   }
