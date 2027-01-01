@@ -308,7 +308,14 @@ class NtbInterpreter {
   /// Exposed so the UI can echo trust/flag changes in the debug drawer.
   Object? variable(String key) => _variables[key];
 
-  void requestStop() => _stopRequested = true;
+  void requestStop() {
+    _stopRequested = true;
+    // Wake a pause-gated _wait too: a run frozen by the lifecycle pause
+    // must still exit on stop instead of suspending on the gate forever.
+    _paused = false;
+    _resumeCompleter?.complete();
+    _resumeCompleter = null;
+  }
 
   void _set(String key, Object? value) {
     // The entitlement belongs to the economy, not to the script. Part 1's

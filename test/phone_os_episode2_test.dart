@@ -428,6 +428,27 @@ void main() {
       expect(runtime.messages.single.bodyText, 'hello after pause');
     });
 
+    test('requestStop wakes a pause-gated wait so the run exits', () async {
+      const String source = '''
+@typing character="abigail" duration="0.3"
+@message id="stop1" chat="group_island" sender="abigail" text="never delivered"
+''';
+      final _Ep2Runtime runtime = _Ep2Runtime();
+      final NtbInterpreter interpreter = NtbInterpreter(
+        program: NtbParser().parseSource(source),
+        runtime: runtime,
+      );
+      interpreter.setPaused(true);
+      final Future<void> run = interpreter.run();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // Stopping a backgrounded run (account switch / language swap) must
+      // release the pause gate, or the run suspends on it forever.
+      interpreter.requestStop();
+      await run.timeout(const Duration(seconds: 5));
+      expect(runtime.messages, isEmpty,
+          reason: 'a stopped run must exit without delivering');
+    });
+
     test('messageTypingDelay scales with length, jittered, clamped', () {
       // 100 chars -> 500 + 100*30 = 3500ms ±10%, seed-independent bounds.
       for (int i = 0; i < 12; i++) {

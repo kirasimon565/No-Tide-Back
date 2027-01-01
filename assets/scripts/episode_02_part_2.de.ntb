@@ -486,7 +486,7 @@
 @typing character="abigail" duration="6"
 @message id="ep2_p2_m149" chat="group_island" sender="abigail" text="bitte sag mir es ist nicht ein weiteres türgeräusch"
 @typing character="beatrice" duration="6"
-@message id="ep2_p2_m150" chat="group_island" sender="beatrice" text="die sequenz. ich habe ein backup meiner labor_dateien hier. willst du gegenprüfen"
+@message id="ep2_p2_m150" chat="group_island" sender="beatrice" text="die sequenz. ich habe ein backup meiner Labordateien hier. willst du gegenprüfen"
 @typing character="maya" duration="4"
 @message id="ep2_p2_m151" chat="group_island" sender="maya" text="gegen was genau"
 @typing character="beatrice" duration="6"
