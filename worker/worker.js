@@ -252,7 +252,11 @@ async function fsCommit(env, token, transaction, writes) {
   const res = await firestoreFetch(env, token, 'POST', ':commit', body);
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`commit -> HTTP ${res.status}: ${text.slice(0, 200)}`);
+    const error = new Error(
+      `commit -> HTTP ${res.status}: ${text.slice(0, 200)}`,
+    );
+    error.status = res.status;
+    throw error;
   }
 }
 
@@ -262,6 +266,24 @@ async function fsRollback(env, token, transaction) {
   } catch (_) {
     // Best-effort: an uncommitted transaction expires on its own.
   }
+}
+
+// Transaction retry policy (both grant handlers): Firestore REST commits
+// do not retry on conflict the way the client SDK does — a concurrent write
+// aborts the commit (409 ABORTED / 400 FAILED_PRECONDITION). Re-run the
+// whole begin -> read -> commit up to TX_MAX_ATTEMPTS times, waiting
+// TX_RETRY_DELAY_MS between attempts. Re-reading inside the fresh
+// transaction re-evaluates every idempotency/cap check, so retries can
+// never double-grant. Exhaustion rethrows into the router's 500.
+const TX_MAX_ATTEMPTS = 3;
+const TX_RETRY_DELAY_MS = 150;
+
+function isRetryableTxError(error) {
+  return !!error && (error.status === 409 || error.status === 400);
+}
+
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // One masked update (upsert) write, mirroring the client's merge-sets.
@@ -343,70 +365,79 @@ async function handleVerifyPurchase(env, { purchaseToken, productId, userId }) {
 
   // Atomic grant: re-read inside the transaction (race-safe against a
   // concurrent duplicate), then commit receipt + player effect together.
-  const tx = await fsBeginTransaction(env, token);
-  try {
-    const receiptInTx = await fsGetDoc(env, token, receiptPath, tx);
-    if (receiptInTx) {
-      await fsRollback(env, token, tx);
-      if (receiptInTx.sku !== productId) {
-        return jsonResponse({ error: 'receipt_conflict' }, 409);
+  // The whole begin -> read -> commit sits in the transaction retry loop
+  // (see TX_MAX_ATTEMPTS): a 409/400 commit abort re-runs from a fresh
+  // transaction after TX_RETRY_DELAY_MS; anything else throws as before.
+  for (let attempt = 1; ; attempt++) {
+    const tx = await fsBeginTransaction(env, token);
+    try {
+      const receiptInTx = await fsGetDoc(env, token, receiptPath, tx);
+      if (receiptInTx) {
+        await fsRollback(env, token, tx);
+        if (receiptInTx.sku !== productId) {
+          return jsonResponse({ error: 'receipt_conflict' }, 409);
+        }
+        await playAcknowledge(env, token, productId, purchaseToken);
+        return jsonResponse({ ok: true, alreadyOwned: true, productId }, 200);
       }
-      await playAcknowledge(env, token, productId, purchaseToken);
-      return jsonResponse({ ok: true, alreadyOwned: true, productId }, 200);
+
+      const player = (await fsGetDoc(env, token, playerPath(userId), tx)) || {};
+      const writes = [];
+
+      if (typeof product.coins === 'number') {
+        writes.push(
+          updateWrite(
+            env,
+            playerPath(userId),
+            {
+              coins: Math.trunc(player.coins ?? 0) + product.coins,
+              updatedAt: serverTimestamp(),
+            },
+            ['coins', 'updatedAt'],
+          ),
+        );
+      } else if (product.multimedia) {
+        const entitlements = Array.isArray(player.unlockedEntitlements)
+          ? [...player.unlockedEntitlements]
+          : [];
+        if (!entitlements.includes(productId)) entitlements.push(productId);
+        writes.push(
+          updateWrite(
+            env,
+            playerPath(userId),
+            {
+              multimediaUnlocked: true,
+              unlockedEntitlements: entitlements,
+              updatedAt: serverTimestamp(),
+            },
+            ['multimediaUnlocked', 'unlockedEntitlements', 'updatedAt'],
+          ),
+        );
+      }
+
+      // Receipt fields mirror the client's transaction exactly:
+      // sku, coins (packs only), store, createdAt.
+      const receiptFields = {
+        sku: { stringValue: productId },
+        store: { stringValue: STORE_TYPE },
+        createdAt: toFirestoreValue(serverTimestamp()),
+      };
+      if (typeof product.coins === 'number') {
+        receiptFields.coins = { integerValue: String(product.coins) };
+      }
+      writes.push({
+        update: { name: docName(env, receiptPath), fields: receiptFields },
+      });
+
+      await fsCommit(env, token, tx, writes);
+      break;
+    } catch (error) {
+      await fsRollback(env, token, tx);
+      if (!isRetryableTxError(error) || attempt >= TX_MAX_ATTEMPTS) {
+        throw error;
+      }
+      await sleepMs(TX_RETRY_DELAY_MS);
     }
-
-    const player = (await fsGetDoc(env, token, playerPath(userId), tx)) || {};
-    const writes = [];
-
-    if (typeof product.coins === 'number') {
-      writes.push(
-        updateWrite(
-          env,
-          playerPath(userId),
-          {
-            coins: Math.trunc(player.coins ?? 0) + product.coins,
-            updatedAt: serverTimestamp(),
-          },
-          ['coins', 'updatedAt'],
-        ),
-      );
-    } else if (product.multimedia) {
-      const entitlements = Array.isArray(player.unlockedEntitlements)
-        ? [...player.unlockedEntitlements]
-        : [];
-      if (!entitlements.includes(productId)) entitlements.push(productId);
-      writes.push(
-        updateWrite(
-          env,
-          playerPath(userId),
-          {
-            multimediaUnlocked: true,
-            unlockedEntitlements: entitlements,
-            updatedAt: serverTimestamp(),
-          },
-          ['multimediaUnlocked', 'unlockedEntitlements', 'updatedAt'],
-        ),
-      );
-    }
-
-    // Receipt fields mirror the client's transaction exactly:
-    // sku, coins (packs only), store, createdAt.
-    const receiptFields = {
-      sku: { stringValue: productId },
-      store: { stringValue: STORE_TYPE },
-      createdAt: toFirestoreValue(serverTimestamp()),
-    };
-    if (typeof product.coins === 'number') {
-      receiptFields.coins = { integerValue: String(product.coins) };
-    }
-    writes.push({
-      update: { name: docName(env, receiptPath), fields: receiptFields },
-    });
-
-    await fsCommit(env, token, tx, writes);
-  } catch (error) {
-    await fsRollback(env, token, tx);
-    throw error;
   }
 
   // Acknowledge after the grant commits. Best-effort: a miss here heals on
@@ -428,62 +459,64 @@ async function handleVerifyPurchase(env, { purchaseToken, productId, userId }) {
 // resolves in the Worker's favour (429). Day boundary is UTC.
 async function handleRewardAd(env, { userId }) {
   const token = await getGoogleAccessToken(env);
-  const tx = await fsBeginTransaction(env, token);
 
-  let player;
-  try {
-    player = (await fsGetDoc(env, token, playerPath(userId), tx)) || {};
-  } catch (error) {
-    await fsRollback(env, token, tx);
-    throw error;
-  }
+  // Same transaction retry loop as /verify-purchase: re-begin, re-read and
+  // re-evaluate the daily cap on a 409/400 commit abort (two claims landing
+  // together), up to TX_MAX_ATTEMPTS, then throw into the router's 500.
+  for (let attempt = 1; ; attempt++) {
+    const tx = await fsBeginTransaction(env, token);
+    try {
+      const player = (await fsGetDoc(env, token, playerPath(userId), tx)) || {};
 
-  const today = new Date().toISOString().slice(0, 10); // UTC yyyy-mm-dd
-  const watched =
-    player.lastAdDate === today
-      ? Math.trunc(player.adsWatchedToday ?? 0)
-      : 0;
+      const today = new Date().toISOString().slice(0, 10); // UTC yyyy-mm-dd
+      const watched =
+        player.lastAdDate === today
+          ? Math.trunc(player.adsWatchedToday ?? 0)
+          : 0;
 
-  if (watched >= AD_DAILY_LIMIT) {
-    await fsRollback(env, token, tx);
-    return jsonResponse(
-      {
-        error: 'daily_limit_reached',
-        adsWatchedToday: watched,
-        dailyLimit: AD_DAILY_LIMIT,
-      },
-      429,
-    );
-  }
+      if (watched >= AD_DAILY_LIMIT) {
+        await fsRollback(env, token, tx);
+        return jsonResponse(
+          {
+            error: 'daily_limit_reached',
+            adsWatchedToday: watched,
+            dailyLimit: AD_DAILY_LIMIT,
+          },
+          429,
+        );
+      }
 
-  try {
-    await fsCommit(env, token, tx, [
-      updateWrite(
-        env,
-        playerPath(userId),
+      await fsCommit(env, token, tx, [
+        updateWrite(
+          env,
+          playerPath(userId),
+          {
+            coins: Math.trunc(player.coins ?? 0) + AD_REWARD_COINS,
+            adsWatchedToday: watched + 1,
+            lastAdDate: today,
+            updatedAt: serverTimestamp(),
+          },
+          ['coins', 'adsWatchedToday', 'lastAdDate', 'updatedAt'],
+        ),
+      ]);
+
+      return jsonResponse(
         {
-          coins: Math.trunc(player.coins ?? 0) + AD_REWARD_COINS,
+          ok: true,
+          coinsGranted: AD_REWARD_COINS,
           adsWatchedToday: watched + 1,
-          lastAdDate: today,
-          updatedAt: serverTimestamp(),
+          dailyLimit: AD_DAILY_LIMIT,
         },
-        ['coins', 'adsWatchedToday', 'lastAdDate', 'updatedAt'],
-      ),
-    ]);
-  } catch (error) {
-    await fsRollback(env, token, tx);
-    throw error;
+        200,
+      );
+    } catch (error) {
+      await fsRollback(env, token, tx);
+      if (!isRetryableTxError(error) || attempt >= TX_MAX_ATTEMPTS) {
+        throw error;
+      }
+      await sleepMs(TX_RETRY_DELAY_MS);
+    }
   }
-
-  return jsonResponse(
-    {
-      ok: true,
-      coinsGranted: AD_REWARD_COINS,
-      adsWatchedToday: watched + 1,
-      dailyLimit: AD_DAILY_LIMIT,
-    },
-    200,
-  );
 }
 
 // ---------------------------------------------------------------- router
