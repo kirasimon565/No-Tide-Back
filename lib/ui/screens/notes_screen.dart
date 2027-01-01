@@ -174,7 +174,7 @@ class NotesScreen extends ConsumerWidget {
           Positioned.fill(
             child: GestureBar(
               edgeBack: false,
-              onHome: () => Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
+              onHome: () => goToPhoneHome(context),
               onBack: () => Navigator.of(context).maybePop(),
             ),
           ),

@@ -221,84 +221,94 @@ class _Incoming extends StatelessWidget {
     // The timestamp sits OUTSIDE below, right-aligned to the bubble's
     // edge, on every message. While the sender hallucinates, red/blue
     // glow shadows stand in for a channel-split shader.
-    // The avatar sits in a 36px gutter reserved by padding inside the
-    // IntrinsicWidth (Stack-positioned, top-left aligned with the bubble).
-    // IntrinsicWidth must stay directly under the Padding with the list's
-    // tight width: inside a Row/Flexible it gets loose constraints, queries
-    // intrinsic widths, and explodes on LayoutBuilder descendants (the
-    // audio waveform) — the capture suite caught exactly that.
+    //
+    // Layout (revised): no IntrinsicWidth. The bubble column sits in a
+    // max-width ConstrainedBox inside the avatar gutter and shrink-wraps
+    // during normal layout, so the bubble's left edge is locked to the
+    // gutter and its right edge to the box at every text length and in
+    // every language. IntrinsicWidth made both edges depend on intrinsic
+    // text metrics (single-line measurements, emoji, font swaps), so
+    // bubbles visibly jumped sideways between messages — and querying
+    // intrinsics through LayoutBuilder descendants (the audio waveform)
+    // is what crashed captures in round 6. Bounded layout constraints
+    // only: LayoutBuilder descendants now always see a real max width.
+    // The reaction pill overlaps the bubble's bottom-left corner
+    // (Stack-positioned, clipped neither by the stack nor the column),
+    // instead of floating in the flow under the timestamp row.
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, right: 44),
-      child: IntrinsicWidth(
-        child: Stack(
-          children: <Widget>[
-            Padding(
-              padding: EdgeInsets.only(left: isGroup ? 36 : 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+      child: Stack(
         children: <Widget>[
-          Container(
-            constraints: const BoxConstraints(maxWidth: 320),
-            padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E1E1E),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(4),
-                topRight: Radius.circular(16),
-                bottomRight: Radius.circular(16),
-                bottomLeft: Radius.circular(16),
-              ),
-              border: Border.all(color: const Color(0xFF333333), width: 1),
-              boxShadow: glitching
-                  ? const <BoxShadow>[
-                      BoxShadow(color: Color(0x66FF2B2B), offset: Offset(3, 0), blurRadius: 2),
-                      BoxShadow(color: Color(0x662B7CFF), offset: Offset(-3, 0), blurRadius: 2),
-                    ]
-                  : null,
-            ),
-            child: child,
-          ),
-          if (message.inGameTimestamp.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4, right: 2),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  AppLocalizations.formatStoryClock(
-                    Localizations.localeOf(context),
-                    message.inGameTimestamp,
+          Padding(
+            padding: EdgeInsets.only(left: isGroup ? 36 : 0),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E1E1E),
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(4),
+                            topRight: Radius.circular(16),
+                            bottomRight: Radius.circular(16),
+                            bottomLeft: Radius.circular(16),
+                          ),
+                          border: Border.all(color: const Color(0xFF333333), width: 1),
+                          boxShadow: glitching
+                              ? const <BoxShadow>[
+                                  BoxShadow(color: Color(0x66FF2B2B), offset: Offset(3, 0), blurRadius: 2),
+                                  BoxShadow(color: Color(0x662B7CFF), offset: Offset(-3, 0), blurRadius: 2),
+                                ]
+                              : null,
+                        ),
+                        child: child,
+                      ),
+                      if (message.reactionEmoji != null)
+                        Positioned(
+                          left: 10,
+                          bottom: -11,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceCard,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.divider, width: 0.6),
+                            ),
+                            child: Text(
+                              message.reactionEmoji!,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    color: Color(0xFF8E8E93),
-                  ),
-                ),
-              ),
-            ),
-          if (message.reactionEmoji != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 8, top: 4),
-                child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceCard,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.divider, width: 0.6),
-                ),
-                  child: Text(
-                    message.reactionEmoji!,
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                ),
-              ),
-            ),
+                  if (message.inGameTimestamp.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, right: 2),
+                      child: Text(
+                        AppLocalizations.formatStoryClock(
+                          Localizations.localeOf(context),
+                          message.inGameTimestamp,
+                        ),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          color: Color(0xFF8E8E93),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
-            if (isGroup)
+          ),
+          if (isGroup)
             Positioned(
               left: 0,
               top: 0,
@@ -310,12 +320,12 @@ class _Incoming extends StatelessWidget {
                 child: _SenderAvatar(senderId: message.senderId, name: name),
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
 }
+
 
 class _Outgoing extends StatelessWidget {
   const _Outgoing({
@@ -342,62 +352,65 @@ class _Outgoing extends StatelessWidget {
     // sender name rides inside top-left like every other bubble;
     // the timestamp sits outside below, left-aligned to the bubble's
     // left edge, on every message.
+    //
+    // Layout (revised, mirrors _Incoming): no IntrinsicWidth. The
+    // column sits in a max-width ConstrainedBox under the right-edge
+    // Align and shrink-wraps during normal layout, so the bubble's
+    // right edge stays on the list edge and its left edge is exactly
+    // the timestamp's left edge — at any text length, in any language,
+    // with no intrinsic-metric queries through LayoutBuilder children.
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, left: 56),
       child: Align(
         alignment: Alignment.centerRight,
-        // IntrinsicWidth: the timestamp's left edge is the bubble's left
-        // edge (see _Incoming), not the padded list edge.
-        child: IntrinsicWidth(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Container(
-              constraints: const BoxConstraints(maxWidth: 320),
-              padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E1E1E),
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(4),
-                  bottomRight: Radius.circular(16),
-                  bottomLeft: Radius.circular(16),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E1E1E),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    topRight: Radius.circular(4),
+                    bottomRight: Radius.circular(16),
+                    bottomLeft: Radius.circular(16),
+                  ),
+                  border: Border.all(
+                    color: accent ?? AppColors.accentTide,
+                    width: 2,
+                  ),
                 ),
-                border: Border.all(
-                  color: accent ?? AppColors.accentTide,
-                  width: 2,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  if (playerName != null) ...<Widget>[
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (playerName != null) ...<Widget>[
+                      Text(
+                        playerName!.trim().isEmpty ? context.tr('chat.you') : playerName!,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          color: Color(0xFF8E8E93),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                    ],
                     Text(
-                      playerName!.trim().isEmpty ? context.tr('chat.you') : playerName!,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 11,
-                        color: Color(0xFF8E8E93),
+                      text,
+                      style: AppTypography.body.copyWith(
+                        fontSize: 15,
+                        color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 4),
                   ],
-                  Text(
-                    text,
-                    style: AppTypography.body.copyWith(
-                      fontSize: 15,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            if (timestamp.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, left: 2),
-                child: Align(
-                  alignment: Alignment.centerLeft,
+              if (timestamp.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, left: 2),
                   child: Text(
                     AppLocalizations.formatStoryClock(
                       Localizations.localeOf(context),
@@ -410,14 +423,14 @@ class _Outgoing extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
 }
+
 
 class _SystemBanner extends StatelessWidget {
   const _SystemBanner({required this.text});

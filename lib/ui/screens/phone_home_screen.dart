@@ -33,8 +33,8 @@ import 'store_screen.dart';
 /// The Phone OS home screen (Episode 2 spec §1/§9).
 ///
 /// Full-screen OS — no floating phone, no cliff diorama. Wallpaper (free /
-/// paid-animated / custom-over-40%-black), a three-icon home grid (Blue,
-/// Profile, Settings), the frosted app dock (Messages, Notes, Files,
+/// paid-animated / custom-over-40%-black), a home grid (Blue, Profile,
+/// Settings, Store, Dead Reckoning), the frosted app dock (Messages, Notes, Files,
 /// Terminal), the native gesture bar (accent pill tap-to-home, invisible
 /// left-edge back strip), a swipe-up app drawer holding the full
 /// alphabetical catalogue, edge-swipe back, and the idle "waiting" state:
@@ -170,9 +170,10 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
 
     // The whole OS catalogue (spec §1, revised inventory): eight apps,
     // no filler — every tile opens a working screen. Messages, Notes,
-    // Files and Terminal ride the dock; Blue, Profile and Settings sit
-    // in the home grid (Store lives in the drawer); the drawer lists
-    // them all alphabetically. Settings opens the Settings app, which
+    // Files and Terminal ride the dock; Blue, Profile, Settings and
+    // Store sit in the home grid (Store rides the grid so players find
+    // it up front, not buried in the drawer); the drawer lists them
+    // all alphabetically. Settings opens the Settings app, which
     // reaches the wallpaper picker as one of its groups. Dead
     // Reckoning (Kai's chart) joins the drawer as a ninth, bonus entry
     // while AppConfig.deadReckoningEnabled holds; flag off and the
@@ -242,15 +243,16 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         ),
       ),
     ];
-    // Home grid, in display order: Blue, Profile, Settings and Dead
-    // Reckoning side by side — the minigame rides the main grid as a
-    // first-class app, not buried in the drawer. The dock below keeps
+    // Home grid, in display order: Blue, Profile, Settings, Store and
+    // Dead Reckoning — the store and the minigame ride the main grid as
+    // first-class apps, not buried in the drawer. The dock below keeps
     // Messages/Notes/Files/Terminal, and the drawer still lists all.
     final List<_OsAppEntry> gridApps = <_OsAppEntry>[
       for (final String appId in const <String>[
         'blue',
         'profile',
         'settings',
+        'store',
         'dead_reckoning',
       ])
         for (final _OsAppEntry a in allApps)
@@ -327,23 +329,25 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               // Spec §1 (revised again): the home grid carries
-                              // Blue, Profile, Settings and Dead Reckoning.
-                              // The other four apps ride the dock below;
-                              // everything lives in the drawer (swipe up).
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              // Blue, Profile, Settings, Store and Dead
+                              // Reckoning. The other four apps ride the dock
+                              // below; everything lives in the drawer (swipe
+                              // up). A Wrap, not a Row: five tiles at 64px
+                              // plus up-to-96px labels overflow a narrow
+                              // phone in one line — wrapped rows stay
+                              // centred and let long DE/FR labels breathe.
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 16,
+                                runSpacing: 18,
                                 children: <Widget>[
-                                  for (int i = 0;
-                                      i < gridApps.length;
-                                      i++) ...<Widget>[
-                                    if (i > 0) SizedBox(width: gridApps.length > 3 ? 16 : 30),
+                                  for (final _OsAppEntry app in gridApps)
                                     _OsAppIcon(
-                                      label: gridApps[i].label,
-                                      badge: gridApps[i].badge,
-                                      painter: gridApps[i].painter,
-                                      onTap: gridApps[i].onTap,
+                                      label: app.label,
+                                      badge: app.badge,
+                                      painter: app.painter,
+                                      onTap: app.onTap,
                                     ),
-                                  ],
                                 ],
                               ),
                             ],

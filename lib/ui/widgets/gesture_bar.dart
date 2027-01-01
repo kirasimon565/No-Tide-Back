@@ -3,6 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/phone_os_provider.dart';
 
+/// Tap-the-pill Home navigation, shared by every OS screen.
+///
+/// Pops back to the Phone OS home route (`'phone'`) and keeps it on the
+/// stack. Popping to the first route instead unmounts Phone Home and
+/// lands on the root router — the studio intro/splash — so the pill
+/// read as "go to splash", never "go home". Falls back to the first
+/// route only when no Phone Home is in the stack (tests, deep links).
+void goToPhoneHome(BuildContext context) {
+  Navigator.of(context).popUntil(
+    (Route<dynamic> route) =>
+        route.settings.name == 'phone' || route.isFirst,
+  );
+}
+
 /// The native gesture bar (spec §1, revised): what a real phone actually
 /// has at the bottom — no floating Home/Back buttons, no labels, no icons.
 ///
