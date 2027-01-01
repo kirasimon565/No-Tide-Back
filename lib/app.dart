@@ -124,6 +124,9 @@ class _RootRouterState extends ConsumerState<RootRouter>
     }
     // `ref` is safe here: the widget is alive, this is not a dispose path.
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
+    // Freeze story time with the shade/screen: no bubbles land and no
+    // typing indicators run while the player is away (setChatPaused).
+    notifier.setChatPaused(true);
     unawaited(notifier.persistNow());
     // Silence before the process is frozen. Android does not stop an
     // `audioplayers` player when the app leaves the foreground, so without this
@@ -136,6 +139,9 @@ class _RootRouterState extends ConsumerState<RootRouter>
   /// Back in front: the music bed returns, a sound effect does not, and the
   /// typing bed restarts only when the script is typing again.
   void _onResumed() {
+    // Story time resumes first: queued lines deliver behind the
+    // NEW MESSAGES divider and typing indicators pick back up.
+    ref.read(gameStateProvider.notifier).setChatPaused(false);
     if (!AudioService.canUsePlatform) return;
     unawaited(ref.read(audioServiceProvider).handleLifecycle(false));
   }

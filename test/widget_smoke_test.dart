@@ -593,6 +593,59 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('lifecycle pause queues lines, resume delivers behind divider',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'dm_maya'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      final GameStateNotifier notifier = ProviderScope.containerOf(
+        tester.element(find.byType(ChatRoomScreen)),
+        listen: false,
+      ).read(gameStateProvider.notifier);
+
+      // Typing is live, then the shade comes down: the indicator freezes.
+      notifier.onThreadUpdate('dm_maya',
+          status: ThreadStatus.typing, typingCharacter: 'abigail');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(notifier.typingNamesFor('dm_maya'), isNotEmpty);
+
+      notifier.setChatPaused(true);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(notifier.typingNamesFor('dm_maya'), isEmpty,
+          reason: 'typing indicators freeze while paused');
+
+      // Lines landing during the pause are held back entirely.
+      notifier.onMessage(ChatMessage(
+        scriptMessageId: 'paused1',
+        threadId: 'dm_maya',
+        senderId: 'abigail',
+        messageType: MessageType.text,
+        bodyText: 'while you were gone',
+        sequenceOrder: 9501,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('while you were gone'), findsNothing);
+
+      // Back in front: typing restores, the held line delivers, and the
+      // NEW MESSAGES divider marks what was missed.
+      notifier.setChatPaused(false);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(notifier.typingNamesFor('dm_maya'), isNotEmpty);
+      await tester.scrollUntilVisible(
+        find.text('while you were gone'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('while you were gone'), findsOneWidget);
+      expect(find.text('NEW MESSAGES'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('group header stacks current speakers only, reactively',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));

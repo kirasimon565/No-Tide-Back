@@ -238,6 +238,29 @@ class NtbInterpreter {
   /// 1.0 = authored pacing. The reader offers 1x / 2x / instant.
   double paceMultiplier;
 
+  /// Lifecycle pause (spec: Quick Settings pull-down / app switch freezes
+  /// the chat stream). While paused, [_wait] holds at the gate: typing
+  /// indicators freeze and no further lines are delivered until resume.
+  bool _paused = false;
+  Completer<void>? _resumeCompleter;
+
+  /// Jitter source for [messageTypingDelay]; unseeded in production.
+  final math.Random _typingRandom = math.Random();
+
+  /// Whether the interpreter is currently frozen by lifecycle pause.
+  bool get isPaused => _paused;
+
+  /// Freeze or resume story time. Idempotent; safe to call from the app
+  /// lifecycle observer (inactive/paused -> true, resumed -> false).
+  void setPaused(bool paused) {
+    if (_paused == paused) return;
+    _paused = paused;
+    if (!paused) {
+      _resumeCompleter?.complete();
+      _resumeCompleter = null;
+    }
+  }
+
   final Map<String, dynamic> _variables;
   int _index;
 
@@ -1797,17 +1820,22 @@ class NtbInterpreter {
     if (!await _awaitEntry(threadId)) return;
     final double target = () {
       if (node.has('delay')) return node.doubleParam('delay', 0);
-      final int length = runtime.interpolate(node.param('text')).length;
-      // 0.35 s floor for a reaction, +~28 ms per character, capped at 2.2 s so a
-      // wall of text never feels like a hang.
-      return (0.35 + (length * 0.028)).clamp(0.35, 2.2).toDouble();
+      // Human pacing: the gap grows with the bubble about to land
+      // (messageTypingDelay: 500ms + ~30ms/char, ±10% jitter, clamped), so a
+      // long line takes seconds longer to type than a short one — the old
+      // flat 2.2s cap made every bubble feel equally instant.
+      return messageTypingDelay(
+        runtime.interpolate(node.param('text')),
+        random: _typingRandom,
+      ).inMilliseconds /
+          1000;
     }();
     if (target <= 0) return;
 
-    // Show the "typing" state for the first part of the gap, then land the
-    // bubble. `_executeTyping` exists in the scripts but is rare, so without
-    // this the indicator almost never appeared.
-    final double typingFor = math.min(target * 0.7, 1.4);
+    // The typing indicator covers the whole calculated delay, then the
+    // bubble lands — the sender was "typing" for exactly as long as the
+    // line took to compose.
+    final double typingFor = target;
     if (typingFor > 0.15) {
       // Name the sender of the bubble that is about to land.
       runtime.onThreadUpdate(
@@ -1823,11 +1851,36 @@ class NtbInterpreter {
 
   Future<void> _wait(double seconds) async {
     if (seconds <= 0) return;
-    final double scaled = seconds / math.max(paceMultiplier, 0.1);
-    await Future<void>.delayed(
-      Duration(milliseconds: (scaled * 1000).round().clamp(0, 600000).toInt()),
-    );
+    int remainingMs = ((seconds / math.max(paceMultiplier, 0.1)) * 1000)
+        .round()
+        .clamp(0, 600000)
+        .toInt();
+    while (remainingMs > 0) {
+      if (_paused) {
+        await (_resumeCompleter ??= Completer<void>()).future;
+        continue;
+      }
+      final int slice = math.min(remainingMs, 50);
+      await Future<void>.delayed(Duration(milliseconds: slice));
+      remainingMs -= slice;
+    }
+    // A pause landing during the final slice must still hold the beat:
+    // nothing is delivered until the player is back.
+    if (_paused) {
+      await (_resumeCompleter ??= Completer<void>()).future;
+    }
   }
+}
+
+/// Human typing time for a bubble of [text]: 500ms base + ~30ms per
+/// character (≈3.5s for 100 characters, the rate chat-simulation pacers
+/// converge on), with ±10% jitter so consecutive lines never land on a
+/// metronome, clamped to [600ms, 9s] so walls of text stay sane. The
+/// interpreter's pace multiplier (settings speed) scales it on top.
+Duration messageTypingDelay(String text, {math.Random? random}) {
+  final math.Random rng = random ?? math.Random();
+  final double ms = (500 + text.length * 30) * (0.9 + rng.nextDouble() * 0.2);
+  return Duration(milliseconds: ms.round().clamp(600, 9000).toInt());
 }
 
 /// Default variable seed; mirrors the `@set` preamble in part 1.

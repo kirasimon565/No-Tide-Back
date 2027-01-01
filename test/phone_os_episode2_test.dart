@@ -406,6 +406,41 @@ void main() {
       expect(runtime.messages, isEmpty,
           reason: 'a floating thought must never enter a thread');
     });
+
+    test('lifecycle pause holds the stream until resumed', () async {
+      const String source = '''
+@typing character="abigail" duration="0.3"
+@message id="pause1" chat="group_island" sender="abigail" text="hello after pause"
+''';
+      final _Ep2Runtime runtime = _Ep2Runtime();
+      final NtbInterpreter interpreter = NtbInterpreter(
+        program: NtbParser().parseSource(source),
+        runtime: runtime,
+      );
+      interpreter.setPaused(true);
+      final Future<void> run = interpreter.run();
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(runtime.messages, isEmpty,
+          reason: 'a paused interpreter must not deliver lines');
+      interpreter.setPaused(false);
+      await run.timeout(const Duration(seconds: 5));
+      expect(runtime.messages, hasLength(1));
+      expect(runtime.messages.single.bodyText, 'hello after pause');
+    });
+
+    test('messageTypingDelay scales with length, jittered, clamped', () {
+      // 100 chars -> 500 + 100*30 = 3500ms ±10%, seed-independent bounds.
+      for (int i = 0; i < 12; i++) {
+        final int ms = messageTypingDelay('a' * 100).inMilliseconds;
+        expect(ms, inInclusiveRange(3150, 3850));
+      }
+      // Monotonic in length even at jitter extremes (200 chars >= 5850ms).
+      expect(messageTypingDelay('a' * 200).inMilliseconds,
+          greaterThan(3850));
+      // Floor for empty text, ceiling for walls of text.
+      expect(messageTypingDelay('').inMilliseconds, 600);
+      expect(messageTypingDelay('a' * 1000).inMilliseconds, 9000);
+    });
   });
 
   group('app mounts', () {

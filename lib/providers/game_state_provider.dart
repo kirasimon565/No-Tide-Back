@@ -2624,6 +2624,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
   @override
   void onMessage(ChatMessage message) {
     if (_disposed || _accountSwitchInProgress) return;
+    if (_chatPaused) {
+      _pausedEvents.add(() => onMessage(message));
+      return;
+    }
     final List<ChatMessage> bucket =
         _messages.putIfAbsent(message.threadId, () => <ChatMessage>[]);
     // The same source instruction never arrives twice.
@@ -2708,6 +2712,17 @@ class GameStateNotifier extends Notifier<GameScreenState>
   final Map<String, List<String>> _typingCharacters =
       <String, List<String>>{};
 
+  /// Lifecycle pause (Quick Settings pull-down / app switch): the chat
+  /// stream freezes — interpreter waits hold, message/thread updates queue
+  /// in [_pausedEvents] and replay on resume (landing behind the thread's
+  /// NEW MESSAGES divider), and typing indicators are suspended.
+  bool _chatPaused = false;
+  final List<void Function()> _pausedEvents = <void Function()>[];
+  Map<String, List<String>> _suspendedTyping = <String, List<String>>{};
+
+  /// Whether the chat stream is frozen by lifecycle pause.
+  bool get chatPaused => _chatPaused;
+
   /// First typist's display name, or null when nobody is identified.
   String? typingNameFor(String threadId) {
     final List<String> names = typingNamesFor(threadId);
@@ -2718,6 +2733,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// de-duplicated — the indicator names one typist, or two joined by
   /// "and", as the beats stack up.
   List<String> typingNamesFor(String threadId) {
+    if (_chatPaused) return const <String>[];
     final ChatThread? thread = state.thread(threadId);
     if (thread == null || thread.onlineStatus != ThreadStatus.typing) {
       return const <String>[];
@@ -2740,6 +2756,17 @@ class GameStateNotifier extends Notifier<GameScreenState>
     String? typingCharacter,
   }) {
     if (_disposed || _accountSwitchInProgress) return;
+    if (_chatPaused) {
+      _pausedEvents.add(
+        () => onThreadUpdate(
+          threadId,
+          status: status,
+          message: message,
+          typingCharacter: typingCharacter,
+        ),
+      );
+      return;
+    }
     ChatMessage? appliedMessage = message;
     if (message != null &&
         _lastOnMessageThreadId == threadId &&
@@ -2876,6 +2903,65 @@ class GameStateNotifier extends Notifier<GameScreenState>
         threadId.startsWith('dm_');
     if (groupToDm && state.hallucinatingCharacter != null) {
       state = state.copyWith(glitchTearSeq: state.glitchTearSeq + 1);
+    }
+  }
+
+  /// Freeze/resume the chat stream for app-lifecycle changes (the root
+  /// observer calls this on inactive/paused -> true, resumed -> false).
+  /// Pausing closes the provider gate first (events queue), freezes the
+  /// interpreter's waits, and suspends typing indicators (snapshot +
+  /// clear + thread status back to online, typing bed stopped). Resuming
+  /// opens the interpreter, restores typing, then replays queued events
+  /// in arrival order — flushed bubbles land after the thread's
+  /// opened-at snapshot, so the NEW MESSAGES divider draws itself above
+  /// them via the existing snapshot logic.
+  void setChatPaused(bool paused) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    if (_chatPaused == paused) return;
+    _chatPaused = paused;
+    _interpreter?.setPaused(paused);
+    if (paused) {
+      if (_typingCharacters.isNotEmpty) {
+        _suspendedTyping = _typingCharacters.map(
+          (String threadId, List<String> ids) =>
+              MapEntry<String, List<String>>(threadId, List<String>.from(ids)),
+        );
+        _typingCharacters.clear();
+        state = state.copyWith(
+          threads: state.threads
+              .map(
+                (ChatThread t) => _suspendedTyping.containsKey(t.threadId)
+                    ? t.copyWith(onlineStatus: ThreadStatus.online)
+                    : t,
+              )
+              .toList(),
+        );
+        final String? openThreadId = state.openThreadId;
+        if (openThreadId != null &&
+            _suspendedTyping.containsKey(openThreadId)) {
+          ref.read(audioServiceProvider).stopTyping();
+        }
+      }
+      return;
+    }
+    if (_suspendedTyping.isNotEmpty) {
+      _typingCharacters.addAll(_suspendedTyping);
+      state = state.copyWith(
+        threads: state.threads
+            .map(
+              (ChatThread t) => _suspendedTyping.containsKey(t.threadId)
+                  ? t.copyWith(onlineStatus: ThreadStatus.typing)
+                  : t,
+            )
+            .toList(),
+      );
+      _suspendedTyping = <String, List<String>>{};
+    }
+    final List<void Function()> queued =
+        List<void Function()>.from(_pausedEvents);
+    _pausedEvents.clear();
+    for (final void Function() event in queued) {
+      event();
     }
   }
 
