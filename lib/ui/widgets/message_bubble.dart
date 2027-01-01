@@ -5,6 +5,7 @@ import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/chat_message.dart';
+import '../../models/chat_thread.dart';
 import '../widgets/glitch_effects.dart';
 import '../widgets/media_viewer_overlay.dart';
 
@@ -18,7 +19,6 @@ class MessageBubble extends StatelessWidget {
     this.onOpenSender,
     this.playerAccent,
     this.hallucinatingCharacter,
-    this.showName = true,
     this.playerName,
     super.key,
   });
@@ -32,13 +32,8 @@ class MessageBubble extends StatelessWidget {
   /// Null keeps the legacy slate-terminal outgoing colour (old callers/tests).
   final Color? playerAccent;
 
-  /// `@hallucination` target (spec §7): this sender's name and text split.
+  /// `@hallucination` target (spec §7): this sender's text splits.
   final String? hallucinatingCharacter;
-
-  /// Whether this message opens its run from one sender, so it carries
-  /// the sender name; follow-on bubbles from the same sender stay bare.
-  /// Defaults true for direct callers.
-  final bool showName;
 
   /// The player's display name for outgoing sender labels; null draws no
   /// name (legacy direct callers/tests).
@@ -70,7 +65,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -81,7 +75,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -92,7 +85,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -107,7 +99,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -125,7 +116,6 @@ class MessageBubble extends StatelessWidget {
         return _Incoming(
           message: message,
           isGroup: isGroup,
-          showName: showName,
           onOpenSender: onOpenSender,
           onDecrypt: onDecrypt,
           onReveal: onReveal,
@@ -150,12 +140,57 @@ class MessageBubble extends StatelessWidget {
   }
 }
 
+/// Small circular sender portrait for group bubbles: the DM thread's
+/// avatar image when one exists, else a character-coloured disc with the
+/// sender's initial — a missing or failed image must never break the row.
+class _SenderAvatar extends StatelessWidget {
+  const _SenderAvatar({required this.senderId, required this.name});
+
+  final String senderId;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    const double size = 28;
+    final Widget fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.forCharacter(senderId),
+      ),
+      child: Text(
+        name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
+    );
+    final String path = ChatThreads.byId('dm_$senderId')?.avatarPath ?? '';
+    if (path.isEmpty) return fallback;
+    return ClipOval(
+      child: Image.asset(
+        path,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        cacheWidth: (size * 3).round(),
+        errorBuilder:
+            (BuildContext context, Object error, StackTrace stack) => fallback,
+      ),
+    );
+  }
+}
+
 class _Incoming extends StatelessWidget {
   const _Incoming({
     required this.message,
     required this.isGroup,
     required this.child,
-    this.showName = true,
     this.onOpenSender,
     this.onDecrypt,
     this.onReveal,
@@ -164,15 +199,12 @@ class _Incoming extends StatelessWidget {
 
   final ChatMessage message;
   final bool isGroup;
-
-  /// Run head (see [MessageBubble.showName]): the name rides only here.
-  final bool showName;
   final Widget child;
   final ValueChanged<String>? onOpenSender;
   final VoidCallback? onDecrypt;
   final ValueChanged<String>? onReveal;
 
-  /// Sender is the `@hallucination` target: name splits (§7).
+  /// Sender is the `@hallucination` target: text splits (§7).
   final bool glitching;
 
   @override
@@ -181,36 +213,35 @@ class _Incoming extends StatelessWidget {
         (AppConfig.characterNames[message.senderId] ??
             _titleCase(message.senderId));
     // Round 5 §2: bespoke asymmetric bubble (top-left 4px sharp, the
-    // other corners 16px), #1E1E1E fill, 1px #333333 stroke. The sender
-    // name rides INSIDE the bubble top-left on every message (group and
-    // DM alike); the timestamp sits OUTSIDE below, right-aligned to the
-    // bubble's edge, on every message. While the sender hallucinates,
-    // red/blue glow shadows stand in for a channel-split shader.
-    final Widget nameLabel = glitching
-        ? ChromaticText(
-            name,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
-              color: Color(0xFF8E8E93),
-            ),
-          )
-        : Text(
-            name,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 11,
-              color: Color(0xFF8E8E93),
-            ),
-          );
+    // other corners 16px), #1E1E1E fill, 1px #333333 stroke. No sender
+    // name rides in the bubble any more: group threads carry a small
+    // circular sender avatar at the bubble's top-left instead (its tap
+    // opens the dossier, as the name tap used to); DM threads carry no
+    // avatar beside the bubble — the header already shows the portrait.
+    // The timestamp sits OUTSIDE below, right-aligned to the bubble's
+    // edge, on every message. While the sender hallucinates, red/blue
+    // glow shadows stand in for a channel-split shader.
     return Padding(
       padding: const EdgeInsets.only(bottom: 10, right: 44),
-      // IntrinsicWidth shrink-wraps the column to the bubble, and the
-      // `end` alignment pins the timestamp's right edge to the bubble's
-      // right edge even when the stamp is the wider of the two.
-      child: IntrinsicWidth(
-        child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (isGroup) ...<Widget>[
+            GestureDetector(
+              onTap: onOpenSender == null
+                  ? null
+                  : () => onOpenSender!(message.senderId),
+              behavior: HitTestBehavior.opaque,
+              child: _SenderAvatar(senderId: message.senderId, name: name),
+            ),
+            const SizedBox(width: 8),
+          ],
+          // IntrinsicWidth shrink-wraps the column to the bubble, and the
+          // `end` alignment pins the timestamp's right edge to the bubble's
+          // right edge even when the stamp is the wider of the two.
+          IntrinsicWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
           Container(
             constraints: const BoxConstraints(maxWidth: 320),
@@ -231,24 +262,7 @@ class _Incoming extends StatelessWidget {
                     ]
                   : null,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                // In a group thread the name is a way into that person's
-                // dossier; in a DM it is the same tap, harmlessly.
-                if (showName) ...<Widget>[
-                  GestureDetector(
-                    onTap: onOpenSender == null
-                        ? null
-                        : () => onOpenSender!(message.senderId),
-                    behavior: HitTestBehavior.opaque,
-                    child: nameLabel,
-                  ),
-                  const SizedBox(height: 4),
-                ],
-                child,
-              ],
-            ),
+            child: child,
           ),
           if (message.inGameTimestamp.isNotEmpty)
             Padding(
@@ -288,7 +302,9 @@ class _Incoming extends StatelessWidget {
               ),
             ),
         ],
-      ),
+            ),
+          ),
+        ],
       ),
     );
   }

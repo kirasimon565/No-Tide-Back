@@ -312,7 +312,6 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                     isGroup: thread.isGroup,
                                     playerAccent: playerAccent,
                                     playerName: _startsCluster(messages, at) ? game.profile.playerName : null,
-                                    showName: _startsCluster(messages, at),
                                     hallucinatingCharacter:
                                         game.hallucinatingCharacter,
                                     onOpenSender: (String senderId) =>
