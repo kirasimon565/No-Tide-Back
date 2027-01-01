@@ -47,24 +47,32 @@ class RewardAdService {
   /// tests) resolves false instead of hanging.
   static Future<bool> _refreshConsentInfo({
     Duration timeout = const Duration(seconds: 10),
-  }) async {
+  }) {
     final Completer<bool> done = Completer<bool>();
-    try {
+    void finish(bool ok) {
+      if (!done.isCompleted) done.complete(ok);
+    }
+
+    final Timer timer = Timer(timeout, () => finish(false));
+    // The plugin's callback API launches its own future internally; when
+    // the platform side is absent (host tests) that future completes with
+    // MissingPluginException and nobody owns it. The zone guard routes it
+    // (and any synchronous throw) into the same false result instead of
+    // escaping as an unhandled async error.
+    runZonedGuarded(() {
       ConsentInformation.instance.requestConsentInfoUpdate(
         ConsentRequestParameters(),
-        () {
-          if (!done.isCompleted) done.complete(true);
-        },
+        () => finish(true),
         (FormError error) {
           debugPrint('RewardAdService: consent update failed: $error');
-          if (!done.isCompleted) done.complete(false);
+          finish(false);
         },
       );
-    } catch (error) {
+    }, (Object error, StackTrace stack) {
       debugPrint('RewardAdService: consent update threw: $error');
-      return false;
-    }
-    return done.future.timeout(timeout, onTimeout: () => false);
+      finish(false);
+    });
+    return done.future.whenComplete(timer.cancel);
   }
 
   /// True when the player's region requires a privacy-options entry point
@@ -89,15 +97,17 @@ class RewardAdService {
   /// forget from the caller's side; errors are logged, never thrown
   /// into the settings UI.
   static void showPrivacyOptionsForm() {
-    try {
+    // Zone-guarded for the same reason as _refreshConsentInfo: the
+    // plugin's internal future must never surface as an unhandled error.
+    runZonedGuarded(() {
       ConsentForm.showPrivacyOptionsForm((FormError? error) {
         if (error != null) {
           debugPrint('RewardAdService: privacy options form error: $error');
         }
       });
-    } catch (error) {
+    }, (Object error, StackTrace stack) {
       debugPrint('RewardAdService: privacy options form threw: $error');
-    }
+    });
   }
 
   /// The deferred-consent gate every ad request passes through: runs the
@@ -124,16 +134,24 @@ class RewardAdService {
         // through to canRequestAds (still false until dismissed), and
         // the next tap re-runs the flow.
         final Completer<void> formDone = Completer<void>();
-        ConsentForm.loadAndShowConsentFormIfRequired((FormError? error) {
-          if (error != null) {
-            debugPrint('RewardAdService: consent form error: $error');
-          }
+        void finishForm() {
           if (!formDone.isCompleted) formDone.complete();
+        }
+
+        final Timer formTimer =
+            Timer(const Duration(seconds: 30), finishForm);
+        runZonedGuarded(() {
+          ConsentForm.loadAndShowConsentFormIfRequired((FormError? error) {
+            if (error != null) {
+              debugPrint('RewardAdService: consent form error: $error');
+            }
+            finishForm();
+          });
+        }, (Object error, StackTrace stack) {
+          debugPrint('RewardAdService: consent form threw: $error');
+          finishForm();
         });
-        await formDone.future.timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {},
-        );
+        await formDone.future.whenComplete(formTimer.cancel);
       }
       if (!await ConsentInformation.instance.canRequestAds()) {
         debugPrint('RewardAdService: consent does not allow ads yet');
