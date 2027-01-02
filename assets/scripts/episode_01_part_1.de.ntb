@@ -242,7 +242,7 @@
   @reply text="Maya, Snacks sind kein Abendessen."
 
 @typing character="jessica" duration="5"
-@message id="m016_3" chat="group_island" sender="jessica" text="snacks zählen als abendessen, wenn du so müde bist"
+@message id="m016_3" chat="group_island" sender="jessica" text="snacks zählen als abendessen, wenn du so müde bist."
 @typing character="beatrice" duration="3"
 @message id="m016_4" chat="group_island" sender="beatrice" text="Ich hab gesehen, wie du unterschrieben hast, Jess"
 @typing character="abigail" duration="3"

@@ -242,7 +242,7 @@
   @reply text="Maya, snacks are not dinner"
 
 @typing character="jessica" duration="5"
-@message id="m016_3" chat="group_island" sender="jessica" text="snacks count as dinner if you're this tired"
+@message id="m016_3" chat="group_island" sender="jessica" text="snacks count as dinner if you're this tired."
 @typing character="beatrice" duration="3"
 @message id="m016_4" chat="group_island" sender="beatrice" text="i watched u sign it too, jess"
 @typing character="abigail" duration="3"

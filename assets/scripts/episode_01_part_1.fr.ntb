@@ -242,7 +242,7 @@
   @reply text="Maya les snacks c’est pas un dîner"
 
 @typing character="jessica" duration="5"
-@message id="m016_3" chat="group_island" sender="jessica" text="les snacks comptent comme dîner si t’es aussi fatiguée"
+@message id="m016_3" chat="group_island" sender="jessica" text="les snacks comptent comme dîner si t’es aussi fatiguée."
 @typing character="beatrice" duration="3"
 @message id="m016_4" chat="group_island" sender="beatrice" text="je t'ai vue signer aussi, jess"
 @typing character="abigail" duration="3"
