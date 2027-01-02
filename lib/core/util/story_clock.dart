@@ -66,6 +66,23 @@ abstract final class StoryClock {
     return DateTime(2026, 1, 1, hour, minute);
   }
 
+  /// `2m ago` / `3h ago` for inbox rows (spec §2). Falls back to the raw
+  /// stamp when either side will not parse, and wraps past midnight: story
+  /// time is a clock face, so 11:58 PM → 12:05 AM is seven minutes, not a
+  /// negative day. Anything a day or more old reads as its clock time.
+  static String relativeAgo(String stamp, String now) {
+    final DateTime? then = parse(stamp);
+    final DateTime? current = parse(now);
+    if (then == null || current == null) return stamp;
+    int minutes = current.difference(then).inMinutes;
+    if (minutes < 0) minutes += 24 * 60;
+    if (minutes < 1) return 'now';
+    if (minutes < 60) return '${minutes}m ago';
+    final int hours = minutes ~/ 60;
+    if (hours < 24) return '${hours}h ago';
+    return stamp;
+  }
+
   /// `03:17 PM`
   static String format(DateTime time) {
     final int hour24 = time.hour % 24;

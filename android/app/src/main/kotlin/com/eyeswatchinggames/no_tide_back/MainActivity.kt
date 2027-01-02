@@ -1,5 +1,7 @@
 package com.eyeswatchinggames.no_tide_back
 
+import android.content.Intent
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -16,6 +18,9 @@ class MainActivity : FlutterActivity() {
     companion object {
         /// Never change: the Dart side listens on this exact name.
         private const val STORE_CHANNEL = "com.eyeswatchinggames.no_tide_back/store"
+
+        /// Never change: the Dart side listens on this exact name.
+        private const val SHARE_CHANNEL = "com.eyeswatchinggames.no_tide_back/share"
     }
 
     private var billing: PlayBilling? = null
@@ -33,6 +38,23 @@ class MainActivity : FlutterActivity() {
                     // that matters is the one on the device, so report it rather
                     // than making someone guess at fingerprints in a console.
                     "signingFingerprints" -> result.success(signingFingerprints())
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // Episode 2 "Export to Device" (notes .txt/.png, clues):
+                    // the Dart side has already written the file into app
+                    // storage; this opens the real OS share sheet for it.
+                    "shareFile" -> result.success(
+                        shareFile(
+                            call.argument<String>("path"),
+                            call.argument<String>("mimeType") ?: "*/*",
+                            call.argument<String>("title") ?: "Export to device",
+                        ),
+                    )
                     else -> result.notImplemented()
                 }
             }
@@ -118,6 +140,32 @@ class MainActivity : FlutterActivity() {
     private fun fingerprint(algorithm: String, der: ByteArray): String {
         val digest = java.security.MessageDigest.getInstance(algorithm).digest(der)
         return digest.joinToString(":") { "%02X".format(it) }
+    }
+
+    /// Opens the Android share sheet for one already-written export file.
+    /// Returns false (rather than throwing into Dart) when the file is
+    /// missing or no activity can take the intent — the Dart side then
+    /// falls back to its clipboard/save notice instead of crashing.
+    private fun shareFile(path: String?, mimeType: String, title: String): Boolean {
+        return try {
+            if (path.isNullOrEmpty()) return false
+            val file = java.io.File(path)
+            if (!file.exists()) return false
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(send, title).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(chooser)
+            true
+        } catch (e: Exception) {
+            android.util.Log.w("ShareChannel", "shareFile failed", e)
+            false
+        }
     }
 
     /// `com.android.vending`, `com.amazon.venezia`, `com.sec.android.app.samsungapps`,

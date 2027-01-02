@@ -1,0 +1,699 @@
+@version 1.0
+@metadata title="No Tide Back - Episode 2: Side Effects" author="EyesWatching Games" episode="2"
+@comment Part 2 Jessica Clears, Beatrice Suspect v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Autosave NOT used in Part 2. Ends with @fade_out + @goto ep2_p3_scene1.
+@comment Every @choice_locked = cost="15", bypassed by multimedia_package_owned (engine rule).
+
+@character id="jessica" name="Jessica" avatar="avatar_jessica.png" status="Offline"
+@character id="abigail" name="Abigail" avatar="avatar_abigail.png" status="Online"
+@character id="beatrice" name="Beatrice" avatar="avatar_beatrice.png" status="Online"
+@character id="maya" name="Maya" avatar="avatar_maya.png" status="Online"
+@character id="kai" name="Kai" avatar="avatar_kai.png" status="Offline"
+@character id="kathy" name="Kathy" avatar="avatar_kathy.png" status="Online"
+@character id="mom" name="Mom" avatar="avatar_mom.png" status="Online"
+@character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
+
+:: ep2_p2_scene1
+@environment location="Home - Bedroom" time="05:38 AM"
+@ui open="dm_kathy"
+@if locker_photo_saved == true
+@thought text="that locker photo is still sitting in my files. that name label keeps bugging me"
+@endif
+@if sender_number_saved == true
+@thought text="if the sender number i grabbed matches the keycard system, we've got our bridge"
+@endif
+@system_message chat="dm_kathy" text="Kathy is online"
+@online character="kathy"
+@typing character="kathy" duration="4"
+@message id="ep2_p2_m001" chat="dm_kathy" sender="kathy" text="{player_name}. I'm back. Stay calm."
+@typing character="kathy" duration="6"
+@message id="ep2_p2_m002" chat="dm_kathy" sender="kathy" text="Room was cleared out. Blood on the floor. No sign of Jessica."
+@typing character="kathy" duration="6"
+@message id="ep2_p2_m003" chat="dm_kathy" sender="kathy" text="Found the desk terminal. Still logged in. Pulling the keycard log."
+@delay seconds="4"
+@choice id="ep2_p2_c01"
+  @reply text="run it. i need to know who swiped that door"
+    @goto ep2_p2_hack
+  @reply text="kathy. are u hurt? talk to me"
+    @goto ep2_p2_c01_r2
+:: ep2_p2_c01_r2
+@message id="ep2_p2_m004_r2" chat="dm_kathy" sender="kathy" text="Just scrapes. I'm fine. Adrenaline is keeping me upright."
+@message id="ep2_p2_m005_r2" chat="dm_kathy" sender="kathy" text="Getting the log open now. Give me a moment."
+@goto ep2_p2_hack
+:: ep2_p2_hack
+@custom action="launch_signal_tuner" puzzle_id="ep2_p2_keycard_log" difficulty="medium" target_file="sub_level_b_panel.jpg"
+@wait_input
+@if puzzle_result == "success"
+  @message id="ep2_p2_m006_ok" chat="dm_kathy" sender="kathy" text="Log is open. Timestamp and card ID right here."
+@else
+  @message id="ep2_p2_m006_fail" chat="dm_kathy" sender="kathy" text="Forced it open manually. It's messy, but I've got the timestamp and card ID."
+@endif
+@set ep2_code_half_one = true
+@message id="ep2_p2_m007" chat="dm_kathy" sender="kathy" text="The card that opened the door at 22:03 belonged to Jessica."
+@message id="ep2_p2_m008" chat="dm_kathy" sender="kathy" text="There's a second entry four seconds earlier. Same card. Nobody swipes twice like that."
+@thought text="two swipes. four seconds apart. one card. either Jessica opened the door twice, or someone else had her card."
+@message id="ep2_p2_m009" chat="dm_kathy" sender="kathy" text="Sending the log now. The first half of the west column code is inside. Don't lose it."
+@delay seconds="4"
+@image id="ep2_p2_m010" chat="dm_kathy" sender="kathy" file="doc_keycard_log.jpg" caption="sub-level b keycard log. two entries at 22:03. card id 0417, jessica's name on the first swipe"
+@message id="ep2_p2_m011" chat="dm_kathy" sender="kathy" text="Hold onto that first half. We'll need the second half from the desk log later."
+@message id="ep2_p2_m012" chat="dm_kathy" sender="kathy" text="Going offline for a bit. If anyone asks, tell them I'm still in sub-level B."
+@system_message chat="dm_kathy" text="Kathy went offline"
+
+:: ep2_p2_scene2
+@environment location="Home - Bedroom" time="05:44 AM"
+@ui open="group_island"
+@thought text="two swipes, four seconds apart. tell the others and it blows open. she came back, or someone cloned her card"
+@message id="ep2_p2_m013" chat="group_island" sender="beatrice" text="anything from kathy?"
+@if bag_opened == true
+@message id="ep2_p2_m_pre_bag" chat="group_island" sender="beatrice" text="jess' bag was opened before the alarm. one more thing that doesn't fit"
+@endif
+@delay seconds="4"
+@choice id="ep2_p2_c02"
+  @reply text="she's back. the log shows two swipes with jessica's card, four seconds apart"
+    @goto ep2_p2_c02_r1
+  @reply text="nothing yet. she's still completely dark."
+    @goto ep2_p2_c02_r2
+:: ep2_p2_c02_r1
+@message id="ep2_p2_m014_r1" chat="group_island" sender="beatrice" text="two swipes, four seconds apart. impossible. nobody's that fast unless it's a clone"
+@message id="ep2_p2_m015_r1" chat="group_island" sender="maya" text="wait. so jessica didn't even unlock her own room? someone else did"
+@message id="ep2_p2_m016_r1" chat="group_island" sender="abigail" text="either jessica got ambushed or someone used a duplicate keycard. either way, she's not alone in this"
+@set ep2_jessica_cleared = true
+@add_evidence ev2_keycard_log
+@goto ep2_p2_c02_next
+:: ep2_p2_c02_r2
+@message id="ep2_p2_m014_r2" chat="group_island" sender="beatrice" text="guess we sit tight. once she's back online, we'll check it"
+@message id="ep2_p2_m015_r2" chat="group_island" sender="abigail" text="great, waiting around is officially our entire personality now"
+@goto ep2_p2_c02_next
+:: ep2_p2_c02_next
+@typing character="maya" duration="6"
+@message id="ep2_p2_m017" chat="group_island" sender="maya" text="so jessica could actually be clean. she didn't trigger that latch"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m018" chat="group_island" sender="beatrice" text="cleared on that door. doesn't clear her of everything else"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m019" chat="group_island" sender="abigail" text="either way it's a solid lead we can actually wrap our heads around"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m020" chat="group_island" sender="maya" text="can't tell if i wanna celebrate or throw up lol"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m021" chat="group_island" sender="beatrice" text="save the hysterics. we don't have the whole picture"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m022" chat="group_island" sender="abigail" text="when do we ever? we're just piecing random crumbs and panic together"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m023" chat="group_island" sender="maya" text="i'll take any win right now. jess didn't touch that lock"
+@typing character="beatrice" duration="10"
+@message id="ep2_p2_m024" chat="group_island" sender="beatrice" text="stick to the logs. door 21:47. alarm 22:03. keycard 0417. two swipes, four seconds apart"
+@delay seconds="4"
+@choice id="ep2_p2_c03"
+  @reply text="bea's right. stick to the logs. two swipes, four seconds apart = cloned card"
+    @goto ep2_p2_c03_r1
+  @reply text="don't jump yet. cards glitch all the time"
+    @goto ep2_p2_c03_r2
+:: ep2_p2_c03_r1
+@message id="ep2_p2_m025_r1" chat="group_island" sender="beatrice" text="a clone. someone used it twice to frame her"
+@message id="ep2_p2_m026_r1" chat="group_island" sender="abigail" text="wait... so real jess is out there somewhere. still alive"
+@goto ep2_p2_c03_next
+:: ep2_p2_c03_r2
+@message id="ep2_p2_m025_r2" chat="group_island" sender="beatrice" text="no. a glitch flags an error. this one didn't"
+@message id="ep2_p2_m026_r2" chat="group_island" sender="maya" text="great. cloned card. scarier. explains the logs though"
+:: ep2_p2_c03_next
+@typing character="abigail" duration="10"
+@message id="ep2_p2_m027" chat="group_island" sender="abigail" text="wait... who even had access to her keycard... any of us could've taken it at breakfast"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m028" chat="group_island" sender="maya" text="that rules out literally no one, abi"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m029" chat="group_island" sender="beatrice" text="no. but cloning takes hours. not minutes"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m030" chat="group_island" sender="abigail" text="so it was planned... way before the alarm"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m031" chat="group_island" sender="maya" text="someone here. someone we've talked to all day."
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m032" chat="group_island" sender="beatrice" text="hold on. no names. we have no proof yet"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m033" chat="group_island" sender="abigail" text="i'm not naming anyone!! it could literally be any of us"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m034" chat="group_island" sender="maya" text="i don't want it to be someone we know. that's awful"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m035" chat="group_island" sender="beatrice" text="one person. we'll find who"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m036" chat="group_island" sender="abigail" text="can it wait till tomorrow... my brain is fried"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m037" chat="group_island" sender="maya" text="yeah. please. breathe first"
+
+:: ep2_p2_scene3
+@environment location="Home - Bedroom" time="05:51 AM"
+@ui open="dm_kathy"
+@system_message chat="dm_kathy" text="Kathy is online"
+@online character="kathy"
+@typing character="kathy" duration="10"
+@message id="ep2_p2_m038" chat="dm_kathy" sender="kathy" text="Jessica's mother has called the main line for an hour. I need a different approach."
+@typing character="kathy" duration="10"
+@message id="ep2_p2_m039" chat="dm_kathy" sender="kathy" text="If I pick up, she'll hear it in my voice. I have nothing true to tell her."
+@delay seconds="4"
+@choice id="ep2_p2_c04"
+  @reply text="tell her the truth. she deserves to know jessica's missing. don't lie"
+    @goto ep2_p2_c04_r1
+  @reply text="leave it for now. we don't have details yet. she'll just panic"
+    @goto ep2_p2_c04_r2
+:: ep2_p2_c04_r1
+@message id="ep2_p2_m040_r1" chat="dm_kathy" sender="kathy" text="I finally picked up after she called every line for an hour. She said Jessica mentioned a medical check right before the alarm."
+@message id="ep2_p2_m041_r1" chat="dm_kathy" sender="kathy" text="She had no idea about the lockdown. She thought Jessica was safe. She's hysterical now and I don't know how to calm her down."
+@goto ep2_p2_c04_next
+:: ep2_p2_c04_r2
+@message id="ep2_p2_m040_r2" chat="dm_kathy" sender="kathy" text="Phone wouldn't stop buzzing for twenty minutes. She's losing it."
+@message id="ep2_p2_m041_r2" chat="dm_kathy" sender="kathy" text="Listened to her voicemail. Jessica called right before the alarm. She said she had a medical check to run."
+:: ep2_p2_c04_next
+@typing character="kathy" duration="10"
+@message id="ep2_p2_m042" chat="dm_kathy" sender="kathy" text="Look. Jessica's mom is fighting cancer. Jessica took this gig to pay the bills. She told me herself on the boat."
+@message id="ep2_p2_m043" chat="dm_kathy" sender="kathy" text="She isn't the mole. Nobody chases money for a sick parent just to hide in sub-level B."
+@thought text="she needed the cash for her mom's chemo. explains a lot. not whatever the hell is happening here"
+@message id="ep2_p2_m044" chat="dm_kathy" sender="kathy" text="Whoever is leaking is someone else. Jessica's reasons don't fit this."
+@message id="ep2_p2_m045" chat="dm_kathy" sender="kathy" text="Keep this between us for now. The group is barely holding on."
+@system_message chat="dm_kathy" text="Kathy went offline"
+
+:: ep2_p2_scene4
+@environment location="Home - Bedroom" time="05:58 AM"
+@ui open="dm_sister"
+@if chloe_knows_jess_missing == true
+@message id="ep2_p2_m046_true" chat="dm_sister" sender="sister" text="u still haven't slept. i can hear u pacing. i know it's about jessica"
+@else
+@message id="ep2_p2_m046_false" chat="dm_sister" sender="sister" text="u still haven't gone to bed. i can hear u moving around up there"
+@endif
+@if sister_suspicious == true
+@typing character="sister" duration="10"
+@message id="ep2_p2_m047" chat="dm_sister" sender="sister" text="mom was downstairs staring at beatrice's old school photo on the fridge. i knew something was wrong"
+@else
+@typing character="sister" duration="6"
+@message id="ep2_p2_m047" chat="dm_sister" sender="sister" text="mom's in the kitchen staring right at beatrice's photo on the fridge"
+@endif
+@typing character="sister" duration="6"
+@message id="ep2_p2_m048" chat="dm_sister" sender="sister" text="i told her bea's doing fine. honestly i don't even believe it myself"
+@typing character="sister" duration="6"
+@message id="ep2_p2_m049" chat="dm_sister" sender="sister" text="is everyone actually okay?? don't pull that thing where u say yes and mean no"
+@delay seconds="4"
+@choice id="ep2_p2_c05"
+  @reply text="They're okay. Everyone's okay. Just a long night."
+    @goto ep2_p2_c05_r1
+  @reply text="I don't know, Chloe. I really don't know. But I'm not going to lie to you."
+    @goto ep2_p2_c05_r2
+:: ep2_p2_c05_r1
+@message id="ep2_p2_m050_r1" chat="dm_sister" sender="sister" text="u used that exact tone. fine. i'll cover for mom"
+@message id="ep2_p2_m051_r1" chat="dm_sister" sender="sister" text="just stop acting like everything's totally normal over there"
+@goto ep2_p2_c05_next
+:: ep2_p2_c05_r2
+@message id="ep2_p2_m050_r2" chat="dm_sister" sender="sister" text="thanks for keeping it real at least. mom's counting on me to stay steady. i need the straight story"
+@message id="ep2_p2_m051_r2" chat="dm_sister" sender="sister" text="hit me with whatever's going on. being kept in the dark is what's messing with my head"
+:: ep2_p2_c05_next
+@typing character="sister" duration="4"
+@message id="ep2_p2_m052" chat="dm_sister" sender="sister" text="mom's calling me right now. she wants tea"
+@typing character="sister" duration="6"
+@message id="ep2_p2_m053" chat="dm_sister" sender="sister" text="going to fix her tea and sit with her. don't disappear on me"
+@typing character="sister" duration="6"
+@message id="ep2_p2_m054" chat="dm_sister" sender="sister" text="when this is done, you're telling me everything. every single piece"
+@typing character="sister" duration="6"
+@message id="ep2_p2_m055" chat="dm_sister" sender="sister" text="hot water and the brutal truth. that's the deal"
+@typing character="sister" duration="6"
+@message id="ep2_p2_m056" chat="dm_sister" sender="sister" text="i'm still around. just moving to the kitchen now"
+@typing character="sister" duration="10"
+@message id="ep2_p2_m057" chat="dm_sister" sender="sister" text="if mom asks about beatrice again i'll say she's asleep. until u give me a different script"
+@typing character="sister" duration="6"
+@message id="ep2_p2_m058" chat="dm_sister" sender="sister" text="ping me when u actually find something real"
+@typing character="sister" duration="6"
+@message id="ep2_p2_m059" chat="dm_sister" sender="sister" text="i mean it. something real. not some sanitized version"
+
+:: ep2_p2_scene5
+@environment location="Home - Bedroom" time="06:05 AM"
+@ui open="group_island"
+@thought text="jess doesn't fit this. but someone else in that facility knows every vent. every log. every lock. i'm staring at the wall trying not to spell her name"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m060" chat="group_island" sender="abigail" text="we need to look at who goes where"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m061" chat="group_island" sender="beatrice" text="like what"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m062" chat="group_island" sender="abigail" text="like who has keys to the wing, the lockers, all the locked junk"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m063" chat="group_island" sender="maya" text="bea's in the lab all day. she's the one running the sequences"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m064" chat="group_island" sender="beatrice" text="yeah. i'm in there every morning since we arrived. it's not a secret"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m065" chat="group_island" sender="abigail" text="what were u actually doing in there alone"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m066" chat="group_island" sender="beatrice" text="prep work. sample logs. genomes. standard, every shift"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m067" chat="group_island" sender="maya" text="did anyone else tag along. or catch u typing the keypad numbers"
+@typing character="beatrice" duration="10"
+@message id="ep2_p2_m068" chat="group_island" sender="beatrice" text="punch code. i didn't broadcast it. anyone could've stood close enough to watch"
+@delay seconds="4"
+@choice id="ep2_p2_c06"
+  @reply text="bea. did u see anyone watching u punch that code in?"
+    @goto ep2_p2_c06_r1
+  @reply text="bea, not pointing fingers. just mapping who had access"
+    @goto ep2_p2_c06_r2
+:: ep2_p2_c06_r1
+@message id="ep2_p2_m069_r1" chat="group_island" sender="beatrice" text="didn't see a soul. wasn't watching over my shoulder either. if someone hung around, they stayed out of my sight"
+@message id="ep2_p2_m070_r1" chat="group_island" sender="abigail" text="true. none of us were scanning for secret agents while we were just trying to survive coffee"
+@goto ep2_p2_c06_next
+:: ep2_p2_c06_r2
+@message id="ep2_p2_m069_r2" chat="group_island" sender="beatrice" text="i'm not offended. i'm just the convenient target right now"
+@message id="ep2_p2_m070_r2" chat="group_island" sender="maya" text="nobody's pointing fingers at u, bea. seriously"
+:: ep2_p2_c06_next
+@typing character="beatrice" duration="4"
+@if ep2_beatrice_wall_heard == true
+@message id="ep2_p2_m071" chat="group_island" sender="beatrice" text="timestamps. pipe clank 01:40. door 21:47. alarm 22:03"
+@else
+@message id="ep2_p2_m071" chat="group_island" sender="beatrice" text="door 21:47. alarm 22:03. those are the facts"
+@endif
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m072" chat="group_island" sender="abigail" text="ur brain is terrifyingly neat for someone trapped in a box"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m073" chat="group_island" sender="beatrice" text="it keeps me from snapping"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m074" chat="group_island" sender="maya" text="wait i'm lost. pipes? what do pipes have to do with any of this"
+@typing character="beatrice" duration="13"
+@message id="ep2_p2_m075" chat="group_island" sender="beatrice" text="utility lines run through the service shaft. heavy gear down there takes basement credentials and the master code"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m076" chat="group_island" sender="abigail" text="so whoever cloned jess's pass knew the lab override too"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m077" chat="group_island" sender="beatrice" text="that's what the logs show. yeah."
+@typing character="maya" duration="6"
+@message id="ep2_p2_m078" chat="group_island" sender="maya" text="then it's someone inside the building. someone here longer than us"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m079" chat="group_island" sender="abigail" text="or someone who's been watching us since day one"
+@typing character="beatrice" duration="10"
+@message id="ep2_p2_m080" chat="group_island" sender="beatrice" text="don't get ahead of ourselves. not enough proof yet. but it isn't jessica"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m081" chat="group_island" sender="maya" text="not jessica. okay. that's something at least"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m082" chat="group_island" sender="abigail" text="it's a start. amateur hour detectives fueled by stale snacks."
+@typing character="maya" duration="6"
+@message id="ep2_p2_m083" chat="group_island" sender="maya" text="snacks are gone. crumbs are all we have left"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m084" chat="group_island" sender="beatrice" text="crumbs and a timeline. it'll have to do"
+
+:: ep2_p2_scene6
+@environment location="Home - Bedroom" time="06:12 AM"
+@ui open="group_island"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m085" chat="group_island" sender="maya" text="wait. does anyone else smell that"
+@typing character="abigail" duration="4"
+@message id="ep2_p2_m086" chat="group_island" sender="abigail" text="smell what? i don't smell anything"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m087" chat="group_island" sender="maya" text="like chemicals. sharp. coming from under the door"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m088" chat="group_island" sender="beatrice" text="that's gas under the door. don't breathe deep"
+@hallucination character="abigail"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m089" chat="group_island" sender="abigail" text="wait wait wait. the camera screen's doing something"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m090" chat="group_island" sender="abigail" text="shadows back but it's wrong... it has too many corners"
+@set ep2_abigail_hallucinating = true
+@typing character="maya" duration="6"
+@message id="ep2_p2_m091" chat="group_island" sender="maya" text="abi. there's nothing at the door. i'm looking right at it"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m092" chat="group_island" sender="abigail" text="you're not looking the way i'm looking. it's tall. it's thin. it's leaning"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m093" chat="group_island" sender="beatrice" text="abigail. camera down. look at me. ceiling. now"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m094" chat="group_island" sender="abigail" text="camera's not the problem. camera sees it fine. the room's wrong"
+@thought text="abigail is seeing things that aren't real. the gas is getting to her head"
+@delay seconds="4"
+@choice id="ep2_p2_c07"
+  @reply text="abi. sit back against the wall. just listen to bea's voice"
+    @goto ep2_p2_c07_r1
+  @reply text="maya. water. bea keep her talking"
+    @goto ep2_p2_c07_r2
+  @choice_locked id="ep2_p2_c07_prem" text="send me a quick picture of the screen right now" cost="15"
+    @goto ep2_p2_c07_r3
+:: ep2_p2_c07_r1
+@message id="ep2_p2_m095_r1" chat="group_island" sender="abigail" text="i'm sliding back, i swear. but the walls are literally bending"
+@message id="ep2_p2_m096_r1" chat="group_island" sender="beatrice" text="okay. eyes up. popcorn texture. just count"
+@goto ep2_p2_c07_next
+:: ep2_p2_c07_r2
+@message id="ep2_p2_m095_r2" chat="group_island" sender="maya" text="tiny sip. pace it, u gotta"
+@message id="ep2_p2_m096_r2" chat="group_island" sender="beatrice" text="abi. look at me. focus on my voice"
+@goto ep2_p2_c07_next
+:: ep2_p2_c07_r3
+@message id="ep2_p2_m095_r3" chat="group_island" sender="abigail" text="i'm uploading it now. don't yell at me if it's garbage"
+@delay seconds="4"
+@image id="ep2_p2_m096_prem" chat="group_island" sender="abigail" file="abigail_glitch_photo.jpg" caption="locked door. image warped. shadow under the door has sharp, fractured edges. paint around the frame looks melted"
+:: ep2_p2_c07_next
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m097" chat="group_island" sender="beatrice" text="gas sinks. off the floorboards. now"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m098" chat="group_island" sender="maya" text="we're already down here. all flat"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m099" chat="group_island" sender="abigail" text="floor's useless then. but that door is terrifying"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m100" chat="group_island" sender="beatrice" text="mattress. all of you. move"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m101" chat="group_island" sender="maya" text="grab my arm, abi. let's get up there"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m102" chat="group_island" sender="abigail" text="bed's higher at least. nothing can grab us up here"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m103" chat="group_island" sender="beatrice" text="nothing in the corners. blankets. look at the blankets"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m104" chat="group_island" sender="maya" text="she's shaking like crazy. fingers are like ice"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m105" chat="group_island" sender="beatrice" text="that's panic. cover her tight"
+
+:: ep2_p2_scene7
+@environment location="Home - Bedroom" time="06:20 AM"
+@ui open="group_island"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m106" chat="group_island" sender="maya" text="she's spinning out. keeps saying the roof is caving in"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m107" chat="group_island" sender="beatrice" text="damp rag on her head. maya, do you have water"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m108" chat="group_island" sender="maya" text="yeah. pouring it now. her eyes are totally glazed"
+@typing character="abigail" duration="4"
+@if ep2_abigail_hallucinating == true
+@message id="ep2_p2_m109" chat="group_island" sender="abigail" text="rag's crushing me. weighs a ton. pushing me through the bed"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m110" chat="group_island" sender="beatrice" text="it's a wet towel. nothing more. repeat it to me"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m111" chat="group_island" sender="abigail" text="just a wet towel... doesn't feel light at all"
+@else
+@message id="ep2_p2_m109" chat="group_island" sender="abigail" text="it's too heavy. i can't breathe under it"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m110" chat="group_island" sender="beatrice" text="it weighs nothing, abi. focus. say it back"
+@typing character="abigail" duration="4"
+@message id="ep2_p2_m111" chat="group_island" sender="abigail" text="it weighs nothing it's just wet"
+@endif
+@thought text="she's hallucinating the weight of a rag. the air is rotting their heads. break them out of that room now, or they lose it completely"
+@delay seconds="4"
+@choice id="ep2_p2_c08"
+  @reply text="bea. towel stays on her head. don't let her sit up"
+    @goto ep2_p2_c08_r1
+  @reply text="maya. force that window open. we need fresh air"
+    @goto ep2_p2_c08_r2
+:: ep2_p2_c08_r1
+@message id="ep2_p2_m112_r1" chat="group_island" sender="beatrice" text="towel stays. she's flat. i've got her"
+@message id="ep2_p2_m113_r1" chat="group_island" sender="maya" text="her breathing's dropping. slower. good or bad"
+@goto ep2_p2_c08_next
+:: ep2_p2_c08_r2
+@message id="ep2_p2_m112_r2" chat="group_island" sender="maya" text="this thing won't budge, completely painted shut"
+@message id="ep2_p2_m113_r2" chat="group_island" sender="beatrice" text="forget the window. keep her breathing steady"
+:: ep2_p2_c08_next
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m114" chat="group_island" sender="abigail" text="is it just me or did this room get way smaller... like did the walls move"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m115" chat="group_island" sender="maya" text="no. room's normal, abi. i'm right here with u. okay?"
+@typing character="abigail" duration="4"
+@message id="ep2_p2_m116" chat="group_island" sender="abigail" text="yeah okay. not going anywhere. right here"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m117" chat="group_island" sender="beatrice" text="breathe in, four. hold, four. out, four. maya, pace her"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m118" chat="group_island" sender="maya" text="yeah like that. in for four. hold. out. look at me abi. she's doing it with you"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m119" chat="group_island" sender="abigail" text="the ceiling's coming down. i can feel it pressing on me"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m120" chat="group_island" sender="beatrice" text="don't let her stop breathing. towel pressed to her forehead. keep it there"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m121" chat="group_island" sender="maya" text="wait. her fingers are getting less ice cold. warmer is a good sign?"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m122" chat="group_island" sender="beatrice" text="good. warmer means stabilizing"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m123" chat="group_island" sender="abigail" text="oh wait... the walls just went back out when did they do that"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m124" chat="group_island" sender="maya" text="right now. see? you're back with us. you're okay"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m125" chat="group_island" sender="abigail" text="god. i saw stuff so messed up i can't even say it out loud"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m126" chat="group_island" sender="beatrice" text="you don't have to talk about any of it. breathing. we've got you"
+
+:: ep2_p2_scene8
+@environment location="Home - Bedroom" time="06:30 AM"
+@ui open="group_island"
+@thought text="the draft shifted. that heavy chemical sting is finally thinning out."
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m127" chat="group_island" sender="beatrice" text="air's clearing. someone cleared the intake filters"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m128" chat="group_island" sender="maya" text="abi can u hear me. squeeze my hand a little"
+@hallucination character="abigail" clear="true"
+@typing character="abigail" duration="4"
+@message id="ep2_p2_m129" chat="group_island" sender="abigail" text="yeah. i hear u. squeezing"
+@set ep2_abigail_hallucinating = false
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m130" chat="group_island" sender="abigail" text="i don't even know what that was. just never again, please"
+@typing character="beatrice" duration="10"
+@message id="ep2_p2_m131" chat="group_island" sender="beatrice" text="ventilation pushed bad air through. your mind was playing tricks"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m132" chat="group_island" sender="abigail" text="my brain is officially suspended from duty"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m133" chat="group_island" sender="maya" text="you're here with us now. that's all that matters"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m134" chat="group_island" sender="beatrice" text="we stay put until every trace is out of the room"
+@delay seconds="4"
+@choice id="ep2_p2_c09"
+  @reply text="Abi, drink the water. Bea, keep her talking. Stay awake."
+    @goto ep2_p2_c09_r1
+  @reply text="Eat something. All of you. Small bites."
+    @goto ep2_p2_c09_r2
+:: ep2_p2_c09_r1
+@message id="ep2_p2_m135_r1" chat="group_island" sender="abigail" text="tastes like normal water honestly best water in the world"
+@message id="ep2_p2_m136_r1" chat="group_island" sender="beatrice" text="keep going, abi. your absolute worst movie take. go"
+@goto ep2_p2_c09_next
+:: ep2_p2_c09_r2
+@message id="ep2_p2_m135_r2" chat="group_island" sender="maya" text="crushed into dust down there. but i'm calling them edible"
+@message id="ep2_p2_m136_r2" chat="group_island" sender="abigail" text="floor crumbs are basically gourmet dining at this hour"
+:: ep2_p2_c09_next
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m137" chat="group_island" sender="abigail" text="ok i'm actually back this time. no more wandering around"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m138" chat="group_island" sender="maya" text="thank god for that. my heart was racing"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m139" chat="group_island" sender="beatrice" text="we all survived it. that's what matters"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m140" chat="group_island" sender="abigail" text="i tried making fun of the drywall and it instantly fought back"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m141" chat="group_island" sender="maya" text="please don't joke about that right now. i'm barely holding it together"
+@typing character="abigail" duration="4"
+@message id="ep2_p2_m142" chat="group_island" sender="abigail" text="my bad. no more comedy hour from me"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m143" chat="group_island" sender="beatrice" text="get a breather in. we've got a few seconds of quiet"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m144" chat="group_island" sender="maya" text="no way am i closing my eyes. i'd just picture that hallway again"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m145" chat="group_island" sender="abigail" text="wide awake club over here. we'll keep watch together"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m146" chat="group_island" sender="beatrice" text="nobody's sleeping alone tonight"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m147" chat="group_island" sender="maya" text="deal. we stay awake together"
+
+:: ep2_p2_scene9
+@environment location="Home - Bedroom" time="06:42 AM"
+@ui open="group_island"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m148" chat="group_island" sender="beatrice" text="before we stare at the wall. i need to check one thing"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m149" chat="group_island" sender="abigail" text="please tell me it's not another door noise"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m150" chat="group_island" sender="beatrice" text="the sequence. i kept a backup of my lab files on here. cross-reference it"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m151" chat="group_island" sender="maya" text="against what exactly"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m152" chat="group_island" sender="beatrice" text="my own paper from last year. if it lines up, someone here cloned my data"
+@thought text="bea's published genome. it's in their lab files. no. she's my cousin. she didn't do this. hell no"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m153" chat="group_island" sender="beatrice" text="pulling it up now. give me a second"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m154" chat="group_island" sender="maya" text="and if it actually matches"
+@typing character="beatrice" duration="10"
+@message id="ep2_p2_m155" chat="group_island" sender="beatrice" text="whoever set this up used my exact files. narrows it down fast"
+@delay seconds="4"
+@choice id="ep2_p2_c10"
+  @reply text="bea. don't rush it. take your time with the numbers"
+    @goto ep2_p2_c10_r1
+  @reply text="hold on. is ur connection secure right now, or could someone intercept it"
+    @goto ep2_p2_c10_r2
+  @choice_locked id="ep2_p2_c10_prem" text="send me the file directly. i want to run it on my end" cost="20"
+    @goto ep2_p2_c10_r3
+:: ep2_p2_c10_r1
+@message id="ep2_p2_m156_r1" chat="group_island" sender="beatrice" text="not rushing. most careful i've moved all night"
+@goto ep2_p2_c10_next
+:: ep2_p2_c10_r2
+@message id="ep2_p2_m156_r2" chat="group_island" sender="beatrice" text="phone's been glitching since the signal flickered back. if they're logging this, it's static"
+@goto ep2_p2_c10_next
+:: ep2_p2_c10_r3
+@message id="ep2_p2_m156_r3" chat="group_island" sender="beatrice" text="check the marker sequence order. that's what counts"
+@delay seconds="4"
+@image id="ep2_p2_m157_prem" chat="group_island" sender="beatrice" file="doc_genome_match.jpg" caption="screenshot of the genome sequencing file. two columns, yellow highlights matching line for line"
+:: ep2_p2_c10_next
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m158" chat="group_island" sender="beatrice" text="identical. point for point. not even close"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m159" chat="group_island" sender="maya" text="wait. what is that supposed to mean"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m160" chat="group_island" sender="beatrice" text="whoever leaked this used my exact research. under my name"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m161" chat="group_island" sender="abigail" text="hold on. published stuff is public, right? anyone could read it"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m162" chat="group_island" sender="beatrice" text="not this sequence order. that was only in my unreleased lab data"
+@add_evidence ev2_genome_match
+@thought text="her name on the genome. only bea had access. not proof yet. but it points back to this room"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m163" chat="group_island" sender="maya" text="so someone somehow got inside ur drive"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m164" chat="group_island" sender="beatrice" text="yeah. and i'm the one holding the keys. i know how bad that looks"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m165" chat="group_island" sender="abigail" text="bea. nobody in their right mind thinks u did this"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m166" chat="group_island" sender="beatrice" text="i'm saying it out loud before someone else has to think it"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m167" chat="group_island" sender="maya" text="stop it right now. we are not going down that road"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m168" chat="group_island" sender="beatrice" text="we don't get a choice. facts don't care if we like them"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m169" chat="group_island" sender="abigail" text="facts are just data. they aren't a guilty verdict"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m170" chat="group_island" sender="beatrice" text="no. they're a trail. right now it points at me. i can take it"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m171" chat="group_island" sender="maya" text="i hate this so much. i am losing my mind"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m172" chat="group_island" sender="abigail" text="we aren't accusing anyone. we're looking at the evidence on the table"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m173" chat="group_island" sender="beatrice" text="thank u. that's all i'm doing too"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m174" chat="group_island" sender="maya" text="okay. evidence. fine. i can deal with evidence"
+@typing character="abigail" duration="4"
+@message id="ep2_p2_m175" chat="group_island" sender="abigail" text="yeah if the worst puzzle ever made"
+
+:: ep2_p2_scene9b
+@environment location="Home - Bedroom" time="06:47 AM"
+@ui open="group_island"
+@typing character="maya" duration="6"
+@message id="ep2_p2_x1_m01" chat="group_island" sender="maya" text="new rule. sixty whole seconds where nobody mentions a single clue"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_x1_m02" chat="group_island" sender="abigail" text="what even is normal at this point. i've totally blanked"
+@typing character="maya" duration="6"
+@message id="ep2_p2_x1_m03" chat="group_island" sender="maya" text="secret stash crackers. round two. bea doles them out like holy water"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_x1_m04" chat="group_island" sender="beatrice" text="eating is chemistry, maya. not a ceremony"
+@typing character="maya" duration="4"
+@message id="ep2_p2_x1_m05" chat="group_island" sender="maya" text="it is now. blessed crumbs. have one, bea"
+@delay seconds="4"
+@choice id="ep2_p2_c13"
+  @reply text="Eat. Every single one of you. Sugar first, freak out later."
+    @goto ep2_p2_c13_r1
+  @reply text="Who is running on absolute zero right now? Loser gets carried to the boat."
+    @goto ep2_p2_c13_r2
+:: ep2_p2_c13_r1
+@typing character="maya" duration="4"
+@message id="ep2_p2_x1_m06" chat="group_island" sender="maya" text="look at me chewing. totally compliant"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_x1_m07" chat="group_island" sender="abigail" text="calories over panic. lab tested and approved"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_x1_m08" chat="group_island" sender="beatrice" text="fine. even pulverized. calories are calories"
+@goto ep2_p2_c13_next
+:: ep2_p2_c13_r2
+@typing character="abigail" duration="6"
+@message id="ep2_p2_x1_m09" chat="group_island" sender="abigail" text="zero hours. i literally napped standing up. does that count"
+@typing character="maya" duration="6"
+@message id="ep2_p2_x1_m10" chat="group_island" sender="maya" text="that's not sleep, abigail. that's a brain glitch"
+@typing character="beatrice" duration="10"
+@message id="ep2_p2_x1_m11" chat="group_island" sender="beatrice" text="once passed out on the lab floor. coat as a pillow. don't ask"
+@goto ep2_p2_c13_next
+:: ep2_p2_c13_next
+@typing character="maya" duration="6"
+@message id="ep2_p2_x1_m12" chat="group_island" sender="maya" text="break's over. back to being terrified, i guess"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_x1_m13" chat="group_island" sender="abigail" text="being terrified, right. spill it then. what were u saying about the lockers"
+
+
+:: ep2_p2_scene10
+@environment location="Home - Bedroom" time="06:52 AM"
+@ui open="group_island"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m176" chat="group_island" sender="maya" text="wait. besides jess's locker with the cash, did anyone check the other ones?"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m177" chat="group_island" sender="abigail" text="the ones down by the service wing with all the name slips"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m178" chat="group_island" sender="maya" text="yeah. i noticed a tag on one earlier and totally blanked on it"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m179" chat="group_island" sender="beatrice" text="whose name was on it"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m180" chat="group_island" sender="maya" text="i really don't want to say"
+@typing character="abigail" duration="4"
+@message id="ep2_p2_m181" chat="group_island" sender="abigail" text="maya you can't just drop that and bail"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m182" chat="group_island" sender="maya" text="it was beatrice. the slip had beatrice written right on it"
+@set ep2_beatrice_label_seen = true
+@thought text="bea's name again. on a locker this time. not proof. but that's twice tonight"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m183" chat="group_island" sender="beatrice" text="my locker. assigned to me since day one. of course it has my name"
+@delay seconds="4"
+@choice id="ep2_p2_c12"
+  @reply text="Beatrice. What is in that locker?"
+    @goto ep2_p2_c12_r1
+  @reply text="Nobody touches it until we all know what's inside."
+    @goto ep2_p2_c12_r2
+:: ep2_p2_c12_r1
+@message id="ep2_p2_c12_m1" chat="group_island" sender="beatrice" text="nothing worth stressing over. probably"
+@goto ep2_p2_c12_next
+:: ep2_p2_c12_r2
+@message id="ep2_p2_c12_m2" chat="group_island" sender="maya" text="yeah seriously, nobody should touch a thing until we're all looking"
+@goto ep2_p2_c12_next
+:: ep2_p2_c12_next
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m184" chat="group_island" sender="abigail" text="wait. u always said u keep everything right in your room though"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m185" chat="group_island" sender="beatrice" text="day one, yes. maybe used it once or twice after"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m186" chat="group_island" sender="maya" text="it was that locked one down the row. the one that needs the digital code"
+@typing character="beatrice" duration="10"
+@message id="ep2_p2_m187" chat="group_island" sender="beatrice" text="a sticker with my name means nothing. jess had $85,000 with her name on it too. it's a printed label"
+@delay seconds="4"
+@choice id="ep2_p2_c11"
+  @reply text="Bea's right. A label isn't proof. Anyone could have put it there."
+    @goto ep2_p2_c11_r1
+  @reply text="Bea, did you ever put anything in that locker? Think carefully."
+    @goto ep2_p2_c11_r2
+:: ep2_p2_c11_r1
+@message id="ep2_p2_m188_r1" chat="group_island" sender="beatrice" text="thank u. a printed label doesn't mean i'm selling out my own team"
+@message id="ep2_p2_m189_r1" chat="group_island" sender="maya" text="i'm not saying it proves anything. i just hate looking at it, okay"
+@goto ep2_p2_c11_next
+:: ep2_p2_c11_r2
+@message id="ep2_p2_m188_r2" chat="group_island" sender="beatrice" text="maybe dropped a notebook in there once or twice. nothing else"
+@message id="ep2_p2_m189_r2" chat="group_island" sender="abigail" text="a notebook isn't nothing. but it's hardly an entire stash"
+:: ep2_p2_c11_next
+@typing character="abigail" duration="10"
+@message id="ep2_p2_m190" chat="group_island" sender="abigail" text="so let me get this straight. genome matches bea's work, locker has bea's name, bea had the raw files"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m192" chat="group_island" sender="maya" text="and jessica's card was cloned. so jessica didn't actually open that door"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m193" chat="group_island" sender="beatrice" text="so jessica's cleared and i'm suspect number one?"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m194" chat="group_island" sender="abigail" text="suspected, not guilty. huge difference"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m195" chat="group_island" sender="beatrice" text="i know the difference. i'm the one who keeps saying it out loud"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m196" chat="group_island" sender="maya" text="this is awful. definitely the worst part of tonight"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m197" chat="group_island" sender="abigail" text="worse than the gas? worse than whatever was lurking in the corners?"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m198" chat="group_island" sender="maya" text="yeah. the corners weren't real. this actually is"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m199" chat="group_island" sender="beatrice" text="ask whatever you need. i'm not hiding anything"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m200" chat="group_island" sender="abigail" text="nobody's putting u on trial yet. we're just looking at the facts"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m201" chat="group_island" sender="maya" text="except every single fact is pointing right at her"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m202" chat="group_island" sender="beatrice" text="facts point at the lab. i run the lab. so yeah, it points at me"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m203" chat="group_island" sender="abigail" text="can we stop pointing at things for five minutes? my brain is fried"
+@typing character="maya" duration="6"
+@message id="ep2_p2_m204" chat="group_island" sender="maya" text="five minutes. and then we look at it again"
+@typing character="beatrice" duration="4"
+@message id="ep2_p2_m205" chat="group_island" sender="beatrice" text="five minutes. i'm right here"
+@thought text="jess is cleared. now it's bea. nobody's saying it out loud. they're all thinking it"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m206" chat="group_island" sender="maya" text="i really don't want it to be her"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m207" chat="group_island" sender="abigail" text="neither do i. we just have to find out what actually happened"
+@typing character="beatrice" duration="6"
+@message id="ep2_p2_m208" chat="group_island" sender="beatrice" text="when we find out, i hope i was wrong"
+@typing character="maya" duration="4"
+@message id="ep2_p2_m209" chat="group_island" sender="maya" text="me too. i really hope you're wrong"
+@typing character="abigail" duration="6"
+@message id="ep2_p2_m210" chat="group_island" sender="abigail" text="five minutes on the clock. not a second more. then we're right back to it"
+@fade_out duration="2"
+@goto ep2_p3_scene1

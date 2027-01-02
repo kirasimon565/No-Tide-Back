@@ -27,6 +27,32 @@ abstract final class Crash {
   /// are tagged, not silently mixed in with player crashes.
   static bool get collectsInThisBuild => !kDebugMode;
 
+  /// Installs the global handlers without needing Firebase. `main()` calls
+  /// this as its first act, before any awaited boot step: until a handler
+  /// exists, Flutter's default for an unhandled error is to terminate the
+  /// process — a boot hiccup (a platform-channel failure, a storage open
+  /// failure) would read as "keeps stopping" on a black launch screen
+  /// instead of degrading into the game. Recording is a no-op until
+  /// [start] marks the reporter ready; swallowing is the point here.
+  static void installHandlers() {
+    FlutterError.onError = (FlutterErrorDetails details) {
+      try {
+        FirebaseCrashlytics.instance.recordFlutterError(details);
+      } catch (_) {
+        // Firebase not initialised (yet) or already gone: the handler
+        // itself must never throw.
+      }
+      if (kDebugMode) {
+        FlutterError.presentError(details);
+      }
+    };
+
+    PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+      recordError(error, stack, reason: 'uncaught-async');
+      return true;
+    };
+  }
+
   /// Installs the global handlers. Call after `Firebase.initializeApp()`.
   ///
   /// Failures here must never stop the game: an app that refuses to launch
@@ -45,22 +71,14 @@ abstract final class Crash {
       }
 
       // Flutter's own errors are *not* fatal to the app, so a widget throwing
-      // during build would otherwise be invisible in the field.
-      FlutterError.onError = (FlutterErrorDetails details) {
-        FirebaseCrashlytics.instance.recordFlutterError(details);
-        if (kDebugMode) {
-          FlutterError.presentError(details);
-        }
-      };
-
-      // Anything thrown outside the Flutter framework (an unawaited future, a
-      // platform channel callback) lands here. Marked non-fatal on purpose:
-      // the player is still in the session and what they were doing is the
-      // interesting part.
-      PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-        recordError(error, stack, reason: 'uncaught-async');
-        return true;
-      };
+      // during build would otherwise be invisible in the field. Anything
+      // thrown outside the framework (an unawaited future, a platform
+      // channel callback) is marked non-fatal on purpose too: the player
+      // is still in the session and what they were doing is the
+      // interesting part. `main()` already installed these handlers before
+      // its first await; reinstalling here just re-points them now that
+      // recording is live.
+      installHandlers();
 
       _ready = true;
       Report.log('crash reporter started (collecting: $collectsInThisBuild)');

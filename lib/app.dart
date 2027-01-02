@@ -3,16 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/i18n/app_localizations.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_typography.dart';
 import 'providers/app_providers.dart';
 import 'services/audio_service.dart';
 import 'providers/game_state_provider.dart';
+import 'providers/language_provider.dart';
 import 'ui/screens/episode_end_screen.dart';
+import 'ui/screens/language_picker_screen.dart';
 import 'ui/screens/splash_auth_screen.dart';
 import 'ui/screens/studio_intro_screen.dart';
 import 'ui/widgets/notification_banner.dart';
 import 'ui/widgets/ntb_overlay_host.dart';
+import 'ui/widgets/phone_navigator.dart';
 
 /// Root widget: studio boot → title screen, with a global observer that swaps to
 /// the stinger screen when `@end_scene` resolves.
@@ -23,15 +27,23 @@ class NoTideBackApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Phase 1: the locale is just another watched provider — changing
+    // it in Settings rebuilds the whole tree in the new language,
+    // no restart. Strings come from assets/translations/*.json.
+    final Locale locale = ref.watch(languageProvider);
     return MaterialApp(
       title: 'No Tide Back',
       debugShowCheckedModeBanner: false,
       theme: buildNoTideBackTheme(),
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.delegates,
+      ],
       navigatorKey: rootNavigatorKey,
-      home: NtbOverlayHost(
-        child: EpisodeEndScreenGate(
-          child: _RootRouter(firebaseReady: firebaseReady),
-        ),
+      navigatorObservers: <NavigatorObserver>[ref.watch(phoneRouteObserverProvider)],
+      home: EpisodeEndScreenGate(
+        child: RootRouter(firebaseReady: firebaseReady),
       ),
       builder: (BuildContext context, Widget? child) {
         // Clamp text scaling so the chat layout never breaks.
@@ -51,7 +63,18 @@ class NoTideBackApp extends ConsumerWidget {
             ),
             child: DefaultTextStyle(
               style: AppTypography.body,
-              child: child ?? const SizedBox.shrink(),
+              // The overlay host sits above the Navigator, not inside
+              // `home`: every screen in this app is a pushed route, so
+              // inside `home` its chapter gate (assemble/arrival) was
+              // buried under the first route anyone pushed. The Ep1→Ep2
+              // hand-off parked Episode 2, BEGIN pushed Phone Home over
+              // `home`, and the player landed on a wiped inbox with no
+              // assemble screen and no way in. Above the Navigator the
+              // gate paints over pushed routes, as designed — the same
+              // lesson the puzzle push learned.
+              child: NtbOverlayHost(
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         );
@@ -63,16 +86,20 @@ class NoTideBackApp extends ConsumerWidget {
 // `rootNavigatorKey` is declared in `ui/widgets/notification_banner.dart` with
 // its host: the host sits above the navigator and has to reach it by key.
 
-class _RootRouter extends ConsumerStatefulWidget {
-  const _RootRouter({required this.firebaseReady});
+/// Studio intro → (first launch only) language picker → splash.
+///
+/// Public only so widget tests can pump the real gate: fresh installs
+/// must see the picker, returning players must not.
+class RootRouter extends ConsumerStatefulWidget {
+  const RootRouter({required this.firebaseReady, super.key});
 
   final bool firebaseReady;
 
   @override
-  ConsumerState<_RootRouter> createState() => _RootRouterState();
+  ConsumerState<RootRouter> createState() => _RootRouterState();
 }
 
-class _RootRouterState extends ConsumerState<_RootRouter>
+class _RootRouterState extends ConsumerState<RootRouter>
     with WidgetsBindingObserver {
   bool _introFinished = false;
 
@@ -106,6 +133,9 @@ class _RootRouterState extends ConsumerState<_RootRouter>
     }
     // `ref` is safe here: the widget is alive, this is not a dispose path.
     final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
+    // Freeze story time with the shade/screen: no bubbles land and no
+    // typing indicators run while the player is away (setChatPaused).
+    notifier.setChatPaused(true);
     unawaited(notifier.persistNow());
     // Silence before the process is frozen. Android does not stop an
     // `audioplayers` player when the app leaves the foreground, so without this
@@ -118,6 +148,9 @@ class _RootRouterState extends ConsumerState<_RootRouter>
   /// Back in front: the music bed returns, a sound effect does not, and the
   /// typing bed restarts only when the script is typing again.
   void _onResumed() {
+    // Story time resumes first: queued lines deliver behind the
+    // NEW MESSAGES divider and typing indicators pick back up.
+    ref.read(gameStateProvider.notifier).setChatPaused(false);
     if (!AudioService.canUsePlatform) return;
     unawaited(ref.read(audioServiceProvider).handleLifecycle(false));
   }
@@ -129,6 +162,19 @@ class _RootRouterState extends ConsumerState<_RootRouter>
         firebaseReady: widget.firebaseReady,
         onFinished: () => setState(() => _introFinished = true),
       );
+    }
+    // First launch only: no saved language preference yet. The picker
+    // writes the preference (and marks it chosen) before this rebuilds,
+    // so the splash mounts under a MaterialApp already speaking the
+    // chosen language. While the preference read is still in flight,
+    // hold on the boot black rather than flashing the splash in the
+    // device default and being wrong a frame later.
+    final bool? chosen = ref.watch(languagePreferenceProvider);
+    if (chosen == null) {
+      return const ColoredBox(color: AppColors.bootBlack);
+    }
+    if (!chosen) {
+      return const LanguagePickerScreen();
     }
     return const SplashAuthScreen();
   }

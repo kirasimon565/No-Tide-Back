@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -71,6 +72,28 @@ abstract class NtbRuntime {
   /// `@vibration` and `@camera effect="shake" | "glitch"`.
   void onVibration(String pattern);
   void onCameraEffect(String effect, double duration);
+
+  /// `@hallucination character="abigail" duration="5"` (Episode 2, spec §7).
+  ///
+  /// Concrete with an empty body, not abstract: six test runtimes implement
+  /// [NtbRuntime] by hand, and a new abstract method would break every one of
+  /// them for a directive their scripts never emit. Runtimes that care (the
+  /// real one) override it.
+  void onHallucination(String character, double durationSeconds) {}
+
+  /// `@hallucination character="abigail" clear="true"` (Episode 2, spec §7):
+  /// ends a running hallucination beat immediately (timer + ring + glitch)
+  /// instead of letting the `duration=` timer expire. Concrete like
+  /// [onHallucination] so hand-written test runtimes keep compiling.
+  void onClearHallucination() {}
+
+  /// `@thought floating="true" text="…"` (spec §9): bypasses the chat UI
+  /// entirely — no thread line is written.
+  void onFloatingThought(String text) {}
+
+  /// `@location character="abigail" location="Sub-Level B" time="01:15 AM"`
+  /// (spec §4): where a character was last seen, for headers and dossiers.
+  void onCharacterLocation(String character, String location, String time) {}
 
   /// `@show_text` / `@fade_in` / `@fade_out`.
   void onShowText(String text, double duration);
@@ -152,6 +175,7 @@ class NtbInterpreter {
   NtbInterpreter({
     required this.program,
     required this.runtime,
+    this.localize,
     Map<String, dynamic>? initialVariables,
     int startIndex = 0,
     this.paceMultiplier = 1.0,
@@ -187,8 +211,56 @@ class NtbInterpreter {
   final NtbProgram program;
   final NtbRuntime runtime;
 
+  /// Resolves the interpreter's own sentences (presence announcements,
+  /// the fallback end title) in the reader's language. The provider
+  /// passes its current locale's formatter; null keeps the English
+  /// originals for headless runs.
+  final String Function(String key, Map<String, Object?> args)? localize;
+
+  String _presence(String key, Map<String, Object?> args) {
+    final String Function(String, Map<String, Object?>)? localizer = localize;
+    if (localizer != null) return localizer(key, args);
+    String out = switch (key) {
+      'presence.offline_one' => '{name} went offline.',
+      'presence.offline_two' => '{a} and {b} went offline.',
+      'presence.offline_many' =>
+        'the relay went quiet. {n} of them are offline.',
+      'presence.offline_dm' =>
+        '{name} went offline. Your chat with {name} is quiet.',
+      'episode.end_title_fallback' => 'END OF EPISODE',
+      _ => key,
+    };
+    args.forEach((String name, Object? value) {
+      out = out.replaceAll('{$name}', '$value');
+    });
+    return out;
+  }
+
   /// 1.0 = authored pacing. The reader offers 1x / 2x / instant.
   double paceMultiplier;
+
+  /// Lifecycle pause (spec: Quick Settings pull-down / app switch freezes
+  /// the chat stream). While paused, [_wait] holds at the gate: typing
+  /// indicators freeze and no further lines are delivered until resume.
+  bool _paused = false;
+  Completer<void>? _resumeCompleter;
+
+  /// Jitter source for [messageTypingDelay]; unseeded in production.
+  final math.Random _typingRandom = math.Random();
+
+  /// Whether the interpreter is currently frozen by lifecycle pause.
+  bool get isPaused => _paused;
+
+  /// Freeze or resume story time. Idempotent; safe to call from the app
+  /// lifecycle observer (inactive/paused -> true, resumed -> false).
+  void setPaused(bool paused) {
+    if (_paused == paused) return;
+    _paused = paused;
+    if (!paused) {
+      _resumeCompleter?.complete();
+      _resumeCompleter = null;
+    }
+  }
 
   final Map<String, dynamic> _variables;
   int _index;
@@ -236,7 +308,14 @@ class NtbInterpreter {
   /// Exposed so the UI can echo trust/flag changes in the debug drawer.
   Object? variable(String key) => _variables[key];
 
-  void requestStop() => _stopRequested = true;
+  void requestStop() {
+    _stopRequested = true;
+    // Wake a pause-gated _wait too: a run frozen by the lifecycle pause
+    // must still exit on stop instead of suspending on the gate forever.
+    _paused = false;
+    _resumeCompleter?.complete();
+    _resumeCompleter = null;
+  }
 
   void _set(String key, Object? value) {
     // The entitlement belongs to the economy, not to the script. Part 1's
@@ -486,6 +565,34 @@ class NtbInterpreter {
         );
         return null;
 
+      case 'hallucination':
+        // Episode 2 glitch beat (spec §7). Fire-and-forget: the effect lives
+        // for `duration=` seconds on the host, the script carries on — a
+        // hallucination that paused the story to be looked at would stop
+        // being one. `clear="true"` ends the beat now (episode_02_part_2
+        // uses it when Abigail comes back to herself) instead of starting
+        // a fresh one.
+        if (node.boolParam('clear', false)) {
+          runtime.onClearHallucination();
+          return null;
+        }
+        runtime.onHallucination(
+          node.param('character'),
+          node.doubleParam('duration', 5),
+        );
+        return null;
+
+      case 'location':
+        // `@location character="…" location="…" time="…"`. `place=` is
+        // accepted as the location key because the spec's own examples use
+        // both spellings across sections; last-seen reads either.
+        runtime.onCharacterLocation(
+          node.param('character'),
+          node.param('location', node.param('place')),
+          node.param('time'),
+        );
+        return null;
+
       // --------------------------------------------------------------- flow
       case 'choice':
         return await _executeChoice(node);
@@ -568,7 +675,10 @@ class NtbInterpreter {
           force: true,
         );
         runtime.onEndScene(
-          node.param('title', 'END OF EPISODE'),
+          node.param(
+            'title',
+            _presence('episode.end_title_fallback', const <String, Object?>{}),
+          ),
           node.has('next_episode') ? node.param('next_episode') : null,
         );
         return null;
@@ -960,6 +1070,55 @@ class NtbInterpreter {
     await _wait(node.doubleParam('wait', 0.15));
   }
 
+  /// The conversation a choice branch plays in, read from its first
+  /// `@ui open` / message `chat=` line.
+  ///
+  /// A choice can be asked in one conversation and answered in another:
+  /// the group drawer offers "Chloe, keep Mom down in the kitchen", and
+  /// the branch then plays in Chloe's DM. Rendering the player's pick in
+  /// the asked-in thread announced that line to the whole group, so the
+  /// reply follows the branch instead. The scan stops at the branch's own
+  /// `@goto`, a nested `@choice`, or the next scene label — whichever
+  /// comes first — and returns null when the branch names no conversation
+  /// before any of those, leaving the asked-in thread in charge. `@if`
+  /// bodies are scanned in source order; both arms of the branches this
+  /// exists for write into the same conversation.
+  String? _branchThread(int fromIndex) {
+    // A jump target indexes the branch's own `:: label` node (that is what
+    // `sceneIndex` stores), so leading scene labels — the branch itself
+    // and any stacked aliases falling through into the same block — are
+    // stepped over. The first label met after real instructions is the
+    // next scene and stops the scan, as before.
+    bool entered = false;
+    for (int i = fromIndex; i < program.instructions.length; i++) {
+      final NtbNode node = program.instructions[i];
+      if (node.isSceneLabel) {
+        if (!entered) continue;
+        return null;
+      }
+      entered = true;
+      switch (node.name) {
+        case 'ui':
+          if (node.has('open')) return _threadFor(node.param('open'));
+          break;
+        case 'message':
+        case 'thought':
+        case 'system_message':
+        case 'image':
+        case 'video':
+        case 'audio':
+        case 'notification':
+          final String chat = node.param('chat', node.param('thread'));
+          if (chat.isNotEmpty) return _threadFor(chat);
+          break;
+        case 'goto':
+        case 'choice':
+          return null;
+      }
+    }
+    return null;
+  }
+
   /// Which conversation a line that names no thread belongs to.
   ///
   /// **The line the script just wrote wins.** `@message chat="dm_kai"` means the scene
@@ -1007,6 +1166,17 @@ class NtbInterpreter {
   int _writtenSection = -1;
 
   Future<void> _executeThought(NtbNode node) async {
+    // Floating thoughts (spec §9) never enter a thread: they are rendered over
+    // whichever screen is current. Non-floating thoughts keep Episode 1's
+    // exact behaviour (a player line in the current conversation).
+    if (node.boolParam('floating', false)) {
+      runtime.onFloatingThought(runtime.interpolate(node.param('text')));
+      // Let the line land before the next beat writes over it. The full
+      // 1.5s-in / 3s-hold / 1.5s-out belongs to the overlay; half of it here
+      // keeps the script breathing without stalling a scene on one sentence.
+      await _wait(node.doubleParam('wait', 2));
+      return;
+    }
     final String threadId = node.has('chat')
         ? _threadFor(node.param('chat'))
         : _implicitThread();
@@ -1107,19 +1277,26 @@ class NtbInterpreter {
 
     if (here.length == 1) {
       await _announce(
-        text: '${_nameOf(here.single)} went offline.',
+        text: _presence('presence.offline_one', <String, Object?>{
+          'name': _nameOf(here.single),
+        }),
         idPrefix: 'presence_off',
         node: node,
       );
     } else if (here.length == 2) {
       await _announce(
-        text: '${_nameOf(here[0])} and ${_nameOf(here[1])} went offline.',
+        text: _presence('presence.offline_two', <String, Object?>{
+          'a': _nameOf(here[0]),
+          'b': _nameOf(here[1]),
+        }),
         idPrefix: 'presence_off',
         node: node,
       );
     } else if (here.length > 2) {
       await _announce(
-        text: 'the relay went quiet. ${here.length} of them are offline.',
+        text: _presence('presence.offline_many', <String, Object?>{
+          'n': here.length,
+        }),
         idPrefix: 'presence_off',
         node: node,
       );
@@ -1131,7 +1308,7 @@ class NtbInterpreter {
       final List<String> parts = entry.split('\u0000');
       final String name = parts.last;
       await _announce(
-        text: '$name went offline. Your chat with $name is quiet.',
+        text: _presence('presence.offline_dm', <String, Object?>{'name': name}),
         idPrefix: 'presence_off',
         node: node,
         chat: parts.first,
@@ -1412,14 +1589,32 @@ class NtbInterpreter {
       }
     }
 
-    // Render the player's pick into the thread the choice was asked in.
-    final String threadId = _threadFor(
-      chosen.param('chat', choiceThread),
-    );
-    // Deliver into the thread that owns this choice. `_activeThreadOverride`
-    // follows the player's open thread, which is *not* the same thing: reading
-    // another DM while the drawer is up used to put the reply — and the script
-    // log that follows — into that other conversation.
+    // Nested body of the chosen option: `@set`s run after the reply is
+    // rendered (as before); the `@goto`, when there is one, is resolved
+    // now because it also decides which conversation the reply belongs to.
+    final List<NtbNode> body = chosen.children
+        .where((NtbNode c) => c.name == 'set' || c.name == 'goto')
+        .toList(growable: false);
+    int? goto;
+    for (final NtbNode action in body) {
+      if (action.name == 'goto') {
+        goto = _jump(action.param('label', action.freeArgs).trim());
+      }
+    }
+
+    // Render the player's pick into the conversation the chosen branch
+    // plays in. Most branches play where the choice was asked, so this is
+    // the asked-in thread; a branch that opens in another conversation
+    // (answering Chloe's DM from inside a group choice) puts the reply
+    // there instead of announcing "keep Mom down in the kitchen" to the
+    // whole group. An explicit `chat=` on the reply still wins over both.
+    // `_activeThreadOverride` follows the player's open thread, which is
+    // *not* the same thing: reading another DM while the drawer is up must
+    // not move the reply — only the branch's own first line may.
+    final String branchThread =
+        goto == null ? choiceThread : (_branchThread(goto) ?? choiceThread);
+    String threadId = _threadFor(chosen.param('chat', branchThread));
+    if (threadId == 'system') threadId = choiceThread;
     final String outThread = threadId;
 
     final ChatMessage reply = ChatMessage(
@@ -1433,18 +1628,20 @@ class NtbInterpreter {
     );
     runtime.onMessage(reply);
     runtime.onThreadUpdate(outThread, message: reply);
+    if (outThread != choiceThread) {
+      // Walk the player into the conversation they just replied in, the
+      // same way `@ui open` would: current_chat, the entered-thread mark
+      // and the open-section stamp, so the branch's lines land as read.
+      _variables['current_chat'] = outThread;
+      _enterThread(outThread);
+      _openSection = _writtenSection;
+      _enteredThreads.add(outThread);
+      runtime.onUiOpen(outThread);
+    }
 
-    // Nested body of the chosen option runs first, then the block after it.
-    final List<NtbNode> body = chosen.children
-        .where((NtbNode c) => c.name == 'set' || c.name == 'goto')
-        .toList(growable: false);
-
-    int? goto;
     for (final NtbNode action in body) {
       if (action.name == 'set') {
         _executeSet(action);
-      } else if (action.name == 'goto') {
-        goto = _jump(action.param('label', action.freeArgs).trim());
       }
     }
 
@@ -1700,17 +1897,22 @@ class NtbInterpreter {
     if (!await _awaitEntry(threadId)) return;
     final double target = () {
       if (node.has('delay')) return node.doubleParam('delay', 0);
-      final int length = runtime.interpolate(node.param('text')).length;
-      // 0.35 s floor for a reaction, +~28 ms per character, capped at 2.2 s so a
-      // wall of text never feels like a hang.
-      return (0.35 + (length * 0.028)).clamp(0.35, 2.2).toDouble();
+      // Human pacing: the gap grows with the bubble about to land
+      // (messageTypingDelay: 500ms + ~30ms/char, ±10% jitter, clamped), so a
+      // long line takes seconds longer to type than a short one — the old
+      // flat 2.2s cap made every bubble feel equally instant.
+      return messageTypingDelay(
+        runtime.interpolate(node.param('text')),
+        random: _typingRandom,
+      ).inMilliseconds /
+          1000;
     }();
     if (target <= 0) return;
 
-    // Show the "typing" state for the first part of the gap, then land the
-    // bubble. `_executeTyping` exists in the scripts but is rare, so without
-    // this the indicator almost never appeared.
-    final double typingFor = math.min(target * 0.7, 1.4);
+    // The typing indicator covers the whole calculated delay, then the
+    // bubble lands — the sender was "typing" for exactly as long as the
+    // line took to compose.
+    final double typingFor = target;
     if (typingFor > 0.15) {
       // Name the sender of the bubble that is about to land.
       runtime.onThreadUpdate(
@@ -1726,11 +1928,36 @@ class NtbInterpreter {
 
   Future<void> _wait(double seconds) async {
     if (seconds <= 0) return;
-    final double scaled = seconds / math.max(paceMultiplier, 0.1);
-    await Future<void>.delayed(
-      Duration(milliseconds: (scaled * 1000).round().clamp(0, 600000).toInt()),
-    );
+    int remainingMs = ((seconds / math.max(paceMultiplier, 0.1)) * 1000)
+        .round()
+        .clamp(0, 600000)
+        .toInt();
+    while (remainingMs > 0) {
+      if (_paused) {
+        await (_resumeCompleter ??= Completer<void>()).future;
+        continue;
+      }
+      final int slice = math.min(remainingMs, 50);
+      await Future<void>.delayed(Duration(milliseconds: slice));
+      remainingMs -= slice;
+    }
+    // A pause landing during the final slice must still hold the beat:
+    // nothing is delivered until the player is back.
+    if (_paused) {
+      await (_resumeCompleter ??= Completer<void>()).future;
+    }
   }
+}
+
+/// Human typing time for a bubble of [text]: 500ms base + ~30ms per
+/// character (≈3.5s for 100 characters, the rate chat-simulation pacers
+/// converge on), with ±10% jitter so consecutive lines never land on a
+/// metronome, clamped to [600ms, 9s] so walls of text stay sane. The
+/// interpreter's pace multiplier (settings speed) scales it on top.
+Duration messageTypingDelay(String text, {math.Random? random}) {
+  final math.Random rng = random ?? math.Random();
+  final double ms = (500 + text.length * 30) * (0.9 + rng.nextDouble() * 0.2);
+  return Duration(milliseconds: ms.round().clamp(600, 9000).toInt());
 }
 
 /// Default variable seed; mirrors the `@set` preamble in part 1.

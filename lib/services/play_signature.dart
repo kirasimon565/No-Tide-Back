@@ -39,8 +39,10 @@ abstract final class PlaySignature {
   /// someone else forks is a key someone else will forget to replace.
   ///
   /// If absent, [verify] returns false because the local signature check cannot
-  /// run; release checkout also fails closed until the key is configured. A key
-  /// alone does not authorize a purchase or make client-side grants trusted.
+  /// run. Checkout does not depend on this key: the Worker verifies purchases
+  /// server-side against the Play Developer API and is the only grant
+  /// authority. A key alone does not authorize a purchase or make client-side
+  /// grants trusted.
   static const String licensingKey = String.fromEnvironment(
     'NTB_PLAY_LICENSING_KEY',
     defaultValue: '',
@@ -57,8 +59,9 @@ abstract final class PlaySignature {
     _exponent = null;
   }
 
-  /// True when the local signature check has a usable public key. It is a
-  /// prerequisite for release checkout, not proof that a purchase occurred.
+  /// True when the local signature check has a usable public key. Diagnostic
+  /// only — never a checkout prerequisite, and not proof that a purchase
+  /// occurred.
   static bool get isConfigured => _keyMaterial() != null;
 
   /// Checks [signature] (base64, as Play sent it) against [originalJson].

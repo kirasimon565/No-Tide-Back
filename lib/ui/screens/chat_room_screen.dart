@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/asset_catalog.dart';
 import '../../core/constants/cast_directory.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../engine/ntb_interpreter.dart';
@@ -11,15 +15,20 @@ import '../../models/chat_thread.dart';
 import '../../models/ntb_ast_node.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
+import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
+import '../../core/util/story_clock.dart';
+import '../../providers/phone_os_provider.dart';
+import '../widgets/glitch_effects.dart';
 import '../widgets/choice_drawer.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/gesture_bar.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
 import '../widgets/typing_indicator_bubble.dart';
 import 'character_profile_screen.dart';
-import 'hacking_tool_screen.dart';
+import 'terminal_screen.dart';
 
 /// Screen 5 — Chat room where the `.ntb` script plays out.
 class ChatRoomScreen extends ConsumerStatefulWidget {
@@ -54,15 +63,31 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   /// up to read. Drives the "jump to latest" pill.
   bool _newMessageUnread = false;
 
+  /// True while a programmatic scroll to the bottom is still travelling.
+  ///
+  /// A bubble landing mid-flight must not read as "the player scrolled
+  /// away": the extent has grown but the chase animation has not caught
+  /// up, so the position alone says unpinned and the jump pill would
+  /// appear over a player who never left the bottom.
+  bool _autoScrollInFlight = false;
+
   bool _lastTyping = false;
 
-  /// Where the live run starts inside this thread.
+  /// Delivery keys already on screen when this thread was opened.
   ///
+  /// Bubbles carry script stamps, not wall-clock arrival times, so "arrived
+  /// after you opened the thread" is this snapshot: the divider sits above
+  /// the first message whose key is not in it, and it STAYS there for the
+  /// whole visit. Scrolling to the bottom, tapping the jump pill, watching
+  /// the batch land live — none of it moves the rule down through the batch
+  /// (device report: it ended up below the first three bubbles of the very
+  /// batch it was marking). It clears the way every unread marker does:
+  /// leave and come back, and the new snapshot already covers everything.
   /// A conversation that already has history (you read it, answered a choice,
-  /// came back) gets a written marker between what was there and what the story
-  /// is saying now — the player asked for exactly that line, and without it the
-  /// new bubbles read as if they had always been there.
-  int? _newDividerAt;
+  /// came back) gets the same marker between what was there and what the
+  /// story is saying now — without it the new bubbles read as if they had
+  /// always been there.
+  Set<String>? _deliveriesAtOpen;
 
   @override
   void dispose() {
@@ -85,14 +110,67 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     _newMessageUnread = false;
     final double target = _scrollController.position.maxScrollExtent;
     if (animate) {
-      _scrollController.animateTo(
-        target,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOut,
-      );
+      _autoScrollInFlight = true;
+      _scrollController
+          .animateTo(
+            target,
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOut,
+          )
+          .whenComplete(() => _autoScrollInFlight = false)
+          .then((_) => _clampOverscroll());
     } else {
       _scrollController.jumpTo(target);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _clampOverscroll());
     }
+  }
+
+  /// A target taken from an estimated extent can land past the true end
+  /// of the list, leaving the viewport in blank space until the player
+  /// drags (a drag clamps the position, which is why scrolling "fixed"
+  /// it). Pull an out-of-range position back to the real bottom.
+  void _clampOverscroll() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final ScrollPosition position = _scrollController.position;
+    if (position.pixels > position.maxScrollExtent + 0.5) {
+      position.jumpTo(position.maxScrollExtent);
+    }
+  }
+
+  /// First placement when entering a thread that already has history.
+  ///
+  /// A builder list's `maxScrollExtent` is an estimate until the tail has
+  /// been laid out: it extrapolates from the average height of the items
+  /// laid out so far, which on entry are the *oldest* bubbles. Animating
+  /// to that estimate strands the viewport mid-list — or past the end in
+  /// blank space. Jump instead, then re-jump on following frames: each
+  /// landing lays out the real tail, the estimate converges to the true
+  /// extent, and placement stops once a layout leaves the position
+  /// exactly on it. Bails out early if the player grabs the list.
+  void _snapToBottomOnEntry() {
+    int attempts = 0;
+    double lastTarget = -1;
+    void step() {
+      if (!mounted || !_scrollController.hasClients) return;
+      final ScrollPosition position = _scrollController.position;
+      if (attempts > 0 && position.pixels < lastTarget - 80) return;
+      final double target = position.maxScrollExtent;
+      position.jumpTo(target);
+      lastTarget = target;
+      attempts++;
+      if (attempts >= 8) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        final ScrollPosition settled = _scrollController.position;
+        if ((settled.maxScrollExtent - settled.pixels).abs() < 0.5 &&
+            attempts >= 2) {
+          return;
+        }
+        step();
+      });
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => step());
   }
 
   Future<void> _handlePremiumBudget(GameScreenState game) async {
@@ -136,8 +214,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       }
       if (unlocked == null) {
         if (!mounted) return;
-        final String message = ref.read(economyProvider).lastError ??
-            'Sign in and reconnect to confirm your coin balance, then try again.';
+        final PlayerEconomyState economy = ref.read(economyProvider);
+        final String message = economy.lastErrorKey != null
+            ? context.tr(economy.lastErrorKey!)
+            : (economy.lastError ?? context.tr('economy.signin_reconnect'));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message)),
         );
@@ -152,11 +232,12 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   Future<void> _openHacking(String targetFile) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext _) => HackingToolScreen(
+        builder: (BuildContext _) => TerminalScreen(
           puzzleId: 'manual_decrypt_${DateTime.now().millisecondsSinceEpoch}',
           difficulty: 'medium',
           targetFile: targetFile,
           manual: true,
+          forceTool: TerminalTool.decrypt,
         ),
       ),
     );
@@ -171,26 +252,51 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     final List<ChatMessage> messages = ref.watch(threadMessagesProvider(widget.threadId));
     final PlayerEconomyState economy = ref.watch(economyProvider);
     final bool typing = thread.onlineStatus == ThreadStatus.typing;
+    final Color playerAccent =
+        ref.watch(phoneOsProvider.select((PhoneOsState os) => os.accentColor));
 
     if (messages.length != _lastMessageCount) {
       final bool grew = messages.length > _lastMessageCount;
-      if (_lastMessageCount > 0 && grew && !widget.readOnly && _newDividerAt == null) {
-        _newDividerAt = _lastMessageCount;
-      }
+      // First content this State has seen, on a long thread: the player
+      // just entered with history, so placement uses the converging
+      // entry snap rather than an animated guess at an estimated
+      // extent. Short threads lay out fully on the first frame, their
+      // extent is exact, and the animated path is already correct —
+      // the snap's extra jumps would only stir the scroll-notification
+      // timing the unread/divider logic reads.
+      final bool fromEmpty =
+          _lastMessageCount == 0 && messages.length >= 50;
       // Decide from the position *before* the new bubble is laid out.
-      final bool wasPinned = _pinnedToBottom;
+      final bool wasPinned = _pinnedToBottom || _autoScrollInFlight;
       _lastMessageCount = messages.length;
       if (grew) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           if (wasPinned) {
-            _scrollToBottom();
+            if (fromEmpty) {
+              _snapToBottomOnEntry();
+            } else {
+              _scrollToBottom();
+            }
           } else if (!_newMessageUnread) {
             setState(() => _newMessageUnread = true);
           }
         });
       }
     }
+
+    // The opened-at snapshot: captured on the first build that has bubbles,
+    // so history loaded into an empty thread counts as already read and only
+    // arrivals after that mark the live run.
+    if (_deliveriesAtOpen == null && messages.isNotEmpty && !widget.readOnly) {
+      _deliveriesAtOpen = messages.map((ChatMessage m) => m.deliveryKey).toSet();
+    }
+    final Set<String> seenAtOpen = _deliveriesAtOpen ?? const <String>{};
+    final int dividerAt = widget.readOnly
+        ? -1
+        : messages.indexWhere(
+            (ChatMessage m) => !seenAtOpen.contains(m.deliveryKey),
+          );
 
     // Budget gate → open the store sheet over the chat without losing the
     // script position.
@@ -207,8 +313,17 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     }
     _lastTyping = typing;
 
-    return Scaffold(
-      backgroundColor: AppColors.bgVoid,
+    return PopScope<Object?>(
+      // Back from a conversation always lands on the Messenger inbox —
+      // never on whatever screen happened to be underneath (a dossier, a
+      // notification hop, a restored stack). Archive mode pops normally:
+      // its parent is the waiting hub, not the inbox.
+      canPop: widget.readOnly,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop && !widget.readOnly) popToInbox(context);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bgVoid,
       body: Container(
         color: AppColors.bgVoid,
         child: Stack(
@@ -227,185 +342,169 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
             Positioned.fill(child: SlateNoise(opacity: 0.05)),
             SafeArea(
               bottom: false,
-              child: Column(
-            children: <Widget>[
-              _ChatHeader(
-                thread: thread,
-                dossierId: _dossierIdFor(thread),
-                economy: economy,
-                playerName:
-                    ref.read(gameStateProvider.notifier).profile.playerName,
-                typingName: ref
-                    .read(gameStateProvider.notifier)
-                    .typingNameFor(thread.threadId),
-              ),
-              Expanded(
-                child: Stack(
-                  children: <Widget>[
-                    NotificationListener<ScrollNotification>(
-                      onNotification: (ScrollNotification notification) {
-                        // `ScrollEnd` is a scroll *activity*; the notification is
-                        // `ScrollEndNotification`.
-                        if (notification is ScrollEndNotification &&
-                            _newMessageUnread &&
-                            _pinnedToBottom) {
-                          setState(() => _newMessageUnread = false);
-                        }
-                        return false;
-                      },
-                      child: ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
-                      itemCount: messages.length +
-                          (typing ? 1 : 0) +
-                          (_newDividerAt == null ? 0 : 1),
-                      itemBuilder: (BuildContext context, int index) {
-                        final int dividerAt = _newDividerAt ?? -1;
-                        if (dividerAt >= 0 && index == dividerAt) {
-                          return _NewMessagesRule(
-                            count: messages.length - dividerAt,
-                          );
-                        }
-                        final int at = dividerAt >= 0 && index > dividerAt
-                            ? index - 1
-                            : index;
-                        if (at >= messages.length) {
-                          return TypingIndicatorBubble(
-                            // Named from the sender the script is about to
-                            // speak as, so a group thread says "Maya is typing"
-                            // rather than "Someone".
-                            name: ref
-                                    .read(gameStateProvider.notifier)
-                                    .typingNameFor(thread.threadId) ??
-                                _displayName(thread.threadId, thread),
-                            accent: AppColors.forCharacter(
-                              ChatThreads.characterForThread(thread.threadId),
+              child: Stack(
+                children: <Widget>[
+                  Column(
+                    children: <Widget>[
+                      Expanded(
+                        child: Stack(
+                          children: <Widget>[
+                            NotificationListener<ScrollNotification>(
+                              onNotification: (ScrollNotification notification) {
+                                if (notification is ScrollEndNotification &&
+                                    _newMessageUnread &&
+                                    _pinnedToBottom) {
+                                  // The player scrolled back to the newest
+                                  // line, so the jump pill has done its job
+                                  // and hides. The divider does NOT move: it
+                                  // marks where the unread run began when the
+                                  // thread was opened, and folding it forward
+                                  // on catch-up is what stranded it below
+                                  // bubbles the player had never read. It
+                                  // clears on the next visit, when the
+                                  // opened-at snapshot already covers the
+                                  // whole run.
+                                  setState(() => _newMessageUnread = false);
+                                }
+                                return false;
+                              },
+                              child: ListView.builder(
+                                controller: _scrollController,
+                                padding: const EdgeInsets.fromLTRB(14, 112, 14, 24),
+                                itemCount: messages.length +
+                                    (dividerAt >= 0 ? 1 : 0),
+                                itemBuilder: (BuildContext context, int index) {
+                                  if (dividerAt >= 0 && index == dividerAt) {
+                                    return _NewMessagesRule();
+                                  }
+                                  final int at = dividerAt >= 0 && index > dividerAt
+                                      ? index - 1
+                                      : index;
+                                  final ChatMessage message = messages[at];
+                                  return MessageBubble(
+                                    message: message,
+                                    isGroup: thread.isGroup,
+                                    playerAccent: playerAccent,
+                                    playerName: _startsCluster(messages, at) ? game.profile.playerName : null,
+                                    hallucinatingCharacter:
+                                        game.hallucinatingCharacter,
+                                    onOpenSender: (String senderId) =>
+                                        _openDossier(context, senderId),
+                                    onDecrypt: message.needsDecryption
+                                        ? () => _openHacking(message.mediaFile ?? '')
+                                        : null,
+                                  );
+                                },
+                              ),
                             ),
-                          );
-                        }
-                        final ChatMessage message = messages[at];
-                        return MessageBubble(
-                          message: message,
-                          isGroup: thread.isGroup,
-                          onOpenSender: (String senderId) =>
-                              _openDossier(context, senderId),
-                          onDecrypt: message.needsDecryption
-                              ? () => _openHacking(message.mediaFile ?? '')
-                              : null,
-                        );
-                      },
-                      ),
-                    ),
-                    // Shown only when the player has scrolled up and the
-                    // script kept talking underneath.
-                    if (_newMessageUnread)
-                      Positioned(
-                        right: 14,
-                        bottom: 10,
-                        child: _JumpToLatest(onTap: () => _scrollToBottom()),
-                      ),
-                    if (messages.isEmpty)
-                      Center(
-                        child: Text(
-                          '> NO MESSAGES ON THIS RELAY YET',
-                          style: AppTypography.monoCaption.copyWith(letterSpacing: 1.6),
+                            if (_newMessageUnread)
+                              Positioned(
+                                right: 14,
+                                bottom: 10,
+                                child: _JumpToLatest(
+                                  onTap: () {
+                                    // Jump to the newest line. The divider
+                                    // stays where the unread run began —
+                                    // catching up hides the pill, it does not
+                                    // rewrite where the player left off.
+                                    WidgetsBinding.instance
+                                        .addPostFrameCallback((_) {
+                                      if (mounted) _scrollToBottom();
+                                    });
+                                  },
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
+                      // Typing bars float directly above the reply/input
+                      // area: no bubble, no background (master prompt §3).
+                      if (typing)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(16, 2, 16, 12),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: TypingIndicatorBubble(
+                              label: _typingLabel(context, ref, thread.threadId),
+                            ),
+                          ),
+                        ),
+                      if (widget.readOnly)
+                        _ReadOnlyFooter(thread: thread)
+                      else if (!economy.multimediaUnlocked &&
+                          game.packageNoticePart != null)
+                        _PackageOffer(
+                          part: game.packageNoticePart!,
+                          onDismiss: () => ref.read(gameStateProvider.notifier).dismissPackageNotice(),
+                          onOpen: () => showStoreModalSheet(context, focusMultimedia: true),
+                        )
+                      else if (game.activeChoice != null &&
+                          game.activeChoice!.isNotEmpty &&
+                          game.interpreterStatus ==
+                              InterpreterStatus.awaitingChoice &&
+                          _ownsChoice(game))
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            ChoiceDrawer(
+                              options: game.activeChoice!,
+                              economy: economy,
+                              playerAccent: playerAccent,
+                              profile: game.profile,
+                              onSelected: _onChoiceSelected,
+                            ),
+                            const _InputAnchorBar(onTap: null),
+                          ],
+                        )
+                      else if (game.bootError != null)
+                        _FaultPlate(
+                          message: game.bootError!,
+                          onRetry: () => ref.read(gameStateProvider.notifier).resume(),
+                        )
+                      else if (game.interpreterStatus ==
+                          InterpreterStatus.awaitingChoice)
+                        _ChoiceElsewhere(
+                          onOpen: () {
+                            Navigator.of(context).pop();
+                          },
+                        )
+                      else if (game.puzzleRequest != null)
+                        _ToolNotOnScreen(
+                          onOpen: () => ref.read(gameStateProvider.notifier).reopenPuzzle(),
+                        )
+                      else if (game.interpreterStatus == InterpreterStatus.awaitingInput &&
+                          game.waitingOnThreadId != null)
+                        _WaitingOnThread(
+                          waitingOnThisThread: game.waitingOnThreadId == widget.threadId,
+                          onOpen: () => Navigator.of(context).pop(),
+                        )
+                      else
+                        _InputAnchorBar(
+                          onTap: game.interpreterStatus ==
+                                  InterpreterStatus.awaitingInput
+                              ? () => ref.read(gameStateProvider.notifier).tapToContinue()
+                              : null,
+                        ),
+                    ],
+                  ),
+                  // The header floats over the feed under a blur, so
+                  // bubbles smear behind it while scrolling (§1C).
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: _ChatHeader(
+                      thread: thread,
+                      dossierId: _dossierIdFor(thread),
+                    ),
+                  ),
+                ],
               ),
-              if (widget.readOnly)
-                _ReadOnlyFooter(thread: thread)
-              else if (!economy.multimediaUnlocked &&
-                  game.packageNoticePart != null)
-                // The free sample of this part has just been read. Say what it
-                // was part of, where the player is looking, and get on with the
-                // episode — a store sheet would stop the story dead.
-                _PackageOffer(
-                  part: game.packageNoticePart!,
-                  onDismiss: () =>
-                      ref.read(gameStateProvider.notifier).dismissPackageNotice(),
-                  onOpen: () => showStoreModalSheet(context, focusMultimedia: true),
-                )
-              else if (game.activeChoice != null &&
-                  game.activeChoice!.isNotEmpty &&
-                  // Only offer options while the interpreter is genuinely
-                  // parked on them. `activeChoice` is plain state and can
-                  // outlive the choice it belongs to; the interpreter's own
-                  // status is published on every transition, so pairing the two
-                  // makes a stale, already-answered drawer impossible.
-                  game.interpreterStatus ==
-                      InterpreterStatus.awaitingChoice &&
-                  _ownsChoice(game))
-                ChoiceDrawer(
-                  options: game.activeChoice!,
-                  economy: economy,
-                  // The drawer is where the player speaks as themselves, so it
-                  // carries their face and their name.
-                  profile: game.profile,
-                  avatarCacheKey: game.profile.photoPath,
-                  onSelected: _onChoiceSelected,
-                )
-              else if (game.bootError != null)
-                // An interpreter fault used to leave this screen simply
-                // stopped: `bootError` was written and read by no widget, so
-                // there was no message, no retry and no way to tell a fault
-                // from a quiet scene. It has a plate of its own now.
-                _FaultPlate(
-                  message: game.bootError!,
-                  onRetry: () => ref
-                      .read(gameStateProvider.notifier)
-                      .resume(),
-                )
-              else if (game.interpreterStatus ==
-                  InterpreterStatus.awaitingChoice)
-                // A choice is waiting, but it belongs to another conversation.
-                // Showing the composer here would look like nothing is happening
-                // while the story is actually parked — say where it is instead.
-                _ChoiceElsewhere(
-                  onOpen: () {
-                    // The inbox owns the choice-following: popping back is
-                    // enough, it reads `pendingChoiceThread` and opens the right
-                    // conversation. Opening here as well would stack two routes.
-                    Navigator.of(context).pop();
-                  },
-                )
-              else if (game.puzzleRequest != null)
-                // A tool request is live but no tool is on screen: the run is
-                // parked on an answer nothing can give. This is the reported
-                // freeze, and the composer underneath it just looked idle. Say
-                // what is holding the story and offer the restart.
-                _ToolNotOnScreen(
-                  onOpen: () =>
-                      ref.read(gameStateProvider.notifier).reopenPuzzle(),
-                )
-              else if (game.interpreterStatus == InterpreterStatus.awaitingInput &&
-                  game.waitingOnThreadId != null)
-                // The story is holding a conversation for the player. In the
-                // thread it is waiting on that is an invitation; anywhere else
-                // it says where to go, because the composer is not the answer.
-                _WaitingOnThread(
-                  waitingOnThisThread: game.waitingOnThreadId == widget.threadId,
-                  onOpen: () => Navigator.of(context).pop(),
-                )
-              else if (game.interpreterStatus == InterpreterStatus.awaitingInput)
-                _TapToContinue(
-                  onTap: () => ref.read(gameStateProvider.notifier).tapToContinue(),
-                )
-              else
-                _Composer(
-                  muted: game.isMuted,
-                  onMute: () => ref.read(gameStateProvider.notifier).toggleMute(),
-                  pace: game.paceMultiplier,
-                  onPace: (double value) =>
-                      ref.read(gameStateProvider.notifier).setPace(value),
-                ),
-            ],
-          ),
             ),
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -428,17 +527,13 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     if (CastDirectory.byId(characterId) == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: RouteSettings(name: 'dossier', arguments: characterId),
         builder: (BuildContext _) =>
             CharacterProfileScreen(characterId: characterId),
       ),
     );
   }
 
-  String _displayName(String threadId, ChatThread thread) {
-    if (thread.isGroup) return 'Someone';
-    final String id = ChatThreads.characterForThread(threadId);
-    return id.isEmpty ? thread.displayName : id[0].toUpperCase() + id.substring(1);
-  }
 }
 
 /// "New messages" pill: the thread is still running while the player reads back.
@@ -464,7 +559,7 @@ class _JumpToLatest extends StatelessWidget {
             const Icon(Icons.arrow_downward_rounded, size: 12, color: AppColors.accentTide),
             const SizedBox(width: 7),
             Text(
-              'new messages',
+              context.tr('chat.new_messages'),
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 13,
                 color: AppColors.accentTide,
@@ -477,137 +572,242 @@ class _JumpToLatest extends StatelessWidget {
   }
 }
 
+/// Pushes a character dossier (header avatar/name taps, master prompt §1).
+void _pushDossier(BuildContext context, String characterId) {
+  if (CastDirectory.byId(characterId) == null) return;
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      settings: RouteSettings(name: 'dossier', arguments: characterId),
+      builder: (BuildContext _) =>
+          CharacterProfileScreen(characterId: characterId),
+    ),
+  );
+}
+
+/// The chat header (master prompt §1): `#1C1C1E` at 80% over a 10px blur,
+/// back chevron far left, identity dead-centre. Groups centre the name
+/// over an overlapping row of member avatars (tap -> that member's
+/// dossier; offline faces dimmed 40%). DMs centre the name alone with
+/// the 1px profile outline at the right edge (tap -> dossier) — no
+/// avatar image, no relay/status chrome.
 class _ChatHeader extends ConsumerWidget {
-  const _ChatHeader({
-    required this.thread,
-    required this.dossierId,
-    required this.economy,
-    required this.playerName,
-    this.typingName,
-  });
+  const _ChatHeader({required this.thread, required this.dossierId});
 
   final ChatThread thread;
 
-  /// Set for a private relay: tapping the avatar or the name opens that
-  /// person's dossier. The group relay has no single person to open.
+  /// Set for a private relay: the profile outline opens this dossier.
   final String? dossierId;
-  final PlayerEconomyState economy;
-  final String playerName;
-
-  /// Who is typing, when the script identified them.
-  final String? typingName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final Color accent = AppColors.forCharacter(
-      ChatThreads.characterForThread(thread.threadId),
+    final GameScreenState game = ref.watch(gameStateProvider);
+    final String characterId = ChatThreads.characterForThread(thread.threadId);
+    final bool glitching = game.hallucinatingCharacter != null &&
+        (game.hallucinatingCharacter == characterId ||
+            game.hallucinatingCharacter == dossierId);
+    const TextStyle titleStyle = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      color: Colors.white,
     );
-    final bool records = thread.threadId == 'system';
-    // The sub-line under a name is written, not telegraphed: "online", "typing
-    // back", "maya is typing" — the caps section it replaced was a status bar.
-    final String status = records
-        ? 'archive'
-        : switch (thread.onlineStatus) {
-            ThreadStatus.online => 'online',
-            ThreadStatus.offline => 'offline',
-            // A group thread is never just "typing": name the sender.
-            ThreadStatus.typing =>
-              typingName == null ? 'typing back' : '${typingName!} is typing',
-          };
-
-    // The console bar, the same one the inbox draws: clock and balance in the
-    // same place on every screen that has a back arrow. The conversation's own
-    // state — who is typing, whether the relay is live — rides under the clock,
-    // and the who-am-I-talking-to block sits beside it.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        NtbStatusBar(
-          game: ref.watch(gameStateProvider),
-          coins: economy.coins,
-          subtitle: status,
-          onStore: () => showStoreModalSheet(
-            context,
-            focusMultimedia: !economy.multimediaUnlocked,
-          ),
-          onClose: () => Navigator.of(context).pop(),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 12, 8),
-          child: Row(
+    final String threadName =
+        ChatThreads.displayNameFor(thread.threadId, context.l10n);
+    final Widget title = glitching
+        ? ChromaticText(threadName, style: titleStyle)
+        : Text(
+            threadName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: titleStyle,
+          );
+    final List<String> participantIds = thread.isGroup
+        ? _groupParticipantIds(ref, thread.threadId)
+        : const <String>[];
+    final Widget centre = thread.isGroup
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              GestureDetector(
-                onTap: dossierId == null
-                    ? null
-                    : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (BuildContext _) =>
-                                CharacterProfileScreen(characterId: dossierId!),
-                          ),
-                        ),
-                child: CharacterAvatar(
-                  assetPath: thread.avatarPath,
-                  label: thread.displayName,
-                  isGroup: thread.isGroup,
-                  icon: thread.threadId == 'system'
-                      ? Icons.article_outlined
-                      : null,
-                  size: 30,
-                  accent: accent,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: GestureDetector(
-                  onTap: dossierId == null
-                      ? null
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (BuildContext _) =>
-                                  CharacterProfileScreen(characterId: dossierId!),
+              title,
+              const SizedBox(height: 6),
+              // Member discs overlap by 8px: a fixed-width stack with
+              // explicit offsets (each face 24px, stepped 16px). The stack
+              // is this thread's current speakers only — a late joiner's
+              // first line adds their face; nobody rides in on the cast.
+              if (participantIds.isNotEmpty)
+                SizedBox(
+                  width: 24.0 + (participantIds.length - 1) * 16,
+                  height: 24,
+                  child: Stack(
+                    children: <Widget>[
+                      for (int i = 0; i < participantIds.length; i++)
+                        Positioned(
+                          left: i * 16.0,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _pushDossier(
+                                context, participantIds[i]),
+                            child: Stack(
+                              children: <Widget>[
+                                Container(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFF1C1C1E),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: CharacterAvatar(
+                                    assetPath: ChatThreads.byId(
+                                                'dm_${participantIds[i]}')
+                                            ?.avatarPath ??
+                                        '',
+                                    size: 24,
+                                    label: CastDirectory.byId(
+                                                participantIds[i])
+                                            ?.name ??
+                                        participantIds[i],
+                                  ),
+                                ),
+                                if (!game
+                                    .presenceFor(participantIds[i])
+                                    .online)
+                                  const Positioned.fill(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Color(0x66000000),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                  behavior: HitTestBehavior.opaque,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          thread.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.sectionTitle.copyWith(
-                            fontSize: 14.5,
-                            color: AppColors.textPrimary,
-                          ),
                         ),
-                      ),
-                      if (dossierId != null) ...<Widget>[
-                        const SizedBox(width: 5),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 15,
-                          color: AppColors.textMuted.withValues(alpha: 0.8),
-                        ),
-                      ],
                     ],
                   ),
                 ),
-              ),
-              Text(
-                records
-                    ? 'public records'
-                    : (thread.isGroup ? 'group relay' : 'private relay'),
-                style: AppTypography.scriptCaption.copyWith(fontSize: 13),
+            ],
+          )
+        : title;
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          color: const Color(0xFF1C1C1E).withValues(alpha: 0.8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              NtbStatusBar(game: game),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+                child: Row(
+                  children: <Widget>[
+                    GestureDetector(
+                      onTap: () {
+                        unawaited(
+                            ref.read(hapticsServiceProvider).closeThud());
+                        Navigator.of(context).pop();
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: const SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: CustomPaint(painter: _ChevronLeftPainter()),
+                      ),
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: centre,
+                      ),
+                    ),
+                    if (thread.isGroup)
+                      const SizedBox(width: 40, height: 40)
+                    else
+                      GestureDetector(
+                        onTap: dossierId == null
+                            ? null
+                            : () => _pushDossier(context, dossierId!),
+                        behavior: HitTestBehavior.opaque,
+                        child: const SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Center(
+                            child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CustomPaint(
+                                  painter: _ProfileOutlinePainter()),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
-/// Shown in place of the composer while the run waits for the player to walk
+
+/// The back chevron (master prompt §1C): one thin white stroke, no fill.
+class _ChevronLeftPainter extends CustomPainter {
+  const _ChevronLeftPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Paint stroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final Path chevron = Path()
+      ..moveTo(w * 0.62, h * 0.18)
+      ..lineTo(w * 0.34, h * 0.5)
+      ..lineTo(w * 0.62, h * 0.82);
+    canvas.drawPath(chevron, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_ChevronLeftPainter old) => false;
+}
+
+/// The DM profile outline (master prompt §1B): person silhouette inside
+/// a circle, thin white stroke, no fill.
+class _ProfileOutlinePainter extends CustomPainter {
+  const _ProfileOutlinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Paint stroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(Offset(w * 0.5, h * 0.5), w * 0.44, stroke);
+    canvas.drawCircle(Offset(w * 0.5, h * 0.40), w * 0.13, stroke);
+    final Path shoulders = Path()
+      ..moveTo(w * 0.30, h * 0.78)
+      ..quadraticBezierTo(w * 0.5, h * 0.56, w * 0.70, h * 0.78);
+    canvas.drawPath(shoulders, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_ProfileOutlinePainter old) => false;
+}
+
+/// Shown in place of the input anchor while the run waits for the player to walk
 /// into a conversation.
 ///
 /// Deliberately not a black veil: the whole point is that the player can get to
@@ -639,8 +839,8 @@ class _WaitingOnThread extends StatelessWidget {
           children: <Widget>[
             Text(
               waitingOnThisThread
-                  ? 'she is waiting for your answer'
-                  : 'someone is waiting for you in another conversation',
+                  ? context.tr('chat.waiting_answer')
+                  : context.tr('chat.waiting_other'),
               textAlign: TextAlign.center,
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 16,
@@ -652,7 +852,7 @@ class _WaitingOnThread extends StatelessWidget {
               TextButton(
                 onPressed: onOpen,
                 child: Text(
-                  'back to the inbox',
+                  context.tr('chat.back_to_inbox'),
                   style: AppTypography.labelDim.copyWith(fontSize: 10),
                 ),
               ),
@@ -664,95 +864,86 @@ class _WaitingOnThread extends StatelessWidget {
   }
 }
 
-class _TapToContinue extends StatelessWidget {
-  const _TapToContinue({required this.onTap});
-
-  final VoidCallback onTap;
+/// The rule that separates what the player had already read from what the story
+/// has just said. Written, not a chip: it is a line in the transcript.
+///
+/// Grey on grey by design — a 1px #3A3A3A hairline either side of a
+/// light-grey label in the console voice (the same geometric face the
+/// timestamps and the coin balance use), with a small speech-bubble mark
+/// carrying its notification dot. Compact on purpose — a thin inline
+/// marker, not a section break — and it fades in over 150 ms as the
+/// first live bubble lands below it.
+class _NewMessagesRule extends StatelessWidget {
+  const _NewMessagesRule({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
-          color: AppColors.surfacePhone,
-          border: Border(
-            top: BorderSide(color: AppColors.divider.withValues(alpha: 0.9), width: 0.7),
-          ),
-        ),
-        // The reader's turn, written as an invitation rather than a bar of
-        // console type.
-        child: GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Semantics(
-            button: true,
-            label: 'tap to continue',
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+    const Color grey = Color(0xFFC9CDD2);
+    final String label = context.l10n.t('chat.new_messages').toUpperCase();
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: MediaQuery.of(context).disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 150),
+      builder: (BuildContext context, double opacity, Widget? child) =>
+          Opacity(opacity: opacity, child: child),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+        child: Row(
+          children: <Widget>[
+            const Expanded(
+              child: ColoredBox(
+                color: Color(0xFF3A3A3A),
+                child: SizedBox(height: 1),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    'tap to continue',
-                    style: AppTypography.scriptBody.copyWith(
-                      fontSize: 18,
-                      color: AppColors.accentTide,
-                    ),
+                  const Stack(
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 12,
+                        color: grey,
+                      ),
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: grey,
+                            shape: BoxShape.circle,
+                          ),
+                          child: SizedBox(width: 3.5, height: 3.5),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 17,
-                    color: AppColors.accentTide,
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: AppTypography.label.copyWith(
+                      color: grey,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The rule that separates what the player had already read from what the story
-/// has just said. Written, not a chip: it is a line in the transcript.
-class _NewMessagesRule extends StatelessWidget {
-  const _NewMessagesRule({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Container(
-              height: 1,
-              color: AppColors.accentTide.withValues(alpha: 0.35),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
-              'new messages · $count',
-              style: AppTypography.scriptCaption.copyWith(
-                fontSize: 13,
-                color: AppColors.accentTide,
+            const Expanded(
+              child: ColoredBox(
+                color: Color(0xFF3A3A3A),
+                child: SizedBox(height: 1),
               ),
             ),
-          ),
-          Expanded(
-            child: Container(
-              height: 1,
-              color: AppColors.accentTide.withValues(alpha: 0.35),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -794,7 +985,10 @@ class _PackageOffer extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'multimedia package · part $part',
+                  context.l10n.tf(
+                    'chat.multimedia_part',
+                    <String, Object?>{'part': part},
+                  ),
                   style: AppTypography.scriptCaption.copyWith(
                     fontSize: 13,
                     color: AppColors.accentPremium,
@@ -802,8 +996,7 @@ class _PackageOffer extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'three more finds and five private conversations from this '
-                  'part are still in the file.',
+                  context.tr('chat.multimedia_rest'),
                   style: AppTypography.scriptBody.copyWith(
                     fontSize: 15,
                     height: 1.3,
@@ -816,7 +1009,7 @@ class _PackageOffer extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'open the rest',
+                      context.tr('chat.open_the_rest'),
                       style: AppTypography.scriptCaption.copyWith(
                         fontSize: 15,
                         color: AppColors.accentTide,
@@ -840,111 +1033,98 @@ class _PackageOffer extends StatelessWidget {
   }
 }
 
-class _Composer extends StatelessWidget {
-  const _Composer({
-    required this.muted,
-    required this.onMute,
-    required this.pace,
-    required this.onPace,
-  });
+/// The input anchor (round 5 §1): the persistent message field at
+/// the foot of the conversation, above the gesture pill. It is not a
+/// text entry — the blinking cursor sells "about to type"; tapping it
+/// is the reader's turn to advance (with choices pending, the canned
+/// replies above it carry the turn instead). No game chrome: no status
+/// line, no speed control, no mute glyph.
+class _InputAnchorBar extends StatelessWidget {
+  const _InputAnchorBar({required this.onTap});
 
-  final bool muted;
-  final VoidCallback onMute;
-  final double pace;
-  final ValueChanged<double> onPace;
+  /// Null when a choice is pending or the run is mid-scene: the bar is
+  /// scenery then.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 7, 10, 8),
-        decoration: BoxDecoration(
-          color: AppColors.surfacePhone,
-          border: Border(
-            top: BorderSide(color: AppColors.divider.withValues(alpha: 0.9), width: 0.7),
-          ),
-        ),
-        child: Row(
-          children: <Widget>[
-            InkResponse(
-              onTap: onMute,
-              radius: 20,
-              child: SizedBox(
-                width: 36,
-                height: 36,
-                child: Icon(
-                  muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                  size: 16,
-                  color: muted ? AppColors.textMuted : AppColors.textSecondary,
-                ),
-              ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1C1C1E),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF333333), width: 1),
             ),
-            Expanded(
-              child: Container(
-                height: 36,
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.symmetric(horizontal: 13),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceCard.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(2),
-                  border: Border.all(
-                    color: AppColors.divider.withValues(alpha: 0.8),
-                    width: 0.7,
+            child: Row(
+              children: <Widget>[
+                Text(
+                  context.tr('chat.type_placeholder'),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    color: Color(0xFF666666),
                   ),
                 ),
-                child: Row(
-                  children: <Widget>[
-                    Container(width: 5, height: 5, color: AppColors.accentTide),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'awaiting transmission',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.scriptCaption.copyWith(
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            PopupMenuButton<double>(
-              tooltip: 'Playback pacing',
-              color: AppColors.surfaceCard,
-              onSelected: onPace,
-              itemBuilder: (BuildContext context) => <PopupMenuEntry<double>>[
-                const PopupMenuItem<double>(value: 1, child: Text('1x — authored pacing')),
-                const PopupMenuItem<double>(value: 2, child: Text('2x — faster')),
-                const PopupMenuItem<double>(value: 6, child: Text('6x — fastest')),
+                const SizedBox(width: 3),
+                const _BlinkingCursor(),
               ],
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceCard.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(2),
-                  border: Border.all(
-                    color: AppColors.divider.withValues(alpha: 0.8),
-                    width: 0.7,
-                  ),
-                ),
-                child: Text(
-                  '${pace.toStringAsFixed(0)}x',
-                  style: AppTypography.label.copyWith(fontSize: 8.5),
-                ),
-              ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Footer shown in read-only archive mode instead of the composer.
+/// The cursor after "Type a message": a 1x18px white bar hard-blinking on
+/// an 0.8s cycle (1.6s controller, thresholded at the midpoint).
+class _BlinkingCursor extends StatefulWidget {
+  const _BlinkingCursor();
+
+  @override
+  State<_BlinkingCursor> createState() => _BlinkingCursorState();
+}
+
+class _BlinkingCursorState extends State<_BlinkingCursor>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? child) {
+        return Opacity(
+          opacity: _controller.value < 0.5 ? 1.0 : 0.0,
+          child: const SizedBox(
+            width: 1,
+            height: 18,
+            child: ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Footer shown in read-only archive mode instead of the input anchor.
 /// Shown in a conversation that is not the one a pending choice belongs to.
 class _ToolNotOnScreen extends StatelessWidget {
   const _ToolNotOnScreen({required this.onOpen});
@@ -972,7 +1152,7 @@ class _ToolNotOnScreen extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'The decryption tool is waiting to open',
+                context.tr('chat.tool_waiting'),
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 12,
                   color: AppColors.textSecondary,
@@ -980,7 +1160,7 @@ class _ToolNotOnScreen extends StatelessWidget {
               ),
             ),
             Text(
-              'open it',
+              context.tr('chat.open_it'),
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 15,
                 color: AppColors.accentTide,
@@ -1019,7 +1199,7 @@ class _ChoiceElsewhere extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'A choice is waiting in another conversation',
+                context.tr('chat.choice_waiting'),
                 style: AppTypography.bodySmall.copyWith(
                   fontSize: 12,
                   color: AppColors.textSecondary,
@@ -1027,7 +1207,7 @@ class _ChoiceElsewhere extends StatelessWidget {
               ),
             ),
             Text(
-              'back to the inbox',
+              context.tr('chat.back_to_inbox'),
               style: AppTypography.scriptCaption.copyWith(
                 fontSize: 15,
                 color: AppColors.accentTide,
@@ -1061,7 +1241,10 @@ class _ReadOnlyFooter extends StatelessWidget {
           const SizedBox(width: 7),
           Flexible(
             child: Text(
-              'read-only archive · no signal to ${thread.displayName}',
+              context.l10n.tf(
+                'chat.readonly_archive',
+                <String, Object?>{'name': ChatThreads.displayNameFor(thread.threadId, context.l10n)},
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.scriptCaption.copyWith(fontSize: 14),
@@ -1077,6 +1260,74 @@ class _ReadOnlyFooter extends StatelessWidget {
 ///
 /// Only a direct message has one person behind it, and only a person who has a
 /// dossier entry can be opened — a system thread must not create a dead link.
+/// Name rule: only a cluster's first message carries the sender name —
+/// a cluster is one sender speaking with at most two minutes between
+/// lines (system/thought lines always break), the same cluster rule the
+/// timestamp uses, so a long story-time gap re-opens the name even when
+/// nobody else has spoken in between.
+bool _startsCluster(List<ChatMessage> messages, int index) {
+  if (index <= 0) return true;
+  final ChatMessage prev = messages[index - 1];
+  final ChatMessage cur = messages[index];
+  bool breaks(ChatMessage m) =>
+      m.messageType == MessageType.system ||
+      m.messageType == MessageType.thought;
+  if (prev.senderId != cur.senderId || breaks(prev) || breaks(cur))
+    return true;
+  final DateTime? a = StoryClock.parse(prev.inGameTimestamp);
+  final DateTime? b = StoryClock.parse(cur.inGameTimestamp);
+  if (a == null || b == null) return true;
+  int gap = b.difference(a).inMinutes;
+  if (gap < 0) gap += 24 * 60;
+  return gap > 2;
+}
+
+
+/// The line over the typing waveform: one typist named, two joined with
+/// "and", a crowd summarised. Null when no typist is identified (bare bars).
+String? _typingLabel(BuildContext context, WidgetRef ref, String threadId) {
+  final List<String> names =
+      ref.read(gameStateProvider.notifier).typingNamesFor(threadId);
+  if (names.isEmpty) return null;
+  final AppLocalizations l10n = context.l10n;
+  if (names.length == 1) {
+    return l10n.tf('inbox.typing', <String, Object?>{'name': names.first});
+  }
+  if (names.length == 2) {
+    return l10n.tf('chat.typing.two', <String, Object?>{
+      'name1': names[0],
+      'name2': names[1],
+    });
+  }
+  return l10n.tf('chat.typing.others', <String, Object?>{
+    'name1': names[0],
+    'name2': names[1],
+  });
+}
+
+/// Current members of a group thread, derived from game state: everyone
+/// who has spoken in the thread, first-appearance order, the player and
+/// system lines excluded. The header watches game state, so a character
+/// who joins mid-scene gains a face here on their first line — and the
+/// stack never shows the whole island cast by default.
+List<String> _groupParticipantIds(WidgetRef ref, String threadId) {
+  final List<ChatMessage> messages =
+      ref.read(gameStateProvider.notifier).messagesFor(threadId);
+  final Set<String> seen = <String>{};
+  final List<String> ids = <String>[];
+  for (final ChatMessage message in messages) {
+    if (message.messageType == MessageType.system ||
+        message.messageType == MessageType.thought) {
+      continue;
+    }
+    final String id = message.senderId.trim().toLowerCase();
+    if (id.isEmpty || id == 'player' || id == 'system') continue;
+    if (CastDirectory.byId(id) == null) continue;
+    if (seen.add(id)) ids.add(id);
+  }
+  return ids;
+}
+
 String? _dossierIdFor(ChatThread thread) {
   if (thread.isGroup) return null;
   final String id = ChatThreads.characterForThread(thread.threadId);
@@ -1117,7 +1368,7 @@ class _FaultPlate extends StatelessWidget {
                 Container(width: 12, height: 1, color: AppColors.accentCrimson),
                 const SizedBox(width: 8),
                 Text(
-                  'the relay dropped',
+                  context.tr('chat.relay_dropped'),
                   style: AppTypography.scriptCaption.copyWith(
                     fontSize: 14,
                     color: AppColors.accentCrimson,
@@ -1138,7 +1389,7 @@ class _FaultPlate extends StatelessWidget {
                   border: Border.all(color: AppColors.accentTide, width: 0.9),
                 ),
                 child: Text(
-                  'TRY AGAIN',
+                  context.tr('chat.try_again'),
                   style: AppTypography.label.copyWith(
                     fontSize: 11,
                     color: AppColors.accentTide,

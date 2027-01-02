@@ -12,7 +12,7 @@ has usually failed on that, or on a PNG that still has an alpha channel.
 
 So the screens themselves are rendered: `screen_capture_test.dart` mounts the
 real `ChatRoomScreen`, `PhoneInboxScreen`, `EvidenceVaultScreen`,
-`HackingToolScreen` and the `ChoiceDrawer` against a seeded local mirror, lays
+`TerminalScreen` and the `ChoiceDrawer` against a seeded local mirror, lays
 them out at the app's real 360x640 logical size the way a 1080p phone renders
 them, and rasterises at 3x to exactly **1080x1920** (9:16).
 
@@ -65,10 +65,47 @@ Alt text (140 characters max each, and worth writing — it is read aloud):
 | phone-6 | The inbox | The relay board: the island at night, with the team's conversations pinned over it as cards, two of them carrying a photograph |
 | phone-7 | A character dossier | Maya's file: three facts on record, the photographs she has sent, and the way she talks |
 
+## Localized listings (Deutsch / Français)
+
+Play lets each language listing carry its own screenshots, and falls back
+to the default (English) listing's graphics when a localized listing has
+none — so one set is enough to publish, but a German or French player
+landing on English screenshots is a visible mismatch. The same seven
+frames are therefore captured under the German and French hosts and
+published to [`docs/store-graphics/de/`](store-graphics/de/) and
+[`docs/store-graphics/fr/`](store-graphics/fr/), mirroring the English
+order. The app icon and feature graphic are shared (the wordmark is the
+game's title, unchanged across languages): upload the same `icon-512.png`
+and `feature-graphic.png` in every listing.
+
+In Play Console, switch the listing language (Main store listing →
+language selector → Deutsch (Deutschland) / Français (France)) and upload
+that folder's `phone-1.png` … `phone-7.png` as the phone screenshots.
+
+Alt text, Deutsch:
+
+- phone-1: Ein Gespräch mit Kapitän Kai, bei dem die drei Antworten des Spielers in seiner Handschrift angeboten werden
+- phone-2: Der Insel-Gruppenchat, in dem Abigail eine Frau beschreibt, die am Tastenfeld steht und nur zuschaut
+- phone-3: Der Beweis-Vault: vier Exponate, angeführt vom beschädigten Rahmen aus Sub-Level B
+- phone-4: Das Entschlüsselungsgerät, das eine Trägerwelle gegen ein leuchtendes Band ausrichtet, um ein beschädigtes Bild zu reparieren
+- phone-5: Kapitän Kai, vor der Küste verankert, beschreibt das zugekettete Pier-Tor
+- phone-6: Die Nachrichtenübersicht: die Insel bei Nacht, mit den Gesprächen des Teams als Karten darüber, zwei davon mit einem Foto
+- phone-7: Mayas Akte: drei festgehaltene Fakten, die Fotos, die sie geschickt hat, und ihre Art zu sprechen
+
+Alt text, Français :
+
+- phone-1 : Une conversation avec le capitaine Kai, avec les trois réponses du joueur proposées dans sa propre écriture manuscrite
+- phone-2 : La discussion de groupe de l’île, où Abigail décrit une femme debout près du clavier, qui ne fait que regarder
+- phone-3 : Le coffre des preuves : quatre pièces, menées par le cadre endommagé du sous-niveau B
+- phone-4 : L’outil de déchiffrement, qui aligne une porteuse sur une bande lumineuse pour réparer une image corrompue
+- phone-5 : Le capitaine Kai, ancré au large, décrit le portail de la jetée enchaîné
+- phone-6 : Le tableau des relais : l’île de nuit, avec les conversations de l’équipe épinglées dessus en cartes, dont deux avec une photographie
+- phone-7 : Le dossier de Maya : trois faits consignés, les photos qu’elle a envoyées et sa façon de parler
+
 ## Editing the frames
 
-The seven captures are listed at the bottom of `main()` in
-`tool/store_assets/screen_capture_test.dart`. The conversation content comes from
+The seven captures (plus their de/fr mirrors) are listed at the bottom of
+`main()` in `tool/store_assets/screen_capture_test.dart`. The conversation content comes from
 `_groupThread()`, `_kaiThread()`, `_sisterThread()` and `_thread()`, declared
 **oldest first**; the case board is `_evidence()`; the inbox previews are the
 `ChatThread` rows seeded just before `saveEvidence`.

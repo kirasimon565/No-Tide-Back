@@ -1,0 +1,588 @@
+@version 1.0
+@metadata title="No Tide Back - Episode 2: Nebenwirkungen" author="EyesWatching Games" episode="2"
+@comment Part 4 The Wipe, The Frame, The Cliffhanger v2.3. 10 scenes. Player location = Home - Bedroom.
+@comment Autosave ONLY in Part 4 Scene 10 at episode end. Parts 1-3 ended with @fade_out + @goto.
+@comment Every @choice_locked = cost="15", bypassed by multimedia_package_owned (engine rule).
+
+@character id="jessica" name="Jessica" avatar="avatar_jessica.png" status="Offline"
+@character id="abigail" name="Abigail" avatar="avatar_abigail.png" status="Online"
+@character id="beatrice" name="Beatrice" avatar="avatar_beatrice.png" status="Online"
+@character id="maya" name="Maya" avatar="avatar_maya.png" status="Online"
+@character id="kai" name="Kai" avatar="avatar_kai.png" status="Online"
+@character id="kathy" name="Kathy" avatar="avatar_kathy.png" status="Online"
+@character id="mom" name="Mom" avatar="avatar_mom.png" status="Online"
+@character id="sister" name="Chloe (Sister)" avatar="avatar_sister.png" status="Online"
+
+:: ep2_p4_scene1
+@environment location="Zuhause - Schlafzimmer" time="08:47 AM"
+@ui open="group_island"
+@system_message chat="group_island" text="Beweise werden gelöscht: Fernarchiv-Löschung läuft"
+@thought text="sie schrubben das system. alles, was wir gezogen haben, verschwindet in echtzeit"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m001" chat="group_island" sender="beatrice" text="das ganze archiv kippt mir direkt vor augen aus. dokumente verschwinden einfach"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m002" chat="group_island" sender="abigail" text="sag mir, wie ich das fixe. irgendwer bitte sag mir was ich tun soll"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m003" chat="group_island" sender="beatrice" text="schnapp dir irgendwas. schnell. wenn der wipe fertig ist, haben wir nichts mehr"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m004" chat="group_island" sender="maya" text="keycard-logs oder die crash-datei. wir können nicht alles auf einmal greifen"
+@delay seconds="4"
+@choice id="ep2_p4_c01"
+  @reply text="Schnappe dir die crash-datei. Das ist unser einziger beweis der die firma mit Mayas eltern verbindet."
+    @goto ep2_p4_c01_r1
+  @reply text="Rette das keycard-log. Das spricht Jessica sofort frei."
+    @goto ep2_p4_c01_r2
+  @choice_locked id="ep2_p4_c01_prem" text="Schnappe dir das ganze verzeichnis. Erzwinge jetzt einen vollen lokalen dump." cost="15"
+    @goto ep2_p4_c01_r3
+:: ep2_p4_c01_r1
+@message id="ep2_p4_m005_r1" chat="group_island" sender="beatrice" text="crash-datei gesichert. lokale kopie. der wipe hat die verpasst. alles was wir gezogen haben"
+@set ep2_saved_evidence_file = true
+@add_evidence ev2_crash_file
+@goto ep2_p4_c01_next
+:: ep2_p4_c01_r2
+@message id="ep2_p4_m005_r2" chat="group_island" sender="beatrice" text="keycard-log auch gesichert. wipe hat es irgendwie verpasst"
+@set ep2_saved_evidence_file = true
+@add_evidence ev2_keycard_log
+@goto ep2_p4_c01_next
+:: ep2_p4_c01_r3
+@message id="ep2_p4_m005_r3" chat="group_island" sender="beatrice" text="habe den ganzen lokalen snapshot geschnappt, bevor der wipe fertig war. crash-log. keycard-spur. genom-datei. alles gesichert"
+@set ep2_saved_evidence_file = true
+@add_evidence ev2_crash_file
+@add_evidence ev2_keycard_log
+@add_evidence ev2_genome_match
+:: ep2_p4_c01_next
+@typing character="maya" duration="6"
+@message id="ep2_p4_m006" chat="group_island" sender="maya" text="alles andere ist komplett weg. nichts übrig"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m007" chat="group_island" sender="abigail" text="wir haben ein stück gerettet. das zählt für etwas"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m008" chat="group_island" sender="beatrice" text="ein faden ist alles, was wir brauchen, um das auseinanderzuziehen"
+@thought text="eine datei reicht nicht um ihren namen komplett zu klären. aber sie reicht um uns vorwärts zu halten."
+@typing character="maya" duration="6"
+@message id="ep2_p4_m009" chat="group_island" sender="maya" text="warte schau in den labor-kanal. jemand hat gerade eine neue datei gepusht"
+@typing character="abigail" duration="4"
+@message id="ep2_p4_m010" chat="group_island" sender="abigail" text="was zeigt es? was steht drauf"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m011" chat="group_island" sender="beatrice" text="genom-match-bericht. jemandes name ist direkt darauf gestempelt"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m012" chat="group_island" sender="maya" text="wessen name, bea. sag mir wessen name drauf ist"
+@typing character="beatrice" duration="4"
+@message id="ep2_p4_m013" chat="group_island" sender="beatrice" text="meiner. der ganze bericht hat meinen namen"
+@thought text="sie haben die platte nicht gewischt, um die wahrheit zu verstecken. sie wischten sie, um das hier zu pflanzen. beas name auf dem genom-bericht. totaler frame-job"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m014" chat="group_island" sender="abigail" text="bea das bist nicht du. du hast diese dateien nicht angefasst"
+@typing character="beatrice" duration="10"
+@message id="ep2_p4_m015" chat="group_island" sender="beatrice" text="ich weiß, ich nicht. aber das system sagt anders. und der rest der records ist sauber gewischt"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m016" chat="group_island" sender="maya" text="sie haben alles andere gelöscht, nur um dir das ganze ding anzuhängen"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m017" chat="group_island" sender="abigail" text="das ist die absolut schlimmste nacht meines lebens. und sie geht immer noch weiter"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m018" chat="group_island" sender="beatrice" text="vergiss es für jetzt. dock. jetzt sofort. bevor wir gefangen sind"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m019" chat="group_island" sender="maya" text="bea ich glaube kein wort davon. keine sekunde. das musst du wissen"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m020" chat="group_island" sender="abigail" text="keine von uns. wir klären das, sobald wir von diesem fels runter sind"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m021" chat="group_island" sender="beatrice" text="versprich nichts, was du nicht halten kannst. einfach weiter bewegen"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m022" chat="group_island" sender="abigail" text="bewege mich jetzt. flur ist frei. los geht's"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m023" chat="group_island" sender="maya" text="ich bin direkt hinter dir. lasse diese decke für nichts los"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m024" chat="group_island" sender="beatrice" text="decke fest eingewickelt. kein licht. kein reden. direkt zum dock"
+@typing character="abigail" duration="4"
+@message id="ep2_p4_m025" chat="group_island" sender="abigail" text="festgelegt. wir bleiben exakt beim plan"
+
+:: ep2_p4_scene2
+@environment location="Zuhause - Schlafzimmer" time="08:55 AM"
+@ui open="group_island"
+@system_message chat="group_island" text="Offizieller Frame: Genomsequenz den Labor-Dateien von Beatrice zugeordnet"
+@thought text="diese datei ist der ganze aufbau. alle werden es kaufen. haken, leine, senke"
+@if ep2_saved_evidence_file == true
+@message id="ep2_p4_m026" chat="group_island" sender="beatrice" text="das sind nicht mal meine rohdaten aus dem cloud-backup. die basenpaare sind vertauscht. alle"
+@else
+@message id="ep2_p4_m026" chat="group_island" sender="beatrice" text="und das ganze server-archiv ist sauber gewischt. wir können die originalquelle nicht ziehen, um es zu beweisen"
+@endif
+@if ep2_beatrice_label_seen == true
+@message id="ep2_p4_m027" chat="group_island" sender="abigail" text="oh gott... zuerst jess locker. 85.000 dollar und ihr name drauf. jetzt machen sie exakt dasselbe mit dir"
+@else
+@message id="ep2_p4_m027" chat="group_island" sender="abigail" text="sie setzten dich von anfang an auf. und jetzt haben sie es einfach verriegelt"
+@endif
+@add_evidence ev2_official_frame
+@typing character="beatrice" duration="10"
+@message id="ep2_p4_m028" chat="group_island" sender="beatrice" text="meine veröffentlichte arbeit von vor drei jahren. sie haben mein altes paper kopiert und meinen namen auf ihren müll geklebt"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m029" chat="group_island" sender="maya" text="bea bitte hör mir zu. niemand hier denkt, du würdest das wirklich tun. es ist müll"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m030" chat="group_island" sender="abigail" text="ja aber wenn das terminal-log es sagt und kein backup mehr zum prüfen da ist..."
+@delay seconds="4"
+@choice id="ep2_p4_c02"
+  @reply text="bea. hör auf panik zu schieben. wir kennen dich. das ist eine pflanzung, zu hundert prozent"
+    @goto ep2_p4_c02_r1
+  @reply text="bea. schau mich an. direkt. hast du eine dieser dateien angefasst?"
+    @goto ep2_p4_c02_r2
+:: ep2_p4_c02_r1
+@message id="ep2_p4_m031_r1" chat="group_island" sender="beatrice" text="danke. ich weiß, wie schlecht es aussieht. schätze wirklich, dass du nicht darauf reinfällst"
+@goto ep2_p4_c02_next
+:: ep2_p4_c02_r2
+@message id="ep2_p4_m031_r2" chat="group_island" sender="beatrice" text="ich habe keine einzige sache angefasst. ich hing die ganze nacht mit diesen zweien hier fest"
+@message id="ep2_p4_m032_r2" chat="group_island" sender="abigail" text="sie sagt die wahrheit. wir waren die ganze zeit zusammen eingesperrt. sie konnte nirgendwohin"
+:: ep2_p4_c02_next
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m033" chat="group_island" sender="beatrice" text="logs später. beweg dich zum wasser. jetzt"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m034" chat="group_island" sender="maya" text="bea hat recht. wir streiten über dateien auf dem boot. gehen wir einfach"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m035" chat="group_island" sender="abigail" text="füße bewegen sich. kopf leer. kann meine zehen gerade nicht mal fühlen"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m036" chat="group_island" sender="beatrice" text="flur ist dunkel. niemand in sicht. tempo halten"
+@typing character="maya" duration="4"
+@message id="ep2_p4_m037" chat="group_island" sender="maya" text="wie weit noch bis zum pier"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m038" chat="group_island" sender="beatrice" text="drei minuten, wenn wir uns beeilen. länger, wenn wir über uns selbst stolpern"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m039" chat="group_island" sender="abigail" text="schnell und vorsichtig ist mein zweiter name. direkt bevor ich hinfalle"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m040" chat="group_island" sender="maya" text="witze nicht über fallen. bitte einfach auf den füßen bleiben"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m041" chat="group_island" sender="beatrice" text="hauptflur. dann direkt die servicetreppe runter zu kai"
+@thought text="Das ist die Wende. Der Frame, die Löschung, die Flucht. Alles, was verborgen war, kommt heraus. Und ich sitze immer noch zu Hause mit einem Handy."
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m042" chat="group_island" sender="abigail" text="ich schaffe zwei minuten. ich zähle jede einzelne sekunde"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m043" chat="group_island" sender="maya" text="zählen lässt es sich ewig ziehen. ernsthaft hör auf"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m044" chat="group_island" sender="beatrice" text="handys weg. passt auf eure schritte auf. beide"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m045" chat="group_island" sender="abigail" text="zähle nicht mehr. gehe nur leise in die leere"
+
+:: ep2_p4_scene3
+@environment location="Zuhause - Schlafzimmer" time="09:05 AM"
+@ui open="dm_kathy"
+@system_message chat="dm_kathy" text="Kathy ist online"
+@online character="kathy"
+@typing character="kathy" duration="10"
+@message id="ep2_p4_m046" chat="dm_kathy" sender="kathy" text="Habe die volle Audiodatei ausgegraben. Sie läuft viel länger als das Schnipsel. Spiele sie jetzt ab."
+@typing character="kathy" duration="6"
+@message id="ep2_p4_m047" chat="dm_kathy" sender="kathy" text="Hör dir das an. Es entlastet Jessica komplett. Sie war an nichts davon beteiligt."
+@delay seconds="6"
+@audio file="ep2_jessica_full_voice.mp3"
+@thought text="das ist jessica. ganze sätze diesmal. sie sagt es selbst. eingesperrt. öffnete die tür nicht. tat nichts davon"
+@if ep2_jessica_cleared == true
+@message id="ep2_p4_m048" chat="dm_kathy" sender="kathy" text="Diese Sprachnachricht beweist es. Jessica war nie der Maulwurf."
+@else
+@message id="ep2_p4_m048" chat="dm_kathy" sender="kathy" text="Die Sprachnachricht entlastet Jessica. Sie war nie der Maulwurf."
+@endif
+@typing character="kathy" duration="10"
+@message id="ep2_p4_m049" chat="dm_kathy" sender="kathy" text="Sie spricht über den Raum. Etwas wurde die Versorgungsleitung entlang gezogen. Sie lebt da unten, aber verletzt."
+@typing character="kathy" duration="10"
+@message id="ep2_p4_m050" chat="dm_kathy" sender="kathy" text="Sie sagt auch, der Maulwurf sitzt direkt im Kreis. Nennt noch keine Namen, aber sie ist sich sicher."
+@thought text="Der Maulwurf ist nah. Nah bei wem? Nah bei der Gruppe? Nah bei der Anlage? Nah bei mir?"
+@typing character="kathy" duration="10"
+@message id="ep2_p4_m051" chat="dm_kathy" sender="kathy" text="Die Mädchen rennen jetzt. Ich höre ihre Stiefel im Versorgungstunnel hallen. Sie schaffen es zum Boot."
+@typing character="kathy" duration="10"
+@message id="ep2_p4_m052" chat="dm_kathy" sender="kathy" text="Ich gehe zurück runter nach Sub-Level B. Muss Jessica finden. Gehe nicht ohne sie weg."
+@delay seconds="4"
+@choice id="ep2_p4_c03"
+  @reply text="Kathy, sei vorsichtig da unten. Finde Jessica. Wir halten diese leitung live."
+    @goto ep2_p4_c03_r1
+  @reply text="Kathy, lass sie für jetzt. Komm einfach raus. Schaffe es mit den anderen zum dock."
+    @goto ep2_p4_c03_r2
+  @choice_locked id="ep2_p4_c03_prem" text="Schicke mir die volle wellenform-datei. ich will die rohen frequenzen selbst prüfen." cost="15"
+    @goto ep2_p4_c03_r3
+:: ep2_p4_c03_r1
+@message id="ep2_p4_m053_r1" chat="dm_kathy" sender="kathy" text="Ich lasse sie nicht. Ich habe ihre Befehle lange genug befolgt. Ich gehe zurück runter."
+@goto ep2_p4_c03_next
+:: ep2_p4_c03_r2
+@message id="ep2_p4_m053_r2" chat="dm_kathy" sender="kathy" text="Kann sie hier nicht mit ihnen gefangen zurücklassen. Mache ich nicht."
+@goto ep2_p4_c03_next
+:: ep2_p4_c03_r3
+@message id="ep2_p4_m053_r3" chat="dm_kathy" sender="kathy" text="Schau dir diese Audio-Spur an. Dieser letzte Sprung dürfte nicht da sein. Etwas oder jemand hat sie getroffen."
+@delay seconds="4"
+@image id="ep2_p4_m054_prem" chat="dm_kathy" sender="kathy" file="doc_jessica_full_waveform.jpg" caption="schallwelle läuft flach bis zum ende. eine plötzliche gezackte spitze schneidet sie mitten im wort ab"
+:: ep2_p4_c03_next
+@typing character="kathy" duration="10"
+@message id="ep2_p4_m055" chat="dm_kathy" sender="kathy" text="Schau dir den Zeitstempel auf der Aufnahme an. 09:04. Das war vor sieben Minuten. Sie hat es gerade erst gemacht. Heute Morgen."
+@typing character="kathy" duration="10"
+@message id="ep2_p4_m056" chat="dm_kathy" sender="kathy" text="Sie lebt gerade jetzt. Sie schickte das vor sieben Minuten. Sie ist immer noch auf dieser Insel."
+@typing character="kathy" duration="10"
+@message id="ep2_p4_m057" chat="dm_kathy" sender="kathy" text="Ich gehe dunkel, um sie zu finden. Ich schreibe, wenn ich es tue. Haltet die Mädchen auf dem Weg zum Boot."
+@system_message chat="dm_kathy" text="Kathy ist offline gegangen"
+
+:: ep2_p4_scene4
+@environment location="Zuhause - Schlafzimmer" time="09:12 AM"
+@ui open="dm_maya"
+@system_message chat="dm_maya" text="Maya ist online"
+@online character="maya"
+@if ep2_maya_trusted_alone == true
+@message id="ep2_p4_m058" chat="dm_maya" sender="maya" text="hey. bist du da? muss dir etwas sagen. privat"
+@else
+@message id="ep2_p4_m058" chat="dm_maya" sender="maya" text="hey. bist du wach? muss allein mit dir reden"
+@endif
+@typing character="maya" duration="6"
+@message id="ep2_p4_m059" chat="dm_maya" sender="maya" text="diese genom-datei auf bea ist total falsch. sie tat das nicht. ich kaufe es nicht"
+@typing character="maya" duration="10"
+@message id="ep2_p4_m060" chat="dm_maya" sender="maya" text="aber ich wende es im kopf hin und her. wenn nicht sie, wer hat es dann wirklich aufgesetzt"
+@typing character="maya" duration="10"
+@message id="ep2_p4_m061" chat="dm_maya" sender="maya" text="ich hasse es, überhaupt darüber nachzudenken. geschweige denn es laut zu sagen. aber schweigen bringt mich um"
+@delay seconds="4"
+@choice id="ep2_p4_c04"
+  @reply text="maya. was auch immer in deinem kopf ist, sag es mir einfach. ich stehe hinter dir"
+    @goto ep2_p4_c04_r1
+  @reply text="maya. wenn du was weißt, spuck es aus. kein raum für geheimnisse gerade"
+    @goto ep2_p4_c04_r2
+:: ep2_p4_c04_r1
+@message id="ep2_p4_m062_r1" chat="dm_maya" sender="maya" text="das bedeutet viel. ich habe nur angst, auf die falsche person zu zeigen. wenn ich falsch liege"
+@set trust_maya = trust_maya + 1
+@goto ep2_p4_c04_next
+:: ep2_p4_c04_r2
+@message id="ep2_p4_m062_r2" chat="dm_maya" sender="maya" text="du hast recht. wir sind darüber hinaus. aber ich kann es immer noch nicht sagen. ich muss mir sicher sein"
+@goto ep2_p4_c04_next
+:: ep2_p4_c04_next
+@typing character="maya" duration="10"
+@message id="ep2_p4_m063" chat="dm_maya" sender="maya" text="ich verspreche, ich sage es dir in der sekunde, wo ich sicher bin. muss nur den kopf freikriegen und eine sekunde gehen"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m064" chat="dm_maya" sender="maya" text="jetzt nahe am service-hall-dock. kann das wasser draußen wirklich hören"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m065" chat="dm_maya" sender="maya" text="gehe eine minute dunkel. nichts falsch. versuche nur alles zu verarbeiten"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m066" chat="dm_maya" sender="maya" text="ernsthaft. danke, dass du mir immer zuhörst"
+@typing character="maya" duration="10"
+@message id="ep2_p4_m067" chat="dm_maya" sender="maya" text="wie auch immer das endet, es wird dinge zerbrechen. egal ob ich recht habe oder total daneben liege"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m068" chat="dm_maya" sender="maya" text="ich schreibe dir, wenn ich mehr weiß. behalte das für uns"
+@system_message chat="dm_maya" text="Maya ist offline gegangen"
+
+:: ep2_p4_scene5
+@environment location="Zuhause - Schlafzimmer" time="09:20 AM"
+@ui open="dm_kai"
+@system_message chat="dm_kai" text="Kai ist online"
+@online character="kai"
+@if ep2_kai_aware_of_gas == true
+@message id="ep2_p4_m069" chat="dm_kai" sender="kai" text="luft am dock hat sich geklärt. ich kann die servicetreppe von hier sehen"
+@else
+@message id="ep2_p4_m069" chat="dm_kai" sender="kai" text="docks frei. servicetreppe direkt in sicht"
+@endif
+@if kai_boat_ready == true
+@message id="ep2_p4_m070" chat="dm_kai" sender="kai" text="rumpf im leerlauf. motor heiß. zwei lichter an. ich sehe sie, wenn sie nah sind"
+@else
+@message id="ep2_p4_m070" chat="dm_kai" sender="kai" text="motor läuft an der bucht. sag ihnen, sie sollen rennen"
+@endif
+@typing character="kai" duration="6"
+@message id="ep2_p4_m071" chat="dm_kai" sender="kai" text="sehe drei figuren an der servicetreppe. schnell. fast da"
+@typing character="kai" duration="6"
+@message id="ep2_p4_m072" chat="dm_kai" sender="kai" text="maximal dreißig sekunden, bis sie den liegeplatz erreichen. motor bleibt heiß"
+@delay seconds="4"
+@choice id="ep2_p4_c05"
+  @reply text="bring sie jetzt an bord, kai. warte auf nichts anderes"
+    @goto ep2_p4_c05_r1
+  @reply text="warte auf kathy, kai. sie ist immer noch unten und sucht nach jessica"
+    @goto ep2_p4_c05_r2
+:: ep2_p4_c05_r1
+@message id="ep2_p4_m073_r1" chat="dm_kai" sender="kai" text="habe sie an bord. abigail zuerst hochgezogen. dann maya. dann beatrice"
+@message id="ep2_p4_m074_r1" chat="dm_kai" sender="kai" text="alle sicher an deck. musste schnell sein. konnte nicht um kathy warten"
+@goto ep2_p4_c05_next
+:: ep2_p4_c05_r2
+@message id="ep2_p4_m073_r2" chat="dm_kai" sender="kai" text="kann nicht auf kathy warten. wind wird übel. wenn ich bleibe, hängen wir alle fest. sie sagte mir, ich soll sie rausholen"
+@message id="ep2_p4_m074_r2" chat="dm_kai" sender="kai" text="alle drei sicher an deck jetzt. kathy traf ihre entscheidung. ich stehe dazu"
+:: ep2_p4_c05_next
+@typing character="kai" duration="10"
+@message id="ep2_p4_m075" chat="dm_kai" sender="kai" text="haben die docks geräumt. anlage hinter uns. wasser beruhigt sich, während wir südwest fahren"
+@typing character="kai" duration="10"
+@message id="ep2_p4_m076" chat="dm_kai" sender="kai" text="abigail weint. maya ist in der decke eingekauert. bea steht am geländer. starrt zurück zu den klippen"
+@typing character="kai" duration="6"
+@message id="ep2_p4_m077" chat="dm_kai" sender="kai" text="fahre zur festland-hafenstadt. dort sind sie aus dem wind"
+@typing character="kai" duration="6"
+@message id="ep2_p4_m078" chat="dm_kai" sender="kai" text="texte dir, wenn wir anlanden. handy nah behalten. ist noch nicht vorbei"
+@typing character="kai" duration="10"
+@message id="ep2_p4_m079" chat="dm_kai" sender="kai" text="denke an leo. und die angelrute, die ich versprochen habe. gott, ich hoffe, er vertraut mir danach immer noch"
+@system_message chat="dm_kai" text="Kai ist offline gegangen"
+
+
+:: ep2_p4_scene5b
+@environment location="Zuhause - Schlafzimmer" time="09:25 AM"
+@ui open="dm_mom"
+@system_message chat="dm_mom" text="Mama ist online"
+@typing character="mom" duration="6"
+@message id="ep2_p4_x1_m01" chat="dm_mom" sender="mom" text="Du warst die ganze Nacht wach. Chloe ist vor etwa einer Stunde erst eingenickt."
+@typing character="mom" duration="6"
+@message id="ep2_p4_x1_m02" chat="dm_mom" sender="mom" text="Hat Bea sich gemeldet? Sie ruft sonst nach der Ankunft an, selbst wenn es spät ist."
+@delay seconds="4"
+@choice id="ep2_p4_c10"
+  @reply text="noch nicht. service ist dort schrecklich. ihr geht es gut, mama."
+    @goto ep2_p4_c10_r1
+  @reply text="das insel-signal ist komplett gestört. das weiß ich gerade."
+    @goto ep2_p4_c10_r2
+:: ep2_p4_c10_r1
+@message id="ep2_p4_x1_m03" chat="dm_mom" sender="mom" text="Du sagst das genau so wie damals, als dein Hamster starb."
+@message id="ep2_p4_x1_m04" chat="dm_mom" sender="mom" text="Ich stelle den Wasserkocher auf. Komm runter und iss etwas. Du klingst hohl durch dieses Telefon."
+@message id="ep2_p4_x1_m05" chat="dm_mom" sender="mom" text="Und sag deiner Schwester, ihr Licht brannte um vier. Vier Uhr morgens ist kein Lernen."
+@goto ep2_p4_c10_next
+:: ep2_p4_c10_r2
+@message id="ep2_p4_x1_m06" chat="dm_mom" sender="mom" text="Danke, dass du mir die Wahrheit sagst."
+@message id="ep2_p4_x1_m07" chat="dm_mom" sender="mom" text="Behalte diesen Teil für uns. Sie hat heute Nacht schon genug versteckt."
+@message id="ep2_p4_x1_m08" chat="dm_mom" sender="mom" text="Ruf mich an in der Sekunde, wenn du etwas hörst. Und iss etwas. Sorgen sind kein Frühstück."
+@goto ep2_p4_c10_next
+:: ep2_p4_c10_next
+@typing character="mom" duration="10"
+@message id="ep2_p4_x1_m09" chat="dm_mom" sender="mom" text="Die Haustür ist offen, falls du frische Luft brauchst. Wander nur nicht weit, Schatz."
+@thought text="sie ist unten und stellt den wasserkocher auf. komplett blind für all das. gott, ich wünschte, sie bliebe so"
+
+:: ep2_p4_scene6
+@environment location="Zuhause - Schlafzimmer" time="09:30 AM"
+@ui open="dm_sister"
+@typing character="sister" duration="10"
+@message id="ep2_p4_m080" chat="dm_sister" sender="sister" text="ich bin immer noch sauer wegen dem spind-foto, das du letzte nacht vor mir versteckt hast. und jetzt explodiert dein gruppenchat schon wieder"
+@typing character="sister" duration="10"
+@message id="ep2_p4_m081" chat="dm_sister" sender="sister" text="du hast geschworen, alles sei fein. bevor ich den umschlag und das namensschild gesehen habe. sag mir nicht, du hältst immer noch sachen zurück"
+@typing character="sister" duration="10"
+@message id="ep2_p4_m082" chat="dm_sister" sender="sister" text="was zum henker geht hier wirklich vor?? füttere mich nicht mit der nächsten lüge. sag mir die wahrheit"
+@if sister_suspicious == true
+@message id="ep2_p4_m083_true" chat="dm_sister" sender="sister" text="ich wusste, dass etwas verkorkst war. ab der sekunde, wo dein handy um drei uhr morgens zu buzzern anfing"
+@else
+@message id="ep2_p4_m083_false" chat="dm_sister" sender="sister" text="ich hätte weiter gedrängt. statt dich es abtun zu lassen"
+@endif
+@if chloe_knows_jess_missing == true
+@message id="ep2_p4_m084" chat="dm_sister" sender="sister" text="und jessica?? du sagtest, sie verschwand. ist sie überhaupt in sicherheit??"
+@else
+@message id="ep2_p4_m084" chat="dm_sister" sender="sister" text="und jessica. wo ist sie. ist sie wirklich okay?? sag mir"
+@endif
+@delay seconds="4"
+@choice id="ep2_p4_c06"
+  @reply text="chloe. es ist schlimm. wirklich schlimm. sie sind in echter gefahr. versuchen, auf einem boot rauszukommen"
+    @goto ep2_p4_c06_r1
+  @reply text="kann jetzt nicht ins detail. ich brauche nur, dass du mama ruhig hältst. bitte"
+    @goto ep2_p4_c06_r2
+:: ep2_p4_c06_r1
+@message id="ep2_p4_m085_r1" chat="dm_sister" sender="sister" text="fein fein. boote. gefahr. was auch immer. ich dichte mit mama ab. aber du schuldest mir danach jedes einzelne detail"
+@message id="ep2_p4_m086_r1" chat="dm_sister" sender="sister" text="ich meine es ernst. jedes letzte wort"
+@goto ep2_p4_c06_next
+:: ep2_p4_c06_r2
+@message id="ep2_p4_m085_r2" chat="dm_sister" sender="sister" text="ich halte mama ruhig. aber ich zuckere nichts. nicht nach dem spind-foto. nope"
+@message id="ep2_p4_m086_r2" chat="dm_sister" sender="sister" text="du erklärst besser alles, wenn du eine sekunde hast. deal?"
+:: ep2_p4_c06_next
+@sound file="door_handle_jiggle.mp3"
+@typing character="sister" duration="6"
+@message id="ep2_p4_m087" chat="dm_sister" sender="sister" text="warte. ich habe gerade etwas draußen an der veranda gehört. der griff hat sich wirklich gedreht"
+@typing character="sister" duration="10"
+@message id="ep2_p4_m088" chat="dm_sister" sender="sister" text="wahrscheinlich nur wind. oder eine streunerkatze. mama ist direkt hier am herd. sie hat sich nicht bewegt"
+@typing character="sister" duration="10"
+@message id="ep2_p4_m089" chat="dm_sister" sender="sister" text="er hat wieder geruckelt. jemand steht direkt draußen. ich beantworte das definitiv nicht"
+@thought text="jemand steht gerade an ihrer haustür. und ich bin meilen entfernt. hilflos"
+@typing character="sister" duration="10"
+@message id="ep2_p4_m090" chat="dm_sister" sender="sister" text="ziehe mama vom glas weg. alle lichter aus. ziehe sie zurück Richtung flur"
+@typing character="sister" duration="10"
+@message id="ep2_p4_m091" chat="dm_sister" sender="sister" text="ruf mich noch nicht zurück. wenn sie einen durchs fenster leuchtenden bildschirm sehen, sind wir erledigt"
+@typing character="sister" duration="10"
+@message id="ep2_p4_m092" chat="dm_sister" sender="sister" text="ich schreibe eine zeile, wenn es sicher ist. texte mich nicht zurück. das licht würde uns verraten"
+@system_message chat="dm_sister" text="Chloe meldet sich nicht mehr"
+
+:: ep2_p4_scene7
+@environment location="Zuhause - Schlafzimmer" time="09:42 AM"
+@ui open="group_island"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m093" chat="group_island" sender="abigail" text="wir haben es wirklich aufs boot geschafft. anlage hinter uns. ich kann nicht aufhören zu zittern"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m094" chat="group_island" sender="maya" text="wir sind sicher. wir sind sicher. sag es weiter. selbst wenn ich es nicht ganz glaube"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m095" chat="group_island" sender="beatrice" text="noch nicht sicher. wir sind auf einem boot auf offenem wasser. sicher ist ein echter hafen"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m096" chat="group_island" sender="abigail" text="bea bitte. lass uns das haben. wir sind aus diesem raum raus. aus dem ganzen albtraum"
+@typing character="beatrice" duration="10"
+@message id="ep2_p4_m097" chat="group_island" sender="beatrice" text="wir sind raus, aber sie haben mich für alles eingerahmt. archiv gewischt. ich kann nichts verdammt beweisen"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m098" chat="group_island" sender="maya" text="wir wissen, du hast es nicht getan. das muss für etwas zählen"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m099" chat="group_island" sender="beatrice" text="ihr wisst es. klar. aber das offizielle system sagt anders. und das bleibt"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m100" chat="group_island" sender="abigail" text="dann fixen wir es. wir finden immer einen ausweg aus diesen messes"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m101" chat="group_island" sender="beatrice" text="ich will nicht streiten. ich bin einfach so verdammt müde"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m102" chat="group_island" sender="maya" text="ruhe dann. wir können alle ruhen. nichts jagt uns hier draußen gerade"
+@sound file="breathing_muffled.mp3"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m103" chat="group_island" sender="abigail" text="warte. hat sonst noch jemand das gerade gehört. wie jemand atmet"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m104" chat="group_island" sender="maya" text="es ist nur der bootsmotor. oder der wind gegen den rumpf. muss es sein"
+@typing character="beatrice" duration="10"
+@message id="ep2_p4_m105" chat="group_island" sender="beatrice" text="nur wasser gegen metall. sonst nichts hier draußen. anlage ist meilen hinter uns"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m106" chat="group_island" sender="abigail" text="es wird lauter... ich glaube echt nicht, dass das wasser ist"
+@thought text="atmen durchs telefon oder den lautsprecher. ich weiß nicht welches. ich weiß nicht, ob jemand auf diesem boot bei ihnen versteckt ist oder ob es von meiner seite kommt"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m107" chat="group_island" sender="maya" text="kai. soll noch jemand auf diesem boot sein"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m108" chat="group_island" sender="beatrice" text="kai ist vorne am steuer. er kann uns über diese wellen nicht hören"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m109" chat="group_island" sender="abigail" text="okay nevermind. es hat aufgehört. hat es wirklich aufgehört"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m110" chat="group_island" sender="maya" text="es hat aufgehört. ich kann es nicht mehr hören. gott sei dank"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m111" chat="group_island" sender="beatrice" text="bleibt direkt nebeneinander. trennt euch nicht auf diesem deck"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m112" chat="group_island" sender="abigail" text="ja ich bin offiziell fertig mit reden über seltsame geräusche auf diesem dummen boot"
+@typing character="maya" duration="4"
+@message id="ep2_p4_m113" chat="group_island" sender="maya" text="bleibe direkt an euch geklebt"
+@typing character="beatrice" duration="4"
+@message id="ep2_p4_m114" chat="group_island" sender="beatrice" text="schhh. hört auf zu reden"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m115" chat="group_island" sender="abigail" text="mache keinen pieps. versuche sehr, nicht in panik zu geraten"
+@typing character="maya" duration="4"
+@message id="ep2_p4_m116" chat="group_island" sender="maya" text="es ist weg. ich höre nichts anderes"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m117" chat="group_island" sender="beatrice" text="wir sind noch nicht sicher. aber alle sind in einem stück"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m118" chat="group_island" sender="abigail" text="fast am hafen. halt einfach durch"
+@typing character="maya" duration="4"
+@message id="ep2_p4_m119" chat="group_island" sender="maya" text="halte so fest, wie meine hände es hergeben"
+
+:: ep2_p4_scene8
+@environment location="Zuhause - Schlafzimmer" time="09:55 AM"
+@ui open="secret_relay"
+@thought text="jetzt nur wir vier. maya außerhalb der schleife. wir brauchen strategie, bevor sie fragt, was los ist. ich hasse jede sekunde, ihr geheimnisse zu bewahren"
+@message id="ep2_p4_m120" chat="secret_relay" sender="kathy" text="Immer noch unten in Sub-Level B. Jessicas Platz geräumt. Sie ist nicht hier, aber ich habe ihre zurückgelassenen Notizen gefunden."
+@message id="ep2_p4_m121" chat="secret_relay" sender="beatrice" text="notizen über was genau"
+@message id="ep2_p4_m122" chat="secret_relay" sender="kathy" text="Sie hat jeden Test aufgeschrieben. Zellen. Gas. Namen. Daten. Sie führte ein volles Log."
+@message id="ep2_p4_m123" chat="secret_relay" sender="abigail" text="klassisch jess. ein tagebuch mit drei stiften zur hand führen. während sie über falsch beschriftete proben besessen ist"
+@message id="ep2_p4_m124" chat="secret_relay" sender="kathy" text="Sie ist komplett aus diesem flügel weg. Überall geprüft. Aber das Logbuch ist hier, zusammen mit einer weiteren Audiodatei."
+@message id="ep2_p4_m125" chat="secret_relay" sender="beatrice" text="spiele diese aufnahme jetzt ab. wir müssen sie hören"
+@message id="ep2_p4_m126" chat="secret_relay" sender="kathy" text="Es spricht nicht Jessica. Es ist ein Mann. Klingt nach Konzern-Sicherheit, die Befehle gibt."
+@message id="ep2_p4_m127" chat="secret_relay" sender="abigail" text="befehle, bea einzurahmen und das ganze archiv zu schrubben"
+@message id="ep2_p4_m128" chat="secret_relay" sender="kathy" text="Alles davon. Die halbe Datei ist beschädigt, aber ich habe genug erwischt."
+@message id="ep2_p4_m129" chat="secret_relay" sender="beatrice" text="schnapp dir journal und band. raus da. boot ist weg. finde einen anderen ausgang"
+@message id="ep2_p4_m130" chat="secret_relay" sender="kathy" text="Kein anderer Ausweg. Kai hat den einzigen Transport. Ich gehe nicht weg, ohne Jessica zu finden."
+@message id="ep2_p4_m131" chat="secret_relay" sender="abigail" text="du kannst nicht jeden retten, kathy. bring dich erst in sicherheit. wir finden einen weg zurück"
+@message id="ep2_p4_m132" chat="secret_relay" sender="kathy" text="Ich bleibe hier. Das ist final. Lass die anderen nur wissen, dass ich tiefer grabe."
+@message id="ep2_p4_m133" chat="secret_relay" sender="beatrice" text="lass maya vorerst da raus. sie ist zu aufgedreht"
+@message id="ep2_p4_m134" chat="secret_relay" sender="kathy" text="Einverstanden. Halte sie von diesem Kanal fern. Sie ist zerbrechlich und muss ruhig bleiben."
+@message id="ep2_p4_m135" chat="secret_relay" sender="abigail" text="jessica sagte, der maulwurf ist jemand direkt hier bei uns. also müssen wir rausfinden, wer es ist"
+@message id="ep2_p4_m136" chat="secret_relay" sender="beatrice" text="wir brauchen echte fakten. die antworten sind nicht in diesem buch. sie sind bei dem, der das inszeniert hat"
+@message id="ep2_p4_m137" chat="secret_relay" sender="kathy" text="Ich melde mich, wenn ich sie aufgespürt habe. Haltet alle sicher. Behandelt Journal und Audio als unser Druckmittel."
+@message id="ep2_p4_m138" chat="secret_relay" sender="kathy" text="Erreicht das Festland. Findet einen sicheren Ort. Dann kartieren wir den nächsten Schritt."
+@message id="ep2_p4_m139" chat="secret_relay" sender="beatrice" text="kai fährt zur hafenstadt. wir sollten dort außer reichweite sein"
+@message id="ep2_p4_m140" chat="secret_relay" sender="abigail" text="fühlt sich kaum sicher an, wenn die ratte auf genau diesem boot noch atmet"
+@message id="ep2_p4_m141" chat="secret_relay" sender="kathy" text="Gib ihm einfach Zeit. Die Wahrheit wird herauskommen."
+@ui open="group_island"
+
+:: ep2_p4_scene9
+@environment location="Zuhause - Schlafzimmer" time="10:05 AM" network="JAMMER"
+@ui open="group_island"
+@thought text="tote ruhe auf der leitung. viel zu leise. die mädchen sind auf dem wasser, kathy ist unten eingeschlossen, und chloe sitzt zuhause. etwas wird gleich platzen."
+@sound file="static_glitch.mp3"
+@system_message chat="group_island" text="Signalstörung erkannt: Teil-Jammer aktiv"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m142" chat="group_island" sender="abigail" text="freakt sonst noch jemandes handy gerade aus. mein bildschirm blinkt immer zu rauschen"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m143" chat="group_island" sender="maya" text="ja meins auch. die tipp-punkte frieren immer ein. dann poppen sie zurück"
+@typing character="beatrice" duration="10"
+@message id="ep2_p4_m144" chat="group_island" sender="beatrice" text="teil-jammer. sie würgen unser signal. noch nicht voll verriegelt"
+@delay seconds="4"
+@choice id="ep2_p4_c09"
+  @reply text="dann verschwende keine sekunde. direkt zum hafen, alle drei."
+    @goto ep2_p4_c09_r1
+  @reply text="bleibt zusammen und haltet diesen kanal am leben. ich will null ruhe."
+    @goto ep2_p4_c09_r2
+:: ep2_p4_c09_r1
+@message id="ep2_p4_c09_m1" chat="group_island" sender="beatrice" text="hafen also. los geht's"
+@goto ep2_p4_c09_next
+:: ep2_p4_c09_r2
+@message id="ep2_p4_c09_m2" chat="group_island" sender="abigail" text="kein pieps. kristallklar auf meiner seite"
+@goto ep2_p4_c09_next
+:: ep2_p4_c09_next
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m145" chat="group_island" sender="abigail" text="also wir haben wie zwei minuten. was machen wir mit denen"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m146" chat="group_island" sender="beatrice" text="erreicht den hafen. erreicht das boot. das ist buchstäblich alles, was zählt"
+@delay seconds="4"
+@choice id="ep2_p4_c07"
+  @reply text="texte alle jetzt. signal fällt ab. zum hafen"
+    @goto ep2_p4_c07_r1
+  @reply text="ruf chloe jetzt an. sie muss wissen, dass der feed ausfällt, bevor sie zurückschreibt"
+    @goto ep2_p4_c07_r2
+:: ep2_p4_c07_r1
+@message id="ep2_p4_m147_r1" chat="group_island" sender="beatrice" text="beeilt euch und erreicht die hafenstadt. kai wartet dort"
+@message id="ep2_p4_m148_r1" chat="group_island" sender="maya" text="ich klebe auf diesem sitz, bis kai sagt, wir sind gut. lasse diese decke für nichts los"
+@goto ep2_p4_c07_next
+:: ep2_p4_c07_r2
+@message id="ep2_p4_m147_r2" chat="group_island" sender="beatrice" text="texte chloe jetzt. köpfe unten. schieben zum hafen"
+@message id="ep2_p4_m148_r2" chat="group_island" sender="abigail" text="service stirbt schnell. mein bildschirm fühlt sich heiß an"
+:: ep2_p4_c07_next
+@sound file="static_glitch.mp3"
+@system_message chat="group_island" text="Signalstörung nimmt zu: Teil-Jammer aktiv"
+@typing character="maya" duration="6"
+@message id="ep2_p4_x2_m01" chat="group_island" sender="maya" text="war das ein horn? sage mir, du hast es auch gehört"
+@typing character="abigail" duration="4"
+@message id="ep2_p4_x2_m02" chat="group_island" sender="abigail" text="das ist kai. boot für hallo. entspann dich"
+@typing character="maya" duration="6"
+@message id="ep2_p4_x2_m03" chat="group_island" sender="maya" text="sage dem horn, ich sagte hallo zurück. laut genug für die fische"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m149" chat="group_island" sender="abigail" text="mein bildschirm spackt aus. ich kann kaum mein eigenes tippen sehen"
+@typing character="maya" duration="4"
+@message id="ep2_p4_m150" chat="group_island" sender="maya" text="ich kann deine nachrichten immer noch lesen. gerade so"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m151" chat="group_island" sender="beatrice" text="zusammenbleiben. nicht trennen. kai sagt zehn minuten bis zum dock"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m152" chat="group_island" sender="abigail" text="zehn minuten. wir schaffen zehn minuten. wir haben die insel überlebt. wir schaffen das"
+@typing character="maya" duration="4"
+@message id="ep2_p4_m153" chat="group_island" sender="maya" text="wir haben schlimmeres überlebt. sicher"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m154" chat="group_island" sender="beatrice" text="der jammer spitzt sich zu. wenn wir jetzt offline gehen, fliegen wir blind"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m155" chat="group_island" sender="abigail" text="sag das nicht laut. wir haben gerade erst signal zurück"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m156" chat="group_island" sender="maya" text="verbindung verblasst. aber wir sind direkt hier"
+@typing character="beatrice" duration="4"
+@message id="ep2_p4_m157" chat="group_island" sender="beatrice" text="haltet durch. fast am hafen"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m158" chat="group_island" sender="abigail" text="fast. ich höre das holz gegen die pfosten knarren"
+@typing character="maya" duration="4"
+@message id="ep2_p4_m159" chat="group_island" sender="maya" text="fast da. wir sind fast da"
+
+:: ep2_p4_scene10
+@environment location="Zuhause - Schlafzimmer" time="10:15 AM" network="JAMMER"
+@ui open="group_island"
+@thought text="die verbindung fällt aus. bildschirm reißt direkt in der mitte. kann nicht durch diese wand drücken. muss diese letzte rauskriegen"
+@if final_text_to_chloe == true
+@message id="ep2_p4_m160" chat="dm_sister" sender="sister" text="ich weiß, du bist immer noch auf der leitung. ich sehe es ausfallen"
+@else
+@message id="ep2_p4_m160" chat="dm_sister" sender="sister" text="hallo?? mein bildschirm macht auch komische sachen. antworte mir"
+@endif
+@sound file="signal_lost_tone.mp3"
+@system_message chat="group_island" text="Signal verschlechtert sich: Teil-Jammer"
+@typing character="beatrice" duration="6"
+@message id="ep2_p4_m161" chat="group_island" sender="beatrice" text="legen gerade im hafen an. alle vom rumpf. wir haben es geschafft"
+@typing character="abigail" duration="6"
+@message id="ep2_p4_m162" chat="group_island" sender="abigail" text="wir haben es wirklich geschafft... ich fange gleich wieder an zu weinen"
+@typing character="maya" duration="6"
+@message id="ep2_p4_m163" chat="group_island" sender="maya" text="wir haben es geschafft. wir sind wirklich von dem ding runter. wir sind sicher"
+@delay seconds="4"
+@choice id="ep2_p4_c08"
+  @reply text="ich bin genau hier. halte durch. texte mir in der sekunde wo du einen balken zurückbekommst."
+    @goto ep2_p4_c08_r1
+  @reply text="bleibt nah zusammen. haltet eure handys live. keiner von euch fällt ab."
+    @goto ep2_p4_c08_r2
+:: ep2_p4_c08_r1
+@message id="ep2_p4_m164_r1" chat="group_island" sender="beatrice" text="sobald wir einen balken fangen, lasse ich es dich wissen. versprochen"
+@message id="ep2_p4_m165_r1" chat="group_island" sender="abigail" text="sende buchstäblich nur einen punkt oder irgendwas, um zu beweisen, dass wir okay sind"
+@goto ep2_p4_c08_next
+:: ep2_p4_c08_r2
+@message id="ep2_p4_m164_r2" chat="group_island" sender="maya" text="ja wir bleiben direkt hier. ich verspreche"
+@message id="ep2_p4_m165_r2" chat="group_island" sender="abigail" text="null ruhe erlaubt. nope. wir reden ohne pause"
+:: ep2_p4_c08_next
+@typing character="beatrice" duration="4"
+@system_message chat="group_island" text="Tipp-Anzeige hängt: Beatrice"
+@thought text="dieser tipp-punkt hängt fest. signal fällt wieder ab. letzte nachricht hängt einfach halb fertig da. keine ahnung was sie zu tippen versuchte."
+@typing character="abigail" duration="4"
+@system_message chat="group_island" text="Tipp-Anzeige hängt: Abigail"
+@typing character="maya" duration="4"
+@system_message chat="group_island" text="Tipp-Anzeige hängt: Maya"
+@system_message chat="group_island" text="Verbindung verloren"
+@thought text="blasen eingefroren. verbindung tot. derselbe verbindung-verloren-bildschirm wie vorher. nur diesmal weiß ich, sie sind wirklich da draußen"
+@thought text="bea eingerahmt. jessica versteckt sich. die maulwürfin läuft immer noch herum. sub-level-b-dateien. diese b.h.-aufnahme. chloe zuhause mit jemand der klopft. und ich sitze hier und starre auf einen toten bildschirm."
+@thought text="signal ist weg. kapitel ist fertig. aber wir sind noch nirgendwo fertig. es hält einfach den atem an. und ich lege dieses handy nicht weg."
+@autosave slot="ep2_complete"
+@unlock_achievement id="ach_ep2_clear" title="Nebenwirkungen" description="Episode 2 abgeschlossen."
+@fade_out duration="2"
+@end_scene title="ENDE VON EPISODE 2: NEBENWIRKUNGEN" next_episode="episode_03_part_1.ntb"

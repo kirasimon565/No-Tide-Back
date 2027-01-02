@@ -28,6 +28,18 @@ void main() {
     await IsarService.open();
   });
 
+  setUp(() async {
+    // **History carries across episodes now — so it carries across tests too.**
+    // A line delivered by one test ('two, first' in 'handing the gate back...')
+    // is checkpointed into the shared store, and the next test's provider
+    // hydrates from it. The hand-off used to wipe the store, which hid the
+    // leak; the wipe is gone because Episode 2 continues Episode 1's chats by
+    // design, so each test here seeds the empty conversation it means to
+    // assert on. ('a hand-off keeps the previous episode conversation' writes
+    // its own history into the store after this runs.)
+    await IsarService.instance.saveMessages('group_island', <ChatMessage>[]);
+  });
+
   const Map<int, List<String>> twoEpisodeSeason = <int, List<String>>{
     1: <String>['gate_e1_1.ntb', 'gate_e1_2.ntb'],
     2: <String>['gate_e2_1.ntb', 'gate_e2_2.ntb'],
@@ -225,6 +237,113 @@ void main() {
         reason: 'and must not re-park a different chapter');
   });
 
+  test('the hand-off parks behind both gates, assemble then arrival', () async {
+    final NtbProgram program = await programFor(twoEpisodeSeason);
+    final int ending =
+        program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
+
+    await IsarService.instance.saveActive(
+      GameSaveState.fresh.copyWith(
+        instructionPointerIndex: ending,
+        partNumber: 2,
+        episodeNumber: 1,
+        variables: <String, dynamic>{'episode_complete': true},
+      ),
+    );
+
+    final ProviderContainer container = ProviderContainer();
+    final ProviderSubscription<GameScreenState> keep =
+        container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+    addTearDown(() {
+      keep.close();
+      container.dispose();
+    });
+    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+    notifier.seasonScripts = twoEpisodeSeason;
+
+    await notifier.resume(program: program);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(notifier.state.openingEpisode, 2);
+    expect(notifier.state.arrivedEpisode, 2,
+        reason: 'the arrival announcement is parked behind the assemble gate');
+
+    // Assemble first: lifting it reveals the announcement, and the chapter
+    // still must not talk.
+    notifier.finishAssemble();
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(notifier.state.openingEpisode, isNull);
+    expect(notifier.state.arrivedEpisode, 2);
+    expect(
+      notifier.messagesFor('group_island').map((ChatMessage m) => m.bodyText),
+      isNot(contains('two, first')),
+      reason: 'the chapter talks only after BOTH gates',
+    );
+
+    // Dismissing the announcement is the player's "begin".
+    notifier.beginArrival();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(notifier.state.arrivedEpisode, isNull);
+    final List<String> bodies = notifier
+        .messagesFor('group_island')
+        .map((ChatMessage m) => m.bodyText)
+        .toList();
+    expect(bodies.where((String b) => b == 'two, first').length, 1);
+  });
+
+  test('a hand-off keeps the previous episode conversation', () async {
+    final NtbProgram program = await programFor(twoEpisodeSeason);
+    final int ending =
+        program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
+
+    // Episode 1 history on disk, as a finished run left it.
+    await IsarService.instance.saveMessages('group_island', <ChatMessage>[
+      ChatMessage(
+        scriptMessageId: 'gate_ep1_line',
+        threadId: 'group_island',
+        senderId: 'abigail',
+        messageType: MessageType.text,
+        bodyText: 'one, still here',
+        sequenceOrder: 42,
+        inGameTimestamp: '1:00 AM',
+      ),
+    ]);
+    await IsarService.instance.saveActive(
+      GameSaveState.fresh.copyWith(
+        instructionPointerIndex: ending,
+        partNumber: 2,
+        episodeNumber: 1,
+        variables: <String, dynamic>{'episode_complete': true},
+      ),
+    );
+
+    final ProviderContainer container = ProviderContainer();
+    final ProviderSubscription<GameScreenState> keep =
+        container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+    addTearDown(() {
+      keep.close();
+      container.dispose();
+    });
+    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+    notifier.seasonScripts = twoEpisodeSeason;
+
+    await notifier.resume(program: program);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(
+      notifier.messagesFor('group_island').map((ChatMessage m) => m.bodyText),
+      contains('one, still here'),
+      reason: 'Episode 2 continues the conversation; it does not wipe it',
+    );
+
+    notifier.beginEpisode();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(
+      notifier.messagesFor('group_island').map((ChatMessage m) => m.bodyText),
+      containsAll(<String>['one, still here', 'two, first']),
+    );
+  });
+
   group('the announcement', () {
     test('is not news on a device that has never been told anything', () {
       expect(
@@ -274,14 +393,35 @@ void main() {
       // a phone and every file came back present in CI, because CI runs in the repo where
       // `assets/` is a folder. This is the same call the assemble screen makes, with no
       // injected `load` and no injected probe — so it fails the way a device would.
-      final EpisodeReadiness readiness =
-          await EpisodeReadiness.inspect(AppConfig.currentEpisode);
+      final EpisodeReadiness readiness = await EpisodeReadiness.inspect(1);
 
       // These four scripts name 47 unique resolver paths, including their
       // media, character portraits, video and sound cues. Missing assets stay
-      // a separate hard failure below.
+      // a separate hard failure below. (48 -> 47: the Part 1 window photo now
+      // sends photo_window_abigail_back.jpg, which Part 3 already counted,
+      // retiring img_abigail_red_flowers.jpg from the inventory.)
       expect(readiness.total, 47,
           reason: 'the Episode 1 script media inventory changed; review it explicitly');
+      expect(readiness.unreadable, isEmpty,
+          reason: 'the scripts the app ships must parse');
+      expect(readiness.missing, isEmpty,
+          reason: 'missing from the real bundle (${readiness.missing.length}): '
+              '${readiness.missing.join(', ')}');
+      expect(readiness.isWhole, isTrue,
+          reason: 'a chapter that cannot assemble cannot be opened: ${readiness.label}');
+      expect(readiness.bytes, greaterThan(1024 * 1024),
+          reason: 'the size comes from the loaded bytes, not a filesystem stat');
+    });
+
+    test('episode 2 assembles from the real bundle it ships in', () async {
+      // Episode 2's inventory, pinned the same way Episode 1's is above: its
+      // four scripts name 29 unique resolver paths. A change here means the
+      // media inventory moved \u2014 review it explicitly. (28 -> 29: the Part 1 c14 premium photo
+      // choice now delivers img_beatrice_dresser_door.jpg instead of
+      // promising a photo that never arrived.)
+      final EpisodeReadiness readiness = await EpisodeReadiness.inspect(2);
+      expect(readiness.total, 29,
+          reason: 'the Episode 2 script media inventory changed; review it explicitly');
       expect(readiness.unreadable, isEmpty,
           reason: 'the scripts the app ships must parse');
       expect(readiness.missing, isEmpty,

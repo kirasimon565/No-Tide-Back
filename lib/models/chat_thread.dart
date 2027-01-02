@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/i18n/app_localizations.dart';
+
 /// The nine simulated phone threads. The ids are the exact `chat="..."` values
 /// used by the .ntb scripts and must not change.
 enum ChatCategory { island, home }
@@ -127,7 +129,7 @@ abstract final class ChatThreads {
   static const List<ChatThread> seed = <ChatThread>[
     ChatThread(
       threadId: 'group_island',
-      displayName: 'Sector Four / Island Group',
+      displayName: 'Island Group',
       avatarAsset: null,
       category: ChatCategory.island,
       isGroup: true,
@@ -232,8 +234,27 @@ abstract final class ChatThreads {
     return null;
   }
 
-  static String displayNameFor(String threadId) =>
-      byId(threadId)?.displayName ?? (threadId == 'system' ? 'SYSTEM' : threadId);
+  /// The name to show for [threadId]. Without [l10n] this is the seed copy;
+  /// with it, the handful of names that are app chrome rather than a person's
+  /// name (the group, Mom, Chloe (Sister), the system thread) resolve in the
+  /// reader's language. Character names stay as the scripts spell them.
+  static String displayNameFor(String threadId, [AppLocalizations? l10n]) {
+    if (l10n != null) {
+      final String? key = switch (threadId) {
+        'group_island' => 'thread.group_name',
+        'dm_mom' => 'thread.mom',
+        'dm_sister' => 'thread.sister',
+        'system' => 'thread.system',
+        _ => null,
+      };
+      if (key != null) {
+        final String value = l10n.t(key);
+        if (value != key) return value;
+      }
+    }
+    return byId(threadId)?.displayName ??
+        (threadId == 'system' ? 'SYSTEM' : threadId);
+  }
 
   /// `dm_abigail` -> `abigail`; `group_island` -> `group_island`.
   static String characterForThread(String threadId) =>

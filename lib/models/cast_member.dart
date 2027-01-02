@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/i18n/app_localizations.dart';
+
 /// One line of a character's dossier.
 ///
 /// The profile screen renders these as labelled rows, so a bio reads like a
@@ -100,6 +102,55 @@ class CastMember {
 
   /// What that line becomes once [secretFlag] is true.
   final String secretRevealed;
+
+  /// This member with every player-facing line in [l10n]'s language.
+  ///
+  /// The directory copy stays the baked fallback: a missing key keeps the
+  /// English rather than printing the key. Labels, ids and the secret flag
+  /// are logic, not copy, and never move.
+  CastMember localized(AppLocalizations l10n) {
+    String pick(String suffix, String fallback) {
+      if (fallback.isEmpty) return fallback;
+      final String key = 'cast.$id.$suffix';
+      final String value = l10n.t(key);
+      return value == key ? fallback : value;
+    }
+
+    return CastMember(
+      id: id,
+      name: name,
+      role: pick('role', role),
+      tagline: pick('tagline', tagline),
+      bio: pick('bio', bio),
+      fields: <CastField>[
+        for (final CastField field in fields)
+          CastField(
+            field.label,
+            pick(
+              switch (field.label.toUpperCase()) {
+                'ROLE' => 'field_role',
+                'BASED' => 'field_based',
+                'THEN' => 'field_then',
+                'NOW' => 'field_now',
+                _ => 'field_${field.label.toLowerCase()}',
+              },
+              field.value,
+            ),
+          ),
+      ],
+      pronouns: pick('pronouns', pronouns),
+      age: age,
+      voice: voice == null ? null : pick('voice', voice!),
+      isHome: isHome,
+      relation: pick('relation', relation),
+      lastSeen: pick('last_seen', lastSeen),
+      wristband: pick('wristband', wristband),
+      bioMore: pick('bio_more', bioMore),
+      secretPrompt: pick('secret_prompt', secretPrompt),
+      secretFlag: secretFlag,
+      secretRevealed: pick('secret_revealed', secretRevealed),
+    );
+  }
 
   /// Stable key for the dossier's accent colour.
   String get accentKey => id;

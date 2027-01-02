@@ -23,9 +23,29 @@ void main() {
             in Directory('assets/scripts').listSync())
           if (entity is File && entity.path.endsWith('.ntb')) entity.path,
       ]..sort();
-      final List<String> declared = <String>[...AppConfig.allScripts]..sort();
+      // Locale files are declared in localizedEpisodeScripts and are
+      // structural twins of the EN canonicals (parity-gated in CI), so they
+      // belong to the declared set, not to "undeclared dead content".
+      final List<String> declared = <String>[
+        ...AppConfig.allScripts,
+        for (final Map<int, List<String>> byEpisode
+            in AppConfig.localizedEpisodeScripts.values)
+          for (final List<String> files in byEpisode.values) ...files,
+      ]..sort();
       expect(declared, equals(onDisk),
           reason: 'AppConfig.episodeScripts and assets/scripts disagree');
+      // A locale set must cover exactly the EN parts of its episode: a part
+      // missing from the declaration would silently fall back to EN.
+      for (final MapEntry<String, Map<int, List<String>>> entry
+          in AppConfig.localizedEpisodeScripts.entries) {
+        for (final MapEntry<int, List<String>> episode
+            in entry.value.entries) {
+          expect(AppConfig.episodeScripts[episode.key],
+              hasLength(episode.value.length),
+              reason:
+                  '${entry.key} episode ${episode.key} must localize the same parts as EN');
+        }
+      }
     });
 
     test('part numbers are global and contiguous from 1', () {

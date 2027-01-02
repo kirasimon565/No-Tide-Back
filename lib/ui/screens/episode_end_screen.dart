@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_config.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/episode_wait_provider.dart';
 import '../../providers/game_state_provider.dart';
@@ -14,9 +16,11 @@ import '../widgets/notification_banner.dart' show rootNavigatorKey;
 import '../widgets/dossier_header.dart';
 import '../widgets/episode_stinger.dart';
 import '../widgets/ntb_status_bar.dart';
-import 'phone_inbox_screen.dart';
+import 'phone_home_screen.dart';
 import '../widgets/store_modal_sheet.dart';
 import 'episode_waiting_screen.dart';
+import '../widgets/chat_room_screen_route.dart';
+import '../widgets/cinematic_episode_widgets.dart';
 
 /// Opens the stinger the moment `@end_scene` raises an ending.
 ///
@@ -100,7 +104,13 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
     ref.listenManual<EpisodeEnding?>(
       gameStateProvider.select((GameScreenState state) => state.ending),
       (EpisodeEnding? previous, EpisodeEnding? next) {
-        if (next == null) return;
+        if (next == null) {
+          // The ending cleared (a hand-off, a replay): the next finished
+          // episode in this session is a new ending and must raise its own
+          // stinger. Keyed forever, the gate would swallow it silently.
+          _shownFor = null;
+          return;
+        }
         // One stinger per ending. A resumed finished save lands here again, and
         // re-opening it on every change would trap the player on black.
         _openStinger('${next.title}|${next.nextEpisode}');
@@ -127,7 +137,9 @@ class _EpisodeEndScreenGateState extends ConsumerState<EpisodeEndScreenGate> {
 ///   `@fade_in` + `@show_text` × 3        → NO TIDE BACK → the next episode's
 ///                                          title … → "on its way", then "hang in
 ///                                          there until the next episode."
-///   `@fade_out duration="2"`             → hand off to the waiting screen
+///                                          → the cliffhanger card (signal lost,
+///                                          last known locations), then the waiting
+///                                          screen on the player's tap
 ///
 /// The cards are the ones the interpreter captured from the script (see
 /// [GameScreenState.showTextCards]); [defaultStingerCards] is the fallback for a
@@ -142,6 +154,7 @@ class EpisodeEndScreen extends ConsumerStatefulWidget {
 class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
   bool _synced = false;
   bool _stingerDone = false;
+  bool _showCliffhanger = false;
   bool _forceSyncStarted = false;
 
   @override
@@ -165,20 +178,46 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     }
   }
 
-  void _openWaitingHub() {
+  /// The stinger cards are done. The cliffhanger card holds the screen —
+  /// signal lost, everyone accounted for — until the player chooses to move
+  /// on; the hand-off that follows is the one this screen always made.
+  void _enterCliffhanger() {
+    if (!mounted || _stingerDone || _showCliffhanger) return;
+    setState(() => _showCliffhanger = true);
+  }
+
+  Future<void> _openWaitingHub() async {
     if (!mounted || _stingerDone) return;
     setState(() => _stingerDone = true);
     final EpisodeEnding? ending = ref.read(gameStateProvider).ending;
     // **Where the stinger hands off depends on whether there is a chapter to hand
     // to.** This used to always open the waiting relay, which is right only at the
-    // end of the installed season. With a later episode installed, the hand-off has
-    // already opened it (see `_startNextEpisode`), and sending the player to the
-    // waiting screen instead would park them in front of "the next chapter is on its
-    // way" about the chapter they were just moved into.
-    if (AppConfig.hasNextEpisode) {
+    // end of the installed season. With a later episode installed, the player
+    // belongs in that chapter — but the hand-off itself (`_startNextEpisode`)
+    // only runs inside `resume()`, which the title screen's Continue button and
+    // a cold start call, and which nothing in a live session reached. The button
+    // said BEGIN THE NEXT CHAPTER and delivered the player to Phone Home with
+    // the finished episode's inbox still on screen and no way into the next
+    // chapter short of backing out to the title. So run the resume here: it
+    // reads the checkpoint this ending just wrote, hands off, and parks the new
+    // chapter behind its assemble screen (`openingEpisode`), which the overlay
+    // host shows above Phone Home when we land there.
+    //
+    // The question is "does a chapter follow the one just finished", not
+    // `hasNextEpisode` — that one asks what follows the *newest installed*
+    // episode, so it is false whenever Episode 2 is the newest thing shipped,
+    // including at the end of Episode 1. Asked of the season, the hand-off
+    // branch could never run; asked of the cleared episode, it runs exactly
+    // when there is somewhere to hand off to.
+    final int clearedEpisode =
+        ref.read(gameStateProvider.notifier).playerEpisode;
+    if (AppConfig.hasInstalledAfter(clearedEpisode)) {
+      await ref.read(gameStateProvider.notifier).resume();
+      if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (BuildContext _) => const PhoneInboxScreen(),
+          settings: const RouteSettings(name: 'phone'),
+          builder: (BuildContext _) => const PhoneHomeScreen(),
         ),
         (Route<dynamic> route) => route.isFirst,
       );
@@ -194,7 +233,7 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
     final GameScreenState game = ref.watch(gameStateProvider);
 
     final List<StingerCard> cards = game.showTextCards.isEmpty
-        ? defaultStingerCards
+        ? stingerCardsFor(context.l10n)
         : game.showTextCards
             .map(
               (ShowTextLine line) => StingerCard(
@@ -224,14 +263,208 @@ class _EpisodeEndScreenState extends ConsumerState<EpisodeEndScreen> {
         AppConfig.episode(clearedEpisode).achievementId ?? 'ach_ep1_clear';
     final bool cleared = game.achievements.contains(clearedId);
 
+    if (_showCliffhanger) {
+      return _EpisodeEndCliffhanger(onContinue: _openWaitingHub);
+    }
+
     return EpisodeStinger(
       cards: cards,
       synced: _synced,
       showAchievementToast: cleared,
       achievementTitle: cleared ? AppConfig.episodeLabel(clearedEpisode) : null,
-      achievementDescription:
-          cleared ? 'Completed ${AppConfig.episodeLabel(clearedEpisode)}.' : null,
-      onFinished: _openWaitingHub,
+      achievementDescription: cleared
+          ? context.l10n.tf(
+              'episode_end.completed_desc',
+              <String, Object?>{
+                'label': AppConfig.episodeLabel(clearedEpisode),
+              },
+            )
+          : null,
+      onFinished: _enterCliffhanger,
+    );
+  }
+}
+
+/// The cliffhanger card the stinger lands on: the moment the signal dies,
+/// named in the transition screens' one shared voice. Relay offline, the
+/// finished episode stamped complete, everyone accounted for under
+/// LAST KNOWN LOCATIONS, and the two severed connections left below as an
+/// open log the player can still reach into. Moving on is [_EpisodeEndScreenState]'s
+/// original hand-off, untouched.
+class _EpisodeEndCliffhanger extends ConsumerWidget {
+  const _EpisodeEndCliffhanger({required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  Future<void> _openThread(
+    BuildContext context,
+    WidgetRef ref,
+    String threadId,
+  ) async {
+    ref.read(gameStateProvider.notifier).openThread(threadId);
+    await Navigator.of(context).push(chatRoomRoute(threadId, readOnly: true));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final EpisodeWaitState wait = ref.watch(episodeWaitProvider);
+    final List<CharacterStatus> statuses =
+        EpisodeWaitConfig.statusFor(wait.completedEpisodeNumber);
+    final String completedLabel =
+        AppConfig.episodeLabel(wait.completedEpisodeNumber);
+
+    return Scaffold(
+      backgroundColor: CinematicEpisode.bg,
+      body: Stack(
+        children: <Widget>[
+          SafeArea(
+            child: Column(
+              children: <Widget>[
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 26, 24, 12),
+              children: <Widget>[
+                Text(
+                  context.tr('relay.banner'),
+                  style: CinematicEpisode.display(
+                    19,
+                    CinematicEpisode.red,
+                    letterSpacing: 1.4,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.tr('relay.awaiting'),
+                  style: CinematicEpisode.body(
+                    14,
+                    CinematicEpisode.grey,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  children: <Widget>[
+                    const Icon(
+                      Icons.check_rounded,
+                      size: 15,
+                      color: CinematicEpisode.green,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.l10n.tf(
+                          'episode_end.completed_line',
+                          <String, Object?>{'label': completedLabel},
+                        ),
+                        style: CinematicEpisode.body(
+                          15,
+                          CinematicEpisode.green,
+                          weight: FontWeight.w600,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 1,
+                  color: CinematicEpisode.green.withValues(alpha: 0.35),
+                ),
+                const SizedBox(height: 26),
+                Text(
+                  context.tr('episode_end.locations'),
+                  style: CinematicEpisode.display(
+                    13,
+                    CinematicEpisode.white,
+                    letterSpacing: 2.6,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                EpisodeStatusGrid(
+                  statuses: statuses,
+                  onOpenThread: (String threadId) =>
+                      _openThread(context, ref, threadId),
+                ),
+                const SizedBox(height: 26),
+                for (final CharacterStatus status in statuses.take(2)) ...<Widget>[
+                  Text(
+                    switch (status.condition.toUpperCase()) {
+                      'SIGNAL LOST' =>
+                        context.tr('episode_end.condition_signal_lost'),
+                      'CONNECTION SEVERED' => context
+                          .tr('episode_end.condition_connection_severed'),
+                      'UNREACHABLE' =>
+                        context.tr('episode_end.condition_unreachable'),
+                      'STANDING BY' =>
+                        context.tr('episode_end.condition_standing_by'),
+                      'UNAWARE' => context.tr('episode_end.condition_unaware'),
+                      'ALIVE — UNREACHABLE' => context
+                          .tr('episode_end.condition_alive_unreachable'),
+                      _ => status.condition.toUpperCase(),
+                    },
+                    style: CinematicEpisode.display(
+                      13,
+                      CinematicEpisode.red,
+                      letterSpacing: 1.8,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (status.threadId != null)
+                    GestureDetector(
+                      onTap: () =>
+                          _openThread(context, ref, status.threadId!),
+                      behavior: HitTestBehavior.opaque,
+                      child: Text(
+                        context.tr('episode_end.open_log'),
+                        style: CinematicEpisode.body(
+                          12,
+                          CinematicEpisode.grey,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 18),
+                ],
+                Text(
+                  context.tr('episode_end.signal_dead'),
+                  textAlign: TextAlign.center,
+                  style: CinematicEpisode.body(
+                    12,
+                    CinematicEpisode.grey,
+                    height: 1.3,
+                    style: FontStyle.italic,
+                  ),
+                ),
+                  ],
+                ),
+              ),
+              // The way forward is pinned to the bottom safe area: at
+              // 360x640 the DE/FR headers wrap to two lines and would
+              // otherwise push the only exit below the fold.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 18),
+                child: CinematicOutlineButton(
+                  // The cleared episode's successor, not the season's: see
+                  // `_openWaitingHub`. With Episode 2 the newest installed
+                  // chapter, `hasNextEpisode` would label Episode 1's ending
+                  // as the season finale.
+                  label: AppConfig.hasInstalledAfter(
+                          wait.completedEpisodeNumber)
+                      ? context.tr('episode_end.next_chapter')
+                      : context.tr('episode_end.open_relay'),
+                  onPressed: onContinue,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Positioned.fill(child: FilmGrainOverlay()),
+        ],
+      ),
     );
   }
 }
@@ -257,18 +490,11 @@ class EpisodeEndSummary extends ConsumerWidget {
           child: Column(
             children: <Widget>[
               NtbStatusBar(
-                game: ref.watch(gameStateProvider),
-                coins: ref.watch(economyProvider).coins,
-                onStore: () => showStoreModalSheet(
-                  context,
-                  focusMultimedia: !ref.read(economyProvider).multimediaUnlocked,
-                ),
-                onClose: () => Navigator.of(context).maybePop(),
-              ),
+                game: ref.watch(gameStateProvider)),
               SizedBox(
                 width: double.infinity,
                 child: DossierHeader(
-                  name: 'Signed Off',
+                  name: context.tr('episode_end.signed_off'),
                   pronouns: AppConfig.episodeLabel(
                     ref.read(gameStateProvider.notifier).playerEpisode,
                   ),
@@ -285,16 +511,23 @@ class EpisodeEndSummary extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(26, 4, 26, 40),
                   children: <Widget>[
                     Text(
-                      'B.H. HOLDINGS · END OF EPISODE REPORT',
+                      context.tr('episode_end.eyebrow'),
                       style:
                           AppTypography.scriptCaption.copyWith(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
                     Text(
                       game.ending?.title ??
-                          'End of ${AppConfig.episodeLabel(
-                            ref.read(gameStateProvider.notifier).playerEpisode,
-                          )}',
+                          context.l10n.tf(
+                            'episode_end.end_of_title',
+                            <String, Object?>{
+                              'label': AppConfig.episodeLabel(
+                                ref
+                                    .read(gameStateProvider.notifier)
+                                    .playerEpisode,
+                              ),
+                            },
+                          ),
                       style: AppTypography.scriptHeading.copyWith(fontSize: 30),
                     ),
                     const SizedBox(height: 8),
@@ -303,7 +536,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                       runSpacing: 6,
                       children: <Widget>[
                         Text(
-                          'achievement · the contract',
+                          context.tr('episode_end.achievement'),
                           style: AppTypography.scriptCaption.copyWith(
                             fontSize: 15,
                             color: AppColors.accentPremium,
@@ -320,7 +553,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                     ),
                     const SizedBox(height: 26),
                     Text(
-                      'What they think of you',
+                      context.tr('episode_end.what_they_think'),
                       style: AppTypography.scriptHeading.copyWith(fontSize: 26),
                     ),
                     const SizedBox(height: 4),
@@ -354,7 +587,7 @@ class EpisodeEndSummary extends ConsumerWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'unlock the bonus files & private DMs',
+                                  context.tr('episode_end.bonus_link'),
                                   style:
                                       AppTypography.scriptCaption.copyWith(
                                     fontSize: 17,
@@ -370,10 +603,34 @@ class EpisodeEndSummary extends ConsumerWidget {
                       ),
                     const SizedBox(height: 8),
                     Text(
-                      'Signed, B.H. Holdings. Sector Four.',
+                      context.tr('episode_end.signed'),
                       style: AppTypography.scriptCaption.copyWith(
                         fontSize: 15,
                         color: AppColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    // Spec §1: the OS bar carries no buttons, so the sign-off
+                    // carries its own way out.
+                    GestureDetector(
+                      onTap: () {
+                        unawaited(ref.read(hapticsServiceProvider).closeThud());
+                        Navigator.of(context).maybePop();
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(
+                          child: Text(
+                            context.tr('episode_end.return_button'),
+                            style: TextStyle(
+                              fontFamily: 'JetBrainsMono',
+                              fontSize: 12,
+                              letterSpacing: 2,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],

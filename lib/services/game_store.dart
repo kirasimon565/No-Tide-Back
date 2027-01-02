@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'account_deletion.dart';
+import 'backend_api.dart';
 import 'isar_service.dart';
 import 'local_store.dart';
 import 'play_billing.dart';
@@ -22,8 +23,10 @@ import '../models/player_profile.dart';
 ///
 /// One rail: **Google Play, billed directly.** The app talks to Play Billing in
 /// `PlayBilling.kt` and runs client-side checks on the returned purchase data.
-/// There is no third-party billing SDK, hosted checkout, or trusted server-side
-/// purchase verification in this repository. Galaxy and Amazon installs are
+/// There is no third-party billing SDK or hosted checkout. Purchase
+/// verification and granting are server-side in the Cloudflare Worker
+/// (`worker/`), reached through `BackendApi`; the client journals orders
+/// locally and never grants a real purchase itself. Galaxy and Amazon installs are
 /// recognised and told plainly that purchases are Play-only rather than failing
 /// at the payment sheet. See `docs/payments.md` for the security release gate.
 enum StoreType {
@@ -118,9 +121,12 @@ class PurchaseResult {
     required this.success,
     this.sku,
     this.transactionId,
+    this.purchaseToken,
     this.cancelled = false,
     this.pending = false,
     this.message,
+    this.messageKey,
+    this.messageArgs,
     this.simulated = false,
     this.cloudSynced = false,
     this.accountUid,
@@ -130,12 +136,25 @@ class PurchaseResult {
   final bool success;
   final String? sku;
   final String? transactionId;
+
+  /// The Play purchase token for a real purchase. Carried so the journal can
+  /// store it for Worker verification (`POST /verify-purchase` needs the
+  /// token, not just the order id). Null for simulated/legacy results, which
+  /// have no token to verify with.
+  final String? purchaseToken;
   final bool cancelled;
 
   /// Play reports an order as pending. Nothing was granted yet. Distinct from a
   /// failure so the store does not invite a second purchase while it is open.
   final bool pending;
   final String? message;
+
+  /// Localization key for [message]'s sentence, with [messageArgs] for
+  /// its `{placeholders}`. The billing layer has no BuildContext, so it
+  /// hands the store sheet the key and the sheet resolves it in the
+  /// reader's language; [message] stays as the English/log fallback.
+  final String? messageKey;
+  final Map<String, String>? messageArgs;
 
   /// True when the entitlement came from a simulated purchase (debug builds
   /// without a billing rail available). Never trusted in release.
@@ -160,13 +179,20 @@ class PurchaseResult {
   final String? diagnostic;
 
   static PurchaseResult cancelledByUser() =>
-      const PurchaseResult(success: false, cancelled: true, message: 'Purchase cancelled');
+      const PurchaseResult(
+        success: false,
+        cancelled: true,
+        message: 'Purchase cancelled',
+        messageKey: 'purchase.cancelled_simple',
+      );
 
   static PurchaseResult failure(
     String message, {
     String? sku,
     String? accountUid,
     String? diagnostic,
+    String? messageKey,
+    Map<String, String>? messageArgs,
   }) =>
       PurchaseResult(
         success: false,
@@ -174,6 +200,8 @@ class PurchaseResult {
         sku: sku,
         accountUid: accountUid,
         diagnostic: diagnostic,
+        messageKey: messageKey,
+        messageArgs: messageArgs,
       );
 }
 
@@ -181,19 +209,21 @@ class PurchaseResult {
 /// entitlements) and the billing rail.
 ///
 /// Product balances and entitlements are account-scoped and mirrored locally
-/// and to Firestore. Play Billing is enabled for the current product SKUs. The
-/// receipt checks run in the client; see `docs/payments.md` for the exact
-/// verification and persistence boundaries.
+/// and to Firestore. Play Billing is enabled for the current product SKUs.
+/// Real purchase grants are verified and written by the Cloudflare Worker
+/// backend (`BackendApi.verifyPurchase`); the client only journals orders
+/// locally and finishes Play purchases after the Worker confirms. See
+/// `docs/payments.md` for the exact verification and persistence boundaries.
 class GameStore {
   GameStore({
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
-    PlayVerifier? verifier,
+    BackendApi? backendApi,
     PlayBilling? playBilling,
     @visibleForTesting bool? paidEconomyEnabledOverride,
   })  : _auth = auth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance,
-        _verifier = verifier ?? PlayVerifier(),
+        _backendApi = backendApi ?? const BackendApi(),
         _playBillingOverride = playBilling,
         _paidEconomyEnabledOverride = paidEconomyEnabledOverride {
     // Play re-delivers a purchase that was paid for but never finished — the
@@ -209,14 +239,14 @@ class GameStore {
 
   /// Google Play Billing, direct — the only rail.
   ///
-  /// [GameStore.buy] asks Play for the product, opens Play's sheet, performs the
-  /// client-side receipt checks, records the grant locally and attempts the
-  /// Firestore mirror before finishing the transaction. This is not a call to
-  /// the Play Developer API and does not make the client authoritative.
+  /// [GameStore.buy] asks Play for the product, opens Play's sheet, records
+  /// the grant locally and confirms it with the Worker backend before
+  /// finishing the transaction. The verifier callback is diagnostic only;
+  /// the Worker is the grant authority.
   late final PlayBilling play =
-      _playBillingOverride ?? PlayBilling(verify: _verifier.verify);
+      _playBillingOverride ?? PlayBilling(verify: PlayVerifier().verify);
 
-  final PlayVerifier _verifier;
+  final BackendApi _backendApi;
   final PlayBilling? _playBillingOverride;
   final bool? _paidEconomyEnabledOverride;
 
@@ -794,6 +824,7 @@ class GameStore {
     String? orderId,
     String? accountUid,
     bool simulated = false,
+    String? purchaseToken,
   }) async {
     if (!_paidEconomyEnabled) return null;
     final String? userId = accountUid ?? uid;
@@ -806,6 +837,7 @@ class GameStore {
         orderId: orderId,
         accountUid: userId,
         simulated: simulated,
+        purchaseToken: purchaseToken,
       );
     } else if (sku == StoreSkus.multimediaPack) {
       await grantMultimediaPackage(
@@ -813,6 +845,7 @@ class GameStore {
         orderId: orderId,
         accountUid: userId,
         simulated: simulated,
+        purchaseToken: purchaseToken,
       );
     } else {
       return null;
@@ -873,15 +906,17 @@ class GameStore {
     }
   }
 
-  /// Totals for purchase records not yet acknowledged by Firestore. Synced
+  /// Totals for purchase records the Worker has not confirmed yet. Synced
   /// receipts are historical evidence only; their value is already reflected in
   /// the mutable cloud balance and must never be added back after a spend.
+  /// Rejected entries (the Worker refused them definitively) are excluded too:
+  /// their value must never inflate the displayed balance.
   ({int coins, bool multimedia}) _ledgerTotals([String? accountUid]) {
     int coins = 0;
     bool multimedia = false;
     for (final Map<String, Object?> record
         in _verifiedLedger(accountUid).values) {
-      if (record['cloudSynced'] == true) continue;
+      if (record['cloudSynced'] == true || record['rejected'] == true) continue;
       final int amount = (record['coins'] as num?)?.toInt() ?? 0;
       coins += amount;
       if (record['multimedia'] == true) multimedia = true;
@@ -889,7 +924,8 @@ class GameStore {
     return (coins: coins, multimedia: multimedia);
   }
 
-  /// Whether this exact client-accepted order has a Firestore acknowledgement.
+  /// Whether this exact order has been confirmed granted in Firestore (by the
+  /// Worker, or by the legacy simulated local transaction).
   ///
   /// Callers use this after [applyPurchase]; a successful local journal write is
   /// not the same as a successful cloud transaction, and the UI must distinguish
@@ -901,6 +937,16 @@ class GameStore {
       _verifiedLedger(accountUid)[transactionId]?['cloudSynced'] == true ||
       _cloudConfirmedPurchaseKeys
           .contains(_purchaseReceiptKey(accountUid, transactionId));
+
+  /// Whether the Worker definitively refused this exact order (unknown
+  /// product or receipt conflict). Terminal: the journal entry stays
+  /// rejected, leaves the pending totals, and the Play purchase may be
+  /// finished so Play stops re-delivering it.
+  bool purchaseIsRejected({
+    required String accountUid,
+    required String transactionId,
+  }) =>
+      _verifiedLedger(accountUid)[transactionId]?['rejected'] == true;
 
   String _purchaseDocumentId(String orderId) =>
       orderId.contains('/') ? Uri.encodeComponent(orderId) : orderId;
@@ -919,7 +965,10 @@ class GameStore {
         _firestore.collection(StoreSkus.playersCollection).doc(accountUid);
 
     for (final MapEntry<String, Map<String, Object?>> entry in ledger.entries) {
-      if (entry.value['cloudSynced'] == true) continue;
+      if (entry.value['cloudSynced'] == true ||
+          entry.value['rejected'] == true) {
+        continue;
+      }
       final String sku = '${entry.value['sku'] ?? ''}';
       try {
         final DocumentSnapshot<Map<String, dynamic>> receipt = await player
@@ -985,6 +1034,7 @@ class GameStore {
     int coins = 0,
     bool multimedia = false,
     bool simulated = false,
+    String? purchaseToken,
   }) async {
     if (orderId.isEmpty) return false;
     final LocalStore store = LocalStore.instance ?? await LocalStore.open();
@@ -993,12 +1043,28 @@ class GameStore {
       (Map<String, dynamic> flags) {
         final Map<String, Map<String, Object?>> ledger =
             _decodeVerifiedLedger(flags[_ledgerKey]);
-        if (ledger.containsKey(orderId)) return false;
+        if (ledger.containsKey(orderId)) {
+          // A re-delivery may carry the token a pre-cutover journal entry
+          // never stored; backfill it so the Worker sync can verify this
+          // order without asking Play again.
+          final Map<String, Object?>? existing = ledger[orderId];
+          if (existing != null &&
+              purchaseToken != null &&
+              purchaseToken.isNotEmpty &&
+              existing['token'] == null) {
+            existing['token'] = purchaseToken;
+            ledger[orderId] = existing;
+            flags[_ledgerKey] = ledger;
+          }
+          return false;
+        }
         ledger[orderId] = <String, Object?>{
           'sku': sku,
           'coins': coins,
           'multimedia': multimedia,
           'cloudSynced': false,
+          if (purchaseToken != null && purchaseToken.isNotEmpty)
+            'token': purchaseToken,
           if (simulated) 'simulated': true,
           'at': DateTime.now().toUtc().toIso8601String(),
         };
@@ -1052,14 +1118,17 @@ class GameStore {
     return owned;
   }
 
-  /// Credits an order accepted by the current client checks. [orderId] makes
-  /// local/cloud processing idempotent; it does not prove the order to a server.
+  /// Journals an order for granting. [orderId] makes local/cloud processing
+  /// idempotent; the grant itself is confirmed by the Worker from
+  /// [purchaseToken] (see `_confirmEntryWithWorker`) — this method alone
+  /// proves nothing to a server.
   Future<void> grantCoins(
     int amount, {
     required String sku,
     String? orderId,
     String? accountUid,
     bool simulated = false,
+    String? purchaseToken,
   }) async {
     if (!_paidEconomyEnabled) return;
     final String? userId = accountUid ?? uid;
@@ -1081,6 +1150,7 @@ class GameStore {
       sku: sku,
       coins: amount,
       simulated: simulated,
+      purchaseToken: purchaseToken,
     );
     if (!recorded) {
       await _syncLedgerToCloud(accountUid: userId);
@@ -1091,17 +1161,161 @@ class GameStore {
     await _syncLedgerToCloud(accountUid: userId);
   }
 
-  /// Retries each locally journaled purchase the Firestore mirror may not
-  /// reflect yet. The journal is recovery state, not trusted purchase proof.
+  /// Mutates one journal record in place, preserving sibling rows recorded
+  /// while the mutation was in flight.
+  Future<void> _updateLedgerRecord(
+    String userId,
+    String orderId,
+    void Function(Map<String, Object?> record) mutate,
+  ) async {
+    final LocalStore store = LocalStore.instance ?? await LocalStore.open();
+    await store.updateAccountFlags<void>(
+      userId,
+      (Map<String, dynamic> flags) {
+        final Map<String, Map<String, Object?>> ledger =
+            _decodeVerifiedLedger(flags[_ledgerKey]);
+        final Map<String, Object?>? record = ledger[orderId];
+        if (record == null) return;
+        mutate(record);
+        ledger[orderId] = record;
+        flags[_ledgerKey] = ledger;
+      },
+    );
+  }
+
+  /// Finds the Play purchase token for a journaled order that predates token
+  /// storage, by matching Play's owned-purchases list on order id.
+  Future<String?> _playTokenForOrder(String orderId) async {
+    try {
+      final List<PlayPurchase> owned = await play.restore();
+      for (final PlayPurchase purchase in owned) {
+        if (purchase.orderId == orderId && purchase.purchaseToken.isNotEmpty) {
+          return purchase.purchaseToken;
+        }
+      }
+    } catch (error) {
+      debugPrint('GameStore._playTokenForOrder: $error');
+    }
+    return null;
+  }
+
+  /// Confirms one journaled real order with the Worker backend.
   ///
-  /// This is the retry that was missing. Without it, a purchase whose Firestore
-  /// write failed at the moment of sale was never mirrored again, so a reinstall
-  /// or another device saw an empty account while the money was long gone. The
-  /// device record is the source; this copies it up until it lands.
+  /// The Worker is the grant authority: it verifies the purchase token
+  /// against the Play Developer API and commits the receipt plus its player
+  /// effect atomically in Firestore, then acknowledges the purchase with
+  /// Google. This client only learns the verdict:
   ///
-  /// Safe to call on every launch: the ledger document is keyed by order id, and
-  /// the coin total is set to the ledger's own sum rather than incremented, so a
-  /// replay cannot double anything.
+  ///  * verified — mark the journal entry synced. The caller may now finish
+  ///    (consume/acknowledge) the Play purchase.
+  ///  * rejected — the Worker definitively refused (unknown product or
+  ///    receipt conflict). Mark the entry rejected so it leaves the pending
+  ///    totals and is never retried, record a purchase failure for support,
+  ///    and let the caller finish the Play purchase to stop re-delivery.
+  ///  * unavailable — network/server failure, or the Worker could not get a
+  ///    verdict from Google (its 401 conflates an invalid token with a
+  ///    failed lookup). Leave the entry pending untouched: the next launch,
+  ///    restore, or Play re-delivery retries. NEVER finish the purchase on
+  ///    this outcome — finishing (consuming) before the Worker has granted
+  ///    can strand a paid purchase with no recovery path.
+  Future<void> _confirmEntryWithWorker(
+    String userId,
+    MapEntry<String, Map<String, Object?>> entry,
+    String orderId,
+  ) async {
+    final String sku = '${entry.value['sku'] ?? ''}';
+    String? token = entry.value['token'] as String?;
+    if (token == null || token.isEmpty) {
+      // Pre-cutover journal entries never stored the token. Resolve it from
+      // Play's own owned-purchases list by order id.
+      token = await _playTokenForOrder(orderId);
+    }
+    if (token == null || token.isEmpty) {
+      debugPrint(
+        'GameStore._confirmEntryWithWorker($orderId): no purchase token '
+        'available; entry stays pending',
+      );
+      return;
+    }
+
+    final PurchaseVerification verdict = await _backendApi.verifyPurchase(
+      purchaseToken: token,
+      productId: sku,
+      userId: userId,
+    );
+    switch (verdict) {
+      case PurchaseVerification.verified:
+        _cloudConfirmedPurchaseKeys
+            .add(_purchaseReceiptKey(userId, orderId));
+        await _updateLedgerRecord(
+          userId,
+          orderId,
+          (Map<String, Object?> record) {
+            record['cloudSynced'] = true;
+            record['token'] = token;
+          },
+        );
+        // Refresh the cached cloud balance from the document the Worker just
+        // wrote, so the offline mirror agrees with the grant.
+        try {
+          final DocumentSnapshot<Map<String, dynamic>> snap = await _firestore
+              .collection(StoreSkus.playersCollection)
+              .doc(userId)
+              .get(const GetOptions(source: Source.server));
+          final Map<String, dynamic>? doc = snap.data();
+          if (doc != null) {
+            final LocalStore store =
+                LocalStore.instance ?? await LocalStore.open();
+            final int cloudCoins =
+                (doc[FirestoreFields.coins] as num?)?.toInt() ?? 0;
+            final bool cloudPack =
+                doc[FirestoreFields.multimediaUnlocked] == true;
+            await store.updateAccountFlags<void>(
+              userId,
+              (Map<String, dynamic> flags) {
+                flags[_balanceCacheKey] = cloudCoins;
+                flags[_multimediaCacheKey] = cloudPack;
+              },
+            );
+          }
+        } catch (_) {
+          // Cache refresh is best-effort; the live document stream corrects it.
+        }
+      case PurchaseVerification.rejected:
+        await _updateLedgerRecord(
+          userId,
+          orderId,
+          (Map<String, Object?> record) {
+            record['rejected'] = true;
+            record['token'] = token;
+          },
+        );
+        await _recordGrantFailure(
+          accountUid: userId,
+          sku: sku,
+          orderId: orderId,
+          reason: 'worker rejected purchase verification',
+        );
+      case PurchaseVerification.unavailable:
+        debugPrint(
+          'GameStore._confirmEntryWithWorker($orderId): worker unavailable; '
+          'entry stays pending for retry',
+        );
+    }
+  }
+
+  /// Retries each locally journaled purchase the Worker may not have granted
+  /// yet. The journal is recovery state, not trusted purchase proof: real
+  /// orders are confirmed by the Worker from their stored purchase token
+  /// (`_confirmEntryWithWorker`), and only simulated/debug entries keep the
+  /// old client-side transaction below.
+  ///
+  /// This is the retry that was missing. Without it, a purchase whose grant
+  /// failed at the moment of sale was never confirmed again, so a reinstall
+  /// or another device saw an empty account while the money was long gone.
+  ///
+  /// Safe to call on every launch: the Worker grant is idempotent per order
+  /// (an existing receipt grants nothing twice), so a replay cannot pay twice.
   Future<void> _syncLedgerToCloud({String? accountUid}) async {
     if (!_paidEconomyEnabled) return;
     final String? userId = accountUid ?? uid;
@@ -1116,7 +1330,10 @@ class GameStore {
         _firestore.collection(StoreSkus.playersCollection).doc(userId);
 
     for (final MapEntry<String, Map<String, Object?>> entry in ledger.entries) {
-      if (entry.value['cloudSynced'] == true) continue;
+      if (entry.value['cloudSynced'] == true ||
+          entry.value['rejected'] == true) {
+        continue;
+      }
       final String sku = '${entry.value['sku'] ?? ''}';
       final int? grant = StoreSkus.coinsForSku(sku);
       final bool grantsMultimedia = sku == StoreSkus.multimediaPack;
@@ -1126,6 +1343,17 @@ class GameStore {
       }
 
       final String orderId = entry.key;
+
+      // Real orders are granted by the Worker, which verifies the purchase
+      // token against the Play Developer API and commits receipt + effect
+      // atomically server-side. Simulated (debug) entries and pre-cutover
+      // `local_`-keyed dev grants carry no Play token to verify and keep the
+      // client-side transaction below.
+      if (entry.value['simulated'] != true && !orderId.startsWith('local_')) {
+        await _confirmEntryWithWorker(userId, entry, orderId);
+        continue;
+      }
+
       final DocumentReference<Map<String, dynamic>> purchase =
           player.collection('purchases').doc(_purchaseDocumentId(orderId));
 
@@ -1210,6 +1438,7 @@ class GameStore {
     String? orderId,
     String? accountUid,
     bool simulated = false,
+    String? purchaseToken,
   }) async {
     if (!_paidEconomyEnabled) return;
     final String? userId = accountUid ?? uid;
@@ -1223,6 +1452,7 @@ class GameStore {
       sku: sku,
       multimedia: true,
       simulated: simulated,
+      purchaseToken: purchaseToken,
     );
     if (!recorded) {
       await _syncLedgerToCloud(accountUid: userId);
@@ -1280,11 +1510,12 @@ class GameStore {
   bool get hasConfiguredRail =>
       _paidEconomyEnabled && storeType.canCharge && play.canCharge;
 
-  /// Buys a SKU through Google Play and returns the client-checked result.
+  /// Buys a SKU through Google Play and returns the result.
   ///
-  /// The method journals accepted orders locally, attempts the Firestore mirror,
-  /// and returns `cloudSynced` separately. Verification is performed by the
-  /// existing client-side Play flow; see `docs/payments.md` for its boundaries.
+  /// The method journals accepted orders locally (with their purchase token),
+  /// attempts Worker confirmation, and returns `cloudSynced` separately.
+  /// Verification and granting happen server-side in the Worker; see
+  /// `docs/payments.md` for the boundaries.
   Future<PurchaseResult> buy(String sku) async {
     final String? accountUid = uid;
     if (accountUid == null) {
@@ -1311,12 +1542,14 @@ class GameStore {
         accountUid: accountUid,
         message: 'This account already owns the Multimedia Package. Nothing was '
             'charged.',
+        messageKey: 'purchase.already_owns',
       );
     }
     if (uid != accountUid) {
       return PurchaseResult.failure(
         'The signed-in account changed. Choose the account to use and try again.',
         sku: sku,
+        messageKey: 'purchase.account_changed',
       );
     }
 
@@ -1327,17 +1560,6 @@ class GameStore {
       return PurchaseResult.failure(
         'This copy came from the ${storeType.label}, where purchases are not '
             'available. Install No Tide Back from Google Play to buy coins.',
-      );
-    }
-
-    // A release build without the licensing key disables checkout because the
-    // local signature diagnostic is not configured. A key's presence does not
-    // provide trusted server verification or secure Firestore economy writes.
-    if (!PlayVerifier.isConfigured && !kDebugMode) {
-      return PurchaseResult.failure(
-        'This build cannot confirm a purchase yet, so the store is closed. '
-        'Nothing was charged. Please update the game when a fixed version is '
-        'available.',
       );
     }
 
@@ -1356,6 +1578,7 @@ class GameStore {
         simulated: true,
         accountUid: accountUid,
         message: 'Sandbox grant (no Play catalogue in this build)',
+        messageKey: 'purchase.sandbox_grant',
       );
     }
 
@@ -1363,12 +1586,19 @@ class GameStore {
       _lastPurchaseError ??
           'Google Play could not start this purchase. Try again, or check that '
               'this copy was installed from Play.',
+      messageKey: _lastPurchaseErrorKey ?? 'purchase.start_failed',
+      messageArgs: _lastPurchaseErrorArgs,
     );
   }
 
   /// The last Play complaint, surfaced in the sheet so a failed purchase names
   /// its cause instead of showing a generic message.
   String? _lastPurchaseError;
+
+  /// The localization key (and args) for [_lastPurchaseError]'s sentence,
+  /// set everywhere the string is, so the sheet can resolve it.
+  String? _lastPurchaseErrorKey;
+  Map<String, String>? _lastPurchaseErrorArgs;
 
   /// The purchase path's own account of what happened, in order.
   ///
@@ -1394,12 +1624,15 @@ class GameStore {
   /// Returns null when Play could not offer the product (so the caller can say
   /// why), and a result once Play's sheet has returned. The current sequence is:
   ///
-  ///   buy → client-side checks → local receipt journal → best-effort Firestore
-  ///   mirror → finish (consume or acknowledge)
+  ///   buy → local receipt journal (with purchase token) → Worker verification
+  ///   + grant → finish (consume or acknowledge) ONLY after the Worker
+  ///   confirms, or definitively rejects
   ///
-  /// Finishing before the local journal is recorded risks losing a paid grant
-  /// after a crash. The Firestore mirror can still fail; the result must expose
-  /// that state instead of calling the receipt server-verified.
+  /// Finishing before the journal is recorded risks losing a paid grant after
+  /// a crash; finishing before the Worker confirms risks stranding it forever
+  /// (a consumed token can no longer be verified). When the Worker is
+  /// unreachable the result therefore reports success with
+  /// `cloudSynced == false` and the purchase stays unfinished for replay.
   Future<PurchaseResult?> _buyWithPlayBilling(
     String sku, {
     required String accountUid,
@@ -1427,6 +1660,8 @@ class GameStore {
     if (product == null) {
       _lastPurchaseError = 'Google Play does not offer "$sku" for this build '
           'yet. Add it in Play Console → Monetise → Products.';
+      _lastPurchaseErrorKey = 'purchase.not_offered';
+      _lastPurchaseErrorArgs = <String, String>{'sku': sku};
       return null;
     }
 
@@ -1438,6 +1673,7 @@ class GameStore {
       return PurchaseResult.failure(
         outcome.message ?? 'Play did not complete the purchase.',
         sku: sku,
+        messageKey: outcome.message == null ? 'purchase.play_incomplete' : null,
       );
     }
 
@@ -1464,6 +1700,7 @@ class GameStore {
         message: 'Google Play is still processing this order. Nothing has been '
             'unlocked yet. Check back after the order updates, and do not start '
             'another purchase while it is pending.',
+        messageKey: 'purchase.processing_order',
       );
     }
     if (!purchase.isPurchased) {
@@ -1482,6 +1719,10 @@ class GameStore {
         sku: sku,
         accountUid: accountUid,
         diagnostic: 'purchase state ${purchase.purchaseState} is not purchased',
+        messageKey: purchase.isUnspecified
+            ? 'purchase.unconfirmed_order'
+            : 'purchase.unreadable_order',
+        messageArgs: <String, String>{'order': orderReference},
       );
     }
     if (!purchase.productIds.contains(sku)) {
@@ -1490,33 +1731,23 @@ class GameStore {
         'order was not applied; contact support with order ${purchase.orderId}.',
         sku: sku,
         accountUid: accountUid,
+        messageKey: 'purchase.wrong_product',
+        messageArgs: <String, String>{'order': purchase.orderId},
         diagnostic: 'checkout requested $sku but Play returned '
             '${purchase.productIds.join(', ')}',
       );
     }
-    _lastPurchase = purchase;
     final bool signatureOk = PlaySignature.verify(
       originalJson: purchase.originalJson,
       signature: purchase.signature,
     );
     _trace('local signature diagnostic: '
         '${signatureOk ? "valid" : "mismatch"}');
-    final bool verified = await _verifyWithPlayCopy(purchase);
-    _trace('verify(): ${verified ? "accepted" : "refused"}');
-    if (!verified) {
-      // Do NOT finish: an unfinished purchase comes back, so the player is not
-      // charged for nothing.
-      _lastPurchaseError = 'Play accepted the payment but it could not be '
-          'verified, so nothing was unlocked. It will re-check next launch — '
-          'contact support with order ${purchase.orderId}.';
-      return PurchaseResult.failure(
-        _lastPurchaseError!,
-        sku: sku,
-        accountUid: accountUid,
-        diagnostic: 'receipt refused by the signature check for $sku '
-            '(order ${purchase.orderId}, token ${purchase.purchaseToken})',
-      );
-    }
+    // No local verdict gates the grant: the Worker verifies the purchase
+    // token against the Play Developer API and is the only grant authority.
+    // The signature check above stays a diagnostic trace only — a local
+    // refusal must never veto a purchase the Worker would accept.
+    _trace('verify: delegated to Worker backend');
 
     final PurchaseResult result = PurchaseResult(
       success: true,
@@ -1525,7 +1756,10 @@ class GameStore {
       transactionId: purchase.orderId.isNotEmpty
           ? purchase.orderId
           : purchase.purchaseToken,
+      purchaseToken: purchase.purchaseToken,
       message: 'Paid with Google Play (${product.price}).',
+      messageKey: 'purchase.paid_play',
+      messageArgs: <String, String>{'price': product.price},
     );
 
     // Journal first, attempt the cloud mirror, then finish. `applyPurchase` is
@@ -1540,26 +1774,22 @@ class GameStore {
             accountUid: accountUid,
             transactionId: transactionId,
           );
-      _trace('grant: ${cloudSynced ? "cloud confirmed" : "device ledger only"} '
+      _trace('grant: ${cloudSynced ? "worker confirmed" : "pending worker confirmation"} '
           '— coins=${after?['coins']} '
           'multimedia=${after?['multimediaUnlocked']}');
     } catch (error) {
       _trace('grant: FAILED — $error');
       debugPrint('GameStore: Play purchase could not be persisted: $error');
-      // The player has been charged. Record the grant failure before finishing
-      // the Play order, so support has a durable order reference if the cloud
-      // grant did not land. The current Play acknowledgement/consumption policy
-      // must be confirmed in the live Console and current Billing documentation.
+      // The player has been charged. Record the grant failure, but do NOT
+      // finish the Play order: `applyPurchase` threw before the journal could
+      // be trusted, and Play re-delivery is the recovery path. Finishing
+      // (consuming) now could strand a paid purchase with no token left to
+      // verify and no journal entry to replay.
       await _recordGrantFailure(
         accountUid: accountUid,
         sku: sku,
         orderId: purchase.orderId,
         reason: '$error',
-      );
-      await play.finish(
-        purchase,
-        productId: sku,
-        consume: StoreSkus.coinsForSku(sku) != null,
       );
       return PurchaseResult(
         success: false,
@@ -1569,25 +1799,59 @@ class GameStore {
         message: 'Google Play reports a completed order, but the app could not '
             'save the grant to your account. Do not buy it again. Contact support '
             'with order ${purchase.orderId}.',
+        messageKey: 'purchase.order_unconfirmed',
+        messageArgs: <String, String>{'order': purchase.orderId},
         diagnostic: 'grant failed after payment: $error',
       );
     }
 
-    // A receipt that did not verify locally is a bug in this app, not in the
-    // purchase. It is recorded so a run of them is visible, but it never withholds
-    // what Play already charged for.
-    if (_verifier.signatureFailedFor(sku)) {
-      await _recordGrantFailure(
-        accountUid: accountUid,
+    final bool rejected = result.transactionId != null &&
+        purchaseIsRejected(
+          accountUid: accountUid,
+          transactionId: result.transactionId!,
+        );
+
+    if (rejected) {
+      // The Worker definitively refused this order (the failure record was
+      // written during sync). Finish it so Play stops re-delivering a
+      // purchase that can never grant; nothing was unlocked.
+      await play.finish(
+        purchase,
+        productId: sku,
+        consume: StoreSkus.coinsForSku(sku) != null,
+      );
+      return PurchaseResult.failure(
+        'Google Play reports a completed order, but the purchase could not '
+        'be verified. Nothing was unlocked. Contact support with order '
+        '${purchase.orderId}.',
         sku: sku,
-        orderId: purchase.orderId,
-        reason: 'current client policy accepted Play Billing metadata although '
-            'the local signature diagnostic failed; verify the key configuration.',
+        accountUid: accountUid,
+        messageKey: 'purchase.unverified_order',
+        messageArgs: <String, String>{'order': purchase.orderId},
+        diagnostic:
+            'worker rejected purchase verification for $sku (order ${purchase.orderId})',
+      );
+    }
+
+    if (!cloudSynced) {
+      // Worker unavailable: the journal holds the order (with its token) as
+      // pending credit, and launch/restore replay will confirm it. Do NOT
+      // finish — consuming before the Worker grants can strand the purchase.
+      _trace('grant: worker unavailable — left unfinished for retry');
+      return PurchaseResult(
+        success: true,
+        sku: result.sku,
+        accountUid: result.accountUid,
+        transactionId: result.transactionId,
+        message: result.message,
+        messageKey: result.messageKey,
+        messageArgs: result.messageArgs,
+        cloudSynced: false,
       );
     }
 
     final bool consumed = await play.finish(
-      _lastPurchase ?? purchase,
+      purchase,
       productId: sku,
       consume: StoreSkus.coinsForSku(sku) != null,
     );
@@ -1602,6 +1866,8 @@ class GameStore {
       accountUid: result.accountUid,
       transactionId: result.transactionId,
       message: result.message,
+      messageKey: result.messageKey,
+      messageArgs: result.messageArgs,
       cloudSynced: cloudSynced,
     );
   }
@@ -1619,28 +1885,23 @@ class GameStore {
       if (!purchase.isPurchased) continue;
       for (final String sku in purchase.productIds) {
         if (!_knownSkus.contains(sku)) continue;
-        if (!await _verifyWithPlayCopy(purchase)) {
-          // Deliberately left unfinished: Play will hand it back again, and the
-          // player is not charged twice for it.
-          debugPrint('GameStore: re-delivered $sku is unverified; left open');
-          continue;
-        }
+        final PurchaseResult result = PurchaseResult(
+          success: true,
+          sku: sku,
+          accountUid: accountUid,
+          transactionId: purchase.orderId.isNotEmpty
+              ? purchase.orderId
+              : purchase.purchaseToken,
+          purchaseToken: purchase.purchaseToken,
+          message: 'Recovered a purchase Play re-delivered.',
+          messageKey: 'purchase.recovered_redelivered',
+        );
         try {
-          await applyPurchase(
-            PurchaseResult(
-              success: true,
-              sku: sku,
-              accountUid: accountUid,
-              transactionId: purchase.orderId.isNotEmpty
-                  ? purchase.orderId
-                  : purchase.purchaseToken,
-              message: 'Recovered a purchase Play re-delivered.',
-            ),
-          );
+          await applyPurchase(result);
         } catch (error) {
-          // Money has moved. Record why the grant did not land before finishing
-          // the order, so the failure can be investigated without relying on the
-          // device's transient UI state.
+          // Money has moved. Record why the grant did not land, but leave the
+          // purchase unfinished: Play re-delivers it, and finishing
+          // (consuming) before the Worker has granted can strand it.
           debugPrint('GameStore: re-delivered $sku could not be granted: $error');
           await _recordGrantFailure(
             accountUid: accountUid,
@@ -1648,6 +1909,23 @@ class GameStore {
             orderId: purchase.orderId,
             reason: 're-delivered: $error',
           );
+          continue;
+        }
+        final String? transactionId = result.transactionId;
+        final bool settled = transactionId != null &&
+            (purchaseIsCloudSynced(
+                  accountUid: accountUid,
+                  transactionId: transactionId,
+                ) ||
+                purchaseIsRejected(
+                  accountUid: accountUid,
+                  transactionId: transactionId,
+                ));
+        if (!settled) {
+          // Worker unavailable: the journal holds the order pending; Play
+          // re-delivers and the replay confirms it. Finishing now could
+          // strand a paid purchase.
+          continue;
         }
         await play.finish(
           purchase,
@@ -1657,43 +1935,6 @@ class GameStore {
       }
     }
   }
-
-  /// Runs the configured client-side predicate, then retries against a matching
-  /// purchase returned by Play Billing's owned-purchases query if needed.
-  ///
-  /// Neither check calls the Play Developer API or a trusted backend. This
-  /// helper is a recovery convenience, not server-authoritative verification.
-  Future<bool> _verifyWithPlayCopy(PlayPurchase purchase) async {
-    if (await play.verifyPurchase(purchase)) return true;
-
-    // Deliberately one retry, not a loop: the second opinion is either different
-    // or it is the same receipt checked again.
-    try {
-      final List<PlayPurchase> owned = await play.restore();
-      for (final PlayPurchase candidate in owned) {
-        if (candidate.purchaseToken != purchase.purchaseToken) continue;
-        if (candidate.originalJson == purchase.originalJson &&
-            candidate.signature == purchase.signature) {
-          break;
-        }
-        debugPrint('GameStore: re-checking ${purchase.productIds.first} against '
-            'Play\'s own copy of the receipt');
-        if (await play.verifyPurchase(candidate)) {
-          _lastPurchase = candidate;
-          return true;
-        }
-      }
-    } catch (error) {
-      debugPrint('GameStore._verifyWithPlayCopy: $error');
-    }
-    return false;
-  }
-
-  /// Play's own copy of the purchase that passed the current client checks,
-  /// when it replaced the callback's copy. [PlayBilling.finish] takes the token,
-  /// so only the token and the acknowledged flag matter — but the flag must not
-  /// be stale.
-  PlayPurchase? _lastPurchase;
 
   /// Records money that Google Play took and this app did not honour.
   ///
@@ -1726,9 +1967,9 @@ class GameStore {
   }
 
   /// Applies a purchase result to the UID-scoped device journal and attempts
-  /// its Firestore mirror. Returns the fetched player document, or null for an
-  /// unsuccessful/unknown result. Firestore mirror failures are normally kept
-  /// pending for retry; a local receipt write failure can still throw.
+  /// its Worker confirmation. Returns the fetched player document, or null for
+  /// an unsuccessful/unknown result. Worker confirmation failures are normally
+  /// kept pending for retry; a local journal write failure can still throw.
   Future<Map<String, dynamic>?> applyPurchase(PurchaseResult result) async {
     if (!_paidEconomyEnabled) return null;
     final String? sku = result.sku;
@@ -1741,6 +1982,7 @@ class GameStore {
         orderId: result.transactionId,
         accountUid: userId,
         simulated: result.simulated,
+        purchaseToken: result.purchaseToken,
       );
       if (doc == null) return null;
       return doc;
@@ -1775,26 +2017,25 @@ class GameStore {
       for (final PlayPurchase purchase in owned) {
         for (final String sku in purchase.productIds) {
           if (!_knownSkus.contains(sku)) continue;
-          final bool verified = await _verifyWithPlayCopy(purchase);
-          if (!verified) {
-            debugPrint('GameStore: unverified Play purchase $sku — skipped');
-            continue;
-          }
+          final PurchaseResult result = PurchaseResult(
+            success: true,
+            sku: sku,
+            accountUid: accountUid,
+            transactionId: purchase.orderId.isNotEmpty
+                ? purchase.orderId
+                : purchase.purchaseToken,
+            purchaseToken: purchase.purchaseToken,
+            message: 'Restored from Google Play.',
+            messageKey: 'purchase.restored_play',
+          );
           try {
-            await applyPurchase(
-              PurchaseResult(
-                success: true,
-                sku: sku,
-                accountUid: accountUid,
-                transactionId: purchase.orderId.isNotEmpty
-                    ? purchase.orderId
-                    : purchase.purchaseToken,
-                message: 'Restored from Google Play.',
-              ),
-            );
+            await applyPurchase(result);
           } catch (error) {
-            // Play reports the order as purchased. Record the failed grant before
-            // finishing it; the order reference gives support a recovery trail.
+            // Play reports the order as purchased. Record the failed grant
+            // and leave the purchase unfinished: the journal entry (if
+            // written) replays the Worker confirmation on the next launch,
+            // and Play re-delivery is the other recovery path. Finishing
+            // here could strand a paid purchase.
             debugPrint('GameStore: restore grant failed for $sku: $error');
             await _recordGrantFailure(
               accountUid: accountUid,
@@ -1802,23 +2043,37 @@ class GameStore {
               orderId: purchase.orderId,
               reason: 'restore: $error',
             );
-            await play.finish(
-              purchase,
-              productId: sku,
-              consume: StoreSkus.coinsForSku(sku) != null,
-            );
             continue;
           }
-          // Every restored purchase is finished, coin packs included. The grant
-          // above is idempotent per order id, so consuming cannot pay twice —
-          // but *not* consuming leaves the pack permanently owned, and Play then
-          // refuses the next purchase of it with "you already own this item".
+          final String? transactionId = result.transactionId;
+          final bool synced = transactionId != null &&
+              purchaseIsCloudSynced(
+                accountUid: accountUid,
+                transactionId: transactionId,
+              );
+          final bool rejected = transactionId != null &&
+              purchaseIsRejected(
+                accountUid: accountUid,
+                transactionId: transactionId,
+              );
+          if (!synced && !rejected) {
+            // Worker unavailable: the order stays journaled pending and a
+            // later restore/launch replay confirms it. Finishing now could
+            // strand a paid purchase.
+            continue;
+          }
+          // Every settled purchase is finished, coin packs included. The
+          // Worker grant is idempotent per order, so consuming cannot pay
+          // twice — but *not* consuming leaves the pack permanently owned,
+          // and Play then refuses the next purchase of it with "you already
+          // own this item". Rejected orders are finished too: they can never
+          // grant, and leaving them would re-deliver on every restore.
           await play.finish(
             purchase,
             productId: sku,
             consume: StoreSkus.coinsForSku(sku) != null,
           );
-          restoredAny = true;
+          if (synced) restoredAny = true;
         }
       }
       if (restoredAny) return true;

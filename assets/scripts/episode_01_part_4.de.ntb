@@ -1,0 +1,604 @@
+@comment No Tide Back Episode 1 Part 4 - v12 events + restored v11 tags/gating/ending + 8-character voice pass.
+@comment HOOK: locker_photo_saved -> episode_02
+@comment HOOK: final_text_to_chloe -> episode_02
+@comment HOOK: kai_boat_ready -> episode_02
+@comment HOOK: mom_calm_home -> episode_02
+@comment HOOK: dresser_detail_saved -> episode_02
+@comment HOOK: sender_number_saved -> episode_02
+
+:: ep1_part4_climax
+@environment time="11:48 PM"
+@ui open="group_island"
+@online character="beatrice"
+@online character="abigail"
+@online character="maya"
+@online character="kathy"
+@typing character="maya" duration="5"
+@message id="m148_1" chat="group_island" sender="maya" text="bea's bett geklaut. diese decke über meinen beinen. danke"
+@typing character="abigail" duration="5"
+@message id="m148_2" chat="group_island" sender="abigail" text="ich bin auf dem teppich mit meiner kamera direkt neben meinem kissen"
+@typing character="beatrice" duration="5"
+@message id="m148_3" chat="group_island" sender="beatrice" text="ich bin direkt an der tür. starre auf denselben absatz"
+@typing character="maya" duration="5"
+@message id="m148_4" chat="group_island" sender="maya" text="handy ist eingesteckt. aber meins vibriert ständig"
+@if bag_opened == true
+@typing character="beatrice" duration="5"
+@message id="m148_5" chat="group_island" sender="beatrice" text="jess würde uns umbringen, wenn sie uns hier sehen würde. fühlt sich komisch an"
+@else
+@typing character="maya" duration="5"
+@message id="m148_6" chat="group_island" sender="maya" text="gut, dass wir jess' tasche zugemacht haben. sie hätte uns umgebracht, wenn sie gewusst hätte, dass wir sie geöffnet haben"
+@endif
+@delay seconds="3"
+@choice id="ack_p4_a"
+  @reply text="maya. ist die decke wirklich warm?"
+    @goto ack_p4_a_r1
+  @reply text="bea. hast du die tür wirklich abgeschlossen?"
+    @goto ack_p4_a_r2
+:: ack_p4_a_r1
+@typing character="maya" duration="5"
+@message id="m148_7" chat="group_island" sender="maya" text="decke ist warm genug... schätze ich. aber meine hände sind wie eis"
+@goto ep1_p4_s1_2
+:: ack_p4_a_r2
+@typing character="beatrice" duration="3"
+@message id="m148_8" chat="group_island" sender="beatrice" text="tür ist verriegelt. ich bin direkt daneben"
+:: ep1_p4_s1_2
+@typing character="abigail" duration="3"
+@message id="m148_9" chat="group_island" sender="abigail" text="habt ihr leute gerade gehört, wie dieser riegel geklickt hat"
+@typing character="beatrice" duration="5"
+@message id="m148_10" chat="group_island" sender="beatrice" text="kann nicht wir sein. ich lehne förmlich am riegel"
+@typing character="maya" duration="5"
+@message id="m148_11" chat="group_island" sender="maya" text="moment. mein bildschirm war dunkel. was zum teufel hat da geklickt"
+@delay seconds="4"
+@typing character="abigail" duration="5"
+@message id="m148_12" chat="group_island" sender="abigail" text="schaut auf den boden beim teppich. da sind füße draußen"
+@typing character="beatrice" duration="3"
+@message id="m148_13" chat="group_island" sender="beatrice" text="haltet den mund und macht keinen ton"
+@delay seconds="3"
+@choice id="ack_p4_b"
+  @reply text="alle. bewegt euch jetzt nicht"
+    @goto ack_p4_b_r1
+  @reply text="abi. kannst du sehen, wer es ist?"
+    @goto ack_p4_b_r2
+:: ack_p4_b_r1
+@typing character="beatrice" duration="3"
+@message id="m148_14" chat="group_island" sender="beatrice" text="seid leise. der riegel ist vor"
+@set trust_beatrice +1
+@goto ep1_p4_s1_3
+:: ack_p4_b_r2
+@typing character="abigail" duration="3"
+@message id="m148_15" chat="group_island" sender="abigail" text="keine chance, dass ich auf dem boden bleibe"
+@typing character="beatrice" duration="3"
+@message id="m148_16" chat="group_island" sender="beatrice" text="frag sie nicht darum"
+:: ep1_p4_s1_3
+@delay seconds="3"
+@choice id="ack_p4_prem"
+  @choice_locked id="ack_p4_prem_buy" cost="10" text="Abi, hol ein Foto von der Kommode"
+    @set dresser_photo_taken = true
+    @goto ack_p4_prem_r1
+  @reply text="riskier das foto nicht. bleib einfach unten"
+    @set dresser_photo_taken = false
+    @goto ack_p4_prem_r2
+:: ack_p4_prem_r1
+@typing character="beatrice" duration="3"
+@message id="m148_17" chat="group_island" sender="beatrice" text="schalte zuerst den blitz aus"
+@delay seconds="3"
+@image id="m148_img" chat="group_island" sender="abigail" file="photo_dresser_shadow_blurry.jpg" caption="kommodenkante. schatten unter der tür. verschwommen"
+@typing character="abigail" duration="5"
+@message id="m148_18" chat="group_island" sender="abigail" text="das ist alles, was du bekommst. ich kann das handy nicht mal ruhig halten"
+@goto ep1_p4_s1_4
+:: ack_p4_prem_r2
+@typing character="abigail" duration="3"
+@message id="m148_19" chat="group_island" sender="abigail" text="ich bin jetzt unten. ich kann nicht aufhören zu zittern"
+:: ep1_p4_s1_4
+@delay seconds="5"
+@typing character="maya" duration="5"
+@message id="m148_20" chat="group_island" sender="maya" text="habe die decke direkt über mein gesicht gezogen. ich schwöre, sie hören mich atmen"
+@typing character="abigail" duration="5"
+@message id="m148_21" chat="group_island" sender="abigail" text="es ist weg, okay? kamera ist unten. ich kann nicht mehr hinsehen"
+@typing character="beatrice" duration="5"
+@message id="m148_22" chat="group_island" sender="beatrice" text="riegel ist immer noch vor. aber die form ist nicht mehr auf dem glas"
+@delay seconds="3"
+@choice id="ack_p4_c"
+  @reply text="Lasse die Decke über deinem Kopf, Maya"
+    @goto ack_p4_c_r1
+  @reply text="Bea, beweg dich nicht von dieser Tür weg"
+    @goto ack_p4_c_r2
+  @reply text="Abi, lege das Handy weg"
+    @goto ack_p4_c_r3
+:: ack_p4_c_r1
+@typing character="maya" duration="3"
+@message id="m148_23" chat="group_island" sender="maya" text="kopf ist komplett darunter. thx"
+@set trust_maya +1
+@goto ep1_p4_s1_done
+:: ack_p4_c_r2
+@typing character="beatrice" duration="3"
+@message id="m148_24" chat="group_island" sender="beatrice" text="ich rühre mich nicht von dieser stelle"
+@set trust_beatrice +1
+@goto ep1_p4_s1_done
+:: ack_p4_c_r3
+@typing character="abigail" duration="5"
+@message id="m148_25" chat="group_island" sender="abigail" text="es starrt einfach direkt auf die bodendielen"
+@set trust_abigail +1
+:: ep1_p4_s1_done
+@typing character="kathy" duration="5"
+@message id="m149_1" chat="group_island" sender="kathy" text="Immer noch am Schreibtisch. Habt ihr Mädels wirklich etwas gegessen?"
+@typing character="abigail" duration="5"
+@message id="m149_2" chat="group_island" sender="abigail" text="trinke nur wasser. meine linse ist komplett tot"
+@typing character="beatrice" duration="3"
+@message id="m149_3" chat="group_island" sender="beatrice" text="maya ist schon unter meinen decken aufgeschichtet"
+@typing character="kathy" duration="5"
+@message id="m149_4" chat="group_island" sender="kathy" text="Sollen wir Notfallkontakte anrufen? Jemand muss wissen, dass Jess weg ist."
+@typing character="maya" duration="5"
+@message id="m149_5" chat="group_island" sender="maya" text="nein bitte ruf meine tante nicht an. sie würde ausflippen"
+@typing character="beatrice" duration="3"
+@message id="m149_6" chat="group_island" sender="beatrice" text="sie bleibt bei uns, kathy"
+@typing character="kathy" duration="3"
+@message id="m149_7" chat="group_island" sender="kathy" text="Mayas Tante sollte trotzdem benachrichtigt werden."
+@delay seconds="3"
+@choice id="ack_p4_d"
+  @reply text="kathy maya bleibt heute nacht bei bea"
+    @goto ack_p4_d_r1
+  @reply text="Lasse Mayas Tante jetzt raus"
+    @goto ack_p4_d_r2
+:: ack_p4_d_r1
+@typing character="beatrice" duration="3"
+@message id="m149_8" chat="group_island" sender="beatrice" text="sie schläft heute nacht auf meinem boden"
+@set trust_maya +1
+@goto ep1_p4_s2_2
+:: ack_p4_d_r2
+@typing character="beatrice" duration="3"
+@message id="m149_9" chat="group_island" sender="beatrice" text="danke"
+@typing character="kathy" duration="5"
+@message id="m149_10" chat="group_island" sender="kathy" text="Fein. Sitze am Schreibtisch. Dann kein Anruf für Maya."
+:: ep1_p4_s2_2
+@typing character="kathy" duration="3"
+@message id="m149_11" chat="group_island" sender="kathy" text="Tu mir einen Gefallen und iss etwas."
+@typing character="maya" duration="3"
+@message id="m149_12" chat="group_island" sender="maya" text="zu eingepackt in decken. mir geht es gut"
+@typing character="abigail" duration="3"
+@message id="m149_13" chat="group_island" sender="abigail" text="ich habe trockene kekse. bodenpicknick zeit"
+@typing character="beatrice" duration="3"
+@message id="m149_14" chat="group_island" sender="beatrice" text="nimm wenigstens einen, maya"
+@typing character="maya" duration="5"
+@message id="m149_15" chat="group_island" sender="maya" text="ugh okay. nur die hälfte. mein magen spielt verrückt"
+@delay seconds="3"
+@choice id="ack_p4_e"
+  @reply text="Maya, ein halber Keks ist nicht verhandelbar"
+    @goto ack_p4_e_r1
+  @reply text="Bea, du isst besser auch... meine Mama kann nicht schlafen, sie macht sich Sorgen um dich"
+    @goto ack_p4_e_r2
+:: ack_p4_e_r1
+@typing character="maya" duration="3"
+@message id="m149_16" chat="group_island" sender="maya" text="fein. esse die hälfte. danke"
+@goto ep1_p4_s2_3
+:: ack_p4_e_r2
+@typing character="beatrice" duration="5"
+@message id="m149_17" chat="group_island" sender="beatrice" text="ja ich esse auch. sag deiner mama, sie soll meinetwegen nicht schlafen verlieren"
+:: ep1_p4_s2_3
+@typing character="kathy" duration="5"
+@message id="m149_18" chat="group_island" sender="kathy" text="Ziehe Jessicas Notfallkontakt aus der Schreibtisch-Datei, jetzt."
+@typing character="beatrice" duration="5"
+@message id="m149_19" chat="group_island" sender="beatrice" text="jessicas mama geht es nicht gut. also sei vorsichtig"
+@typing character="kathy" duration="5"
+@message id="m149_20" chat="group_island" sender="kathy" text="Verstanden. Ich werde es nicht klingen lassen, als würde die welt untergehen."
+@delay seconds="3"
+@choice id="ack_p4_f"
+  @reply text="Abi, lege die Kamera weg"
+    @goto ack_p4_f_r1
+  @reply text="Bea, lies einfach eine Seite"
+    @goto ack_p4_f_r2
+:: ack_p4_f_r1
+@typing character="abigail" duration="5"
+@message id="m149_21" chat="group_island" sender="abigail" text="ist unten. ich sitze nur auf dem boden und trinke wasser"
+@set trust_abigail +1
+@goto ep1_p4_s2_done
+:: ack_p4_f_r2
+@typing character="beatrice" duration="5"
+@message id="m149_22" chat="group_island" sender="beatrice" text="nur eine seite. maya, versuch etwas zu schlafen"
+@set trust_beatrice +1
+:: ep1_p4_s2_done
+@typing character="kathy" duration="3"
+@message id="m149_23" chat="group_island" sender="kathy" text="Keine Antwort bei Jessica zu Hause."
+@typing character="maya" duration="5"
+@message id="m149_24" chat="group_island" sender="maya" text="jess würde es hassen, sie so zu stressen"
+@ui open="dm_sister"
+@online character="sister"
+@typing character="sister" duration="5"
+@message id="m150_1" chat="dm_sister" sender="sister" text="küchenlicht ist immer noch an. und mamas handy sitzt direkt auf dem tisch"
+@comment sister_suspicious true means Chloe was told strange clip in Part 2, false means lied to
+@if sister_suspicious == true
+@typing character="sister" duration="8"
+@message id="m150_2" chat="dm_sister" sender="sister" text="du hast gesagt, abigail hat etwas komisches gefilmt und jetzt ist jeder ghost. ich flippe aus"
+@else
+@typing character="sister" duration="5"
+@message id="m150_3" chat="dm_sister" sender="sister" text="du hast mir gesagt, sie sind nur müde. aber ich glaube das keine sekunde"
+@endif
+@ui open="dm_mom"
+@online character="mom"
+@typing character="mom" duration="3"
+@message id="m150_4" chat="dm_mom" sender="mom" text="Sag Bea, sie soll mir texten, Schatz."
+@typing character="sister" duration="3"
+@message id="m150_5" chat="dm_sister" sender="sister" text="ok ernsthaft. wo ist jess"
+@delay seconds="3"
+@choice id="ack_p4_g"
+  @reply text="Ja, Jess ist noch nicht zurück"
+    @set chloe_knows_jess_missing = true
+    @goto ack_p4_g_r1
+  @reply text="Kathy ruft Jess' Mama an"
+    @set chloe_knows_jess_missing = false
+    @goto ack_p4_g_r2
+:: ack_p4_g_r1
+@typing character="sister" duration="5"
+@message id="m150_6" chat="dm_sister" sender="sister" text="immer noch vermisst? alles klar. mama sitzt direkt mir gegenüber. ich sage nichts"
+@typing character="mom" duration="3"
+@message id="m150_7" chat="dm_mom" sender="mom" text="Geht es Bea da drüben gut, Schatz?"
+@goto ep1_p4_s3_2
+:: ack_p4_g_r2
+@typing character="sister" duration="3"
+@message id="m150_8" chat="dm_sister" sender="sister" text="du weichst aus. ich sehe es total"
+@typing character="mom" duration="5"
+@message id="m150_9" chat="dm_mom" sender="mom" text="Sag Bea, sie muss heute wirklich etwas essen, bitte."
+:: ep1_p4_s3_2
+@ui open="group_island"
+@typing character="abigail" duration="5"
+@message id="m150_10" chat="group_island" sender="abigail" text="kaum noch Signal, mein Handy stirbt auf dem Boden"
+@typing character="beatrice" duration="5"
+@message id="m150_11" chat="group_island" sender="beatrice" text="sitze direkt an der tür. deshalb kriechen meine texte"
+@typing character="maya" duration="3"
+@message id="m150_12" chat="group_island" sender="maya" text="eingewickelt. höre auf alles"
+@delay seconds="3"
+@choice id="ack_p4_h"
+  @reply text="Lasst den Gruppenchat offen, Mädchen"
+    @goto ack_p4_h_r1
+  @reply text="Chloe, halte Mama unten in der Küche"
+    @goto ack_p4_h_r2
+:: ack_p4_h_r1
+@delay seconds="6"
+@typing character="beatrice" duration="5"
+@message id="m150_13" chat="group_island" sender="beatrice" text="ich bin immer noch hier. tür zugeriegelt. nachrichten ziehen sich"
+@goto ep1_p4_s3_done
+:: ack_p4_h_r2
+@typing character="sister" duration="5"
+@message id="m150_14" chat="dm_sister" sender="sister" text="wir sind in der küche. sie sitzt direkt neben mir und hört nicht auf zu zittern"
+@delay seconds="6"
+:: ep1_p4_s3_done
+@ui open="group_island"
+@typing character="kathy" duration="5"
+@message id="m150_15" chat="group_island" sender="kathy" text="Jemand hat gerade den Schreibtisch-Telefon mit einem Foto gepingt. Leute, schaut."
+@typing character="kathy" duration="5"
+@message id="m151_1" chat="group_island" sender="kathy" text="Schicke es jetzt rüber. Kam von irgendeiner Arbeitsleitung."
+@delay seconds="3"
+@image id="m151_img" chat="group_island" sender="kathy" file="photo_jessica_locker.jpg" caption="spind offen. umschlag mit bargeld. jessica namensschild. weitergeleiteter text: $85.000 in jess spind"
+@typing character="kathy" duration="8"
+@message id="m151_2" chat="group_island" sender="kathy" text="Habe dieses Bild nicht selbst geschossen. Es ist einfach auf meinem Monitor aufgeblitzt. Sitze direkt am Schreibtisch und ehrlich gesagt fällt mir der Magen"
+@typing character="maya" duration="3"
+@message id="m151_3" chat="group_island" sender="maya" text="keine chance, dass sie es ist. keine chance"
+@typing character="beatrice" duration="5"
+@message id="m151_4" chat="group_island" sender="beatrice" text="jess flippt wegen winziger details aus. sie ist keine diebin"
+@typing character="abigail" duration="5"
+@message id="m151_5" chat="group_island" sender="abigail" text="wer stand überhaupt direkt da, um diese nahaufnahme zu machen"
+@comment Maya phone face down timing, not text
+@typing character="maya" duration="3"
+@message id="m151_6" chat="group_island" sender="maya" text="kann mein handy gerade nicht halten wtf"
+@if bag_opened == true
+@typing character="beatrice" duration="5"
+@message id="m151_7" chat="group_island" sender="beatrice" text="wir haben ihre tasche früher geprüft. und es waren nur lippenbalsam und haargummis"
+@else
+@typing character="maya" duration="5"
+@message id="m151_8" chat="group_island" sender="maya" text="das war aber ihr spind, nicht ihre tasche. warte. nein. ich meine..."
+@typing character="maya" duration="3"
+@message id="m151_8a" chat="group_island" sender="maya" text="ughhh 😣"
+@endif
+@typing character="abigail" duration="5"
+@message id="m151_9" chat="group_island" sender="abigail" text="sie hat genug auf dem teller mit ihrer mama. mach es nicht komisch"
+@typing character="beatrice" duration="3"
+@message id="m151_10" chat="group_island" sender="beatrice" text="wer dieses bild da hingelegt hat, lügt"
+@delay seconds="3"
+@choice id="ack_p4_i"
+  @reply text="Ich glaube Jessica"
+    @set trust_beatrice +1
+    @set trust_maya +1
+    @goto ack_p4_i_r1
+  @reply text="Kathy, wer hat es geschickt?"
+    @goto ack_p4_i_r2
+  @reply text="Erzähl Chloe vom Spindfoto"
+    @goto ack_p4_i_r3
+:: ack_p4_i_r1
+@typing character="maya" duration="5"
+@message id="m151_11" chat="group_island" sender="maya" text="danke. ich friere fürchterlich unter dieser decke"
+@typing character="beatrice" duration="5"
+@message id="m151_12" chat="group_island" sender="beatrice" text="gut. ich bleibe an der tür. buch ist zu"
+@goto ep1_p4_s4_2
+:: ack_p4_i_r2
+@typing character="kathy" duration="5"
+@message id="m151_13" chat="group_island" sender="kathy" text="Nur eine Arbeits-Durchwahl. Kein Name drauf. Ich antworte gerade."
+@goto ep1_p4_s4_2
+:: ack_p4_i_r3
+@if chloe_knows_jess_missing == true
+@typing character="sister" duration="5"
+@message id="m151_14" chat="dm_sister" sender="sister" text="ein spind?? mama ist direkt in der küche. ich lasse sie das nicht sehen"
+@else
+@typing character="sister" duration="5"
+@message id="m151_15" chat="dm_sister" sender="sister" text="jess ist vermisst und jetzt ein spind?? warum hast du mir das verheimlicht"
+@delay seconds="3"
+@choice id="m151_15a_q"
+  @reply id="m151_15a" text="Ich musste es von deinem Radar fernhalten, Chlo. Tut mir leid"
+@typing character="sister" duration="3"
+@message id="m151_15aa" chat="dm_sister" sender="sister" text="sorry behebt nicht, dass du das für mich entschieden hast"
+@delay seconds="3"
+@choice id="m151_15aaa_q"
+  @reply id="m151_15aaa" text="Chlo, ich versuche es, ich musste dich und Mama nur davon fernhalten"
+@typing character="sister" duration="3"
+@message id="m151_15aaaa" chat="dm_sister" sender="sister" text="fein. was auch immer. behalte einfach dein handy an"
+@set chloe_knows_jess_missing = true
+@endif
+:: ep1_p4_s4_2
+@ui open="group_island"
+@delay seconds="3"
+@choice id="ack_p4_j"
+  @reply text="Abi, schnapp dir dieses Foto schnell"
+    @set locker_photo_saved = true
+    @goto ack_p4_j_r1
+  @reply text="Kathy, schreib ihnen jetzt sofort zurück"
+    @set locker_photo_saved = false
+    @goto ack_p4_j_r2
+:: ack_p4_j_r1
+@typing character="abigail" duration="3"
+@message id="m151_16" chat="group_island" sender="abigail" text="verstanden. bild ist sicher in meiner kamerarolle"
+@goto ep1_p4_s4_3
+:: ack_p4_j_r2
+@typing character="kathy" duration="5"
+@message id="m151_17" chat="group_island" sender="kathy" text="Keine Antwort. Leitung ist total tot und signal stirbt."
+:: ep1_p4_s4_3
+@delay seconds="3"
+@choice id="ack_p4_k"
+  @reply text="Bea, vertraust du Jess hierbei?"
+    @set trust_beatrice +1
+    @goto ack_p4_k_r1
+  @reply text="Maya, hältst du durch?"
+    @set trust_maya +1
+    @goto ack_p4_k_r2
+:: ack_p4_k_r1
+@typing character="beatrice" duration="5"
+@message id="m151_18" chat="group_island" sender="beatrice" text="sie ist unmöglich in der arbeit, aber sie ist keine diebin"
+@goto ep1_p4_s4_done
+:: ack_p4_k_r2
+@typing character="maya" duration="5"
+@message id="m151_19" chat="group_island" sender="maya" text="ich verstecke mich unter den decken und zittere so heftig rn"
+:: ep1_p4_s4_done
+@typing character="abigail" duration="5"
+@message id="m151_20" chat="group_island" sender="abigail" text="kamera ist auf dem boden. batterie ist eh tot"
+@typing character="beatrice" duration="5"
+@message id="m151_21" chat="group_island" sender="beatrice" text="riegel ist immer noch vor. niemand kommt durch"
+@online character="kai"
+@typing character="kai" duration="8"
+@message id="m152_1" chat="group_island" sender="kai" text="bläst immer noch hart hier draußen. rumpf schlägt gegen die pfähle. zu viel, um festzubinden"
+@typing character="abigail" duration="5"
+@message id="m152_2" chat="group_island" sender="abigail" text="sitze direkt auf meiner jacke und meine tasse ist komplett leer"
+@typing character="beatrice" duration="5"
+@message id="m152_3" chat="group_island" sender="beatrice" text="halt die extra flaschen am riegel. niemand öffnet diese tür bis sonnenaufgang"
+@typing character="maya" duration="5"
+@message id="m152_4" chat="group_island" sender="maya" text="immer noch zusammengerollt hier drunter. mein magen macht flipflops"
+@typing character="kathy" duration="5"
+@message id="m152_5" chat="group_island" sender="kathy" text="An der Konsole stationiert, prüfe die Bypass-Logs. Kommando ist komplett still."
+@typing character="sister" duration="8"
+@message id="m152_6" chat="dm_sister" sender="sister" text="mama geht am herd mit ihrem handy in der hand auf und ab. irgendwelche neuigkeiten?? oder wirst du mir noch etwas anderes verheimlichen?"
+@if chloe_knows_jess_missing == true
+@typing character="mom" duration="5"
+@message id="m152_7" chat="dm_mom" sender="mom" text="Beatrice? Jessica? Bitte. Jemand soll einfach mit mir reden."
+@else
+@typing character="mom" duration="5"
+@message id="m152_8" chat="dm_mom" sender="mom" text="Sag Bea, sie soll versuchen sich auszuruhen, Schatz."
+@endif
+@delay seconds="3"
+@choice id="ack_p4_l"
+  @reply text="Pass auf dich auf da draußen, Kai"
+    @set trust_kai +1
+    @set kai_boat_ready = true
+    @goto ack_p4_l_r1
+  @reply text="Chlo, du und Mama müsst etwas schlafen"
+    @set mom_calm_home = true
+    @goto ack_p4_l_r2
+:: ack_p4_l_r1
+@typing character="kai" duration="5"
+@message id="m152_9" chat="group_island" sender="kai" text="alle leinen gesichert. nur heulender wind hier draußen"
+@goto ep1_p4_s5_2
+:: ack_p4_l_r2
+@typing character="sister" duration="5"
+@message id="m152_10" chat="dm_sister" sender="sister" text="ich versuche es. aber das küchenlicht ist immer noch an"
+:: ep1_p4_s5_2
+@ui open="group_island"
+@typing character="abigail" duration="5"
+@message id="m152_11" chat="group_island" sender="abigail" text="habe mehr wasser geholt und mich wieder auf die decke gesetzt"
+@typing character="beatrice" duration="3"
+@message id="m152_12" chat="group_island" sender="beatrice" text="beobachte den spalt unter der flurtür"
+@typing character="maya" duration="5"
+@message id="m152_13" chat="group_island" sender="maya" text="versuche nicht daran zu denken, wie krank ich mich fühle"
+@typing character="kathy" duration="5"
+@message id="m152_14" chat="group_island" sender="kathy" text="Immer noch an diesem terminal geparkt. Dieser Override-Code ist nicht auf meiner Keycard."
+@delay seconds="3"
+@choice id="ack_p4_m"
+  @reply text="Maya, nimm einen Schluck Wasser"
+    @set trust_maya +1
+    @goto ack_p4_m_r1
+  @reply text="Bea, reich ihr die Flasche"
+    @set trust_beatrice +1
+    @goto ack_p4_m_r2
+:: ack_p4_m_r1
+@typing character="maya" duration="3"
+@message id="m152_15" chat="group_island" sender="maya" text="einen schluck genommen. danke"
+@goto ep1_p4_s5_done
+:: ack_p4_m_r2
+@typing character="beatrice" duration="3"
+@message id="m152_16" chat="group_island" sender="beatrice" text="hier. nimm ihn. flur ist immer noch leer"
+:: ep1_p4_s5_done
+@typing character="sister" duration="5"
+@message id="m152_17" chat="dm_sister" sender="sister" text="nachrichten brauchen ewig, um hier durchzukommen"
+
+@comment MULTIMEDIA PACKAGE - PART 4 - FIRST TWO FINDS ARE FREE
+@ui open="dm_maya"
+@typing character="maya" duration="5"
+@message id="mm_p4_maya_1" chat="dm_maya" sender="maya" text="eingewickelt in der decke gerade jetzt. und meine hände hören überhaupt nicht auf zu zittern"
+@delay seconds="3"
+@image id="mm_p4_maya_img" chat="dm_maya" sender="maya" file="photo_maya_blanket_hands.jpg" caption="maya hände auf decke. bett"
+
+@ui open="dm_beatrice"
+@typing character="beatrice" duration="8"
+@message id="mm_p4_bea_1" chat="dm_beatrice" sender="beatrice" text="wir sind wieder auf derselben seite. jess ist unmöglich. klar. aber sie ist keine diebin. ich bleibe an der tür"
+@delay seconds="3"
+@image id="mm_p4_bea_img" chat="dm_beatrice" sender="beatrice" file="photo_beatrice_book_door.jpg" caption="beatrice buch zu. türgriff im hintergrund"
+@delay seconds="3"
+@choice id="ack_p4_pack_a"
+  @reply text="Erinnerst du dich, als wir früher im Dunkeln Haare geflochten haben"
+    @set trust_maya +1
+    @goto ack_p4_pack_a_r1
+  @reply text="Lass mich raten, der Butler war es in Kapitel drei"
+    @set trust_beatrice +1
+    @goto ack_p4_pack_a_r2
+:: ack_p4_pack_a_r1
+@typing character="maya" duration="5"
+@message id="mm_p4_maya_2" chat="dm_maya" sender="maya" text="bea hat mir früher meinen zopf gemacht. deshalb fühlen sich meine hände nicht so nutzlos an"
+@goto ack_p4_pack_a_done
+:: ack_p4_pack_a_r2
+@typing character="beatrice" duration="5"
+@message id="mm_p4_bea_2" chat="dm_beatrice" sender="beatrice" text="gleicher absatz immer noch. versuch etwas zu schlafen. ich bin direkt hier"
+:: ack_p4_pack_a_done
+
+@package_notice part="4"
+@comment THE REST OF THE PACKAGE NEEDS THE MULTIMEDIA PACK
+@if multimedia_package_owned == true
+  @system_message chat="system" text="MULTIMEDIA-PAKET: Der Rest von Part 4 ist jetzt offen."
+  @ui open="dm_abigail"
+  @if dresser_photo_taken == true
+  @typing character="abigail" duration="8"
+  @message id="mm_p4_abi_1" chat="dm_abigail" sender="abigail" text="auf diesen komischen schatten an der kommode gezoomt. heute nacht keine witze. ich schlafe auf dem boden"
+  @else
+  @typing character="abigail" duration="8"
+  @message id="mm_p4_abi_2" chat="dm_abigail" sender="abigail" text="habe das foto nicht selbst gemacht. kann diesen schuhschatten unter der tür einfach nicht abschütteln. ich bleibe direkt hier auf dem boden"
+  @endif
+@delay seconds="3"
+  @image id="mm_p4_abi_img" chat="dm_abigail" sender="abigail" file="photo_abigail_floor_camera.jpg" caption="abigail boden. kamera schattenkante"
+
+  @ui open="dm_kathy"
+  @typing character="kathy" duration="8"
+  @message id="mm_p4_kathy_1" chat="dm_kathy" sender="kathy" text="Diese Schreibtisch-Telefonnummer ist komplett verschwommen und ich komme nicht durch die Code-Tür. Bitte iss etwas."
+@delay seconds="3"
+  @image id="mm_p4_kathy_img" chat="dm_kathy" sender="kathy" file="photo_kathy_desk_phone.jpg" caption="kathy schreibtisch-telefon. nummer verschwommen"
+@delay seconds="3"
+  @choice id="ack_p4_pack_b"
+    @reply text="Abi, speichere diese Schattenecke"
+      @set dresser_detail_saved = true
+      @goto ack_p4_pack_b_r1
+    @reply text="kathy absendernummer-detail"
+      @set sender_number_saved = true
+      @goto ack_p4_pack_b_r2
+  :: ack_p4_pack_b_r1
+  @typing character="abigail" duration="3"
+  @message id="mm_p4_abi_3" chat="dm_abigail" sender="abigail" text="habe diese schattenecke gesichert"
+  @goto ack_p4_pack_b_done
+  :: ack_p4_pack_b_r2
+  @typing character="kathy" duration="5"
+  @message id="mm_p4_kathy_2" chat="dm_kathy" sender="kathy" text="Arbeitsnummer aus dem Schreibtisch-Gerät protokolliert. Das ist alles, was ich habe."
+  :: ack_p4_pack_b_done
+
+  @ui open="dm_kai"
+  @typing character="kai" duration="5"
+  @message id="mm_p4_kai_1" chat="dm_kai" sender="kai" text="wind heult gegen das glas. so laut, ich kann kaum denken"
+@delay seconds="3"
+  @image id="mm_p4_kai_img" chat="dm_kai" sender="kai" file="photo_kai_boat_window.jpg" caption="bootsfenster. wind und graues meer"
+
+  @ui open="dm_sister"
+  @if chloe_knows_jess_missing == true
+  @typing character="sister" duration="8"
+  @message id="mm_p4_chloe_1" chat="dm_sister" sender="sister" text="küchenlicht ist immer noch an und mamas handy sitzt direkt hier. halte es vor ihr versteckt, damit sie nicht in panik gerät"
+  @else
+  @typing character="sister" duration="8"
+  @message id="mm_p4_chloe_2" chat="dm_sister" sender="sister" text="küchenlicht summt und mamas handy liegt mit dem gesicht nach unten auf dem tisch. sie wird endlich ohnmächtig"
+  @endif
+@delay seconds="3"
+  @image id="mm_p4_chloe_img" chat="dm_sister" sender="sister" file="photo_chloe_kitchen_phone.jpg" caption="küchentisch. mama handy. keine gesichter"
+@endif
+
+@delay seconds="6"
+@ui open="group_island"
+@comment shadow returns, silence
+@typing character="abigail" duration="8"
+@message id="m153_1" chat="group_island" sender="abigail" text="moment. schau auf diesen schatten an der kommodenkante. jemand steht direkt draußen"
+@typing character="beatrice" duration="5"
+@message id="m153_2" chat="group_island" sender="beatrice" text="jemand ist direkt draußen vor der tür. klopft noch nicht. ich habe mein buch fallen lassen"
+@typing character="maya" duration="5"
+@message id="m153_3" chat="group_island" sender="maya" text="ich bin ganz unter die decken gezogen. hände zittern"
+@delay seconds="5"
+@comment handle slow down, stops
+@typing character="abigail" duration="5"
+@message id="m153_4" chat="group_island" sender="abigail" text="der griff hat sich gerade gedreht... ganz langsam... ich bin unten auf dem boden"
+@delay seconds="5"
+@comment handle again, breathing outside
+@typing character="beatrice" duration="5"
+@message id="m153_5" chat="group_island" sender="beatrice" text="tür ist fest zu. ich kann nicht mal mein eigenes herz hören"
+@delay seconds="3"
+@choice id="ack_p4_n"
+  @reply text="schreib kathy jetzt"
+    @goto ack_p4_n_r1
+  @reply text="bleib ruhig kein text"
+    @goto ack_p4_n_r2
+:: ack_p4_n_r1
+@typing character="kathy" duration="5"
+@message id="m153_6" chat="group_island" sender="kathy" text="Am Schreibtisch. Abgeschlossene Seite. Ich texte Secur"
+@goto ep1_p4_final_2
+:: ack_p4_n_r2
+@typing character="beatrice" duration="3"
+@message id="m153_7" chat="group_island" sender="beatrice" text="psst. hör auf zu tippen. lass die tür los"
+:: ep1_p4_final_2
+@comment last delayed girls texts
+@typing character="abigail" duration="3"
+@message id="m153_8" chat="group_island" sender="abigail" text="Ich bin auf dem Boden, Handy eh auf lautlos"
+@typing character="maya" duration="5"
+@message id="m153_9" chat="group_island" sender="maya" text="ich bin unter meiner decke zusammengerollt. und höre einfach nur zu"
+@typing character="beatrice" duration="5"
+@message id="m153_10" chat="group_island" sender="beatrice" text="ich bin immer noch direkt an der tür. buch ist fest zu. ich rühre mich nicht"
+@delay seconds="3"
+@choice id="ack_p4_o"
+  @reply text="Chlo, ruf jetzt sofort die Polizei"
+    @set final_text_to_chloe = true
+    @goto ack_p4_o_r1
+  @reply text="Chlo, halte Mama nah und bleib im Bett"
+    @set final_text_to_chloe = false
+    @goto ack_p4_o_r2
+:: ack_p4_o_r1
+@ui open="dm_sister"
+@typing character="sister" duration="3"
+@message id="m153_11" chat="dm_sister" sender="sister" text="bin dran"
+@comment failed player text: Chloe, call help home
+@goto ep1_p4_end
+:: ack_p4_o_r2
+@ui open="dm_mom"
+@typing character="mom" duration="3"
+@message id="m153_12" chat="dm_mom" sender="mom" text="Schatz, bist du immer noch wach da oben?"
+@comment failed player text: protect Mom, say sleep
+:: ep1_p4_end
+@offline character="beatrice"
+@offline character="abigail"
+@offline character="maya"
+@offline character="kathy"
+@offline character="kai"
+@comment typing indicators freeze
+@environment time="01:18 AM" network="OFFLINE"
+
+@delay seconds="4"
+@autosave slot="ep1_complete"
+@unlock_achievement id="ach_ep1_clear" title="Der Vertrag" description="Episode 1: Der Vertrag abgeschlossen."
+
+@fade_out duration="3"
+
+@comment COMING SOON STINGER
+@stop_music fade_out="2"
+@music file="bgm_to_be_continued.mp3" loop="false" volume="0.6"
+
+@fade_in duration="2"
+@show_text text="NO TIDE BACK." duration="3"
+@show_text text="EPISODE 2: NEBENWIRKUNGEN." duration="3"
+@show_text text="Episode 2 kommt bald." duration="4"
+@fade_out duration="2"
+
+@end_scene title="ENDE VON EPISODE 1: DER VERTRAG" next_episode="episode_02_part_1.ntb"

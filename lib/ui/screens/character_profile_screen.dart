@@ -1,51 +1,49 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/asset_catalog.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/constants/cast_directory.dart';
 import '../../core/constants/character_dossier.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../models/cast_member.dart';
 import '../../models/chat_thread.dart';
-import '../../models/character_gallery.dart';
-import '../../providers/auth_store_provider.dart';
+import '../../models/phone_os.dart' show CharacterPresence;
+import '../../providers/app_providers.dart';
 import '../../providers/game_state_provider.dart';
-import '../widgets/common_widgets.dart';
-import '../widgets/dossier_header.dart';
-import '../widgets/media_viewer_overlay.dart';
+import '../widgets/edge_swipe_back.dart';
 import '../widgets/ntb_status_bar.dart';
-import '../widgets/store_modal_sheet.dart';
 
-/// One character's dossier — the page the player keeps on someone.
+/// One character's dossier — laid out exactly like the player's own
+/// profile (round 13), because that is what it is: a profile page for
+/// somebody else, in the same form, not a case sheet stapled to cards.
 ///
-/// What it holds, and why each thing is here:
+/// Round 15 first rebuilt this as stacked "Intel File" cards; that read
+/// as a diary — bordered journal entries with a header stamped on each —
+/// rather than a profile. The correction rebuilds it on the Profile
+/// screen's own pattern, piece for piece:
 ///
-///  * **how they are connected to you.** Nothing said Beatrice was your cousin
-///    or Maya your oldest friend, and those are the relationships the later
-///    betrayals are built on.
-///  * **data points, not a biography.** Status, connection and last seen: three
-///    facts, read in a glance. The bio paragraph was the longest text on any
-///    screen in the game and the least read — a dossier tells you what is on
-///    file, it does not write an essay about a person. The prose still exists
-///    in `cast_directory.dart`; it is no longer printed here.
-///  * **what they have sent you.** Every photograph that arrives in a
-///    conversation is saved to that person's gallery (see [CharacterGallery]),
-///    so the page fills up as the story does.
-///  * **their own words, last.** The one line that is theirs stays at the foot
-///    of the page, under the pictures.
-///  * **a trust word.** The game already tracks `trust_*` for every choice; a
-///    profile that never mentions it makes those choices feel cosmetic.
-///  * **what you know.** The clues already filed that point at this person, so
-///    the suspect funnel can be followed without a notebook.
-///  * **last seen and the wristband colour.** A time, a wing and a band colour
-///    are what a missing-person notice looks like, and Jessica's disappearance
-///    lands harder once you have been reading hers all night.
-///  * **one locked line.** "Something she hasn't told the group." It opens when
-///    the story reaches it — never bought with coins.
+///  * the thin white X on its own row, swipe-down to dismiss;
+///  * the header band — 84px avatar, name centred beside it (Caveat, the
+///    one handwriting voice the Profile screen keeps, for the name
+///    only), pronouns under it, the role as the monospace third line
+///    where the Profile puts its account reference;
+///  * the single sagging curved divider under the identity band;
+///  * then plain fields: a 13px grey label above a simple `#1C1C1E`
+///    boxed value, exactly like the Profile's locked name field and its
+///    "One line about you" box — read-only here, because this file is
+///    written by the story, not by the player.
 ///
-/// And the rule over all of it: nothing here spoils the episode. Every revealed
-/// line is gated on the script's own flags (see [CharacterDossier]).
+/// What the fields hold is unchanged: the trust gradient sits as the
+/// first field under the divider (the avatar ring is the trust band
+/// colour, never the player's designer frame), Summary is the bio's
+/// first paragraph in its box, STATUS / CONNECTION / LAST SEEN are the
+/// Data Points fields, THEN/NOW are Timeline fields, the secret is the
+/// one boxed field with a warning border, and Voice is the quote box.
+/// The anti-spoiler gating still lives in [CharacterDossier].
 class CharacterProfileScreen extends ConsumerStatefulWidget {
   const CharacterProfileScreen({required this.characterId, super.key});
 
@@ -56,831 +54,858 @@ class CharacterProfileScreen extends ConsumerStatefulWidget {
       _CharacterProfileScreenState();
 }
 
+// ------------------------------------------------------------ palette
+// The round 13–15 OS surfaces: solid charcoal, iOS greys, no teal.
+const Color _bg = Color(0xFF0F0F0F);
+const Color _field = Color(0xFF1C1C1E);
+const Color _fieldBorder = Color(0xFF333333);
+const Color _lockedBg = Color(0xFF121212);
+const Color _warning = Color(0xFFFF6B35);
+const Color _grey = Color(0xFF8E8E93);
+const Color _dim = Color(0xFF6E6E73);
+const Color _white = Color(0xFFFFFFFF);
+
+// Trust bands, matching the inbox rules exactly: green ≥ 7, yellow 4–6 or
+// untracked, red ≤ 3.
+const Color _trustRed = Color(0xFFFF3B30);
+const Color _trustYellow = Color(0xFFFFCC00);
+const Color _trustGreen = Color(0xFF34C759);
+
+Color _trustColorFor(int? trust) {
+  if (trust != null && trust >= 7) return _trustGreen;
+  if (trust == null || trust >= 4) return _trustYellow;
+  return _trustRed;
+}
+
+String _initialsFrom(String value) {
+  final List<String> parts = value
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((String p) => p.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return '?';
+  if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+  return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
+      .toUpperCase();
+}
+
 class _CharacterProfileScreenState
     extends ConsumerState<CharacterProfileScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  /// Swipe-down-to-dismiss bookkeeping, copied from the Profile modal:
+  /// where the drag began and whether the sheet was already scrolled (a
+  /// mid-page downward scroll must never pop the page).
+  double? _dragStartY;
+  double _dragStartOffset = 0;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    unawaited(ref.read(hapticsServiceProvider).closeThud());
+    Navigator.of(context).maybePop();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final CastMember? member = CastDirectory.byId(widget.characterId);
+    final GameScreenState game = ref.watch(gameStateProvider);
+    final CastMember? member =
+        CastDirectory.byIdFor(widget.characterId, context.l10n);
     if (member == null) {
-      return _NoFile(characterId: widget.characterId);
+      return _NoFile(characterId: widget.characterId, game: game);
     }
 
-    final GameScreenState game = ref.watch(gameStateProvider);
-    final PlayerEconomyState economy = ref.watch(economyProvider);
     final CharacterDossier dossier = CharacterDossier.of(
       member,
       // The save's variable map is the run: `trust_*` and every script flag
       // the story has raised so far. Nothing is guessed from the profile.
       flags: game.save?.variables ?? const <String, dynamic>{},
       evidence: game.evidence,
+      l10n: context.l10n,
     );
 
     final Color accent = AppColors.forCharacter(member.id);
-    final String opening = _openingLine(member);
-    final List<CastField> extras = _extras(member);
-    // Everything this person has sent, photos first: their messages, then any
-    // filed exhibit they are the source of.
-    final List<GalleryShot> gallery = <GalleryShot>[
-      ...CharacterGallery.forCharacter(
-        member.id,
-        threads: ref.read(gameStateProvider.notifier).receivedMessages,
-      ),
-      ...CharacterGallery.exhibitsFor(member.id, evidence: game.evidence),
+    final int? trust = dossier.trust;
+    final Color trustColor = _trustColorFor(trust);
+    // Live presence is the only last-seen source: the story engine stamps
+    // it (`@location` / offline under an `@environment`, §4). Until a
+    // sighting lands, the dossier honestly has none on file.
+    final CharacterPresence presence = game.presenceFor(member.id);
+    // "Known" needs more than a seeded thread row: until the story has
+    // placed this person (a presence stamp) or a line has actually been
+    // exchanged, the dossier honestly reads Location Unknown — the
+    // seeded rows sit offline and would otherwise cry Signal Lost for
+    // people the story has not touched yet.
+    final bool hasExchanged = ref
+        .read(gameStateProvider.notifier)
+        .messagesFor('dm_${member.id}')
+        .isNotEmpty;
+
+    final _ProfileStatus status =
+        _statusFor(member, game, presence, hasExchanged: hasExchanged);
+    // CONNECTION is the first sentence of the relation line: "your cousin.
+    // The one who gets seated in the middle of the boat" files as a field
+    // value, not a sentence.
+    final String connection =
+        dossier.relation.split(RegExp(r'[.]')).first.trim();
+    final String lastSeen = presence.lastSeenLabel.isNotEmpty
+        ? presence.lastSeenLabel
+        : context.tr('profile.dossier.no_sighting');
+
+    final List<CastField> timeline = <CastField>[
+      for (final String label in const <String>['THEN', 'NOW'])
+        for (final CastField field in member.fields)
+          if (field.label.toUpperCase() == label) field,
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.bgVoid,
-      body: OceanBackdrop(
-        intensity: 0.4,
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: <Widget>[
-              // The game's status bar, on the dossier as on every other screen:
-              // the clock and the balance, so the page never hides the run.
-              NtbStatusBar(
-                game: game,
-                coins: economy.coins,
-                onStore: () => showStoreModalSheet(
-                  context,
-                  focusMultimedia: !economy.multimediaUnlocked,
-                ),
-                onClose: () => Navigator.of(context).maybePop(),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: DossierHeader(
-                  name: member.name,
-                  pronouns: member.pronouns,
-                  avatarAsset: AssetCatalog.avatar(member.id),
-                  accent: accent,
-                  compact: true,
-                  // The status bar above carries the back arrow now.
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(26, 4, 26, 44),
-                  children: <Widget>[
-                    // The line they would put on their own profile, before any
-                    // of the facts.
-                    if (member.tagline.isNotEmpty) ...<Widget>[
-                      Text(
-                        member.tagline,
-                        style: AppTypography.scriptBody.copyWith(
-                          fontSize: 24,
-                          height: 1.28,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-
-                    // Who they are to *you* used to sit here as its own row;
-                    // it is the CONNECTION data point now, and printing both
-                    // would be the wall of text by another route.
-
-                    // Role and age, written as a line rather than a row of
-                    // small caps labels.
-                    Text(
-                      opening,
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 16,
-                        height: 1.4,
-                        color: accent,
-                      ),
-                    ),
-
-                    // The wristband stays a margin note rather than a fourth
-                    // data point: it is the one fact of the three that is not
-                    // already a labelled row, and its colour is what Jessica's
-                    // disappearance turns on. Last seen moved into the grid.
-                    if (dossier.wristband.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 12),
-                      _Margin(
-                        icon: Icons.circle_outlined,
-                        text: 'wristband ${dossier.wristband}',
-                      ),
-                    ],
-
-                    // The trust the story has been keeping all along, said as a
-                    // word rather than a stat.
-                    if (dossier.trustWord.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 16),
-                      _TrustLine(
-                        word: dossier.trustWord,
-                        value: dossier.trust ?? 0,
-                        accent: accent,
-                      ),
-                    ],
-
-                    const SizedBox(height: 18),
-                    Container(
-                      height: 1,
-                      color: AppColors.divider.withValues(alpha: 0.5),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // The biography is gone. Three facts replace a paragraph:
-                    // the wireframe's data points, and all three are already on
-                    // file in the dossier — nothing new is invented for them.
-                    const _SectionHeading(
-                      heading: 'Data points',
-                      kicker: 'on file',
-                    ),
-                    const SizedBox(height: 12),
-                    _DataPoint(
-                      label: 'status',
-                      value: _statusFor(member, dossier),
-                      icon: Icons.podcasts_rounded,
-                      accent: accent,
-                    ),
-                    if (dossier.relation.isNotEmpty)
-                      _DataPoint(
-                        label: 'connection',
-                        value: dossier.relation,
-                        icon: Icons.link_rounded,
-                        accent: accent,
-                      ),
-                    _DataPoint(
-                      label: 'last seen',
-                      value: dossier.lastSeen.isEmpty
-                          ? 'no sighting on file'
-                          : dossier.lastSeen,
-                      icon: Icons.place_outlined,
-                      accent: accent,
-                    ),
-                    const SizedBox(height: 6),
-
-                    if (extras.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 18),
-                      _FieldNotes(fields: extras, accent: accent),
-                    ],
-
-                    // What the player has actually learned about this person.
-                    if (dossier.known.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 22),
-                      _SectionHeading(
-                        heading: 'What you know',
-                        kicker: 'from the case file',
-                      ),
-                      const SizedBox(height: 12),
-                      for (final KnownClue clue in dossier.known)
-                        _ClueLine(clue: clue, accent: accent),
-                    ],
-
-                    // The one line the story has not given up yet.
-                    if (dossier.secretPrompt.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 26),
-                      _LockedLine(dossier: dossier, accent: accent),
-                    ],
-
-                    // Directly above the quote, which is where it was asked
-                    // to sit: the pictures they sent, then the way they talk.
-                    if (gallery.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 24),
-                      _GalleryStrip(shots: gallery, accent: accent),
-                    ],
-
-                    if (member.voice != null && member.voice!.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 30),
-                      _SectionHeading(
-                        heading: 'How they talk',
-                        kicker: 'in their own words',
-                      ),
-                      const SizedBox(height: 12),
-                      // The quote is theirs, so it is set in their colour and
-                      // indented like a note in the margin.
-                      Padding(
-                        padding: const EdgeInsets.only(left: 12),
-                        child: Container(
-                          padding: const EdgeInsets.only(left: 14),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              left: BorderSide(
-                                color: accent.withValues(alpha: 0.55),
-                                width: 1.4,
-                              ),
-                            ),
-                          ),
-                          child: Text(
-                            member.voice!,
-                            style: AppTypography.scriptBody.copyWith(
-                              fontSize: 21,
-                              height: 1.34,
-                              color: accent,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-
-                    const SizedBox(height: 34),
-                    Container(
-                      height: 1,
-                      color: AppColors.divider.withValues(alpha: 0.35),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'What is written here is what they told you.',
-                      style: AppTypography.scriptCaption.copyWith(fontSize: 15),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Whether the story has this person reachable, gone, or silent.
-  ///
-  /// Read from the state the game already keeps rather than a new field: the
-  /// thread's own presence, and the one disappearance the story performs.
-  /// Jessica is the case this has to get right — the page has to stop saying
-  /// "online" once she is not.
-  String _statusFor(CastMember member, CharacterDossier dossier) {
-    final GameScreenState game = ref.read(gameStateProvider);
-    // The story's own flag first: once Jessica has been framed in public, the
-    // run has said she is gone and the page must not say "not replying".
-    if (member.id == 'jessica' &&
-        (game.save?.variables['jessica_framed_public'] as bool? ?? false)) {
-      return 'gone — the run has her in custody';
-    }
-    final ChatThread? thread = game.thread('dm_${member.id}');
-    if (thread == null) return 'no relay open';
-    return switch (thread.onlineStatus) {
-      ThreadStatus.online || ThreadStatus.typing => 'reachable',
-      ThreadStatus.offline => 'not replying',
-    };
-  }
-
-  /// `scientist, 27. Lab lead, contract hire. Based in Wing A, third bench.`
-  ///
-  /// The role arrives already capitalised (`Scientist`), so it is lowered to sit
-  /// inside the sentence. Everything after the role is the pair of facts that
-  /// used to be the RECORD table's first two rows.
-  String _openingLine(CastMember member) {
-    final StringBuffer line = StringBuffer();
-    final String role = member.role.trim();
-    line.write(role.isEmpty ? 'no role on file' : _lowerFirst(role));
-    if (member.age != null) line.write(', ${member.age}');
-    line.write('.');
-    // Only the two fields folded in here; everything else is set as a margin
-    // note below, so nothing is printed twice. Abigail's job used to appear
-    // twice — hers is the role itself, so it is skipped here by value as well
-    // as by label.
-    final String roleText = member.role.trim().toLowerCase();
-    for (final CastField field in member.fields) {
-      final String label = field.label.toUpperCase();
-      if (label != 'ROLE' && label != 'BASED') continue;
-      if (field.value.trim().toLowerCase() == roleText) continue;
-      line.write(' ${_endSentence(field.value)}');
-    }
-    return line.toString();
-  }
-
-  /// The fields beyond the two folded into the opening line.
-  ///
-  /// Kept as a separate list so the sentence and the margin notes cannot drift.
-  List<CastField> _extras(CastMember member) {
-    final String roleText = member.role.trim().toLowerCase();
-    final List<CastField> out = <CastField>[];
-    for (final CastField field in member.fields) {
-      final String label = field.label.toUpperCase();
-      if (label == 'ROLE' || label == 'BASED') continue;
-      if (field.value.trim().toLowerCase() == roleText) continue;
-      out.add(field);
-    }
-    return out;
-  }
-
-  String _lowerFirst(String value) =>
-      value.isEmpty ? value : value[0].toLowerCase() + value.substring(1);
-
-  String _endSentence(String value) {
-    final String trimmed = value.trim();
-    if (trimmed.isEmpty) return trimmed;
-    const String ends = '.!?';
-    return ends.contains(trimmed[trimmed.length - 1]) ? trimmed : '$trimmed.';
-  }
-}
-
-/// One labelled fact: STATUS / CONNECTION / LAST SEEN.
-///
-/// A row rather than a paragraph. The three lines this replaces were prose
-/// sentences that happened to contain facts; a label in small caps and a value
-/// beside it is faster to read and does not pretend to be a voice.
-class _DataPoint extends StatelessWidget {
-  const _DataPoint({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // Wide enough for "CONNECTION" at this tracking, and never allowed to
-          // wrap: a label broken across two lines reads as a rendering fault.
-          SizedBox(
-            width: 104,
-            child: Text(
-              label.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.labelDim.copyWith(
-                fontSize: 8.5,
-                letterSpacing: 1.2,
-                color: AppColors.textMuted,
-              ),
-            ),
-          ),
-          Icon(icon, size: 12, color: accent.withValues(alpha: 0.8)),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTypography.scriptCaption.copyWith(
-                fontSize: 16,
-                height: 1.3,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The photographs this person has sent, as a horizontal strip.
-///
-/// Square, scrolled sideways, and a tap opens the same full-size viewer the
-/// conversation uses — one viewer for attachments, so the picture in the
-/// dossier and the picture in the thread are the same artefact rather than two
-/// lookalikes. The sender's caption becomes the viewer's title.
-class _GalleryStrip extends StatelessWidget {
-  const _GalleryStrip({required this.shots, required this.accent});
-
-  final List<GalleryShot> shots;
-  final Color accent;
-
-  static const double _side = 96;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        _SectionHeading(
-          heading: 'What they sent',
-          kicker: shots.length == 1 ? '1 photograph' : '${shots.length} photographs',
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: _side,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            // The page's own ListView is vertical, so this one is free to
-            // scroll sideways without fighting it.
-            padding: EdgeInsets.zero,
-            itemCount: shots.length,
-            separatorBuilder: (BuildContext context, int index) =>
-                const SizedBox(width: 8),
-            itemBuilder: (BuildContext context, int index) {
-              final GalleryShot shot = shots[index];
-              return GestureDetector(
-                onTap: () => showMediaViewer(
-                  context,
-                  imagePath: shot.assetPath,
-                  fileName: shot.fileName,
-                  title: shot.caption.isEmpty ? 'Attachment' : shot.caption,
-                  description:
-                      shot.caption.isEmpty ? null : shot.caption,
-                  tag: 'SENT',
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: SizedBox(
-                    width: _side,
-                    height: _side,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: <Widget>[
-                        Image.asset(
-                          shot.assetPath,
-                          fit: BoxFit.cover,
-                          cacheWidth: (_side * 3).round(),
-                          errorBuilder: (
-                            BuildContext context,
-                            Object error,
-                            StackTrace? stack,
-                          ) =>
-                              ColoredBox(
-                            color: AppColors.surfaceElevated,
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              size: 18,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              width: 0.8,
-                            ),
-                            borderRadius: BorderRadius.circular(6),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: <Color>[
-                                Colors.transparent,
-                                Colors.black.withValues(alpha: 0.42),
-                              ],
-                            ),
-                          ),
-                        ),
-                        // A hairline of their colour along the foot: the one
-                        // cue that these are hers and not the case file's.
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            height: 2,
-                            color: accent.withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        if (shots.isEmpty)
-          Text(
-            'nothing sent yet',
-            style: AppTypography.scriptCaption.copyWith(fontSize: 15),
-          ),
-      ],
-    );
-  }
-}
-
-/// A small fact in the margin: "last seen …", "wristband …".
-class _Margin extends StatelessWidget {
-  const _Margin({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(icon, size: 12, color: AppColors.textSecondary),
-        const SizedBox(width: 6),
-        // A Wrap child can still be wider than the narrowest phones; letting
-        // the text shrink is what keeps a long "last seen" from overflowing.
-        Flexible(
-          child: Text(
-            text,
-            style: AppTypography.scriptCaption.copyWith(fontSize: 14),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The trust the story has been tracking, said as a word.
-class _TrustLine extends StatelessWidget {
-  const _TrustLine({
-    required this.word,
-    required this.value,
-    required this.accent,
-  });
-
-  final String word;
-  final int value;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    // -3 … +10 across the width. Subtle on purpose: a bar that screams is a
-    // stat sheet, one that whispers is a hunch. The geometry lives on the
-    // dossier so the word and the bar cannot drift apart.
-    final double fill =
-        CharacterDossier.trustFractionFor(value).clamp(0.0, 1.0);
-    return Row(
-      children: <Widget>[
-        Text(
-          'trust',
-          style: AppTypography.scriptCaption.copyWith(fontSize: 13),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: Container(
-              height: 3,
-              color: AppColors.divider.withValues(alpha: 0.5),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: fill,
-                child: ColoredBox(color: accent.withValues(alpha: 0.8)),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          word,
-          style: AppTypography.scriptCaption.copyWith(
-            fontSize: 15,
-            color: accent,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One clue, as the case file holds it.
-class _ClueLine extends StatelessWidget {
-  const _ClueLine({required this.clue, required this.accent});
-
-  final KnownClue clue;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 5),
-            child: Icon(Icons.adjust_rounded, size: 11, color: accent),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
+      backgroundColor: _bg,
+      body: EdgeSwipeBack(
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (PointerDownEvent e) {
+            _dragStartY = e.position.dy;
+            _dragStartOffset =
+                _scrollController.hasClients ? _scrollController.offset : 0;
+          },
+          onPointerUp: (PointerUpEvent e) {
+            final double? startY = _dragStartY;
+            _dragStartY = null;
+            if (startY != null &&
+                e.position.dy - startY > 110 &&
+                _dragStartOffset < 4) {
+              _close();
+            }
+          },
+          onPointerCancel: (PointerCancelEvent _) => _dragStartY = null,
+          child: SafeArea(
+            bottom: false,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  clue.caseNumber == null
-                      ? clue.title
-                      : '${clue.title}  ·  evidence #${clue.caseNumber!.toString().padLeft(2, '0')}',
-                  style: AppTypography.scriptCaption.copyWith(
-                    fontSize: 15,
-                    color: accent,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  clue.detail,
-                  style: AppTypography.scriptCaption.copyWith(
-                    fontSize: 15,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The one thing this person has not told you yet.
-///
-/// It opens when the script raises its flag. It is never sold: a line the player
-/// needs in order to follow the story cannot be a product.
-class _LockedLine extends StatelessWidget {
-  const _LockedLine({required this.dossier, required this.accent});
-
-  final CharacterDossier dossier;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool open = dossier.secretRevealed && dossier.secretText.isNotEmpty;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard.withValues(alpha: 0.55),
-        border: Border(
-          left: BorderSide(
-            color: (open ? accent : AppColors.divider).withValues(alpha: 0.8),
-            width: 1.6,
-          ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(
-                open ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
-                size: 13,
-                color: open ? accent : AppColors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  open ? dossier.secretPrompt : dossier.secretPrompt,
-                  style: AppTypography.scriptCaption.copyWith(
-                    fontSize: 15,
-                    color: open ? accent : AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            open
-                ? dossier.secretText
-                : 'still locked — the story has not reached this yet.',
-            style: AppTypography.scriptBody.copyWith(
-              fontSize: 17,
-              height: 1.38,
-              color: open ? AppColors.textPrimary : AppColors.textSecondary,
-              fontStyle: open ? FontStyle.normal : FontStyle.italic,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The page for a character id the cast does not know.
-///
-/// It still has to look like the rest of the game — a player who taps a broken
-/// thread should see a missing file, not a console error.
-class _NoFile extends StatelessWidget {
-  const _NoFile({required this.characterId});
-
-  final String characterId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.bgVoid,
-      body: OceanBackdrop(
-        intensity: 0.4,
-        child: SafeArea(
-          child: Column(
-            children: <Widget>[
-              SizedBox(
-                width: double.infinity,
-                child: DossierHeader(
-                  name: 'No file',
-                  pronouns: '',
-                  initials: '?',
-                  trailing: IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
+                NtbStatusBar(game: game),
+                // The close X: thin white, 24px, top-right on its own row,
+                // exactly as on the Profile modal.
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    onPressed: _close,
+                    tooltip: context.tr('common.close'),
                     icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(26, 4, 26, 44),
-                  children: <Widget>[
-                    Text(
-                      'Nobody on the island answers to '
-                      '"${characterId.replaceAll('_', ' ')}".',
-                      style: AppTypography.scriptBody.copyWith(
-                        fontSize: 22,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Container(
-                      height: 1,
-                      color: AppColors.divider.withValues(alpha: 0.5),
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Whoever this is, they were never in the group chat. '
-                      'The thread may be older than the dossier.',
-                      style: AppTypography.scriptBody.copyWith(fontSize: 18),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A short heading with a line of hand-written context above it.
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.heading, required this.kicker});
-
-  final String heading;
-  final String kicker;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(kicker, style: AppTypography.scriptCaption.copyWith(fontSize: 14)),
-        const SizedBox(height: 2),
-        Text(
-          heading,
-          style: AppTypography.scriptHeading.copyWith(fontSize: 24),
-        ),
-        const SizedBox(height: 6),
-        Container(
-          height: 1,
-          color: AppColors.divider.withValues(alpha: 0.5),
-        ),
-      ],
-    );
-  }
-}
-
-/// THEN / NOW / anything else the cast file carries, as ruled margin lines.
-class _FieldNotes extends StatelessWidget {
-  const _FieldNotes({required this.fields, required this.accent});
-
-  final List<CastField> fields;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (final CastField field in fields)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                // The label sits in the margin, the way a note is annotated.
-                SizedBox(
-                  width: 74,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      field.label.toLowerCase(),
-                      maxLines: 1,
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 14,
-                        color: accent.withValues(alpha: 0.85),
-                      ),
+                      Icons.close,
+                      size: 24,
+                      color: _white,
                     ),
                   ),
                 ),
                 Expanded(
-                  child: Text(
-                    field.value,
-                    style: AppTypography.scriptBody.copyWith(
-                      fontSize: 18,
-                      color: AppColors.textSecondary,
-                    ),
+                  child: ListView(
+                    controller: _scrollController,
+                    // Explicit always-scrollable physics: at the smallest
+                    // viewport (360x640) every section below Summary must
+                    // stay reachable by drag, whatever the platform default.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(24, 2, 24, 32),
+                    children: <Widget>[
+                      // ------------------------------ identity band
+                      // The Profile header: avatar, then the name column
+                      // centred against it. The ring carries the trust
+                      // band colour; the mono third line carries the role
+                      // where the Profile carries its account reference.
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: <Widget>[
+                          _TrustRingAvatar(
+                            assetPath: AssetCatalog.avatar(member.id),
+                            initials: _initialsFrom(member.name),
+                            ringColor: trustColor,
+                          ),
+                          const SizedBox(width: 18),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                // The one handwriting voice on this screen,
+                                // kept for the name only — the Profile rule.
+                                Text(
+                                  member.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: AppTypography.script,
+                                    fontSize: 24,
+                                    color: _white,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  member.pronouns.replaceAll(' / ', '/'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 14,
+                                    color: _grey,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  member.role.trim().toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'JetBrainsMono',
+                                    fontSize: 12,
+                                    color: _grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      // The single curved divider (trapezoid language).
+                      const SizedBox(
+                        height: 14,
+                        child: CustomPaint(
+                          painter: _CurvedDividerPainter(),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+
+                      // ------------------------------ trust
+                      // The gradient sits as the first field under the
+                      // divider: `Trust` as the grey field label, the word
+                      // at the right in bold white. Absent only when the
+                      // run tracks no trust for this person — a marker
+                      // invented for an untracked number would argue with
+                      // the ring beside it.
+                      if (trust != null) ...<Widget>[
+                        Row(
+                          children: <Widget>[
+                            Text(
+                              context.tr('profile.dossier.trust'),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                color: _grey,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              switch (dossier.trustWord) {
+                                'wary' =>
+                                  context.tr('profile.trust_word.wary'),
+                                'careful' =>
+                                  context.tr('profile.trust_word.careful'),
+                                'steady' =>
+                                  context.tr('profile.trust_word.steady'),
+                                'warm' =>
+                                  context.tr('profile.trust_word.warm'),
+                                'trusted' =>
+                                  context.tr('profile.trust_word.trusted'),
+                                _ => _capitalised(dossier.trustWord),
+                              },
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: _white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 12,
+                          child: CustomPaint(
+                            painter: _TrustBarPainter(
+                              CharacterDossier.trustFractionFor(trust)
+                                  .clamp(0.0, 1.0),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                      ],
+
+                      // ------------------------------ summary
+                      _FieldLabel(context.tr('profile.dossier.summary')),
+                      const SizedBox(height: 14),
+                      _FieldBox(
+                        child: Text(
+                          dossier.visibleBio,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 15,
+                            height: 1.45,
+                            color: _grey,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+
+                      // ------------------------------ data points
+                      _SectionHeader(context.tr('profile.dossier.data_points')),
+                      const SizedBox(height: 4),
+                      _SectionSubtitle(
+                        context.tr('profile.dossier.data_sub'),
+                      ),
+                      const SizedBox(height: 14),
+                      _DataField(
+                        label: context.tr('profile.dossier.status'),
+                        value: status.label,
+                        valueColor: status.color,
+                      ),
+                      const SizedBox(height: 24),
+                      if (connection.isNotEmpty) ...<Widget>[
+                        _DataField(label: context.tr('profile.dossier.connection'), value: connection),
+                        const SizedBox(height: 24),
+                      ],
+                      _DataField(label: context.tr('profile.dossier.last_seen'), value: lastSeen),
+                      if (timeline.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 28),
+
+                        // ------------------------------ timeline
+                        _SectionHeader(context.tr('profile.dossier.timeline')),
+                        const SizedBox(height: 4),
+                        _SectionSubtitle(context.tr('profile.dossier.timeline_sub')),
+                        const SizedBox(height: 14),
+                        for (int i = 0; i < timeline.length; i++) ...<Widget>[
+                          if (i > 0) const SizedBox(height: 24),
+                          _DataField(
+                            label: switch (timeline[i].label.toUpperCase()) {
+                              'THEN' => context.tr('profile.dossier.then'),
+                              'NOW' => context.tr('profile.dossier.now'),
+                              _ => timeline[i].label.toUpperCase(),
+                            },
+                            value: timeline[i].value,
+                          ),
+                        ],
+                      ],
+                      if (dossier.secretPrompt.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 28),
+
+                        // ------------------------------ locked intel
+                        _SectionHeader(context.tr('profile.dossier.locked_intel')),
+                        const SizedBox(height: 4),
+                        _SectionSubtitle(
+                          context.tr('profile.dossier.locked_intel_sub'),
+                        ),
+                        const SizedBox(height: 14),
+                        _LockedField(dossier: dossier),
+                      ],
+                      if (member.voice != null &&
+                          member.voice!.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 28),
+
+                        // ------------------------------ voice
+                        _SectionHeader(context.tr('profile.dossier.voice')),
+                        const SizedBox(height: 4),
+                        _SectionSubtitle(context.tr('profile.dossier.voice_sub')),
+                        const SizedBox(height: 14),
+                        _VoiceField(quote: member.voice!, accent: accent),
+                      ],
+                    ],
                   ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Status is read from live state, never the static dossier: reachable
+  /// when presence/their relay says they are there, signal lost when the
+  /// jammer is up or their relay has gone dark (Jessica framed in public
+  /// is the case this has to get right), location unknown until the story
+  /// has placed them at all.
+  _ProfileStatus _statusFor(
+    CastMember member,
+    GameScreenState game,
+    CharacterPresence presence, {
+    bool hasExchanged = false,
+  }) {
+    const Color reachable = Color(0xFF30D158);
+    const Color lost = Color(0xFFFF6961);
+    const Color unknown = Color(0xFF8E8E93);
+    _ProfileStatus signalLost() =>
+        _ProfileStatus(context.tr('profile.dossier.signal_lost'), lost);
+    if (member.id == 'jessica' &&
+        (game.save?.variables['jessica_framed_public'] as bool? ?? false)) {
+      return signalLost();
+    }
+    final ChatThread? thread = game.thread('dm_${member.id}');
+    final bool known = presence.online ||
+        presence.lastSeenLabel.isNotEmpty ||
+        hasExchanged;
+    if (!known) {
+      return _ProfileStatus(
+        context.tr('profile.dossier.location_unknown'),
+        unknown,
+      );
+    }
+    if (game.signalLost) return signalLost();
+    if (presence.online) {
+      return _ProfileStatus(
+        context.tr('profile.dossier.reachable'),
+        reachable,
+      );
+    }
+    if (thread == null) return signalLost();
+    return switch (thread.onlineStatus) {
+      ThreadStatus.online || ThreadStatus.typing => _ProfileStatus(
+          context.tr('profile.dossier.reachable'),
+          reachable,
+        ),
+      ThreadStatus.offline => signalLost(),
+    };
+  }
+}
+
+/// A dossier status line: the word plus the colour its state earns.
+class _ProfileStatus {
+  const _ProfileStatus(this.label, this.color);
+
+  final String label;
+  final Color color;
+}
+
+String _capitalised(String word) => word.isEmpty
+    ? word
+    : '${word[0].toUpperCase()}${word.substring(1)}';
+
+/// The 84px header portrait: a circle in the trust band colour. This ring
+/// is the dossier's own signal — it never uses the player's designer
+/// frame, which belongs to Home, the Profile modal and Customize only.
+class _TrustRingAvatar extends StatelessWidget {
+  const _TrustRingAvatar({
+    required this.assetPath,
+    required this.initials,
+    required this.ringColor,
+  });
+
+  final String assetPath;
+  final String initials;
+  final Color ringColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 84,
+      height: 84,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: _field,
+        border: Border.all(color: ringColor, width: 3),
+      ),
+      child: ClipOval(
+        child: Image.asset(
+          assetPath,
+          fit: BoxFit.cover,
+          cacheWidth: 252,
+          errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+              Center(
+                child: Text(
+                  initials,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: ringColor,
+                  ),
+                ),
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Paints the spectrum track (6px, centred in the 12px box) and the white
+/// marker (3px, standing 3px proud top and bottom so it reads at a glance).
+/// The marker's geometry is [CharacterDossier.trustFractionFor], the same
+/// mapping the word beside it is read from, so the two cannot drift apart.
+class _TrustBarPainter extends CustomPainter {
+  const _TrustBarPainter(this.fraction);
+
+  final double fraction;
+
+  static const List<Color> _stops = <Color>[
+    _trustRed,
+    _trustYellow,
+    _trustGreen,
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect track = Rect.fromLTWH(0, 3, size.width, 6);
+    final Paint paint = Paint()
+      ..shader = const LinearGradient(colors: _stops).createShader(track);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(track, const Radius.circular(3)),
+      paint,
+    );
+    final double x = (fraction * size.width).clamp(1.5, size.width - 1.5);
+    final Rect marker = Rect.fromLTWH(x - 1.5, 0, 3, size.height);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(marker, const Radius.circular(1.5)),
+      Paint()..color = _white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TrustBarPainter old) => old.fraction != fraction;
+}
+
+/// The curved divider under the identity band: one 1px `#262626` arc
+/// sagging across the width — copied from the Profile screen, trapezoid
+/// language and all.
+class _CurvedDividerPainter extends CustomPainter {
+  const _CurvedDividerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Path path = Path()
+      ..moveTo(0, 3)
+      ..quadraticBezierTo(size.width / 2, size.height + 6, size.width, 3);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFF262626)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CurvedDividerPainter old) => false;
+}
+
+/// A section heading in the Profile screen's voice: 18px bold white with
+/// a quiet italic subtitle under it (its "Saved to Device" pattern).
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: _white,
+        ),
+      );
+}
+
+class _SectionSubtitle extends StatelessWidget {
+  const _SectionSubtitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontStyle: FontStyle.italic,
+          color: _dim,
+        ),
+      );
+}
+
+/// A field's grey label — the Profile screen's `_FieldLabel`, verbatim:
+/// 13px Inter, `#8E8E93`, no tracking, no caps-lock shouting.
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          color: _grey,
+        ),
+      );
+}
+
+/// One read-only boxed field, in the Profile screen's field decoration:
+/// `#1C1C1E` fill, 12px radius, 1px `#333333` border, 14px inset — the
+/// box its locked name sits in, minus the keyboard.
+class _FieldBox extends StatelessWidget {
+  const _FieldBox({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 48),
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        color: _field,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _fieldBorder),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// One Data Points / Timeline field: a monospace label over its boxed
+/// value. The label is the one place mono is allowed on this screen —
+/// a terminal readout sitting where the Profile puts its grey labels.
+class _DataField extends StatelessWidget {
+  const _DataField({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+
+  /// Value tint (the status line earns green/red/grey); field white default.
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontFamily: 'JetBrainsMono',
+            fontSize: 12,
+            letterSpacing: 0.5,
+            color: _grey,
+          ),
+        ),
+        const SizedBox(height: 14),
+        _FieldBox(
+          child: Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 16,
+              color: valueColor ?? _white,
+            ),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// The one secret, as a boxed field with a warning border: darker
+/// `#121212`, a red-orange edge, the lock at the top-left of the box.
+/// Locked, the body is the single italic grey line; once the script
+/// raises the secret's flag it opens and shows the secret text. It opens
+/// on the story's schedule only — never on a tap, a purchase or a
+/// slider. Tapping the field is a no-op: this profile is read-only, and
+/// a locked line that wiggled on tap would be a lie.
+class _LockedField extends StatelessWidget {
+  const _LockedField({required this.dossier});
+
+  final CharacterDossier dossier;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool open = dossier.secretRevealed && dossier.secretText.isNotEmpty;
+    return Material(
+      color: _lockedBg,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        // No-op by design, locked or open: the flag, not the tap, opens it.
+        onTap: () {},
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _warning),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  open ? Icons.lock_open_rounded : Icons.lock_rounded,
+                  size: 18,
+                  color: _warning,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  open
+                      ? dossier.secretText
+                      : context.tr('profile.dossier.still_locked'),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    height: 1.45,
+                    fontStyle: open ? FontStyle.normal : FontStyle.italic,
+                    color: open ? _white : _grey,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Voice field: the quote in its box, behind a 2px character-accent
+/// rule down the inside of the left edge.
+class _VoiceField extends StatelessWidget {
+  const _VoiceField({required this.quote, required this.accent});
+
+  final String quote;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: _field,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _fieldBorder),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+              child: Text(
+                quote,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 16,
+                  height: 1.45,
+                  color: _white,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 2,
+              child: Container(color: accent),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The page for a character id the cast does not know, in the same
+/// Profile chrome: status bar, thin white X, the curved divider — a
+/// missing file, not a console error.
+class _NoFile extends StatelessWidget {
+  const _NoFile({required this.characterId, required this.game});
+
+  final String characterId;
+  final GameScreenState game;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: <Widget>[
+            NtbStatusBar(game: game),
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                tooltip: context.tr('common.close'),
+                icon: const Icon(
+                  Icons.close,
+                  size: 24,
+                  color: _white,
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 2, 24, 32),
+                children: <Widget>[
+                  Text(
+                    context.tr('profile.dossier.no_file'),
+                    style: TextStyle(
+                      fontFamily: AppTypography.script,
+                      fontSize: 24,
+                      color: _white,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const SizedBox(
+                    height: 14,
+                    child: CustomPaint(
+                      painter: _CurvedDividerPainter(),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  Text(
+                    context.l10n.tf(
+                      'profile.dossier.no_file_body1',
+                      <String, Object?>{
+                        'name': characterId.replaceAll('_', ' '),
+                      },
+                    ),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 15,
+                      height: 1.45,
+                      color: _grey,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    context.tr('profile.dossier.no_file_body2'),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 15,
+                      height: 1.45,
+                      color: _grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

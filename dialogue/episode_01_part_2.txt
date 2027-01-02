@@ -1,0 +1,361 @@
+# Episode 01 Part 2 — plain dialogue editing view
+# Edit only the words after "Speaker:" (and after ">" for choices).
+# The [bracketed ids] at line ends are plumbing — ignore them, never edit them.
+# Lines starting with "!" or "~" are context only. Full rules: dialogue/README.md
+
+:: ep1_hacking_puzzle_1
+
+Abigail: did u get it?? please tell me u pulled that clip [hp1_m1]
+Abigail: my hands won't stop shaking i deadbolted my door twice [hp1_m2]
+Abigail: i saw it through the crack i swear i'm not losing it [hp1_m3]
+(thought): four seconds. super blurry and totally fried at the tail end.
+(thought): if i don't clean this up, abi's gonna genuinely freak out.
+[choice hp1_c1]
+  > i can fix it. booting my tools now  (goto ep1_hack_1_minigame)
+  > [locked · 10] send it over. i'll clean it on my end  (set hack_1_success = true; set evidence_count +1; goto ep1_hack_1_result)
+
+:: ep1_hack_1_minigame
+
+System: HACKING TOOL: loading frame 01 of 04…
+System: HACKING TOOL: noise at 78 percent. cleaning it now
+System: HACKING TOOL: frame 02 is gone. frame 03 might live
+(thought): just need one clean frame, come on
+
+:: ep1_hack_1_result
+
+System: ✅ DONE: frame 03 of 04 is fixed
+System: HACKING TOOL: saved 1 frame. the rest is corrupted
+System: [image img_hack1_decrypted_frame.jpg] Corridor frame near the locked door. Two men pushing a gurney, a hand gripping the edge. [hp1_img]
+(thought): she wasn't crazy. that's a real person on that gurney. and their hand just moved.
+System: ⚠️ PARTIAL FIX: too much packet loss. barely anything there
+System: HACKING TOOL: frame 03, partial. 60 percent of it is missing
+(thought): grainy as hell. wheels rolling past the lens... somebody's hand gripped the side. it's real.
+Abigail: well?? did it work [hp1_m4]
+Abigail: tell me i'm not losing my mind [hp1_m5]
+[choice hp1_c2]
+  > [if hack_1_success == true] abi, i fixed it. you weren't seeing things. two men pushing a gurney, and the person on it moved.  (set trust_abigail +1; goto ep1_abigail_reaction)
+  > [if hack_1_success == false] it's too scrambled, i can barely make anything out. but abi, i believe you  (goto ep1_abigail_reaction)
+
+:: ep1_abigail_reaction
+
+Abigail: i knew it i wasn't just imagining things [hp1_m6]
+Abigail: no way am i opening this door again till morning, kathy's gonna hear about this [hp1_m7]
+
+:: ep1_part2_morning
+
+Maya: morning and wow my hair is giving me actual trouble [m085_1]
+Maya: need coffee in my system before my brain turns on [m085_2]
+Abigail: didn't sleep an actual wink [m085_3]
+Abigail: photo of my breakfast it's just dry toast [m085_4]
+Jessica: we've got lab at nine. i'm dead without coffee too [m085_5]
+Beatrice: eat something first jess, seriously [m085_6]
+Maya: here jess, take half mine before it gets cold [m085_7]
+Jessica: yes please. also this coat swims on me, look [m085_8]
+[choice c012]
+  > did anyone get any sleep at all?  (goto c012_r1)
+  > we have to show kathy that clip today  (goto c012_r2)
+
+:: c012_r1
+
+Maya: barely any, i was awake before my alarm [c012r1_1]
+
+:: c012_r2
+
+Abigail: yeah absolutely, that's what i've been saying [c012r2_1]
+
+:: ep1_part2_morning_2
+
+Abigail: wait a sec [m087b_bridge_1]
+Abigail: did anyone else hear that noise last night [m087b_bridge_2]
+Abigail: two taps then dead silence [m087b_bridge_3]
+Abigail: thought it was just my camera bag zipper at first but nope [m087b_bridge_4]
+Beatrice: probably just the old pipes in this building [m087b_bridge_5]
+Maya: i just heard beatrice aggressively flipping pages lol [m087b_bridge_6]
+Abigail: okay very funny but seriously kathy needs to see this video [m087b_bridge_7]
+Abigail: i'm sending the clip to kathy [m087b_1]
+Maya: please don't play it in here again [m087b_2]
+Beatrice: abi when exactly was that and which door are we talking about [m087b_3]
+Abigail: late night by that locked service door i filmed right through the gap [m087b_4]
+Jessica: could just be the medical staff moving equipment. night shift is always exhausted [st_p2_001]
+Beatrice: the shadow actually moved though [st_p2_002]
+Jessica: i know. i'm just saying it's a possibility. [m089_1]
+Maya: can we eat at least one bite of food first [m089_2]
+Abigail: oh right sorry i was staring at my toast [m089_3]
+Kathy: morning everyone sorry desk is a madhouse [m089_4]
+Kathy: what clip? drop it in the chat again please [st_p2_003]
+Abigail: sending it over right now, got it last night [m090_1]
+Kathy: hang on i missed that whole part i was off comms [m090_2]
+Kathy: honestly don't recognize that shape at all [m090_3]
+Kathy: let me pull up the night log and run that hall's cam feed [m090_6]
+Beatrice: thanks kathy [m090_9]
+Kathy: finish your food first. i'll message once I find anything [m090_10]
+Maya: should we bring u a cup too [m090_12]
+Kathy: god yes please [m090_14]
+[choice ack_p2_breakfast]
+  > Kathy, let us know what you find  (goto ack_p2_breakfast_r1)
+  > Maya, save some coffee for me  (goto ack_p2_breakfast_r2)
+
+:: ack_p2_breakfast_r1
+
+Kathy: i'll look into it once i eat. take your time. [c014r1_1]
+
+:: ack_p2_breakfast_r2
+
+Maya: already pouring u a mug dw [c014r2_1]
+
+:: ack_p2_breakfast_done
+
+Jessica: coat sleeves swallow my hands completely. i look twelve [m094_1]
+Maya: pic or it didn't happen [m094_2]
+Jessica: never. coffee first, then i'll deal with your demands [m094_3]
+Beatrice: can't stop replaying everything from last night [m094_4]
+Abigail: this room is a freezer. my camera gear is dying on me [m094_5]
+Maya: everything's blue again in my sketches. they're obsessed with blue [st_p2_004]
+Maya: we're doing lunch later right? i stole jessica's toast earlier lol [st_p2_005]
+Jessica: so that's where it went. [c015r1_1]
+[choice ack_p2_a]
+  > Jess, coat photo  (goto ack_p2_a_r1)
+  > Maya, eat real lunch  (goto ack_p2_a_r2)
+
+:: ack_p2_a_r1
+
+Jessica: fine. one picture and then we're back to work [c015r1_2]
+
+:: ack_p2_a_r2
+
+Maya: soup counts as a major win if they actually got it [c015r2_1]
+
+:: ack_p2_a_done
+
+Abigail: water actually looks kind of peaceful out there today [m090_18]
+Maya: definitely send that straight to {player_name} [m090a_1]
+Beatrice: can't help staring at my screen every two seconds [m090a_2]
+Jessica: let's just try to get through today without any disasters [m090a_3]
+Kathy: checked the perimeter. night crew still hasn't reported in [m090a_4]
+Abigail: So... who was that [m090a_5]
+Kathy: no clue, sorry [m090a_6]
+Kathy: text me if you hear wheels again okay [m090a_7]
+Maya: kathy did u even eat anything [m090a_8]
+Kathy: coffee counts as food today maya [c012r1_2]
+! Chloe (Sister): your light is still on
+Sister: your light is still on [m095_1]
+Sister: mom knocked out hours ago [m095_2]
+Sister: are you seriously still glued to that chat [m095_3]
+[choice ack_p2_c]
+  > yeah. just making sure everyone's okay  (goto ack_p2_c_r1)
+  > chloe, go back to sleep  (goto ack_p2_c_r2)
+
+:: ack_p2_c_r1
+
+Sister: totally normal behavior at midnight sure [st_p2_006]
+
+:: ack_p2_c_r2
+
+Sister: look who's talking mr eye bags [st_p2_007]
+
+:: ack_p2_c_done
+
+Sister: god u look exhausted though [m095_4]
+Sister: oh and mom's leftover pasta is in there, she said don't touch it [m095_5]
+Sister: so obviously i ate half of it [m095_6]
+Sister: did u grab her prescription like she asked [m095_7]
+Sister: i told her yes, please tell me that's actually true [c016r1_1]
+Sister: is beatrice okay she didn't text mom all day [c016r1_2]
+Sister: mom is pretending she's not stressing out but she totally is [c016r2_1]
+[choice c016]
+  > they're fine. just tired from work  (set sister_suspicious = false; goto c016_r1)
+  > Abigail filmed something strange last night  (set sister_suspicious = true; goto c016_r2)
+
+:: c016_r1
+
+Sister: just make sure beatrice checks in with mom tomorrow okay [m097_1]
+Sister: i will literally make pancakes tomorrow if you get some sleep [m097_2]
+
+:: c016_r2
+
+Sister: wait what kind of strange... are they even safe out there?? [m097_3]
+Sister: stop using that calm voice on me i'm actually freaking out now [m097_4]
+Sister: just text me the second beatrice answers, please [m097_5]
+
+:: ep1_chloe_done
+
+! Maya: dinner was okay soup again
+Maya: canned soup again tonight i'm dying [m101_1]
+Abigail: hair is soaked and impossible to brush maya wins [m101_2]
+Maya: took u long enough [m101_3]
+Jessica: i'm dead on my feet. lab's at seven. [m101_4]
+Maya: passing out in like five minutes [m101_5]
+Abigail: wait did u guys hear that from down the hall [m101_6]
+Beatrice: hear what [m101_7]
+Abigail: rolling cart or something on the tile again [m101_8]
+Maya: please don't say that [st_p2_010]
+Jessica: abi are you actually hearing wheels or just the hallway echo [m101_9]
+Abigail: yeah and then it just went dead silent [m101_10]
+Beatrice: check your deadbolts right now please [m101_11]
+Maya: locked and i'm under the covers [m101_12]
+Abigail: locked down i'm freaking out not gonna lie [m101_13]
+[choice c018]
+  > Maya, stay on chat with us  (goto c018_r1)
+  > Bea, what are you hearing?  (goto c018_r2)
+  > text Kathy right now  (goto c018_r3)
+
+:: c018_r1
+
+Maya: i'm staying right here don't leave me [c018r1_1]
+
+:: c018_r2
+
+Beatrice: nothing yet. abi was the one who caught it first [c018r2_1]
+
+:: c018_r3
+
+Beatrice: messaging her right now [c018r2_2]
+
+:: ep1_evening_2
+
+Maya: jess u still there [m101_14]
+Maya: jess?? [m105_1]
+Beatrice: she was just online a second ago [m105_2]
+Abigail: jess answer please [m105_3]
+Maya: she's left me on read again [m105_4]
+Kathy: sorry busy what happened [m105_5]
+Beatrice: jessica went dark again she won't reply [m105_6]
+Kathy: stay in your rooms please i'm coming down [m105_7]
+Kathy: maya keep texting her [m105_8]
+Maya: i am still getting nothing [m105_9]
+
+:: ep1_part2_bridge
+
+System: Alarm in the corridor.
+Maya: what is that noise [m108_1]
+Beatrice: an alarm. are u guys in your rooms [m108_2]
+Abigail: my door won't open i tried the handle twice [m108_3]
+Beatrice: mine's locked too my wristband just turned red [m108_4]
+Maya: i'm on the floor blanket pulled right over my head [m108_5]
+Beatrice: maya i'm banging on the shared wall do u hear me [m108_6]
+Maya: yes i hear it knock again please [m108_7]
+Abigail: my hands are shaking so bad i'm sticking my phone under the gap [m108_8]
+Abigail: can't see anyone out there pulling it back [m108_9]
+Beatrice: jessica are u online [m108_10]
+Maya: still nothing from her phone [m108_11]
+[choice ack_p2_e]
+  > Maya, breathe with me  (goto ack_p2_e_r1)
+  > Kathy, can you open doors?  (goto ack_p2_e_r2)
+  > Bea, try your handle again  (goto ack_p2_e_r3)
+
+:: ack_p2_e_r1
+
+Maya: yeah i am i'm right here [m110_1]
+
+:: ack_p2_e_r2
+
+Kathy: working on it can't get it to budge yet [m110_2]
+
+:: ack_p2_e_r3
+
+Beatrice: tried the handle won't budge [m110_3]
+
+:: ep1_alarm_2
+
+Kathy: i'm right across from ur wing [m110_4]
+Kathy: the central lockdown is jammed on my end too [m110_5]
+Beatrice: jessica's room [m110_6]
+Kathy: banging on her wood now not a peep [m110_7]
+Maya: don't stop hitting it please [m110_8]
+Kathy: i'm going as fast as i can give me a second [st_p2_011]
+Kathy: {player_name} look at the time stamp on that photo i just dropped [st_p2_012]
+Kathy: i'm standing right outside jessica's door and my phone screen is too small [ack_p2_n_1]
+Kathy: [image door_log_photo.jpg] Door log photo. Jessica room door opened 21:47, alarm 22:03. [m108_img]
+Beatrice: 21:47 that was way before the siren went off [ack_p2_n_2]
+Maya: so she unlocked it herself [ack_p2_n_3]
+Abigail: or someone else did it for her [ack_p2_n_4]
+Kathy: i don't know just keep hammering her line [ack_p2_n_5]
+Abigail: someone literally just jiggled my handle and then it went dead silent [ack_p2_n_6]
+Beatrice: abi i am begging u to step away from the entrance [ack_p2_n_7]
+Maya: is it completely dead out there now [ack_p2_n_8]
+Kathy: stay locked in your rooms everyone i'm working on the override [ack_p2_n_9]
+Maya: still up got a duvet pulled over my head [ack_p2_g_3]
+Beatrice: i'm awake ping me if u need anything [ack_p2_g_4]
+Maya: got it [ack_p2_h_3]
+Abigail: camera is down and my hands won't stop shaking [ack_p2_h_4]
+Abigail: battery's at 40 so i'm conserving [ack_p2_i_3]
+Beatrice: i've got 60 percent, let's keep messages short [ack_p2_i_4]
+Maya: thank god there's a bathroom in here, i need water [ack_p2_m_3]
+Beatrice: jess [ack_p2_m_4]
+Maya: still crickets from jess [ack_p2_d_2]
+[choice ack_p2_b]
+  > i'm not going anywhere  (goto ack_p2_b_r1)
+  > save battery, everyone text less  (goto ack_p2_b_r2)
+  > kathy, any movement on the door yet?  (goto ack_p2_b_r3)
+
+:: ack_p2_b_r1
+
+Maya: thanks, please don't flake on me yet [ack_p2_d_3]
+
+:: ack_p2_b_r2
+
+Beatrice: yeah short texts only. save the phone juice. [ack_p2_d_4]
+
+:: ack_p2_b_r3
+
+Kathy: not yet trying the desk again [ack_p2_d_5]
+
+:: ep1_night_2
+
+Kathy: sorry for the slow replies. running back and forth between the desk and the doors [ack_p2_g_1]
+Abigail: thanks kathy. saving battery now [ack_p2_g_2]
+Maya: can't sleep. my eyes hurt so bad though [ack_p2_h_1]
+Abigail: close ur eyes. we're here [ack_p2_h_2]
+Maya: can u knock again in a bit [ack_p2_i_1]
+Beatrice: yes i'll knock on the wall then text u [ack_p2_i_2]
+Kathy: doors still locked [ack_p2_m_1]
+Maya: hopefully we find jess in the morning please [ack_p2_m_2]
+Maya: knock knock [ack_p2_d_1]
+Abigail: photo of my breakfast toast. jessica's coat is blurry in the back [mm_p2_f1_msg_1]
+Abigail: [image photo_breakfast_toast.jpg] Breakfast toast, Jessica lab coat blurry behind [mm_p2_f1_img]
+Abigail: she said no photos of the coat so it's a toast photo [mm_p2_f1_msg2_1]
+[choice ack_p2_pack_a]
+  > toast looks sad, abi  (goto ack_p2_pack_a_r1)
+  > jess's coat is huge  (goto ack_p2_pack_a_r2)
+
+:: ack_p2_pack_a_r1
+
+Abigail: it was super sad but i ate it anyway [mm_p2_abi_01_1]
+
+:: ack_p2_pack_a_r2
+
+Abigail: sleeves go right past her hands. please don't tell her i sent this [mm_p2_abi_01_2]
+
+:: ack_p2_pack_a_done
+
+Maya: todays sketch all blue again sorry [mm_p2_f2_msg_1]
+Maya: [image photo_maya_sketch_blue.jpg] Maya blue sketch, corridor window [mm_p2_f2_img]
+Maya: hair in the sketch is better than my real hair lol [mm_p2_f2_msg2_1]
+System: MULTIMEDIA PACKAGE: rest of Part 2 open now.
+System: MULTIMEDIA PACKAGE: the rest of Part 2 is open now.
+Jessica: Gloves are too big too. Look. [mm_p2_f5_msg_1]
+Jessica: [image photo_jessica_gloves.jpg] Jessica lab gloves, fingers too long [mm_p2_f5_img]
+Jessica: Tired, but ready for the lab [mm_p2_f5_msg2_1]
+Beatrice: my list today crossed half of it off already annoyed [mm_p2_f4_msg_1]
+Beatrice: [image photo_beatrice_list.jpg] Beatrice sticky note list, half crossed out [mm_p2_f4_img]
+Beatrice: wearing the grey sweater again i packed three of the exact same colour [mm_p2_f4_msg2_1]
+[choice ack_p2_pack_b]
+  > Bea, list looks angry  (goto ack_p2_pack_b_r1)
+  > three grey sweaters?  (goto ack_p2_pack_b_r2)
+
+:: ack_p2_pack_b_r1
+
+Beatrice: the list's fine the day's just dragging [mm_p2_kathy_01_1]
+
+:: ack_p2_pack_b_r2
+
+Beatrice: yeah don't start maya already lectured me about that [mm_p2_kathy_01_2]
+
+:: ack_p2_pack_b_done
+
+Kathy: handling way too many office keys today [mm_p2_f3_msg_1]
+Kathy: [image photo_kathy_desk_keys.jpg] Kathy desk in daytime, ring of keys [mm_p2_f3_img]
+Kathy: swamped here sorry typing takes a sec [mm_p2_f3_msg2_1]
+Kai: running this boat at night is loud as hell [mm_p2_kai_01_1]
+Kai: [image photo_kai_boat_night.jpg] Kai boat deck at night, dark sea [mm_p2_kai_img]
+Kai: hot tea and then straight to sleep if this water ever calms down [mm_p2_kai_01_2]

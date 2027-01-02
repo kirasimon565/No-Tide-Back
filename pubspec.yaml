@@ -24,6 +24,10 @@ dependencies:
   cloud_firestore: ^5.4.4
   google_sign_in: ^7.2.0
 
+  # Rewarded ads: the free-coin rail in the store sheet. Coins are granted
+  # only by the Cloudflare Worker (worker/), never by the client.
+  google_mobile_ads: ^9.3.0
+
   # Local, offline-first mirror of Firestore state (threads, messages, evidence, saves)
   path_provider: ^2.1.4
   shared_preferences: ^2.3.2
@@ -35,6 +39,15 @@ dependencies:
   # Player profile photo (system picker / camera). The chosen image is copied
   # into app storage by ProfilePhoto, so it survives the picker cache.
   image_picker: ^1.1.2
+
+  # Wallpaper source: file_picker hands over the raw picked file (bytes
+  # and extension intact). image_picker recompresses gallery picks to a
+  # single JPEG frame, which flattened animated GIF wallpapers to stills.
+  file_picker: ^10.2.0
+
+  # Animated GIF wallpaper rendering. Statics keep Image.file; only .gif
+  # wallpapers go through ExtendedImage (decode capped at 1080px wide).
+  extended_image: ^8.0.0
 
   # Media playback
   audioplayers: ^6.1.0
@@ -53,6 +66,7 @@ flutter:
 
   assets:
     - assets/scripts/
+    - assets/translations/
     - assets/audio/bgm/
     - assets/audio/sfx/
     - assets/audio/voice/
@@ -92,6 +106,18 @@ flutter:
           weight: 500
         - asset: assets/fonts/JetBrainsMono-Bold.ttf
           weight: 700
+    # Legal-document serif (the release form). Static instances of the
+    # Merriweather variable font, pinned at the text optical size (OFL).
+    - family: Merriweather
+      fonts:
+        - asset: assets/fonts/Merriweather-Regular.ttf
+        - asset: assets/fonts/Merriweather-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Merriweather-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Merriweather-BoldItalic.ttf
+          weight: 700
+          style: italic
     # Handwritten voice — dossier names and pronouns only. Variable weight
     # font (Caveat, OFL), so one file covers the whole range.
     - family: Caveat

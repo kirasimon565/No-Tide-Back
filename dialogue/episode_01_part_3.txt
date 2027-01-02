@@ -1,0 +1,253 @@
+# Episode 01 Part 3 — plain dialogue editing view
+# Edit only the words after "Speaker:" (and after ">" for choices).
+# The [bracketed ids] at line ends are plumbing — ignore them, never edit them.
+# Lines starting with "!" or "~" are context only. Full rules: dialogue/README.md
+
+:: ep1_part3_chaos
+
+:: ep1_part3_morning
+
+Maya: morning?? my battery is at 18 [m111_1]
+Beatrice: i didn't even sleep. was up all night [m111_2]
+Maya: knock knock. heard u [m111_3]
+Abigail: my hands are still freezing. the hall sounds dead [m111_4]
+Kathy: morning sorry i was stuck at the desk all night [st_p3_001]
+Kathy: try your doors now system just reset [m111_5]
+Beatrice: mine opened [m111_6]
+Maya: mine opened too, and the floor is freezing to death [m111_7]
+Abigail: I'm out. hall is totally empty [m111_8]
+Maya: i'm sticking right behind u bea don't move [m111_9]
+Beatrice: i'm right here maya come on let's check jessica's door [m111_10]
+[choice m111_10a_q]
+  > I have a bad feelings about this
+Abigail: god me too, my chest is so tight 😣 [m111_10aa]
+Maya: jessica it's me open up [m111_11]
+Beatrice: come on, jess, just open the door... please [m111_12]
+Abigail: no answer from jess at all [m111_13]
+Kathy: i have the override key stand back please [m111_14]
+Kathy: checking her room then the corridor then the terminal log [m111_15]
+Kathy: sorry i couldn't open doors last night system locked me out [m111_16]
+Beatrice: open it kathy please [m111_17]
+Maya: her bed's totally made she didn't even sleep in it [m111_18]
+Beatrice: her bag is right here though [m111_19]
+Abigail: [image photo_jessica_empty_room.jpg] she left her whole bag right by the pillows [m111_img]
+Maya: her plug's still plugged in but the phone's gone [m111_20]
+Kathy: her coat's missing too [m111_21]
+Maya: i'm on the floor right by the desk [c019r1_1]
+[choice c019]
+  > maya stay down, don't move just breathe for a sec  (goto c019_r1)
+  > kathy check the bathroom right now  (goto c019_r2)
+  > bea is her bag zipped up or open  (goto c019_r3)
+
+:: c019_r1
+
+Maya: sitting right by bea i'm not moving [c019r2_1]
+
+:: c019_r2
+
+Kathy: nothing in here, totally empty [c019r2_2]
+
+:: c019_r3
+
+Beatrice: locker's shut tight she didn't take her gear [m116_1]
+
+:: ep1_morning_2
+
+Beatrice: kathy where'd she actually go [m116_2]
+Kathy: no clue checking the other hall right now [m116_3]
+Abigail: jess... [m116_4]
+Beatrice: get in here maya sit on the bed [ack_p3_f_1]
+Maya: yeah okay sharing this blanket [ack_p3_f_2]
+Beatrice: i'm right here phone is plugged in too [ack_p3_g_1]
+Abigail: my camera's dead, fingers are totally frozen [ack_p3_g_2]
+Beatrice: trying jess's number again [ack_p3_a_1]
+Maya: is it going through [ack_p3_a_2]
+Beatrice: straight to voicemail [m117_1]
+Abigail: her bag is sitting right there i want to check it [m117_2]
+Beatrice: she'd kill us if she knew we touched her stuff [m117_3]
+Maya: please don't open it [st_p3_002]
+[choice ack_p3_f]
+  > call Jessica again, Bea  (goto ack_p3_f_r1)
+  > stay with Maya  (goto ack_p3_f_r2)
+  > kathy check those cams  (goto ack_p3_f_r3)
+
+:: ack_p3_f_r1
+
+Beatrice: still nothing goes straight to voicemail [st_p3_003]
+
+:: ack_p3_f_r2
+
+Maya: stay right here please [m117_4]
+
+:: ack_p3_f_r3
+
+Kathy: on it checking cams now my bad [m117_5]
+
+:: ep1_search_2
+
+Kathy: corridor's totally clear, not a soul out here [m117_6]
+Kathy: let me pull up the desk log and check the cameras [m117_7]
+Beatrice: did u check the bathroom inside jess's room [ack_p3_h_1]
+Kathy: empty. already checked it [ack_p3_h_2]
+Maya: does anyone have water cause it's freezing in here [m117_8]
+Abigail: i've got some right here maya, just sit down [m117_9]
+[choice ack_p3_g]
+  > we gotta check her bag  (set trust_beatrice -1; set trust_maya -1; set bag_opened = true; goto ack_p3_g_r1)
+  > leave the bag alone  (set trust_beatrice +1; set trust_maya +1; set bag_opened = false; goto ack_p3_g_r2)
+
+:: ack_p3_g_r1
+
+Abigail: just hair ties and lip balm. that's it [m117_10]
+Beatrice: told u she'd hate anyone going through her stuff [m117_11]
+Maya: shut it back up please... just shut it up [m117_12]
+
+:: ack_p3_g_r2
+
+Beatrice: shut it. thanks. [m117_13]
+Abigail: fine, it's shut. i'm annoyed, but fine. [m117_14]
+Maya: thanks guys. [m117_15]
+
+:: ep1_search_3
+
+Kathy: that camera file won't even load [m117_16]
+Beatrice: what do u mean it won't play [ack_p3_i_1]
+Kathy: just black screen, i'll try it again later [ack_p3_i_2]
+Maya: jess isn't on it at all [c020r1_1]
+Kathy: can't tell yet, sorry [c020r1_2]
+Maya: still in your room bea, it's dead quiet here [m120_1]
+Beatrice: phone's charging, mine is at eighty now [m120_2]
+Abigail: the window looks so grey today [m120_3]
+Kai: wind is pretty strong out here [m120_4]
+Kai: boat is knocking around, can't dock safely right now [m120_5]
+Maya: kai did u see anything by the dock lights last night, was anyone out there?! [m120_6]
+Kai: just the lights maya, didn't see a soul [m120_7]
+[choice ack_p3_a]
+  > kai, please stay safe out there  (goto ack_p3_a_r1)
+  > maya, just stay sitting near bea  (goto ack_p3_a_r2)
+
+:: ack_p3_a_r1
+
+Kai: all lines are tied down tight [m120_8]
+
+:: ack_p3_a_r2
+
+Maya: i'm right here i've got the blanket pulled all the way up [m120_9]
+
+:: ep1_afternoon_2
+
+Kai: stuck between the southwest inlet and south cove. main gate is locked up solid and the wind is just shoving us backward [m134_12]
+Kai: [image doc_kai_inlet_map.jpg] Kai's chart: the southwest inlet, south-cove boat position and chained main gate [m134_13]
+~ [evidence ev_southwest_inlet]
+Beatrice: has kathy said a word yet [m120_10]
+Abigail: nothing at all. zero. since that camera file dropped [m120_11]
+Maya: tomorrow feels like it's never getting here [m120_12]
+[choice ack_p3_h]
+  > ask Kathy again  (goto ack_p3_h_r1)
+  > kai you got tea on that boat  (goto ack_p3_h_r2)
+
+:: ack_p3_h_r1
+
+Beatrice: i'm pinging kathy now see if she answers [m120_13]
+
+:: ack_p3_h_r2
+
+Kai: got hot water and tea bags if you can handle instant [m120_14]
+
+:: ep1_afternoon_3
+
+Kathy: checked outside no trace of jess by the doors. heading to the secure wing now my signal keeps dropping, sorry [m120_15]
+Sister: mom won't put her phone down [m121_1]
+Sister: beatrice still hasn't pinged her [m121_2]
+Sister: she's driving herself crazy trying to hide it [m121_3]
+Sister: between that weird video u showed me and bea going silent i'm freaking out [m121_4]
+Sister: you told me they're okay but mom isn't buying any of it [m121_5]
+Mom: Tell Beatrice she needs to eat something today please [m121_6]
+[choice ack_p3_i]
+  > Beatrice is with Maya, Mom  (goto ack_p3_i_r1)
+  > Jessica is missing today  (goto ack_p3_i_r2)
+
+:: ack_p3_i_r1
+
+Mom: thanks sweetie. tell her to drop me a quick text. [m121_7]
+
+:: ack_p3_i_r2
+
+Sister: wait missing? why didn't you mention that [m121_8]
+Mom: oh no, is beatrice alright? [m121_9]
+
+:: ep1_evening3_2
+
+Maya: can't even look at the screen anymore my head hurts [m122_1]
+Abigail: same here gear is packed up just want to sleep [m122_2]
+Beatrice: not sleeping yet phone is finally at ninety [m122_3]
+Kathy: checked the hallway doors again [m122_4]
+Kathy: keypad is flashing red and jessica is nowhere near [m122_5]
+Beatrice: can you override that lock somehow [m122_6]
+Kathy: it's digital only and my badge isn't clearing it [m122_7]
+Maya: so we're just stuck until morning then [m122_8]
+Kathy: i'm not giving up on the desk logs yet hold on [m122_9]
+[choice c020]
+  > stay together tonight  (goto c020_r1)
+  > Kathy, text every hour  (goto c020_r2)
+
+:: c020_r1
+
+Beatrice: we're staying in my room tonight. maya on the bed, abi on the floor, and i'm taking the door [m122_10]
+
+:: c020_r2
+
+Kathy: i'll be at the desk pinging you guys every hour on the dot [m122_11]
+
+:: ep1_evening3_3
+
+Abigail: at least we're not stuck in separate rooms if something happens [m122_12]
+Maya: please don't even use that word [m122_13]
+Kathy: checking the desk log again now [m122_14]
+Maya: camping out in bea's room tonight piled up all the blankets [mm_p3_f1_msg_1]
+Maya: [image photo_blanket_pile.jpg] Beatrice room, blankets on bed and floor [mm_p3_f1_img]
+Maya: that mess under the blankets is me btw, hair is a total disaster [mm_p3_f1_msg2_1]
+[choice ack_p3_pack_a]
+  > 😂  (goto ack_p3_pack_a_r1)
+  > looks cozy enough at least  (goto ack_p3_pack_a_r2)
+
+:: ack_p3_pack_a_r1
+
+Maya: laugh all you want, my hair is a lost cause 😂🥲 [mm_p3_maya_01_1]
+
+:: ack_p3_pack_a_r2
+
+Maya: yeah pretty cozy as long as the door stays bolted [mm_p3_maya_01_2]
+
+:: ack_p3_pack_a_done
+
+Maya: snapped this of abi staring out the glass [mm_p3_f5_msg_1]
+Maya: [image photo_window_abigail_back.jpg] Window, Abigail back looking at grey sea [mm_p3_f5_img]
+Maya: can hear the waves pounding right through the walls [mm_p3_f5_msg2_1]
+System: MULTIMEDIA PACKAGE: rest of Part 3 open now.
+System: Multimedia package the rest of Part 3 is open now.
+Beatrice: brought trashy romance obviously [mm_p3_f2_msg_1]
+Beatrice: [image photo_beatrice_book.jpg] My favorite novel [mm_p3_f2_img]
+Beatrice: stuck on the same paragraph for hours [mm_p3_f2_msg2_1]
+[choice ack_p3_pack_b]
+  > Three times?? What were you thinking?  (goto ack_p3_pack_b_r1)
+  > seriously a romance novel right now?  (goto ack_p3_pack_b_r2)
+
+:: ack_p3_pack_b_r1
+
+Beatrice: can't focus on the letters with everything else going on [mm_p3_bea_01_1]
+
+:: ack_p3_pack_b_r2
+
+Beatrice: yeah don't start [mm_p3_bea_01_2]
+
+:: ack_p3_pack_b_done
+
+Kathy: sitting at the desk shoes off my hands are freezing [mm_p3_kathy_01_1]
+Kathy: [image photo_kathy_shoes_desk.jpg] Kathy shoes under desk, evening [mm_p3_kathy_img]
+Kathy: i'm gonna check the log again in a minute [mm_p3_kathy_01_2]
+Kai: fingers are totally stiff from this wet rope [mm_p3_kai_01_1]
+Kai: [image photo_kai_wet_rope.jpg] Wet rope on boat deck [mm_p3_kai_img]
+Kai: need to find my spare gloves tomorrow if i don't forget [mm_p3_kai_01_2]
+Sister: we made pancakes, mom has her phone sitting right next to her plate [mm_p3_chloe_01_1]
+Sister: [image photo_pancakes_mom_phone.jpg] Pancakes, Mom phone face up [mm_p3_chloe_img]
+Sister: she keeps picking it up every time it buzzes [mm_p3_chloe_01_2]

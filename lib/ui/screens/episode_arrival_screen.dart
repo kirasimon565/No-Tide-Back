@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../../services/haptics_service.dart';
 
 import '../../core/constants/app_config.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/constants/asset_catalog.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_typography.dart';
 
 /// "Episode 2 is here." — shown once, to the player who was already waiting.
@@ -15,6 +19,10 @@ import '../../core/theme/app_typography.dart';
 ///
 /// A player who installed directly into N+1 has no such history, and must not see
 /// this: for them there is no news. `EpisodeArrival` is what tells the two apart.
+///
+/// The screen itself is a movie title card, outside the phone OS: the episode's
+/// cover art edge-to-edge (the title and key art are baked into the image), and
+/// one button. Nothing else.
 class EpisodeArrivalScreen extends StatelessWidget {
   const EpisodeArrivalScreen({
     required this.episodeNumber,
@@ -25,116 +33,110 @@ class EpisodeArrivalScreen extends StatelessWidget {
 
   final int episodeNumber;
 
-  /// Called when the player is done reading. The caller dismisses and continues.
+  /// Called when the player taps Start. The caller dismisses the announcement
+  /// and the chapter gate takes it from there (assembly, then the phone).
   final VoidCallback onBegin;
 
-  /// The chapter they finished last, if the save knows. Used for the one line that
-  /// makes this feel like a story continuing rather than a patch note.
+  /// The chapter they finished last, if the save knows. Kept for the callers
+  /// that pass it; the card itself is art and a button, with nothing to say.
   final int? clearedEpisode;
 
   @override
   Widget build(BuildContext context) {
     final EpisodeInfo info = AppConfig.episode(episodeNumber);
+    final String cover = info.coverAsset ?? AssetCatalog.titleBackground;
     return Scaffold(
-      backgroundColor: AppColors.bgVoid,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(30, 0, 30, 26),
-          // The block scrolls and the button does not. At 320x640 a 40pt title, a
-          // four-line heading and a two-paragraph body is taller than the screen,
-          // and a Column with Spacers overflows instead of shrinking - which the
-          // 320dp smoke test catches, correctly. This is the card a player reads
-          // once at the start of a chapter; it must survive a small phone.
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const SizedBox(height: 40),
-                  Text(
-                    'THE NEXT CHAPTER IS HERE',
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 13,
-                      letterSpacing: 3.6,
-                      color: AppColors.accentTide,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // The heading is the season's own name for it, so this screen cannot
-                  // promise an episode the build does not contain.
-                  Text(
-                    'Episode ${info.number}',
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 16,
-                      letterSpacing: 5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    info.title.toUpperCase(),
-                    style: AppTypography.scriptHeading.copyWith(
-                      fontSize: 40,
-                      height: 1.05,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Container(
-                    height: 1,
-                    color: AppColors.accentTide.withValues(alpha: 0.4),
-                  ),
-                  const SizedBox(height: 22),
-                  Text(
-                    _body(clearedEpisode),
-                    style: AppTypography.scriptBody.copyWith(
-                      fontSize: 16,
-                      height: 1.6,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                    ],
-                  ),
-                ),
+      backgroundColor: const Color(0xFF000000),
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          // The whole visual: the episode's cover, edge to edge. No labels,
+          // no grain, no chrome over the art.
+          Image.asset(
+            cover,
+            fit: BoxFit.cover,
+            errorBuilder:
+                (BuildContext _, Object __, StackTrace? ___) =>
+                    const ColoredBox(color: Color(0xFF000000)),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 60),
+                child: Center(child: _StartButton(onPressed: onBegin)),
               ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: onBegin,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.accentTide,
-                    side: const BorderSide(color: AppColors.accentTide),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  child: Text(
-                    'CONTINUE THE STORY',
-                    style: AppTypography.scriptCaption.copyWith(
-                      fontSize: 15,
-                      letterSpacing: 2.6,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The one control on the card: a 120x48 white outline that dips to 0.95x
+/// under the finger, answers with a medium haptic, and only then proceeds.
+class _StartButton extends StatefulWidget {
+  const _StartButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  State<_StartButton> createState() => _StartButtonState();
+}
+
+class _StartButtonState extends State<_StartButton> {
+  bool _pressed = false;
+  bool _busy = false;
+
+  Future<void> _handleTap() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _pressed = true;
+    });
+    unawaited(const HapticsService().closeThud());
+    await Future<void>.delayed(const Duration(milliseconds: 160));
+    if (!mounted) return;
+    setState(() => _pressed = false);
+    widget.onPressed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _pressed ? 0.95 : 1.0,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      // minWidth/minHeight (Phase 2): a longer translation widens
+      // the plate instead of clipping inside a fixed 120x48 box.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 120, minHeight: 48),
+        child: OutlinedButton(
+          onPressed: _handleTap,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            foregroundColor: const Color(0xFFFFFFFF),
+            side: const BorderSide(color: Color(0xFFFFFFFF), width: 1),
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          child: Text(
+            context.tr('common.start'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: AppTypography.inter,
+              fontSize: 16,
+              color: Color(0xFFFFFFFF),
+            ),
           ),
         ),
       ),
     );
-  }
-
-  String _body(int? cleared) {
-    final String where = cleared == null || cleared < 1
-        ? 'you were'
-        : 'you were left at the end of Episode $cleared';
-    return 'You are picking up exactly where $where, with everyone still '
-        'where you left them, every file you filed still in the case, and '
-        'everyone still remembering what you did.\n\n'
-        'Nothing you own has changed.';
   }
 }

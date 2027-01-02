@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Exports written by DeviceShare into app storage (documents/exports). -->
+    <files-path name="exports" path="exports/" />
+    <files-path name="documents" path="." />
+    <cache-path name="cache" path="." />
+</paths>

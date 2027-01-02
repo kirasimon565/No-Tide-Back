@@ -152,6 +152,16 @@ retains account-scoped purchase/grant records; declare the data and purpose
 accurately for the deployed build, and confirm retention/deletion against the live
 setup.
 
+* **Advertising ID (AdMob):** rewarded ads are live in 3.0.0, so declare
+  **Device or other IDs → Advertising ID** as collected and shared (with Google
+  AdMob), purpose **Advertising or marketing**; ad-serving device/IP data rides
+  the same declaration. In the EEA/UK, UMP consent gates ad requests and a
+  decline serves limited ads — the declaration covers the deployed build either
+  way. Separately, **App content → Ads** must say **Yes, contains ads**. Publish
+  the updated privacy policy and `delete-account.php` on the studio site first,
+  then set the Data safety deletion URL to the deletion page (not a policy
+  anchor).
+
 * Encrypted in transit: verify against the live setup.
 * Users can request deletion: confirm the deployed in-app route and server rules.
   The path is the player's dossier → **Delete my account** → tick the box → type

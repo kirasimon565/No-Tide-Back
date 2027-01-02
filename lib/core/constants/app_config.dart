@@ -5,6 +5,13 @@ abstract final class AppConfig {
   static const String packageName = 'com.eyeswatchinggames.no_tide_back';
   static const String tagline = 'HORROR STORY';
 
+  /// DEAD RECKONING (Kai's boat minigame): the bonus chart app on the
+  /// phone home catalogue. Default ON; set false to remove the app from
+  /// the OS entirely (no drawer entry, no route). The minigame holds no
+  /// story flags and writes only its walled `ntb.dead_reckoning.*`
+  /// preferences, so hiding it can never strand a save.
+  static const bool deadReckoningEnabled = true;
+
   /// The one version string the UI displays.
   ///
   /// Baked in at build time from the repository-root `VERSION` file by
@@ -28,7 +35,19 @@ abstract final class AppConfig {
   /// reads from this table.
   static const List<EpisodeInfo> season = <EpisodeInfo>[
     EpisodeInfo(number: 1, title: 'The Contract', achievementId: 'ach_ep1_clear'),
-    EpisodeInfo(number: 2, title: 'Side Effects'),
+    EpisodeInfo(
+      number: 2,
+      title: 'Side Effects',
+      achievementId: 'ach_ep2_clear',
+      // The episode's title card: full-screen cover art for the arrival
+      // screen, title and key art baked in. One asset per episode.
+      coverAsset: 'assets/images/cover_ep2.jpg',
+      // Where Episode 1 left the player, in the arrival card's own voice.
+      recap: 'You reached Sector Four just as its relay began to fail. '
+          'Beatrice is keeping something about the contract close to her '
+          'chest, and whatever she is hiding, the island is already paying '
+          'for it.',
+    ),
     EpisodeInfo(number: 3, title: 'Low Tide'),
     EpisodeInfo(number: 4, title: 'The Second Body'),
     EpisodeInfo(number: 5, title: 'No Tide Back'),
@@ -142,6 +161,12 @@ abstract final class AppConfig {
       'assets/scripts/episode_01_part_3.ntb',
       'assets/scripts/episode_01_part_4.ntb',
     ],
+    2: <String>[
+      'assets/scripts/episode_02_part_1.ntb',
+      'assets/scripts/episode_02_part_2.ntb',
+      'assets/scripts/episode_02_part_3.ntb',
+      'assets/scripts/episode_02_part_4.ntb',
+    ],
   };
 
   /// Global part number of the first file of [episodeNumber].
@@ -166,6 +191,54 @@ abstract final class AppConfig {
   static List<String> get allScripts => <String>[
         for (final int episode in episodeScripts.keys)
           ...episodeScripts[episode]!,
+      ];
+
+  /// Localized script files, keyed by language code then episode number.
+  ///
+  /// A locale file set is a transcreation of the EN canonical in
+  /// [episodeScripts]: identical node ids, order, speakers, delays, choice
+  /// graph, costs, trust deltas, flags and media refs — only display text
+  /// differs. That structural parity is enforced in CI by
+  /// `tool/script_parity.py`. An episode with no entry for a language falls
+  /// back to its EN files, so a partial localization is safe to ship.
+  static const Map<String, Map<int, List<String>>> localizedEpisodeScripts =
+      <String, Map<int, List<String>>>{
+    'de': <int, List<String>>{
+      1: <String>[
+        'assets/scripts/episode_01_part_1.de.ntb',
+        'assets/scripts/episode_01_part_2.de.ntb',
+        'assets/scripts/episode_01_part_3.de.ntb',
+        'assets/scripts/episode_01_part_4.de.ntb',
+      ],
+      2: <String>[
+        'assets/scripts/episode_02_part_1.de.ntb',
+        'assets/scripts/episode_02_part_2.de.ntb',
+        'assets/scripts/episode_02_part_3.de.ntb',
+        'assets/scripts/episode_02_part_4.de.ntb',
+      ],
+    },
+    'fr': <int, List<String>>{
+      1: <String>[
+        'assets/scripts/episode_01_part_1.fr.ntb',
+        'assets/scripts/episode_01_part_2.fr.ntb',
+        'assets/scripts/episode_01_part_3.fr.ntb',
+        'assets/scripts/episode_01_part_4.fr.ntb',
+      ],
+      2: <String>[
+        'assets/scripts/episode_02_part_1.fr.ntb',
+        'assets/scripts/episode_02_part_2.fr.ntb',
+        'assets/scripts/episode_02_part_3.fr.ntb',
+        'assets/scripts/episode_02_part_4.fr.ntb',
+      ],
+    },
+  };
+
+  /// Every installed script, in play order, for [languageCode]. Episodes
+  /// without a localization in that language use the EN canonicals.
+  static List<String> allScriptsForLocale(String languageCode) => <String>[
+        for (final int episode in episodeScripts.keys)
+          ...(localizedEpisodeScripts[languageCode]?[episode] ??
+              episodeScripts[episode]!),
       ];
 
   /// The episode that owns global [partNumber].
@@ -212,9 +285,21 @@ final class EpisodeInfo {
     required this.number,
     required this.title,
     this.achievementId,
+    this.coverAsset,
+    this.recap,
   });
 
   final int number;
+
+  /// Cover photograph for the arrival card ("Episode N is here"), or null to
+  /// fall back to the title backdrop. One constant per episode, edited in the
+  /// same breath as the season table above.
+  final String? coverAsset;
+
+  /// The "previously on" paragraph for the arrival card: where the story left
+  /// the player at the end of the previous episode. Null gets a generic line
+  /// built from the previous episode's label.
+  final String? recap;
 
   /// Episode title without the "Episode N:" prefix.
   final String title;
@@ -301,6 +386,7 @@ abstract final class EpisodeWaitConfig {
   /// entry.
   static const Map<int, String> lastKnownTimeByEpisode = <int, String>{
     1: '01:03 AM',
+    2: '10:15 AM',
   };
 
   static const String lastKnownCoordinates = '50 MILES OFFSHORE';
@@ -320,6 +406,7 @@ abstract final class EpisodeWaitConfig {
   static const Map<int, List<CharacterStatus>> statusByEpisode =
       <int, List<CharacterStatus>>{
     1: lastKnownStatus,
+    2: lastKnownStatusEp2,
   };
 
   /// The status cards for the given episode, falling back to Episode 1's.
@@ -367,6 +454,54 @@ abstract final class EpisodeWaitConfig {
       location: 'SAFE AT HOME',
       condition: 'UNAWARE',
       signal: 'safe',
+      threadId: 'dm_mom',
+      isLocked: false,
+    ),
+  ];
+
+  /// Episode 2's cards: the harbour reached and the signal frozen mid-typing,
+  /// Jessica alive but unraised, Kathy still inside Sub-Level B looking for
+  /// her, and Chloe at home with someone at the door.
+  static const List<CharacterStatus> lastKnownStatusEp2 = <CharacterStatus>[
+    CharacterStatus(
+      characterId: 'beatrice',
+      names: 'Beatrice · Abigail · Maya',
+      location: 'THE HARBOUR',
+      condition: 'SIGNAL LOST',
+      signal: 'lost',
+      threadId: 'group_island',
+    ),
+    CharacterStatus(
+      characterId: 'jessica',
+      names: 'Jessica',
+      location: 'SUB-LEVEL B',
+      condition: 'ALIVE — UNREACHABLE',
+      signal: 'unreachable',
+      threadId: 'dm_jessica',
+    ),
+    CharacterStatus(
+      characterId: 'kathy',
+      names: 'Kathy',
+      location: 'SUB-LEVEL B',
+      condition: 'SIGNAL LOST',
+      signal: 'lost',
+      threadId: 'dm_kathy',
+    ),
+    CharacterStatus(
+      characterId: 'kai',
+      names: 'Captain Kai',
+      location: 'THE HARBOUR',
+      condition: 'STANDING BY',
+      signal: 'standing_by',
+      threadId: 'dm_kai',
+      isLocked: false,
+    ),
+    CharacterStatus(
+      characterId: 'mom',
+      names: 'Mom & Chloe',
+      location: 'AT HOME',
+      condition: 'UNAWARE',
+      signal: 'unreachable',
       threadId: 'dm_mom',
       isLocked: false,
     ),

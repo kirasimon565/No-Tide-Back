@@ -102,4 +102,27 @@ abstract final class AppColors {
 
   static Color forCharacter(String id) =>
       characterAccents[id.toLowerCase()] ?? textSecondary;
+
+  // ------------------------------------------------------- Episode 2 Phone OS
+  // Spec-locked surfaces for the OS layer. These sit *alongside* the slate
+  // tokens above rather than replacing them: Ep1-era screens that keep the
+  // terminal read (dossiers, vault) keep their colours, while the OS home,
+  // inbox rows, chat bubbles and Blue use the values the Episode 2 spec
+  // names. See docs/phone-os-episode2.md.
+
+  /// Spec §3: character bubbles.
+  static const Color bubbleIncomingEp2 = Color(0xFF1E1E1E);
+  static const Color bubbleIncomingTextEp2 = Color(0xFFE5E5E5);
+
+  /// Spec §2: unread thread rows.
+  static const Color rowUnread = Color(0xFF2C2C2E);
+
+  /// Spec §2: unreads pulse blue (distinct from the cyan accent).
+  static const Color unreadDot = Color(0xFF4D7CFE);
+
+  /// Spec §8: Blue's matte charcoal.
+  static const Color blueBackground = Color(0xFF1A1A1A);
+
+  /// Notes cards (spec §6A) share the unread-row grey.
+  static const Color noteCard = Color(0xFF2C2C2E);
 }

@@ -19,6 +19,11 @@ abstract final class AssetCatalog {
   static const String appIcon = 'assets/images/branding/app_icon.png';
   static const String titleBackground = 'assets/images/title/bg_title_screen.png';
 
+  /// Cinematic splash artwork (woman at the window). The title lockup is
+  /// baked into the art itself, so the splash screen shows no separate
+  /// wordmark widget over it.
+  static const String splashWindow = 'assets/images/title/bg_splash_window.jpg';
+
   /// Transparent wordmark drawn on the splash screen.
   static const String titleLogo = 'assets/images/title/logo_no_tide_back.png';
   static const String chatBackground = 'assets/images/chat/bg_chat_dark.png';

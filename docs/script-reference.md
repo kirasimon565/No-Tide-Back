@@ -60,6 +60,22 @@ group but thinking about a DM:
 
 `@thought wait="2"` holds the beat before the next line instead of printing instantly.
 
+### Floating thoughts (Episode 2)
+
+`@thought floating="true"` never enters a thread. It renders centred over
+whatever screen the player is on — Home, Notes, the inbox — fading in over
+1.5 seconds, holding for 3, fading out over 1.5. Use it for the lines that
+belong to no conversation: the island's weather in the player's head, the
+thing they notice while staring at the wallpaper.
+
+```ntb
+@thought floating="true" text="the tide is coming in and nobody is saying so"
+```
+
+`wait="…"` sets the script pause after the line lands (default 2s) before
+the next beat writes over it. The full 1.5/3/1.5 envelope belongs to the
+overlay, so a second floating thought replaces the first cleanly.
+
 ---
 
 ## Messages
@@ -280,3 +296,59 @@ later `@if` in episode 1, and that is the pattern to copy.
 3. A `@set` nothing reads.
 4. An `@image` whose `caption` explains the plot instead of showing it.
 5. A `@thought` that decides for the player, or knows something they were not told.
+
+---
+
+## Episode 2 — presence, hallucination, the network dropping
+
+Three new instructions. All additive: Episode 1 scripts do not contain them
+and parse exactly as before.
+
+### `@location` — where a person was last seen
+
+Stamps a character's presence. The chat header reads
+`Last seen: [location], [time]` when they go offline, and the dossier's
+LAST SEEN data point prefers this over the static cast file.
+
+```ntb
+@location character="abigail" location="Sub-Level B" time="01:15 AM"
+```
+
+`place="…"` is accepted as an alias for `location=`. A character going
+offline under an `@environment` gets stamped automatically with the
+environment's location and time, so scripts that never say `@location`
+still produce a last-seen line.
+
+### `@hallucination` — their name and bubbles stop being trustworthy
+
+For `duration` seconds (default 5): the character's name and bubble text
+split red/blue, their avatar and the routed screen shake 2px every 0.1s,
+a 15% static wash sits over everything, a faint 14kHz ring plays, and
+notification chimes duck to 30% volume. Fire-and-forget — the script keeps
+running; the effect clears itself.
+
+```ntb
+@hallucination character="abigail" duration="5"
+```
+
+Switching from the group thread into that character's DM while the effect
+is active tears the screen (0.3s VHS tracking) before the thread loads.
+Signal reads as lost for the duration.
+
+### `@network` answers restore the signal
+
+`@environment network="LOCKDOWN"` (and `JAM` / `TIMEOUT` / `NO SERVICE` /
+`OFFLINE`) drops the bar to one muted-red "NO SERVICE". It stays there
+until something truthful says otherwise: `@environment network="ONLINE"`
+(or `RESTORED` / `CLEAR`), or any `@network response`. Writers: if a scene
+jams the relay, the *next* scene must say the jam lifted — silence is a
+permanent outage by design, not by accident.
+
+### The Signal Tuner (Episode 2 puzzles)
+
+`@custom launch_hacking_tool` with `difficulty="medium"` or `"hard"` opens
+the dual-axis tuner: left stick frequency, right stick amplitude, phase
+walked by nudging frequency. Hold a perfect match 3 continuous seconds to
+win; three failed transmits lock the relay for 10 seconds. `difficulty=
+"easy"` still opens the Episode 1 carrier grid, and outcomes reach the
+script through the same `puzzle_result` variable as always.

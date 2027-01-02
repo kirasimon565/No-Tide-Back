@@ -3,10 +3,20 @@ rules_version = '2';
 // No Tide Back — economy + cloud saves.
 // Deploy with: firebase deploy --only firestore:rules
 //
-// Spark-plan architecture: Play purchase callbacks are checked on-device, and
-// the client writes coins / multimediaUnlocked directly. Firestore trusts the
-// signed-in owner for economy fields; there is no trusted server verification
-// backend on the current plan.
+// Trust model: the signed-in owner may write their own player document, except
+// the Worker-owned economy fields, which the Cloudflare Worker
+// (worker/worker.js) maintains server-side — see the players/{uid} match
+// below. The Worker authenticates via Google Cloud IAM and bypasses these
+// rules entirely.
+//
+// STAGE 2 — PUBLISH ON JANUARY 14, 2027, with the Episode 2 / purchase-
+// cutover release (docs/payments.md). The app-side cutover to POST
+// /verify-purchase shipped in a3041a2, so the client no longer grants real
+// purchases — but the still-live Episode 1 build does grant client-side.
+// Publishing these rules before the cutover build is the production release
+// would reject that build's purchase grants. Do not publish early.
+// (Side effect once published: DEV/simulated client-side grants are denied
+// too — test grants through the Worker.)
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -29,7 +39,41 @@ service cloud.firestore {
     // players/{uid}/messages/{threadId}    chat history the player has seen
     // players/{uid}/purchases/{orderId}    idempotent purchase ledger
     match /players/{uid} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid);
+      // Stage 2 create guard: a new player starts at zero economy — no coins,
+      // no entitlements, no ad counters (ensurePlayerDocument creates with
+      // coins: 0 / multimediaUnlocked: false, which passes).
+      allow create: if isOwner(uid)
+        && request.resource.data.get('coins', 0) <= 0
+        && request.resource.data.get('multimediaUnlocked', false) == false
+        && request.resource.data.get('unlockedEntitlements', []).size() == 0
+        && !request.resource.data.keys()
+             .hasAny(['adsWatchedToday', 'lastAdDate']);
+
+      // Stage 2 — Worker-owned economy fields. The Cloudflare Worker
+      // (worker/worker.js) is the only grant authority: it verifies Play
+      // purchases (POST /verify-purchase), mints rewarded-ad coins, and
+      // alone writes adsWatchedToday / lastAdDate. The client keeps only a
+      // SharedPreferences mirror for ads and must never change these fields
+      // (a merge-write that leaves them untouched is unaffected):
+      //   - adsWatchedToday / lastAdDate: any change denied.
+      //   - coins: may decrease (spendCoins) or stay equal, never increase.
+      //   - multimediaUnlocked / unlockedEntitlements: any change denied
+      //     (the cutover client never writes them; same-value rewrites are
+      //     not "changes" and pass).
+      // The legitimate client passes: spends only deduct, profile/sync writes
+      // do not touch economy fields, and real grants arrive via the Worker
+      // (IAM, bypassing these rules).
+      allow update: if isOwner(uid)
+        && !request.resource.data.diff(resource.data)
+             .affectedKeys().hasAny(['adsWatchedToday', 'lastAdDate',
+                                     'multimediaUnlocked',
+                                     'unlockedEntitlements'])
+        && (!request.resource.data.diff(resource.data)
+              .affectedKeys().hasAny(['coins'])
+            || request.resource.data.coins
+                 <= resource.data.get('coins', 0));
+      allow delete: if isOwner(uid);
 
       match /saves/{slotId} {
         allow read, write: if isOwner(uid);

@@ -1,34 +1,31 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/asset_catalog.dart';
 import '../../core/constants/cast_directory.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/util/story_clock.dart';
 import '../../models/chat_message.dart';
 import '../../models/chat_thread.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../providers/chat_threads_provider.dart';
 import '../../providers/game_state_provider.dart';
 import '../widgets/chat_room_screen_route.dart';
-import '../widgets/common_widgets.dart';
+import '../widgets/edge_swipe_back.dart';
+import '../widgets/gesture_bar.dart';
 import '../widgets/ntb_status_bar.dart';
-import '../widgets/store_modal_sheet.dart';
 import 'character_profile_screen.dart';
-import 'evidence_vault_screen.dart';
-import 'hacking_tool_screen.dart';
-import 'player_profile_screen.dart';
 
-/// Screen 4 — Simulated phone inbox, laid out as a wall of pinned records.
+/// Screen 4 — the phone's secure inbox (spec §2, revised).
 ///
-/// The screen is no longer the phone. It is the cliff at night, and the phone
-/// is an object in it: a frosted panel hovering over the fog with the player's
-/// conversations pinned to it as cards. That distance is the whole point —
-/// a full-bleed list reads as a messaging app, a lit panel over dark water
-/// reads as evidence you are standing in front of.
-enum _InboxTab { all, island, home }
+/// A plain, modern messaging list on solid charcoal: one clean "Messages"
+/// title, a single unified list sorted by recency (DMs and the group
+/// together — phones do not sort chats by where people live), and rows in
+/// the TDD shape: trust-coloured left rule, circular avatar, bold name,
+/// one-line preview, relative stamp with the encryption lock beside it.
+/// The spareness is deliberate.
 
 class PhoneInboxScreen extends ConsumerStatefulWidget {
   const PhoneInboxScreen({this.firstLaunch = false, super.key});
@@ -43,8 +40,6 @@ class PhoneInboxScreen extends ConsumerStatefulWidget {
 }
 
 class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
-  _InboxTab _tab = _InboxTab.all;
-
   @override
   void initState() {
     super.initState();
@@ -74,14 +69,57 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     }
   }
 
-  ChatCategory? get _category => switch (_tab) {
-        _InboxTab.all => null,
-        _InboxTab.island => ChatCategory.island,
-        _InboxTab.home => ChatCategory.home,
-      };
+  /// The row's trust-rule colour (spec §2): green at trust >= 7, yellow
+  /// at 4-6, red at <= 3 — read from the character's `trust_<character>`
+  /// script variable. A DM reads its own character; the group averages
+  /// the island cast it speaks for. Unknown reads neutral (yellow).
+  Color _trustColorFor(ChatThread thread, GameScreenState game) {
+    final Map<String, dynamic> vars =
+        game.save?.variables ?? const <String, dynamic>{};
+    int? trustFor(String id) {
+      final Object? v = vars['trust_$id'];
+      return v is num ? v.toInt() : null;
+    }
+    final int? trust;
+    if (thread.isGroup) {
+      final List<int> values = <int>[
+        for (final String id in const <String>[
+          'abigail',
+          'beatrice',
+          'jessica',
+          'maya',
+          'kathy',
+          'kai',
+        ])
+          if (trustFor(id) != null) trustFor(id)!,
+      ];
+      trust = values.isEmpty
+          ? null
+          : values.fold<int>(0, (int a, int b) => a + b) ~/ values.length;
+    } else {
+      trust = trustFor(
+        ChatThreads.characterForThread(thread.threadId),
+      );
+    }
+    if (trust != null && trust >= 7) return const Color(0xFF34C759);
+    if (trust == null || trust >= 4) return const Color(0xFFFFCC00);
+    return const Color(0xFFFF3B30);
+  }
+
+  /// Applies a thread-open to the run, best-effort. `openThread` sets its
+  /// state synchronously; only its persist tail is async, and navigation
+  /// must never wait on that (see `NotificationBannerHost` — a tap that
+  /// awaits the write can dismiss-and-open-nothing).
+  Future<void> _openThreadBestEffort(String threadId) async {
+    try {
+      await ref.read(gameStateProvider.notifier).openThread(threadId);
+    } catch (error) {
+      debugPrint('PhoneInbox: opening $threadId failed: $error');
+    }
+  }
 
   Future<void> _openThread(ChatThread thread) async {
-    await ref.read(gameStateProvider.notifier).openThread(thread.threadId);
+    unawaited(_openThreadBestEffort(thread.threadId));
     if (!mounted) return;
     await _pushThread(thread);
   }
@@ -153,7 +191,7 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     final ChatThread? thread =
         game.thread(threadId) ?? ChatThreads.byId(threadId);
     if (thread == null) return;
-    await ref.read(gameStateProvider.notifier).openThread(thread.threadId);
+    unawaited(_openThreadBestEffort(thread.threadId));
     if (!mounted) return;
     _followedChoiceThread = threadId;
     await _pushThread(thread);
@@ -162,8 +200,12 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
   @override
   Widget build(BuildContext context) {
     final GameScreenState game = ref.watch(gameStateProvider);
-    final PlayerEconomyState economy = ref.watch(economyProvider);
-    final List<ChatThread> threads = ref.watch(visibleThreadsProvider(_category));
+    // One unified list, most recent first: phones sort chats by recency,
+    // not by where the other person lives.
+    final List<ChatThread> threads = <ChatThread>[
+      ...ref.watch(visibleThreadsProvider(null)),
+    ]..sort((ChatThread a, ChatThread b) =>
+          _byRecency(a, b, game.environmentTime));
 
     final String? choiceThread = game.pendingChoiceThread;
     // Answered: forget the thread, so the next choice in the same conversation
@@ -175,8 +217,8 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
     // the player never opened, where the drawer had nowhere to appear. It also
     // fired on every choice, which yanked the player out of the board mid-glance
     // and left the new `!` visible for a single frame. The flag is now the
-    // signpost, and the follow is kept only for a conversation the player cannot
-    // see: one the category filter hides, or one the board has no row for.
+    // signpost, and the follow is kept only for a conversation the board
+    // has no row for.
     final bool choiceIsOnBoard =
         threads.any((ChatThread t) => t.threadId == choiceThread);
     if (choiceThread != null &&
@@ -189,538 +231,142 @@ class _PhoneInboxScreenState extends ConsumerState<PhoneInboxScreen> {
       });
     }
 
-    // The cliff, then the water, then the glass. Everything above the backdrop
-    // is laid out by hand rather than by a Column, because the panel has to sit
-    // *in* the scene: the status bar floats over the fog at the top, the dock
-    // over it at the bottom, and the panel is the only opaque thing on screen.
+    // Solid charcoal, full-bleed (spec §2, revised): no wallpaper, no
+    // glass slab, no radio chrome. The status bar sits directly on the
+    // charcoal and the panel below it is the same colour, so the whole
+    // screen reads as one flat phone surface.
     return Scaffold(
-      backgroundColor: AppColors.bootBlack,
-      body: Stack(
+      backgroundColor: const Color(0xFF0F0F0F),
+      body: EdgeSwipeBack(child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
           const InboxBackdrop(),
-          // The notch. SafeArea already carries the device's real inset, but
-          // with the system bars hidden a device that reports a shallow or
-          // zero cutout would leave the clock tucked under the camera, so a
-          // floor is enforced as well: whichever is larger wins. The backdrop
-          // is *outside* this, so the art still runs to the physical edge —
-          // only the game's own chrome is kept out of the cutout.
+          // The notch floor: SafeArea carries the device's real inset,
+          // with a minimum so a shallow cutout cannot tuck the clock
+          // under the camera.
           SafeArea(
             top: true,
             bottom: false,
-            minimum: const EdgeInsets.only(top: 10, left: 4, right: 4),
+            minimum: const EdgeInsets.only(top: 10),
             child: Column(
               children: <Widget>[
-                // The bar floats over the sky now instead of sitting on a solid
-                // header, so it carries its own wash: a hairline scrim behind
-                // the clock and the battery, fading into the scene.
-                DecoratedBox(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: <Color>[
-                        Color(0x8C000000),
-                        Color(0x00000000),
-                      ],
-                    ),
-                  ),
-                  child: NtbStatusBar(
-                    game: game,
-                    coins: economy.coins,
-                    onStore: () => showStoreModalSheet(context),
-                    onClose: () {
-                      // The phone sits on the title screen, which is the route
-                      // it was opened from. Popping to `isFirst` is therefore
-                      // always correct: it closes whatever the phone opened
-                      // (evidence, hacking, store) and lands back on the splash,
-                      // where CONTINUE now appears.
-                      final NavigatorState nav = Navigator.of(context);
-                      nav.popUntil((Route<dynamic> route) => route.isFirst);
-                    },
-                  ),
-                ),
-                // The panel takes the middle of the frame but never the whole
-                // width: the fog has to stay visible on both sides or the phone
-                // stops reading as an object in a place.
+                NtbStatusBar(game: game),
                 Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 430),
-                      child: Padding(
-                        // Wider margins than the first pass: at 14dp the slab
-                        // sat almost edge to edge and read as the screen again
-                        // rather than as an object held in front of one.
-                        padding: const EdgeInsets.fromLTRB(26, 6, 26, 12),
-                        child: _RelayPanel(
-                          key: const Key('relay_board_panel'),
-                          tab: _tab,
-                          unreadTotal: game.unreadTotal,
-                          onTab: (_InboxTab tab) => setState(() => _tab = tab),
-                          onRefresh: () =>
-                              ref.read(economyProvider.notifier).refresh(),
-                          children: <Widget>[
-                            for (final ChatThread thread in threads)
-                              _RelayCard(
-                                thread: thread,
-                                unread: game.unreadByThread[thread.threadId] ?? 0,
-                                lastMessage: ref
-                                    .read(gameStateProvider.notifier)
-                                    .lastMessageFor(thread.threadId),
-                                typingName: ref
-                                    .read(gameStateProvider.notifier)
-                                    .typingNameFor(thread.threadId),
-                                // Only the conversation the script is actually
-                                // paused on. `pendingChoiceThread` is already
-                                // normalised, so a group choice names the group.
-                                awaitingChoice: choiceThread == thread.threadId,
-                                onTap: () => _openThread(thread),
-                              ),
-                            if (threads.isEmpty) const _EmptyBoard(),
-                          ],
+                  child: _MessagesPanel(
+                    panelKey: const Key('relay_board_panel'),
+                    onRefresh: () =>
+                        ref.read(economyProvider.notifier).refresh(),
+                    children: <Widget>[
+                      for (int i = 0; i < threads.length; i++)
+                        _ChatRow(
+                          thread: threads[i],
+                          showSeparator: i < threads.length - 1,
+                          nowTime: game.environmentTime,
+                          trustColor: _trustColorFor(threads[i], game),
+                          secretTeamUnlocked: game
+                                  .save?.variables['secret_team_unlocked'] ==
+                              true,
+                          unread:
+                              game.unreadByThread[threads[i].threadId] ?? 0,
+                          lastMessage: ref
+                              .read(gameStateProvider.notifier)
+                              .lastMessageFor(threads[i].threadId),
+                          typingName: ref
+                              .read(gameStateProvider.notifier)
+                              .typingNameFor(threads[i].threadId),
+                          onTap: () => _openThread(threads[i]),
                         ),
-                      ),
-                    ),
+                      if (threads.isEmpty) const _EmptyBoard(),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
+          // The native gesture bar's pill (spec §1, revised) replaces
+          // the old frosted dock: tap = Home (one popUntil — Home is
+          // the route underneath Messages). Messages already answers
+          // left-edge back with EdgeSwipeBack, so the strip stays off.
+          Positioned.fill(
+            child: GestureBar(
+              edgeBack: false,
+              onHome: () => goToPhoneHome(context),
+              onBack: () => Navigator.of(context).maybePop(),
+            ),
+          ),
         ],
-      ),
-      bottomNavigationBar: _BottomDock(
-        unreadTotal: game.unreadTotal,
-        evidenceCount: game.evidence.length,
-        onInbox: () {},
-        onVault: () => _push(const EvidenceVaultScreen()),
-        onHacking: () => _push(
-          const HackingToolScreen(
-            puzzleId: 'manual_relay_probe',
-            difficulty: 'medium',
-            targetFile: 'vid_abigail_corrupted_01.mp4',
-            manual: true,
-          ),
-        ),
-        onCloud: () => _showCloudSheet(context),
-        onProfile: () => _push(const PlayerProfileScreen()),
-      ),
+      )),
     );
   }
-
-  void _push(Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (BuildContext _) => screen));
-  }
-
-  Future<void> _showCloudSheet(BuildContext context) async {
-    final GameScreenState game = ref.read(gameStateProvider);
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surfacePhone,
-      builder: (BuildContext context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              const SectionHeading(kicker: 'cloud relay', title: 'Save status'),
-              const SizedBox(height: 16),
-              _cloudRow('last checkpoint', game.save?.environmentTime ?? '—'),
-              _cloudRow('scene', game.save?.currentSceneLabel ?? 'ep1_start'),
-              _cloudRow(
-                'part',
-                '${game.save?.partNumber ?? 1} of 4',
-              ),
-              _cloudRow(
-                'last sync',
-                game.lastSyncedAt == null
-                    ? 'not synced this session'
-                    : '${game.lastSyncedAt!.hour.toString().padLeft(2, '0')}:'
-                        '${game.lastSyncedAt!.minute.toString().padLeft(2, '0')}',
-              ),
-              const SizedBox(height: 16),
-              // A written action, not a Material filled button: this sheet was
-              // the last place the console voice survived in the inbox.
-              GestureDetector(
-                onTap: () async {
-                  await ref.read(gameStateProvider.notifier).autosaveNow(force: true);
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    children: <Widget>[
-                      Text(
-                        'force a cloud sync',
-                        style: AppTypography.scriptBody.copyWith(
-                          fontSize: 19,
-                          color: AppColors.accentTide,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.cloud_upload_rounded,
-                        size: 18,
-                        color: AppColors.accentTide,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _cloudRow(String key, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 9),
-        child: Row(
-          children: <Widget>[
-            SizedBox(
-              width: 130,
-              child: Text(
-                key,
-                style: AppTypography.scriptCaption.copyWith(fontSize: 14),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                value,
-                style: AppTypography.scriptBody.copyWith(
-                  fontSize: 16,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
 }
 
-class InboxBackdrop extends StatefulWidget {
+/// The screen's ground (spec §2, revised): solid deep charcoal, nothing
+/// else. Kept under its old name because screens/tests refer to the type.
+class InboxBackdrop extends StatelessWidget {
   const InboxBackdrop({super.key});
 
   @override
-  State<InboxBackdrop> createState() => _InboxBackdropState();
+  Widget build(BuildContext context) =>
+      const ColoredBox(color: Color(0xFF0F0F0F));
 }
 
-class _InboxBackdropState extends State<InboxBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 26),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // The drift is decoration; anyone who has told the OS to stop animating
-    // things gets the still frame rather than a slower one. Decided here and
-    // not in build, because starting and stopping a ticker is a side effect.
-    if (MediaQuery.of(context).disableAnimations) {
-      if (_drift.isAnimating) _drift.stop();
-    } else if (!_drift.isAnimating) {
-      _drift.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _drift.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          const ColoredBox(color: AppColors.bootBlack),
-          AnimatedBuilder(
-            animation: _drift,
-            builder: (BuildContext context, Widget? child) {
-              final double t = _drift.value;
-              return Transform.scale(
-                // 1.14 -> 1.02: the plate is oversized so the drift can never
-                // uncover an edge, and the scale *is* the parallax.
-                scale: 1.14 - 0.06 * t,
-                child: Transform.translate(
-                  offset: Offset(0, 10 - 20 * t),
-                  child: child,
-                ),
-              );
-            },
-            child: ImageFiltered(
-              // Blurred to within an inch of abstraction: no detail on the
-              // cliff is allowed to compete with the panel in front of it.
-              imageFilter: ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5),
-              // The plate is a moonlit night scene, which is the right art and
-              // far too dark to survive being covered by a slab. Lifted here,
-              // once, rather than by shipping a second brighter asset: fog you
-              // can see is the whole point of the backdrop.
-              child: ColorFiltered(
-                colorFilter: const ColorFilter.matrix(<double>[
-                  1.55, 0, 0, 0, 16,
-                  0, 1.55, 0, 0, 22,
-                  0, 0, 1.62, 0, 32,
-                  0, 0, 0, 1, 0,
-                ]),
-                child: Image.asset(
-                  AssetCatalog.titleBackground,
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.medium,
-                  errorBuilder: (
-                    BuildContext context,
-                    Object error,
-                    StackTrace? stack,
-                  ) =>
-                      const ColoredBox(color: AppColors.bootBlack),
-                ),
-              ),
-            ),
-          ),
-          // Mood: darken toward the edges so the panel is the brightest thing
-          // in the frame — but only enough to steer the eye. The first pass
-          // stacked three heavy layers over an already-dark plate and crushed
-          // the cliff to black: the scene has to be legible, or the screen is
-          // just a phone on a black rectangle.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                radius: 0.95,
-                colors: <Color>[Color(0x00000000), Color(0x7A000000)],
-                stops: <double>[0.10, 1.0],
-              ),
-            ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: <Color>[
-                  // Behind the status bar only: it is read against the sky.
-                  Color(0x7A000000),
-                  Color(0x00000000),
-                  Color(0x33000000),
-                ],
-                stops: <double>[0.0, 0.30, 1.0],
-              ),
-            ),
-          ),
-          // The fog bank the phone is hanging in. A soft pool of cold light
-          // behind the slab's centre: without it the plate reads as a flat dark
-          // rectangle and the glass has nothing to lift, so the panel looks
-          // pasted on instead of hovering. This is the one light in the scene
-          // that is not the moon.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0.0, -0.12),
-                radius: 0.78,
-                colors: <Color>[Color(0x1A9FC0D8), Color(0x00000000)],
-              ),
-            ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(-0.35, 0.55),
-                radius: 0.7,
-                colors: <Color>[Color(0x108FB4CC), Color(0x00000000)],
-              ),
-            ),
-          ),
-          // One red source high and off-centre: the tower's warning lights,
-          // smeared by fog. Faint, and it is what keeps the frame from being
-          // monochrome blue.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0.45, -0.35),
-                radius: 0.55,
-                colors: <Color>[
-                  AppColors.accentCrimson.withValues(alpha: 0.12),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-          const SlateNoise(opacity: 0.05, spacing: 3),
-        ],
-      ),
-    );
-  }
-}
-
-/// The phone as an object: a frosted slab with the conversations pinned inside.
-///
-/// The blur behind the fill is what makes it read as glass — the fog on the
-/// panel is the fog behind it, smeared, not a grey rectangle. The hairline edge
-/// and the drop shadow do the rest: one light-catching top edge and a shadow
-/// deep enough to lift the slab off the scene.
-class _RelayPanel extends StatelessWidget {
-  const _RelayPanel({
-    super.key,
-    required this.tab,
-    required this.unreadTotal,
-    required this.onTab,
+/// The message list surface (round 10, cleaned up round 12): the
+/// trapezoid header over a floating rounded panel — `#1A1A1A`, 24px
+/// corners, 16px gutters so the charcoal screen shows through on the
+/// sides, and a plain 1px `#333333` border. Nothing else defines the
+/// panel: no red, no glow, no shadow (round 11's red `boxShadow` was
+/// deleted on instruction). Pull-to-refresh stays (it refreshes the
+/// economy), recoloured to the OS blue.
+class _MessagesPanel extends StatelessWidget {
+  const _MessagesPanel({
+    required this.panelKey,
     required this.onRefresh,
     required this.children,
   });
 
-  final _InboxTab tab;
-  final int unreadTotal;
-  final ValueChanged<_InboxTab> onTab;
+  /// Rides the [DecoratedBox] below so exactly one widget carries the key
+  /// (tests measure the panel rect through it).
+  final Key panelKey;
+
   final Future<void> Function() onRefresh;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final bool reduceMotion = MediaQuery.of(context).disableAnimations;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.72),
-            blurRadius: 34,
-            spreadRadius: 2,
-            offset: const Offset(0, 16),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: reduceMotion ? 10 : 18,
-            sigmaY: reduceMotion ? 10 : 18,
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              // Cold, almost opaque: the fog is visible as a *presence* behind
-              // the panel, not as a texture competing with the text.
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: <Color>[
-                  const Color(0xFF1A2430).withValues(alpha: 0.62),
-                  const Color(0xFF111A22).withValues(alpha: 0.78),
-                ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.16),
-                width: 0.9,
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              children: <Widget>[
-                _PanelHeader(tab: tab, unreadTotal: unreadTotal, onTab: onTab),
-                Expanded(
+      key: panelKey,
+      decoration: const BoxDecoration(color: Color(0xFF0F0F0F)),
+      child: Column(
+        children: <Widget>[
+          const _MessagesHeader(),
+          Expanded(
+            child: Padding(
+              // Vertical breathing room so the panel truly floats.
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1A1A),
+                  borderRadius: BorderRadius.circular(24),
+                  // The panel is defined by its margin (charcoal shows
+                  // through on the sides) and this plain 1px border.
+                  // No shadow, no glow, no red (round 12).
+                  border: Border.all(color: const Color(0xFF333333)),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(23),
                   child: RefreshIndicator(
-                    color: AppColors.accentCrimson,
-                    backgroundColor: const Color(0xFF1B242C),
+                    color: const Color(0xFF0A84FF),
+                    backgroundColor: const Color(0xFF1C1C1E),
                     onRefresh: onRefresh,
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                      padding: EdgeInsets.zero,
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: children,
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Panel title, the three filters, and the unread count.
-///
-/// The title is the one piece of console voice on the screen, and it is doing
-/// work: it says what the cards are, so they do not have to.
-///
-/// It is deliberately *not* called the case board: that name already belongs to
-/// the evidence vault (`episode_waiting_screen.dart` names it, and so does the
-/// store copy), and one game cannot have two of them. "Relay" is the fiction's
-/// own word for a conversation, so the inbox names its traffic.
-class _PanelHeader extends StatelessWidget {
-  const _PanelHeader({
-    required this.tab,
-    required this.unreadTotal,
-    required this.onTab,
-  });
-
-  final _InboxTab tab;
-  final int unreadTotal;
-  final ValueChanged<_InboxTab> onTab;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(width: 3, height: 14, color: AppColors.accentCrimson),
-              const SizedBox(width: 9),
-              // Wide letter-spacing is the first thing to break on a narrow
-              // phone, and a header is not worth a layout warning: the status
-              // is left out entirely when there is nothing to report, and the
-              // title scales rather than clipping to "RELAY T...".
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'RELAY TRAFFIC',
-                    maxLines: 1,
-                    style: AppTypography.label.copyWith(
-                      fontSize: 11,
-                      letterSpacing: 2.4,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
               ),
-              if (unreadTotal > 0) ...<Widget>[
-                const SizedBox(width: 10),
-                StatusPill('$unreadTotal NEW',
-                    color: AppColors.accentCrimson, filled: true),
-              ],
-            ],
-          ),
-          const SizedBox(height: 12),
-          // Scrollable rather than a bare Row: three chips at 9.5pt with 1.4
-          // letter-spacing need ~234dp, and the panel's own margins have
-          // already spent most of a 320dp phone. A Row that cannot fit is a
-          // layout fault on the narrowest devices; a row that can scroll is
-          // not, and at normal widths it looks identical.
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: <Widget>[
-                for (final _InboxTab option in _InboxTab.values)
-                  _FilterTab(
-                    label: switch (option) {
-                      _InboxTab.all => 'all',
-                      _InboxTab.island => 'island',
-                      _InboxTab.home => 'home',
-                    },
-                    selected: tab == option,
-                    onTap: () => onTab(option),
-                  ),
-              ],
             ),
           ),
         ],
@@ -729,72 +375,164 @@ class _PanelHeader extends StatelessWidget {
   }
 }
 
-class _FilterTab extends StatelessWidget {
-  const _FilterTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+/// The title bar (spec §2, revised round 9): "Messenger" centred in
+/// an inverted trapezoid — full-width top, diagonal sides angling in
+/// to a 50%-width tail — over an 8px charcoal bar. The trapezoid is
+/// the header container clipped by _TrapezoidClipper; a 1px painter
+/// stroke defines the diagonals.
+class _MessagesHeader extends StatelessWidget {
+  const _MessagesHeader();
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 6, bottom: 2),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            // Same red as the dock: an active filter and an active tab are the
-            // same statement — this is where you are.
-            color: selected
-                ? AppColors.accentEye.withValues(alpha: 0.16)
-                : Colors.transparent,
-            border: Border.all(
-              color: selected
-                  ? AppColors.accentEye.withValues(alpha: 0.75)
-                  : Colors.white.withValues(alpha: 0.08),
-              width: selected ? 1.0 : 0.7,
-            ),
-            borderRadius: BorderRadius.circular(3),
-          ),
-          child: Text(
-            label,
-            style: AppTypography.label.copyWith(
-              fontSize: 9.5,
-              letterSpacing: 1.4,
-              color: selected ? Colors.white : AppColors.textMuted,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        SizedBox(
+          height: 112,
+          child: Stack(
+            children: <Widget>[
+              ClipPath(
+                clipper: const _TrapezoidClipper(),
+                child: Container(
+                  color: const Color(0xFF1C1C1E),
+                  alignment: Alignment.center,
+                  child: Text(
+                    context.tr('inbox.title'),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0A84FF),
+                    ),
+                  ),
+                ),
+              ),
+              const Positioned.fill(
+                child: CustomPaint(painter: _TrapezoidEdgePainter()),
+              ),
+            ],
           ),
         ),
-      ),
+        // The tail bar: list charcoal, full width, 8px.
+        Container(height: 8, color: const Color(0xFF0F0F0F)),
+      ],
     );
   }
 }
 
-/// One conversation, as evidence.
-///
-/// Left to right: who, what they last said, and a photograph of it if the last
-/// thing they sent was one. The thumbnail is the reason the card exists — the
-/// inbox used to say `[media]` in grey, which is a filing decision, not a
-/// story beat. Being able to see the red flowers from the board is the beat.
-class _RelayCard extends StatefulWidget {
-  const _RelayCard({
+/// Inverted trapezoid (round 9): full-width top edge, straight
+/// diagonal sides angling inward to a bottom edge half the screen
+/// width (25%..75%). Everything outside the trapezoid is clipped
+/// away, showing the charcoal list beside the header.
+class _TrapezoidClipper extends CustomClipper<Path> {
+  const _TrapezoidClipper();
+
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width * 0.75, size.height)
+      ..lineTo(size.width * 0.25, size.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_TrapezoidClipper oldClipper) => false;
+}
+
+/// The 1px `#333333` stroke defining the trapezoid's diagonal sides.
+class _TrapezoidEdgePainter extends CustomPainter {
+  const _TrapezoidEdgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint stroke = Paint()
+      ..color = const Color(0xFF333333)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      const Offset(0, 0),
+      Offset(size.width * 0.25, size.height),
+      stroke,
+    );
+    canvas.drawLine(
+      Offset(size.width, 0),
+      Offset(size.width * 0.75, size.height),
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TrapezoidEdgePainter old) => false;
+}
+
+/// Minutes from [raw] to [now] on the story clock, wrapping past
+/// midnight. Null when either stamp does not parse.
+int? _ageMinutes(String raw, String now) {
+  final DateTime? then = StoryClock.parse(raw);
+  final DateTime? current = StoryClock.parse(now);
+  if (then == null || current == null) return null;
+  int minutes = current.difference(then).inMinutes;
+  if (minutes < 0) minutes += 24 * 60;
+  return minutes;
+}
+
+/// Row stamp (spec §2): `now`, `2m`, `1h`, `Yesterday` — a phone list
+/// never shows a raw clock time.
+String _inboxStamp(String raw, String now, AppLocalizations l10n) {
+  final int? minutes = _ageMinutes(raw, now);
+  if (minutes == null) return raw;
+  if (minutes < 1) return l10n.t('inbox.time.now');
+  if (minutes < 60) {
+    return l10n.tf('inbox.time.minutes', <String, Object?>{'n': minutes});
+  }
+  final int hours = minutes ~/ 60;
+  if (hours < 24) {
+    return l10n.tf('inbox.time.hours', <String, Object?>{'n': hours});
+  }
+  return l10n.t('inbox.time.yesterday');
+}
+
+/// Most-recent-first for the unified list (spec §2): by age against the
+/// story clock, so a late-evening thread viewed after midnight sinks to
+/// the bottom instead of floating to the top. Unparseable stamps
+/// compare equal and sink with their peers.
+int _byRecency(ChatThread a, ChatThread b, String now) {
+  final int? ageA = _ageMinutes(a.lastUpdatedInGameTime, now);
+  final int? ageB = _ageMinutes(b.lastUpdatedInGameTime, now);
+  if (ageA == null || ageB == null) return 0;
+  return ageA.compareTo(ageB);
+}
+
+/// One conversation row (spec §2, revised round 10): 76px tall inside
+/// the floating panel — a 3px trust rule on the panel's inner left
+/// edge, 50px circular avatar (dimmed under a 30% black overlay when
+/// the character is offline), 17px bold name, 14px grey one-line
+/// preview, relative stamp with the encryption lock beside it, and a
+/// 1px `#2C2C2E` separator inset 76px from the left (under the text
+/// column) — and, when unread, a `#1C1C1E` fill with a 6px blue dot
+/// right of the avatar. Nothing else: no badges, no thumbnails, no
+/// exclamation marks.
+class _ChatRow extends StatelessWidget {
+  const _ChatRow({
     required this.thread,
     required this.unread,
     required this.onTap,
+    required this.nowTime,
+    required this.trustColor,
     this.lastMessage,
     this.typingName,
-    this.awaitingChoice = false,
+    this.secretTeamUnlocked = false,
+    this.showSeparator = true,
   });
 
   final ChatThread thread;
+
+  /// The 1px separator under this row (inset 76px from the left);
+  /// suppressed on the panel's last row.
+  final bool showSeparator;
   final int unread;
   final VoidCallback onTap;
   final ChatMessage? lastMessage;
@@ -803,233 +541,198 @@ class _RelayCard extends StatefulWidget {
   /// sender instead of saying "someone".
   final String? typingName;
 
-  /// True while the script is parked on a choice in *this* conversation.
-  ///
-  /// Distinct from unread on purpose: an unread card says "something happened
-  /// here", this says "the story cannot continue until you answer here", which
-  /// is the only thing on the board that is actually blocking.
-  final bool awaitingChoice;
+  /// Trust-rule colour from [_trustColorFor] (spec §2).
+  final Color trustColor;
 
-  @override
-  State<_RelayCard> createState() => _RelayCardState();
-}
+  /// `secret_team_unlocked`: the row lock turns green and pulses (§2).
+  final bool secretTeamUnlocked;
 
-class _RelayCardState extends State<_RelayCard>
-    with SingleTickerProviderStateMixin {
-  /// Drives the pulse. Only runs while a choice is waiting, so a board of
-  /// twenty cards is not animating twenty controllers.
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.awaitingChoice) _pulse.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(_RelayCard old) {
-    super.didUpdateWidget(old);
-    if (widget.awaitingChoice == old.awaitingChoice) return;
-    if (widget.awaitingChoice) {
-      _pulse.repeat(reverse: true);
-    } else {
-      // Back to rest rather than to zero: the badge disappears entirely when
-      // nothing is waiting, so the value only matters if it is kept.
-      _pulse.stop();
-      _pulse.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
+  /// The story clock right now (`@environment` time), for the row stamp.
+  final String nowTime;
 
   @override
   Widget build(BuildContext context) {
-    final ChatThread thread = widget.thread;
-    final int unread = widget.unread;
-    final VoidCallback onTap = widget.onTap;
-    final ChatMessage? lastMessage = widget.lastMessage;
-    final String? typingName = widget.typingName;
-    final bool awaiting = widget.awaitingChoice;
-    final String characterId = ChatThreads.characterForThread(thread.threadId);
-    final Color accent = AppColors.forCharacter(characterId);
-    final bool typing = thread.onlineStatus == ThreadStatus.typing;
     final bool fresh = unread > 0;
-    final ChatMessage? media =
-        (lastMessage != null && lastMessage.isImage) ? lastMessage : null;
+    final bool typing = thread.onlineStatus == ThreadStatus.typing;
+    // Local copy so the null check below promotes (fields never do).
+    final ChatMessage? lastMessage = this.lastMessage;
+    final String rawStamp = thread.lastUpdatedInGameTime.isNotEmpty
+        ? thread.lastUpdatedInGameTime
+        : (lastMessage?.inGameTimestamp ?? '');
+    final String stamp = _inboxStamp(rawStamp, nowTime, context.l10n);
+    final String name =
+        ChatThreads.displayNameFor(thread.threadId, context.l10n);
+    final String lastText = lastMessage?.bodyText ?? '';
+    final String preview = lastText.isNotEmpty
+        ? lastText
+        : thread.lastMessagePreview.isNotEmpty
+            ? thread.lastMessagePreview
+            : (lastMessage != null && lastMessage.isImage
+                    ? context.tr('inbox.photo_preview')
+                    : '');
 
-    // An unread card is lit from its left edge and carries a red rim; a read one
-    // is plain glass. The glow is a soft outer shadow rather than a thicker
-    // border, so "new" reads as heat rather than as an outline.
-    final Widget card = ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Material(
-        color: Colors.transparent,
-        // Ink under the InkWell, not inside it: the ripple paints on the
-        // Material, so a decorated child would cover every splash.
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              // Opaque enough to be a card, thin enough to be glass. The fill
-              // used to be almost fully transparent, which meant the red glow
-              // drawn *behind* the card showed straight through it: the rim was
-              // meant to be the signal and the whole slab went maroon. These are
-              // frosted, not tinted — warm-tinted slate for unread, cool for
-              // read — so the glow stays outside the edge where it belongs.
-              colors: fresh
-                  ? <Color>[
-                      const Color(0xFF3B2027).withValues(alpha: 0.78),
-                      const Color(0xFF1B232D).withValues(alpha: 0.88),
-                    ]
-                  : <Color>[
-                      const Color(0xFF2C3742).withValues(alpha: 0.66),
-                      const Color(0xFF202A34).withValues(alpha: 0.74),
-                    ],
-            ),
-            border: Border.all(
-              color: awaiting
-                  // Pulsing, and thicker than any other state on the board: a
-                  // glance has to find it among cards that are also red.
-                  ? AppColors.accentCrimson
-                      .withValues(alpha: 0.55 + 0.45 * _pulse.value)
-                  : fresh
-                      ? AppColors.accentCrimson.withValues(alpha: 0.70)
-                      : Colors.white.withValues(alpha: 0.13),
-              width: awaiting ? 1.6 : (fresh ? 1.1 : 0.9),
-            ),
-            borderRadius: BorderRadius.circular(12),
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          color: fresh ? const Color(0xFF1C1C1E) : const Color(0xFF1A1A1A),
+          border: Border(
+            left: BorderSide(color: trustColor, width: 3),
           ),
-          child: InkWell(
-            onTap: onTap,
-            splashColor: accent.withValues(alpha: 0.10),
-            highlightColor: Colors.white.withValues(alpha: 0.03),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          splashColor: Colors.white.withValues(alpha: 0.05),
+          highlightColor: Colors.white.withValues(alpha: 0.03),
+          child: SizedBox(
+            height: 76,
             child: Stack(
               children: <Widget>[
-                // The lit left edge of an unread card.
-                if (fresh)
-                  Positioned(
-                    left: 0,
-                    top: 10,
-                    bottom: 10,
-                    child: Container(
-                      width: 2,
-                      color: AppColors.accentCrimson.withValues(alpha: 0.9),
-                    ),
-                  ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+                  padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    _CardAvatar(
+                      thread: thread,
+                      onTap: () => _openDossier(context),
+                    ),
+                    if (fresh)
+                      const Positioned(
+                        right: -10,
+                        top: 22,
+                        child: SizedBox(
+                          width: 6,
+                          height: 6,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Color(0xFF0A84FF),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      _CardAvatar(
-                        thread: thread,
-                        accent: accent,
-                        onTap: () => _openDossier(context),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _CardText(
-                          thread: thread,
-                          unread: unread,
-                          typing: typing,
-                          typingName: typingName,
-                          accent: accent,
-                          lastMessage: lastMessage,
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
                         ),
                       ),
-                      if (awaiting) ...<Widget>[
-                        const SizedBox(width: 10),
-                        Semantics(
-                          label: 'Choice waiting. The story cannot continue '
-                              'until you answer here.',
-                          child: _ChoiceWaitingBadge(pulse: _pulse),
+                      const SizedBox(height: 3),
+                      Text(
+                        typing
+                            ? context.l10n.tf(
+                                'inbox.typing',
+                                <String, Object?>{
+                                  'name': (typingName ??
+                                          context.tr('inbox.typing.someone'))
+                                      .toLowerCase(),
+                                },
+                              )
+                            : preview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          fontStyle:
+                              typing ? FontStyle.italic : FontStyle.normal,
+                          color: const Color(0xFF8E8E93),
                         ),
-                      ] else if (media != null) ...<Widget>[
-                        const SizedBox(width: 10),
-                        _CardThumbnail(message: media),
-                      ] else if (unread > 0) ...<Widget>[
-                        const SizedBox(width: 8),
-                        _UnreadBadge(count: unread),
-                      ],
+                      ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 10),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      stamp,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: Color(0xFF8E8E93),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    if (secretTeamUnlocked)
+                      const _PulsingLock()
+                    else
+                      const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 10,
+                        color: Color(0xFF8E8E93),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+                ),
+                if (showSeparator)
+                  const Positioned(
+                    left: 76,
+                    right: 0,
+                    bottom: 0,
+                    height: 1,
+                    child: ColoredBox(color: Color(0xFF2C2C2E)),
+                  ),
               ],
             ),
           ),
         ),
       ),
     );
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: awaiting
-            ? <BoxShadow>[
-                BoxShadow(
-                  color: AppColors.accentCrimson
-                      .withValues(alpha: 0.22 + 0.26 * _pulse.value),
-                  blurRadius: 14 + 8 * _pulse.value,
-                  spreadRadius: -2,
-                ),
-              ]
-            : fresh
-                ? <BoxShadow>[
-                    BoxShadow(
-                      color: AppColors.accentCrimson.withValues(alpha: 0.30),
-                      blurRadius: 16,
-                      spreadRadius: -2,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-      ),
-      child: card,
-    );
   }
 
-  /// A direct message's portrait opens that person's dossier; the group relay
-  /// has no single person behind it, so the tap falls through to the card.
+  /// A direct message's portrait opens that person's dossier; the group
+  /// thread has no single person behind it, so its tap falls through to
+  /// the card.
   void _openDossier(BuildContext context) {
-    if (widget.thread.isGroup) {
-      widget.onTap();
+    if (thread.isGroup) {
+      onTap();
       return;
     }
-    final String id = ChatThreads.characterForThread(widget.thread.threadId);
+    final String id = ChatThreads.characterForThread(thread.threadId);
     if (CastDirectory.byId(id) == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: RouteSettings(name: 'dossier', arguments: id),
         builder: (BuildContext _) => CharacterProfileScreen(characterId: id),
       ),
     );
   }
 }
 
-/// The portrait, squared off rather than circled.
-///
-/// Round avatars are a chat app. A square plate with a hairline border is a
-/// photograph pinned to a board, which is the thing this screen is imitating.
+/// The 50px circular avatar (spec §2, round 10). An offline character dims under a
+/// 30% black overlay; there is no presence dot — online-ness reads from
+/// the overlay alone, the way a real phone list does it.
 class _CardAvatar extends StatelessWidget {
   const _CardAvatar({
     required this.thread,
-    required this.accent,
     required this.onTap,
   });
 
   final ChatThread thread;
-  final Color accent;
   final VoidCallback onTap;
 
-  static const double _size = 54;
+  static const double _size = 50;
 
   @override
   Widget build(BuildContext context) {
@@ -1047,12 +750,12 @@ class _CardAvatar extends StatelessWidget {
           children: <Widget>[
             Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: accent.withValues(alpha: 0.45), width: 0.8),
-                color: AppColors.surfaceElevated,
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.12), width: 0.8),
+                color: const Color(0xFF1C1C1E),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
+              child: ClipOval(
                 child: thread.avatarPath.isEmpty || thread.isGroup
                     ? Center(
                         child: Icon(
@@ -1060,7 +763,7 @@ class _CardAvatar extends StatelessWidget {
                               ? Icons.article_outlined
                               : Icons.groups_2_outlined,
                           size: 24,
-                          color: accent,
+                          color: Colors.white70,
                         ),
                       )
                     : Image.asset(
@@ -1074,312 +777,20 @@ class _CardAvatar extends StatelessWidget {
                             Center(
                           child: Text(
                             id.isEmpty ? '?' : id[0].toUpperCase(),
-                            style: AppTypography.label.copyWith(color: accent),
+                            style: AppTypography.label
+                                .copyWith(color: Colors.white70),
                           ),
                         ),
                       ),
               ),
             ),
-            if (online)
-              Positioned(
-                right: -2,
-                bottom: -2,
-                child: Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: typing ? AppColors.accentTide : AppColors.accentSuccess,
-                    border: Border.all(color: const Color(0xFF141C22), width: 2),
-                  ),
+            if (!online)
+              const Positioned.fill(
+                child: ClipOval(
+                  child: ColoredBox(color: Color(0x4D000000)),
                 ),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CardText extends StatelessWidget {
-  const _CardText({
-    required this.thread,
-    required this.unread,
-    required this.typing,
-    required this.typingName,
-    required this.accent,
-    this.lastMessage,
-  });
-
-  final ChatThread thread;
-  final int unread;
-  final bool typing;
-  final String? typingName;
-
-  /// The sender's own colour, worn by the role line. Not decoration: in a
-  /// group thread two cards can share a role, and the tint is what tells them
-  /// apart at a glance.
-  final Color accent;
-
-  /// The newest line, for its stamp when the thread row has none.
-  final ChatMessage? lastMessage;
-
-  String get _stampFor {
-    if (thread.lastUpdatedInGameTime.isNotEmpty) {
-      return thread.lastUpdatedInGameTime;
-    }
-    final String stamp = lastMessage?.inGameTimestamp ?? '';
-    return stamp.isEmpty ? 'no signal yet' : stamp;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        // The name gets the line to itself. Side by side with its own badge it
-        // ellipsised to "Sector Fo..." while a SECTOR FOUR plate took the
-        // room — the one word that identifies the conversation, lost to its
-        // caption.
-        Text(
-          thread.displayName,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.sectionTitle.copyWith(
-            fontSize: 15.5,
-            height: 1.18,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        if (thread.badge != null) ...<Widget>[
-          const SizedBox(height: 4),
-          Text(
-            thread.badge!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.labelDim.copyWith(
-              fontSize: 8.5,
-              letterSpacing: 1.1,
-              color: accent.withValues(alpha: 0.9),
-            ),
-          ),
-        ],
-        const SizedBox(height: 5),
-        if (typing)
-          Row(
-            children: <Widget>[
-              TypingDots(color: AppColors.accentTide, size: 3, gap: 3),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  '${(typingName ?? 'someone').toLowerCase()} is typing...',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 12.5,
-                    color: AppColors.accentTide,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ),
-            ],
-          )
-        else
-          Text(
-            thread.lastMessagePreview.isEmpty
-                ? 'Open the relay'
-                : thread.lastMessagePreview,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodySmall.copyWith(
-              fontSize: 13.5,
-              height: 1.38,
-              color: unread > 0 ? AppColors.textPrimary : AppColors.textSecondary,
-            ),
-          ),
-        const SizedBox(height: 7),
-        Row(
-          children: <Widget>[
-            Text(
-              // The row's own stamp, then the message's: a conversation
-              // restored from the mirror has messages before it has a row
-              // time, and "no signal yet" on a card full of traffic is a lie
-              // the player can see.
-              _stampFor,
-              style: AppTypography.labelDim.copyWith(
-                fontSize: 9.5,
-                letterSpacing: 1.0,
-                color: unread > 0 ? AppColors.textSecondary : AppColors.textMuted,
-              ),
-            ),
-            if (thread.isLockedOrLost) ...<Widget>[
-              const SizedBox(width: 8),
-              Text(
-                'RELAY LOST',
-                style: AppTypography.labelDim.copyWith(
-                  fontSize: 8.5,
-                  letterSpacing: 1.1,
-                  color: AppColors.accentCrimson,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// The photograph, if the last thing they sent was one.
-///
-/// Small, washed in the card's colour, and dimmed behind a scrim so it reads as
-/// a glimpse stuck to the board rather than a picture to look at here — the
-/// full image opens in the conversation.
-class _CardThumbnail extends StatelessWidget {
-  const _CardThumbnail({required this.message});
-
-  final ChatMessage message;
-
-  static const double _side = 54;
-
-  @override
-  Widget build(BuildContext context) {
-    final String? path = message.mediaPath;
-    final bool hidden = path == null || path.isEmpty || message.needsDecryption;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(7),
-      child: SizedBox(
-        width: _side,
-        height: _side,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            if (hidden)
-              ColoredBox(
-                color: AppColors.surfaceElevated,
-                child: Icon(
-                  message.needsDecryption
-                      ? Icons.lock_outline_rounded
-                      : Icons.image_not_supported_outlined,
-                  size: 18,
-                  color: AppColors.textMuted,
-                ),
-              )
-            else
-              Image.asset(
-                path,
-                fit: BoxFit.cover,
-                cacheWidth: (_side * 3).round(),
-                errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
-                    const ColoredBox(color: AppColors.surfaceElevated),
-              ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  width: 0.8,
-                ),
-                borderRadius: BorderRadius.circular(7),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.35),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The flag for "the story is stopped in this conversation".
-///
-/// Deliberately not the unread count: that number means "there is something
-/// here", which is true of half the board after a quiet minute. This is the only
-/// state that blocks progress, so it gets its own mark — a crimson `!` that
-/// breathes with the card's border, so the two read as one thing.
-class _ChoiceWaitingBadge extends StatelessWidget {
-  const _ChoiceWaitingBadge({required this.pulse});
-
-  final Animation<double> pulse;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: pulse,
-      builder: (BuildContext context, Widget? child) {
-        final double lift = 0.35 + 0.65 * pulse.value;
-        return Container(
-          width: 26,
-          height: 26,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.accentCrimson.withValues(alpha: 0.18 + 0.22 * lift),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.accentCrimson.withValues(alpha: 0.6 + 0.4 * lift),
-              width: 1.2,
-            ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: AppColors.accentCrimson.withValues(alpha: 0.30 * lift),
-                blurRadius: 10,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-          child: Text(
-            '!',
-            style: AppTypography.label.copyWith(
-              fontSize: 15,
-              height: 1,
-              color: Color.lerp(
-                AppColors.accentCrimson.withValues(alpha: 0.75),
-                Colors.white,
-                lift,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _UnreadBadge extends StatelessWidget {
-  const _UnreadBadge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.accentCrimson,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppColors.accentCrimson.withValues(alpha: 0.45),
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      child: Text(
-        count > 99 ? '99+' : '$count',
-        style: AppTypography.label.copyWith(
-          fontSize: 10,
-          color: Colors.white,
-          letterSpacing: 0.4,
         ),
       ),
     );
@@ -1393,30 +804,32 @@ class _EmptyBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 70, 8, 8),
+      padding: EdgeInsets.fromLTRB(8, 70, 8, 8),
       child: Column(
         children: <Widget>[
           Icon(
             Icons.forum_outlined,
             size: 26,
-            color: AppColors.textMuted.withValues(alpha: 0.55),
+            color: Color(0xFF48484A),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
-            'no active relays',
-            style: AppTypography.label.copyWith(
-              fontSize: 10,
-              letterSpacing: 2,
-              color: AppColors.textMuted,
+            context.tr('inbox.empty.title'),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Colors.white70,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
-            'the island has not written to you yet',
+            context.tr('inbox.empty.body'),
             textAlign: TextAlign.center,
-            style: AppTypography.bodySmall.copyWith(
-              fontSize: 12.5,
-              color: AppColors.textMuted.withValues(alpha: 0.8),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              color: Color(0xFF8E8E93),
             ),
           ),
         ],
@@ -1425,150 +838,45 @@ class _EmptyBoard extends StatelessWidget {
   }
 }
 
-class _BottomDock extends StatelessWidget {
-  const _BottomDock({
-    required this.unreadTotal,
-    required this.evidenceCount,
-    required this.onInbox,
-    required this.onVault,
-    required this.onHacking,
-    required this.onCloud,
-    required this.onProfile,
-  });
-
-  final int unreadTotal;
-  final int evidenceCount;
-  final VoidCallback onInbox;
-  final VoidCallback onVault;
-  final VoidCallback onHacking;
-  final VoidCallback onCloud;
-  final VoidCallback onProfile;
+/// The unlocked-thread lock (spec §2): green, breathing slowly — opacity
+/// 0.5 -> 1.0 over 2s, there and back. Locked rows keep the plain grey
+/// outline lock beside the stamp.
+class _PulsingLock extends StatefulWidget {
+  const _PulsingLock();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfacePhone,
-        border: Border(
-          top: BorderSide(color: AppColors.divider.withValues(alpha: 0.9), width: 0.7),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: <Widget>[
-              _DockItem(
-                icon: Icons.chat_bubble_outline_rounded,
-                label: 'messages',
-                active: true,
-                badge: unreadTotal,
-                onTap: onInbox,
-              ),
-              _DockItem(
-                icon: Icons.folder_copy_outlined,
-                label: 'evidence',
-                badge: evidenceCount,
-                onTap: onVault,
-              ),
-              _DockItem(
-                icon: Icons.terminal_rounded,
-                label: 'hacking',
-                onTap: onHacking,
-              ),
-              _DockItem(
-                icon: Icons.cloud_queue_rounded,
-                label: 'cloud',
-                onTap: onCloud,
-              ),
-              // The profile only lives here and on the splash; the hub that used
-              // to own the avatar is gone.
-              _DockItem(
-                icon: Icons.person_outline_rounded,
-                label: 'profile',
-                onTap: onProfile,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  State<_PulsingLock> createState() => _PulsingLockState();
 }
 
-class _DockItem extends StatelessWidget {
-  const _DockItem({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.active = false,
-    this.badge = 0,
-  });
+class _PulsingLockState extends State<_PulsingLock>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 2),
+  )..repeat(reverse: true);
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool active;
-  final int badge;
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Active state is the studio's red, not the interactive cyan: the dock is
-    // not telling the player what they can touch, it is telling them which room
-    // they are standing in.
-    final Color color = active ? AppColors.accentEye : AppColors.textMuted;
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          children: <Widget>[
-            AnimatedContainer(
-              key: active ? const Key('dock_active_ribbon') : null,
-              duration: const Duration(milliseconds: 150),
-              height: 1.5,
-              width: active ? 22 : 0,
-              color: AppColors.accentEye,
-            ),
-            const Spacer(),
-            Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                Icon(icon, size: 20, color: color),
-                if (badge > 0)
-                  Positioned(
-                    right: -8,
-                    top: -5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentCrimson,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        badge > 99 ? '99+' : '$badge',
-                        style: AppTypography.scriptCaption.copyWith(
-                          fontSize: 12,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: AppTypography.scriptCaption.copyWith(
-                fontSize: 12,
-                color: color,
-              ),
-            ),
-            const Spacer(),
-          ],
-        ),
-      ),
+    if (MediaQuery.of(context).disableAnimations) {
+      return const Icon(Icons.lock_rounded,
+          size: 10, color: Color(0xFF34C759));
+    }
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? child) {
+        return Opacity(
+          opacity: 0.5 + 0.5 * _controller.value,
+          child: child,
+        );
+      },
+      child: const Icon(Icons.lock_rounded,
+          size: 10, color: Color(0xFF34C759)),
     );
   }
 }

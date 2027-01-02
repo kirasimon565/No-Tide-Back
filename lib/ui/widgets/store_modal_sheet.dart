@@ -5,13 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/store_skus.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_store_provider.dart';
 import '../../services/game_store.dart';
 import '../../services/play_billing.dart';
-import '../../services/play_verifier.dart';
+import '../../services/backend_api.dart';
+import '../../services/reward_ad_service.dart';
 import 'common_widgets.dart';
 
 /// Screen 8 — the relay store surface.
@@ -81,6 +83,13 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
     super.initState();
     unawaited(_loadPrices());
     unawaited(_checkPendingOrders());
+    unawaited(_initRewardAds());
+  }
+
+  @override
+  void dispose() {
+    _rewardAds?.dispose();
+    super.dispose();
   }
 
   /// Ask Play whether a previous payment is still clearing.
@@ -90,8 +99,10 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   /// changes on Play's side, not the app's, and there is no callback for it.
   Future<void> _checkPendingOrders() async {
     if (!StoreSkus.paidEconomyEnabled) return;
-    final GameStore store = ref.read(gameStoreProvider);
     try {
+      // Inside the try: gameStoreProvider is in error state (and throws
+      // on read) when Firebase was never initialized — see StoreScreen.
+      final GameStore store = ref.read(gameStoreProvider);
       // A completed-but-unfinished order is settled here as well: restore grants
       // anything Play reports as purchased, which is what recovers a purchase
       // whose app was killed mid-flow.
@@ -103,41 +114,45 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         setState(() {
           _phase = _Phase.done;
           _messageIsError = false;
-          _message = 'Google Play reported a completed order. Its grant is '
-              'available on this device; cloud sync may still be pending.';
+          _message = context.tr('store.msg_pending_grant');
         });
         return;
       }
       if (!pending) return;
       final Set<String> skus = store.pendingSkus;
       final String names = skus.isEmpty
-          ? 'A payment'
-          : skus.map((String sku) => StoreSkus.displayName(sku)).join(', ');
+          ? context.tr('store.msg_a_payment')
+          : skus
+              .map((String sku) => StoreSkus.displayName(sku, context.l10n))
+              .join(', ');
       setState(() {
         _phase = _Phase.idle;
         _messageIsError = false;
-        _message = '$names is still being confirmed by Google Play. Nothing has '
-            'been unlocked yet. Check the order again after Google Play updates '
-            'its status, and do not start another purchase while this one is pending.';
+        _message = context.l10n.tf(
+          'store.msg_confirming',
+          <String, Object?>{'names': names},
+        );
       });
     } catch (error) {
       debugPrint('StoreModalSheet._checkPendingOrders: $error');
     }
   }
 
-  /// One predicate for the notice and every buy button, so they can never
-  /// disagree. Release checkout requires the configured Play licensing key for
-  /// the client-side receipt checks used by this purchase flow.
-  bool get _canVerifyReceipts =>
-      StoreSkus.paidEconomyEnabled && PlayVerifier.isConfigured;
+  /// One predicate for every buy button, so they can never disagree.
+  /// Purchases are verified server-side by the Worker (the Play Developer
+  /// API is the only grant authority), so checkout does not depend on the
+  /// locally compiled Play licensing key — that signature check is a
+  /// diagnostic trace only and must never close the store.
+  bool get _canVerifyReceipts => StoreSkus.paidEconomyEnabled;
 
   Future<void> _loadPrices() async {
     if (!StoreSkus.paidEconomyEnabled) {
       _catalogueChecked = true;
       return;
     }
-    final GameStore store = ref.read(gameStoreProvider);
     try {
+      // Inside the try: see _checkPendingOrders.
+      final GameStore store = ref.read(gameStoreProvider);
       final List<PlayProduct> loaded = await store.play.loadProducts(<String>[
         StoreSkus.multimediaPack,
         for (final CoinPack pack in StoreSkus.coinPacks) pack.sku,
@@ -166,6 +181,126 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
   /// own this item" for a payment Play had refused, which named neither cause.
   String? _diagnostic;
 
+  /// Rewarded-ad state.
+  ///
+  /// The Worker (see worker/) is the authority for the daily cap and for
+  /// minting the coins; [_adsWatchedToday] is only the local mirror that
+  /// lets the button disable itself without a round trip. A 429 at claim
+  /// time pins the mirror back to the cap.
+  RewardAdService? _rewardAds;
+  int _adsWatchedToday = 0;
+  bool _adBusy = false;
+
+  /// Reads the local mirror and warms the first rewarded ad (Android only;
+  /// elsewhere the service is null and the button stays inert).
+  Future<void> _initRewardAds() async {
+    final int watched = await AdRewardLocal.watchedToday();
+    if (!mounted) return;
+    setState(() => _adsWatchedToday = watched);
+    _rewardAds = RewardAdService.create();
+    unawaited(_rewardAds?.preload());
+  }
+
+  /// Tap target for the ad button: show one rewarded ad; the reward claim
+  /// itself runs through [_claimAdReward] when AdMob reports it earned.
+  Future<void> _onWatchAd(String? uid) async {
+    final RewardAdService? ads = _rewardAds;
+    if (_adBusy || uid == null || ads == null) return;
+    setState(() => _adBusy = true);
+    try {
+      await ads.showRewarded(onReward: () => _claimAdReward(uid));
+    } catch (error) {
+      debugPrint('StoreModalSheet: rewarded ad failed: $error');
+    } finally {
+      if (mounted) setState(() => _adBusy = false);
+    }
+  }
+
+  /// The ONLY path from a watched ad to coins: the Worker re-checks the
+  /// daily cap from Firestore and mints server-side. The economy stream
+  /// then shows the new balance; this sheet only mirrors the outcome.
+  Future<void> _claimAdReward(String uid) async {
+    final RewardClaim result = await const BackendApi().claimAdReward(uid);
+    if (!mounted) return;
+    switch (result) {
+      case RewardClaim.granted:
+        setState(() {
+          _adsWatchedToday += 1;
+          _phase = _Phase.done;
+          _messageIsError = false;
+          _message = context.tr('store.watch_ad_granted');
+          _diagnostic = null;
+        });
+        unawaited(AdRewardLocal.record(_adsWatchedToday));
+      case RewardClaim.limitReached:
+        setState(() {
+          _adsWatchedToday = BackendApi.adDailyLimit;
+          _phase = _Phase.done;
+          _messageIsError = false;
+          _message = context.tr('store.watch_ad_limit');
+          _diagnostic = null;
+        });
+        unawaited(AdRewardLocal.record(_adsWatchedToday));
+      case RewardClaim.unavailable:
+        setState(() {
+          _phase = _Phase.failed;
+          _messageIsError = true;
+          _message = context.tr('store.watch_ad_error');
+          _diagnostic = null;
+        });
+    }
+  }
+
+  /// The free-coins rail under the coin packs. Disabled while an ad, a
+  /// claim, or the daily cap says no; at the cap it carries the limit as a
+  /// tooltip and a caption (spec wording) so the reason is one long-press
+  /// or one glance away.
+  Widget _rewardAdButton(BuildContext context, PlayerEconomyState economy) {
+    final bool limitReached = _adsWatchedToday >= BackendApi.adDailyLimit;
+    final bool disabled = _adBusy || limitReached || !economy.isSignedIn;
+    final ConsoleButton button = ConsoleButton(
+      label: context.tr('store.watch_ad'),
+      icon: Icons.play_circle_outline_rounded,
+      muted: disabled,
+      busy: _adBusy,
+      height: 46,
+      onPressed: disabled ? null : () => _onWatchAd(economy.user?.uid),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (limitReached)
+          Tooltip(message: context.tr('store.watch_ad_limit'), child: button)
+        else
+          button,
+        if (limitReached) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            context.tr('store.watch_ad_limit'),
+            textAlign: TextAlign.center,
+            style: AppTypography.scriptCaption.copyWith(
+              fontSize: 12.5,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// The purchase sentence in the reader's language: the billing
+  /// layer's keyed message when it brought one, else its raw text,
+  /// else the sheet's own fallback for this outcome.
+  String _resolvedResultMessage(PurchaseResult result, String fallbackKey) {
+    if (result.messageKey != null) {
+      return context.l10n.tf(
+        result.messageKey!,
+        <String, Object?>{...?result.messageArgs},
+      );
+    }
+    return result.message ?? context.tr(fallbackKey);
+  }
+
   Future<void> _buy(String sku) async {
     if (_busySku != null) return;
     // Retain a hard guard when a build explicitly disables the paid economy,
@@ -180,7 +315,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         _phase = _Phase.done;
         _messageIsError = false;
         _diagnostic = null;
-        _message = 'You already own the Multimedia Package. Nothing was charged.';
+        _message = context.tr('store.msg_already_own');
       });
       return;
     }
@@ -193,8 +328,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
         _busySku = null;
         _phase = _Phase.failed;
         _messageIsError = true;
-        _message = 'Sign in with Google first — coins and the package are stored '
-            'on your uid so they survive a reinstall.';
+        _message = context.tr('store.msg_signin_first');
       });
       return;
     }
@@ -204,7 +338,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       _phase = _Phase.opening;
       _message = null;
       _diagnostic = null;
-      _status = 'OPENING STORE CHECKOUT...';
+      _status = context.tr('store.status_opening');
     });
 
     final PurchaseResult result = await notifier.purchase(sku);
@@ -216,16 +350,17 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
     if (result.success) {
       setState(() {
         _phase = result.cloudSynced ? _Phase.done : _Phase.failed;
-        _status = result.cloudSynced ? 'SAVED TO YOUR RELAY' : 'GRANTED LOCALLY';
+        _status = result.cloudSynced
+            ? context.tr('store.status_saved_relay')
+            : context.tr('store.status_granted_local');
         _messageIsError = !result.cloudSynced;
         _diagnostic = result.diagnostic;
         _message = !result.cloudSynced
             // Payment cleared, cloud write did not. Say exactly that.
-            ? (result.message ??
-                'Payment cleared, but the cloud save failed. Use RESTORE to sync it.')
+            ? _resolvedResultMessage(result, 'store.msg_cloud_failed_restore')
             : result.simulated
-                ? 'Sandbox purchase applied (no live billing rail in this build).'
-                : 'Payment confirmed — coins and entitlements are on players/{uid}.';
+                ? context.tr('store.msg_sandbox')
+                : context.tr('store.msg_confirmed_uid');
       });
       await notifier.refresh();
       if (mounted) setState(() => _busySku = null);
@@ -238,19 +373,18 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
       if (result.cancelled) {
         _phase = _Phase.idle;
         _messageIsError = false;
-        _message = 'Payment window closed — nothing was charged.';
+        _message = context.tr('store.msg_closed');
       } else if (result.pending) {
         // Not an error, and not a reason to try again. Play will hand the
         // purchase back through `redelivered` once the money clears, and the
         // listener above this sheet puts it on screen then.
         _phase = _Phase.pending;
         _messageIsError = false;
-        _message = result.message ??
-            'Google Play is still processing this payment.';
+        _message = _resolvedResultMessage(result, 'store.msg_processing');
       } else {
         _phase = _Phase.failed;
         _messageIsError = true;
-        _message = result.message ?? 'The payment did not complete.';
+        _message = _resolvedResultMessage(result, 'store.msg_incomplete');
         _diagnostic = result.diagnostic;
       }
     });
@@ -316,17 +450,21 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          'the relay store',
-                          style: AppTypography.scriptCaption.copyWith(fontSize: 15),
+                          context.tr('store.relay_store'),
+                          style: AppTypography.scriptCaption.copyWith(
+                            fontSize: 12.5,
+                            letterSpacing: 0.6,
+                          ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 6),
                         Text(
                           StoreSkus.paidEconomyEnabled
-                              ? 'Spend once.\nKeep it forever.'
-                              : 'Everything is included.\nNothing to buy.',
+                              ? context.tr('store.tagline_paid')
+                              : context.tr('store.tagline_free'),
                           style: AppTypography.scriptHeading.copyWith(
-                            fontSize: 26,
-                            height: 1.18,
+                            fontSize: 31,
+                            height: 1.14,
+                            color: AppColors.accentPremium,
                           ),
                         ),
                       ],
@@ -342,7 +480,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               if (StoreSkus.paidEconomyEnabled)
                 _BalanceStrip(
                   coins: economy.coins,
@@ -350,18 +488,15 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   syncing: economy.isSyncing,
                 )
               else
-                const _Notice(
+                _Notice(
                   tone: _Tone.success,
-                  text: 'All premium choices and Multimedia content are included '
-                      'in this version. In-app purchases are disabled.',
+                  text: context.tr('store.included_note'),
                 ),
               if (StoreSkus.paidEconomyEnabled && !signedIn) ...<Widget>[
                 const SizedBox(height: 10),
-                const _Notice(
+                _Notice(
                   tone: _Tone.danger,
-                  text: 'Not signed in. Coins and the package are stored on your Google '
-                      'uid so they survive a reinstall — go back to the title screen and sign in '
-                      'there first.',
+                  text: context.tr('store.not_signed_in_note'),
                 ),
               ],
               if (StoreSkus.paidEconomyEnabled &&
@@ -372,41 +507,22 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 // true on any non-Play build. Either way the honest thing is to
                 // say it before the player taps a button that cannot work,
                 // rather than after a payment window fails to open.
-                const _Notice(
+                _Notice(
                   tone: _Tone.danger,
-                  text: 'This build has no products on Google Play yet, so nothing '
-                      'can be bought. The game is fully playable without them: the '
-                      'Multimedia Package is not needed to finish the episode.',
+                  text: context.tr('store.no_products_note'),
                 ),
               ],
-              // Products are listed but this build cannot verify a receipt.
-              // Showing the prices and letting a payment through would take
-              // money for something the app must refuse to grant, so it is said
-              // plainly and the buy buttons are disabled below.
-              if (StoreSkus.paidEconomyEnabled &&
-                  _catalogueChecked &&
-                  _prices.isNotEmpty &&
-                  !_canVerifyReceipts)
-                const SizedBox(height: 12),
-              if (StoreSkus.paidEconomyEnabled &&
-                  _catalogueChecked &&
-                  _prices.isNotEmpty &&
-                  !_canVerifyReceipts)
-                const _Notice(
-                  tone: _Tone.danger,
-                  text: 'This build cannot confirm a purchase yet, so the store is '
-                      'closed. Nothing will be charged. Please update the game when '
-                      'a fixed version is available.',
-                ),
               if (StoreSkus.paidEconomyEnabled && widget.missingCoins != null) ...<Widget>[
                 const SizedBox(height: 12),
                 _Notice(
                   tone: _Tone.danger,
-                  text: 'This choice needs ${widget.missingCoins} more coins. Owning the '
-                      'Multimedia Package makes every premium choice free instead.',
+                  text: context.l10n.tf(
+                    'store.needs_coins',
+                    <String, Object?>{'n': widget.missingCoins},
+                  ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 26),
 
               // --------------------------------------------- featured package
               _PackagePanel(
@@ -417,23 +533,49 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 onBuy: () => _buy(StoreSkus.multimediaPack),
                 priceLabel: _prices[StoreSkus.multimediaPack]?.price,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 30),
 
               if (StoreSkus.paidEconomyEnabled) ...<Widget>[
-                RuleLabel('COIN PACKS'),
-                ...StoreSkus.coinPacks.map(
-                  (CoinPack pack) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _CoinPackCard(
-                      pack: pack,
-                      busy: _busySku == pack.sku,
-                      disabled:
-                          _busySku != null || !signedIn || !_canVerifyReceipts,
-                      onBuy: () => _buy(pack.sku),
-                      priceLabel: _prices[pack.sku]?.price,
+                RuleLabel(context.tr('store.coin_packs')),
+                ...StoreSkus.coinPacks.map((CoinPack pack) {
+                  final bool featured = pack.sku == StoreSkus.coins500;
+                  final Widget card = _CoinPackCard(
+                    pack: pack,
+                    busy: _busySku == pack.sku,
+                    disabled:
+                        _busySku != null || !signedIn || !_canVerifyReceipts,
+                    onBuy: () => _buy(pack.sku),
+                    priceLabel: _prices[pack.sku]?.price,
+                  );
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: 14,
+                      top: featured ? 12 : 0,
                     ),
-                  ),
-                ),
+                    child: featured
+                        ? Stack(
+                            clipBehavior: Clip.none,
+                            children: <Widget>[
+                              card,
+                              Positioned(
+                                top: -11,
+                                left: 16,
+                                child: _PopularRibbon(
+                                  context.tr('sku.${pack.sku}.tag'),
+                                ),
+                              ),
+                            ],
+                          )
+                        : card,
+                  );
+                }),
+              ],
+
+              // Free coins, honestly slow: three rewarded ads a day, minted
+              // by the Worker only. Below the packs so paid remains primary.
+              if (StoreSkus.paidEconomyEnabled) ...<Widget>[
+                const SizedBox(height: 4),
+                _rewardAdButton(context, economy),
               ],
 
               if (_busySku != null) ...<Widget>[
@@ -451,11 +593,12 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ),
               ],
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               if (StoreSkus.paidEconomyEnabled)
                 ConsoleButton(
-                  label: 'Restore purchases',
+                  label: context.tr('store.restore_purchases'),
                   icon: Icons.restore_rounded,
+                  muted: true,
                   height: 46,
                   onPressed: () async {
                     final bool ok =
@@ -465,9 +608,8 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                       _messageIsError = !ok;
                       _phase = ok ? _Phase.done : _Phase.failed;
                       _message = ok
-                          ? 'Entitlements restored from your account.'
-                          : 'Nothing to restore on this account yet. Purchases '
-                              'are tied to the store account you bought them with.';
+                          ? context.tr('store.restored_ok')
+                          : context.tr('store.restored_none');
                     });
                   },
                 ),
@@ -482,7 +624,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                             .read(economyProvider.notifier)
                             .devGrant(StoreSkus.multimediaPack),
                         child: Text(
-                          'DEV: GRANT PACK',
+                          context.tr('store.dev_grant_pack'),
                           style: AppTypography.labelDim.copyWith(fontSize: 9),
                         ),
                       ),
@@ -492,7 +634,7 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                         onPressed: () =>
                             ref.read(economyProvider.notifier).devGrant(StoreSkus.coins500),
                         child: Text(
-                          'DEV: +500 COINS',
+                          context.tr('store.dev_grant_coins'),
                           style: AppTypography.labelDim.copyWith(fontSize: 8),
                         ),
                       ),
@@ -501,18 +643,15 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ),
               ],
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 22),
               Container(height: 1, color: AppColors.divider.withValues(alpha: 0.7)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 StoreSkus.paidEconomyEnabled
                     ? economy.isSignedIn
-                        ? 'Your coins live on your Google account, so they follow you '
-                            'to any device.'
-                        : 'Not signed in — coins stay on this phone only.'
-                    : 'No coin balance or purchases in this version. Premium story '
-                        'content is included; saves stay local-first and sync to '
-                        'your Google account when available.',
+                        ? context.tr('store.coins_follow')
+                        : context.tr('store.offline_coins')
+                    : context.tr('store.no_economy_note'),
                 style: AppTypography.scriptCaption.copyWith(
                   fontSize: 14,
                   height: 1.45,
@@ -528,9 +667,9 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                   (kDebugMode || !store.hasConfiguredRail))
                 Text(
                   'RAIL: ${store.storeType.label.toUpperCase()}'
-                  ' · ${store.storeType == StoreType.googlePlay ? 'VERIFIED BY' : 'KEY'}: '
+                  ' · ${store.storeType == StoreType.googlePlay ? context.tr('store.rail_verified') : context.tr('store.rail_key')}: '
                   '${store.railDescription}'
-                  ' · MODE: ${kReleaseMode ? 'RELEASE' : 'DEBUG'}',
+                  ' · MODE: ${kReleaseMode ? context.tr('store.mode_release') : context.tr('store.mode_debug')}',
                   style: AppTypography.labelDim.copyWith(
                     fontSize: 8,
                     height: 1.6,
@@ -541,11 +680,9 @@ class _StoreModalSheetState extends ConsumerState<StoreModalSheet> {
                 ),
               if (StoreSkus.paidEconomyEnabled && !store.hasConfiguredRail) ...<Widget>[
                 const SizedBox(height: 6),
-                const _Notice(
+                _Notice(
                   tone: _Tone.danger,
-                  text: 'No payment method is configured for this store build. '
-                      'Install from Google Play, the Galaxy Store or the Amazon '
-                      'Appstore to buy coins.',
+                  text: context.tr('store.no_payment_method'),
                 ),
               ],
             ],
@@ -573,7 +710,7 @@ class _BalanceStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surfaceCard.withValues(alpha: 0.55),
         border: Border.all(color: AppColors.divider.withValues(alpha: 0.9), width: 0.7),
@@ -597,7 +734,7 @@ class _BalanceStrip extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            'coins',
+            context.tr('store.coins_label'),
             style: AppTypography.scriptCaption.copyWith(fontSize: 14),
           ),
           const Spacer(),
@@ -605,14 +742,23 @@ class _BalanceStrip extends StatelessWidget {
             const SizedBox(
               width: 11,
               height: 11,
-              child: CircularProgressIndicator(strokeWidth: 1.4),
+              child: CircularProgressIndicator(
+                strokeWidth: 1.4,
+                valueColor:
+                    AlwaysStoppedAnimation<Color>(AppColors.accentPremium),
+              ),
             ),
             const SizedBox(width: 8),
           ],
           StatusPill(
-            signedIn ? 'CLOUD LINKED' : 'OFFLINE',
-            color: signedIn ? AppColors.accentTide : AppColors.accentPremium,
+            signedIn
+                ? context.tr('store.cloud_linked')
+                : context.tr('store.offline'),
+            color: signedIn
+                ? AppColors.textSecondary
+                : AppColors.accentPremium.withValues(alpha: 0.8),
             icon: signedIn ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+            compact: true,
           ),
         ],
       ),
@@ -631,7 +777,7 @@ class _Notice extends StatelessWidget {
     final Color color = switch (tone) {
       _Tone.danger => AppColors.accentCrimson,
       _Tone.success => AppColors.accentSuccess,
-      _Tone.info => AppColors.accentTide,
+      _Tone.info => AppColors.accentPremium,
     };
     return Container(
       padding: const EdgeInsets.all(12),
@@ -690,29 +836,50 @@ class _PackagePanel extends StatelessWidget {
     final Color accent = owned ? AppColors.accentSuccess : AppColors.accentPremium;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        border: Border.all(color: accent.withValues(alpha: 0.55), width: 0.9),
-        borderRadius: BorderRadius.circular(2),
+        color: const Color(0xFF171207),
+        border: Border.all(color: accent.withValues(alpha: 0.6), width: 1),
+        borderRadius: BorderRadius.circular(3),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.accentPremium.withValues(alpha: 0.10),
+            blurRadius: 22,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Container(height: 2, color: accent.withValues(alpha: 0.8)),
+          Container(
+            height: 3,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[
+                  accent.withValues(alpha: 0.95),
+                  accent.withValues(alpha: 0.25),
+                ],
+              ),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(3)),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(15, 14, 15, 4),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
             child: Row(
               children: <Widget>[
-                Icon(Icons.workspace_premium_outlined, color: accent, size: 17),
-                const SizedBox(width: 9),
+                Icon(Icons.workspace_premium_outlined, color: accent, size: 18),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'THE MULTIMEDIA PACKAGE',
-                    style: AppTypography.label.copyWith(fontSize: 10, color: accent),
+                    context.tr('store.package_title'),
+                    style: AppTypography.label.copyWith(fontSize: 11, color: accent),
                   ),
                 ),
                 if (owned)
                   StatusPill(
-                    included ? 'INCLUDED' : 'OWNED',
+                    included
+                        ? context.tr('store.included')
+                        : context.tr('store.owned'),
                     color: AppColors.accentSuccess,
                     filled: true,
                   ),
@@ -720,39 +887,39 @@ class _PackagePanel extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(15, 6, 15, 14),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const _Perk('Every premium dialogue choice, in every episode, free.'),
-                const _Perk('Unlimited auto-decrypt boosts in the Hacking Tool.'),
-                const _Perk('The rest of every Multimedia Package part: 3 more '
-                    'file notes and 5 private DMs per part, 32 finds in all.'),
-                const _Perk('Four archived case records in the Evidence Vault: '
-                    'the contract, registry, escrow, and recovered frame.'),
-                const _Perk('The first two finds of every part are free, so you '
-                    'can read one before you decide.'),
+                _Perk(context.tr('store.perk_choices')),
+                _Perk(context.tr('store.perk_boosts')),
+                _Perk(context.tr('store.perk_rest')),
+                _Perk(context.tr('store.perk_casefile')),
+                _Perk(context.tr('store.perk_samples')),
                 const SizedBox(height: 12),
                 // Owned: OWNED, and untappable. There is no path from here to
                 // a second charge — not a greyed BUY the player can still press,
                 // and not a price they can read as an offer.
                 ConsoleButton(
                   label: owned
-                      ? (included ? 'INCLUDED' : 'OWNED')
-                      : 'Unlock permanently',
+                      ? (included
+                          ? context.tr('store.included')
+                          : context.tr('store.owned'))
+                      : context.tr('store.unlock_permanently'),
                   icon: owned ? Icons.check_rounded : Icons.lock_open_rounded,
                   busy: busy,
                   height: 50,
                   danger: false,
                   settled: owned,
+                  premium: !owned,
                   onPressed: owned || disabled ? null : onBuy,
                 ),
                 if (owned) ...<Widget>[
                   const SizedBox(height: 8),
                   Text(
                     included
-                        ? 'Included for everyone in this version. No purchase needed.'
-                        : 'This package is already on your account. Nothing more to buy.',
+                        ? context.tr('store.included_everyone')
+                        : context.tr('store.already_owned_note'),
                     style: AppTypography.bodySmall.copyWith(
                       fontSize: 11.5,
                       height: 1.45,
@@ -777,7 +944,7 @@ class _Perk extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -833,16 +1000,19 @@ class _CoinPackCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool featured = pack.tag == 'MOST POPULAR';
-    final Color accent = featured ? AppColors.accentTide : AppColors.divider;
+    final bool featured = pack.sku == StoreSkus.coins500;
+    final Color accent =
+        featured ? AppColors.accentPremium : AppColors.divider;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard.withValues(alpha: featured ? 1 : 0.6),
+        color: featured
+            ? const Color(0xFF201A0E)
+            : AppColors.surfaceCard.withValues(alpha: 0.6),
         border: Border.all(
-          color: featured ? accent.withValues(alpha: 0.6) : accent,
-          width: featured ? 0.9 : 0.7,
+          color: featured ? accent.withValues(alpha: 0.55) : accent,
+          width: featured ? 1 : 0.7,
         ),
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(3),
       ),
       child: Row(
         children: <Widget>[
@@ -858,24 +1028,28 @@ class _CoinPackCard extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
                       Text(
-                        '${pack.coins} COINS',
+                        context.l10n.tf(
+                          'store.coins_count',
+                          <String, Object?>{'n': pack.coins},
+                        ),
                         style: AppTypography.label.copyWith(
                           fontSize: 12.5,
                           color: AppColors.accentPremium,
                           letterSpacing: 1.1,
                         ),
                       ),
-                      if (pack.tag.isNotEmpty)
+                      // The featured pack's tag rides on the ribbon above
+                      // the card instead of an inline pill.
+                      if (pack.tag.isNotEmpty && !featured)
                         StatusPill(
-                          pack.tag,
-                          color: featured ? AppColors.accentTide : AppColors.textMuted,
-                          filled: featured,
+                          context.tr('sku.${pack.sku}.tag'),
+                          color: AppColors.textMuted,
                         ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    pack.blurb,
+                    context.tr('sku.${pack.sku}.blurb'),
                     style: AppTypography.bodySmall.copyWith(
                       fontSize: 11.5,
                       height: 1.45,
@@ -887,20 +1061,57 @@ class _CoinPackCard extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 84,
+            width: 92,
             child: Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ConsoleButton(
                 // Play's own formatted, tax-inclusive price when the rail has
                 // served one; plain BUY while the catalogue is still loading.
-                label: (priceLabel?.isNotEmpty ?? false) ? priceLabel! : 'BUY',
+                label: (priceLabel?.isNotEmpty ?? false)
+                    ? priceLabel!
+                    : context.tr('store.buy'),
                 busy: busy,
-                height: 40,
+                height: 46,
+                premium: true,
                 onPressed: disabled ? null : onBuy,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The featured pack's ribbon: filled amber with dark ink, sitting on
+/// the card's top edge so MOST POPULAR reads before anything else does.
+class _PopularRibbon extends StatelessWidget {
+  const _PopularRibbon(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.accentPremium,
+        borderRadius: BorderRadius.circular(3),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        label.toUpperCase(),
+        style: AppTypography.labelDim.copyWith(
+          fontSize: 8.5,
+          letterSpacing: 1.4,
+          color: const Color(0xFF241A02),
+        ),
       ),
     );
   }
@@ -918,8 +1129,9 @@ class _PaymentProgress extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.accentTide.withValues(alpha: 0.07),
-        border: Border.all(color: AppColors.accentTide.withValues(alpha: 0.4), width: 0.7),
+        color: AppColors.accentPremium.withValues(alpha: 0.07),
+        border: Border.all(
+            color: AppColors.accentPremium.withValues(alpha: 0.4), width: 0.7),
         borderRadius: BorderRadius.circular(2),
       ),
       child: Row(
@@ -927,15 +1139,19 @@ class _PaymentProgress extends StatelessWidget {
           const SizedBox(
             width: 13,
             height: 13,
-            child: CircularProgressIndicator(strokeWidth: 1.5),
+            child: CircularProgressIndicator(
+              strokeWidth: 1.5,
+              valueColor:
+                  AlwaysStoppedAnimation<Color>(AppColors.accentPremium),
+            ),
           ),
           const SizedBox(width: 11),
           Expanded(
             child: Text(
-              status.isEmpty ? 'OPENING STORE CHECKOUT...' : status,
+              status.isEmpty ? context.tr('store.status_opening') : status,
               style: AppTypography.labelDim.copyWith(
                 fontSize: 8,
-                color: AppColors.accentTide,
+                color: AppColors.accentPremium,
               ),
             ),
           ),
@@ -987,7 +1203,7 @@ class _SideloadNotice extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'THIS COPY WAS NOT INSTALLED BY GOOGLE PLAY',
+                  context.tr('store.not_from_play'),
                   style: AppTypography.label.copyWith(
                     fontSize: 9,
                     color: AppColors.accentPremium,
@@ -1002,13 +1218,8 @@ class _SideloadNotice extends StatelessWidget {
                 // No installer at all is also the shape of a Play *internal app
                 // sharing* install, so the wording must not accuse the copy of
                 // being pirated. It states the consequence.
-                ? 'Google Play only sells in-app items to copies it installed '
-                    'itself. If this came from a Play testing link, the purchase '
-                    'will still fail here — install it from Play first.'
-                : 'Google Play only sells in-app items to copies it installed '
-                    'itself. Installing this APK directly is fine for reading '
-                    'the story and testing the UI, but the store cannot charge '
-                    'from it — Play answers "no items found".',
+                ? context.tr('store.not_from_play_body')
+                : context.tr('store.sideload_body'),
             style: AppTypography.bodySmall.copyWith(
               fontSize: 11,
               height: 1.5,
@@ -1018,7 +1229,10 @@ class _SideloadNotice extends StatelessWidget {
           if (catalogueError != null && catalogueError!.isNotEmpty) ...<Widget>[
             const SizedBox(height: 8),
             SelectableText(
-              'PLAY SAID: ${catalogueError!}',
+              context.l10n.tf(
+                'store.play_said',
+                <String, Object?>{'error': catalogueError!},
+              ),
               style: AppTypography.labelDim.copyWith(
                 fontSize: 8.5,
                 height: 1.5,
@@ -1060,7 +1274,7 @@ class _PurchaseResult extends StatelessWidget {
         : pending
             // Waiting is neither good news nor bad news; crimson would tell the
             // player something went wrong when Play simply has not finished.
-            ? AppColors.accentTide
+            ? AppColors.accentPremium
             : (isError ? AppColors.accentCrimson : AppColors.textSecondary);
 
     return Container(
@@ -1090,14 +1304,14 @@ class _PurchaseResult extends StatelessWidget {
               Expanded(
                 child: Text(
                   success
-                      ? 'SAVED TO YOUR RELAY'
+                      ? context.tr('store.status_saved_relay')
                       : cancelled
-                          ? 'CANCELLED'
+                          ? context.tr('store.status_cancelled')
                           : pending
-                              ? 'PAYMENT STILL PROCESSING'
+                              ? context.tr('store.status_processing')
                               : isError
-                              ? 'NOT SAVED TO THE CLOUD'
-                              : 'AWAITING PAYMENT',
+                                  ? context.tr('store.status_not_saved')
+                                  : context.tr('store.status_awaiting'),
                   style: AppTypography.label.copyWith(fontSize: 9, color: color),
                 ),
               ),

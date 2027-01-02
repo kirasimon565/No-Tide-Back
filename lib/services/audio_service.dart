@@ -11,10 +11,16 @@ import '../core/constants/asset_catalog.dart';
 class AudioService {
   AudioService();
 
-  final AudioPlayer _music = AudioPlayer(playerId: 'ntb.music')
+  // Players are `late`: constructing an AudioPlayer reaches a method
+  // channel (its `init` call), so building them eagerly made merely
+  // *reading* audioServiceProvider explode under `flutter test` on a real
+  // async zone (the store-screenshot renderer). Every entry point below
+  // checks `_silent` before touching a player, so first construction only
+  // ever happens on a real device path.
+  late final AudioPlayer _music = AudioPlayer(playerId: 'ntb.music')
     ..setReleaseMode(ReleaseMode.loop);
 
-  final List<AudioPlayer> _sfxPool = <AudioPlayer>[
+  late final List<AudioPlayer> _sfxPool = <AudioPlayer>[
     AudioPlayer(playerId: 'ntb.sfx.0'),
     AudioPlayer(playerId: 'ntb.sfx.1'),
     AudioPlayer(playerId: 'ntb.sfx.2'),
@@ -112,6 +118,8 @@ class AudioService {
   List<AudioPlayer> get _everyPlayer => <AudioPlayer>[
         _music,
         _typingPlayer,
+        _loopPlayer,
+        _loopPlayer2,
         ..._sfxPool,
       ];
 
@@ -155,6 +163,8 @@ class AudioService {
     if (_silent) return;
     if (background) {
       stopTyping();
+      unawaited(stopLoop());
+      unawaited(stopLoop2());
       if (_sfxMuted) return;
       try {
         await _music.pause();
@@ -245,7 +255,7 @@ class AudioService {
     }
   }
 
-  Future<void> playSfx(String file) async {
+  Future<void> playSfx(String file, {double volume = 1.0}) async {
     if (_silent || _sfxMuted || _backgrounded || file.isEmpty) return;
     final String asset = AssetCatalog.audio(file);
     final AudioPlayer player = _sfxPool[_sfxCursor % _sfxPool.length];
@@ -254,11 +264,112 @@ class AudioService {
     try {
       await player.stop();
       await player.setReleaseMode(ReleaseMode.release);
-      await player.play(AssetSource(asset), volume: 1.0);
+      await player.play(AssetSource(asset), volume: volume.clamp(0.0, 1.0).toDouble());
     } catch (error) {
       debugPrint('AudioService.playSfx($file): $error');
     }
   }
+
+  /// Second loop bed (the tuner runs static *and* tone at once).
+  late final AudioPlayer _loopPlayer2 = AudioPlayer(playerId: 'ntb.sfx.loopbed2');
+  String? _loop2File;
+
+  Future<void> playLoop2(String file, {double volume = 0.5}) async {
+    if (_silent || _sfxMuted || _backgrounded || file.isEmpty) return;
+    try {
+      _prepareCache(_loopPlayer2);
+      if (_loop2File == file) {
+        await _loopPlayer2.setVolume(volume.clamp(0.0, 1.0).toDouble());
+        return;
+      }
+      _loop2File = file;
+      await _loopPlayer2.stop();
+      await _loopPlayer2.setReleaseMode(ReleaseMode.loop);
+      await _loopPlayer2.play(
+        AssetSource(AssetCatalog.audio(file)),
+        volume: volume.clamp(0.0, 1.0).toDouble(),
+      );
+    } catch (error) {
+      debugPrint('AudioService.playLoop2($file): $error');
+    }
+  }
+
+  Future<void> setLoop2Volume(double volume) async {
+    if (_silent || _loop2File == null) return;
+    try {
+      await _loopPlayer2.setVolume(volume.clamp(0.0, 1.0).toDouble());
+    } catch (error) {
+      debugPrint('AudioService.setLoop2Volume: $error');
+    }
+  }
+
+  Future<void> stopLoop2() async {
+    if (_silent || _loop2File == null) return;
+    _loop2File = null;
+    try {
+      await _loopPlayer2.stop();
+    } catch (error) {
+      debugPrint('AudioService.stopLoop2: $error');
+    }
+  }
+
+  /// A looping bed on its own player (tinnitus, tuner static/tone).
+  ///
+  /// Dedicated players per bed so stopping one never touches the typing bed
+  /// or the music. Volume is settable live — the signal tuner's whole
+  /// feedback loop is "static down, tone up as the waves converge".
+  late final AudioPlayer _loopPlayer = AudioPlayer(playerId: 'ntb.sfx.loopbed');
+  String? _loopFile;
+
+  Future<void> playLoop(String file, {double volume = 0.5}) async {
+    if (_silent || _sfxMuted || _backgrounded || file.isEmpty) return;
+    try {
+      _prepareCache(_loopPlayer);
+      if (_loopFile == file) {
+        await _loopPlayer.setVolume(volume.clamp(0.0, 1.0).toDouble());
+        return;
+      }
+      _loopFile = file;
+      await _loopPlayer.stop();
+      await _loopPlayer.setReleaseMode(ReleaseMode.loop);
+      await _loopPlayer.play(
+        AssetSource(AssetCatalog.audio(file)),
+        volume: volume.clamp(0.0, 1.0).toDouble(),
+      );
+    } catch (error) {
+      debugPrint('AudioService.playLoop($file): $error');
+    }
+  }
+
+  Future<void> setLoopVolume(double volume) async {
+    if (_silent || _loopFile == null) return;
+    try {
+      await _loopPlayer.setVolume(volume.clamp(0.0, 1.0).toDouble());
+    } catch (error) {
+      debugPrint('AudioService.setLoopVolume: $error');
+    }
+  }
+
+  Future<void> stopLoop() async {
+    if (_silent || _loopFile == null) return;
+    _loopFile = null;
+    try {
+      await _loopPlayer.stop();
+    } catch (error) {
+      debugPrint('AudioService.stopLoop: $error');
+    }
+  }
+
+  /// The hallucination ring (spec §7): generated 14kHz sine, very low.
+  Future<void> playTinnitus() => playLoop('tinnitus_14k.wav', volume: 0.35);
+
+  Future<void> stopTinnitus() {
+    if (_loopFile == 'tinnitus_14k.wav') return stopLoop();
+    return Future<void>.value();
+  }
+
+  /// Faint mechanical key click for the notes editor (spec §6B).
+  Future<void> keyClick() => playSfx('key_click.wav', volume: 0.35);
 
   /// The sound of someone typing in the thread the player is reading.
   ///
@@ -322,7 +433,7 @@ class AudioService {
   static const Duration _typingHold = Duration(milliseconds: 1600);
 
   /// Its own player: a typing beat must never cut a cue the script asked for.
-  final AudioPlayer _typingPlayer = AudioPlayer(playerId: 'ntb.sfx.typing');
+  late final AudioPlayer _typingPlayer = AudioPlayer(playerId: 'ntb.sfx.typing');
   Timer? _typingStopTimer;
   bool _typingPlaying = false;
   static const double _typingBlipVolume = 0.22;
@@ -338,6 +449,8 @@ class AudioService {
     if (_silent) return;
     await _music.dispose();
     await _typingPlayer.dispose();
+    await _loopPlayer.dispose();
+    await _loopPlayer2.dispose();
     for (final AudioPlayer player in _sfxPool) {
       await player.dispose();
     }

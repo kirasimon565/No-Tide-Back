@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/ntb_interpreter.dart';
@@ -9,10 +10,12 @@ import '../core/constants/app_config.dart';
 import '../core/constants/episode_arrival.dart';
 import '../core/constants/asset_catalog.dart';
 import '../core/util/story_clock.dart';
+import '../core/i18n/app_localizations.dart';
 import '../models/chat_message.dart';
 import '../models/chat_thread.dart';
 import '../models/evidence_item.dart';
 import '../models/game_save_state.dart';
+import '../models/phone_os.dart' show CharacterPresence, FloatingThought;
 import '../models/ntb_ast_node.dart';
 import '../models/player_profile.dart';
 import '../services/audio_service.dart';
@@ -21,6 +24,7 @@ import '../services/isar_service.dart';
 import '../services/local_store.dart';
 import '../services/profile_photo.dart';
 import 'app_providers.dart';
+import 'language_provider.dart';
 import 'auth_store_provider.dart';
 import '../core/util/crash.dart';
 import '../core/util/report.dart';
@@ -64,10 +68,15 @@ class GameScreenState {
     this.save,
     this.bootStatus,
     this.bootError,
+    this.saveIncompatible = false,
     this.packageNoticePart,
     this.openingEpisode,
     this.openingIsNew = false,
     this.arrivedEpisode,
+    this.hallucinatingCharacter,
+    this.floatingThought,
+    this.glitchTearSeq = 0,
+    this.presenceByCharacter = const <String, CharacterPresence>{},
   });
 
   /// The player's own identity. Mirrored into state (rather than read off the
@@ -166,9 +175,54 @@ class GameScreenState {
   /// resumes. Set by [GameStateNotifier.noteEpisodeArrival].
   final int? arrivedEpisode;
 
+  /// `@hallucination` target while the effect runs (Episode 2, spec §7). The
+  /// overlay host shakes and adds noise for whoever this names; the timer that
+  /// clears it lives in the notifier.
+  final String? hallucinatingCharacter;
+
+  /// The current `@thought floating="true"` line (spec §9), or null. Rendered
+  /// by the overlay host over every route; cleared by the notifier after the
+  /// authored 1.5s-in / 3s-hold / 1.5s-out.
+  final FloatingThought? floatingThought;
+
+  /// Bumped when the player crosses group → DM mid-hallucination (spec §7's
+  /// screen tear). Keyed, not boolean, so two tears in a row both replay.
+  final int glitchTearSeq;
+
+  /// Last-seen presence per character (`@online`/`@offline`/`@location`
+  /// under the current `@environment`). Drives the chat header status and
+  /// the dossier's "last seen" data point.
+  final Map<String, CharacterPresence> presenceByCharacter;
+
+  /// True when the fake status bar should read "No Service" in muted red:
+  /// one bar or less, a jammer/lockdown network readout, or a hallucination.
+  bool get signalLost {
+    if (hallucinatingCharacter != null) return true;
+    if (signalStrength <= 1) return true;
+    final String net = networkStatus.toUpperCase();
+    return net.contains('LOCKDOWN') ||
+        net.contains('TIMEOUT') ||
+        net.contains('INTERFERENCE') ||
+        net.contains('NO SERVICE') ||
+        net.contains('OFFLINE');
+  }
+
+  CharacterPresence presenceFor(String characterId) =>
+      presenceByCharacter[characterId.toLowerCase()] ??
+      const CharacterPresence(online: false);
+
   /// Set when booting failed. The setup screen surfaces this instead of
   /// spinning forever with no explanation.
   final String? bootError;
+
+  /// True when the save on file cannot be mapped onto the current program:
+  /// its pointer no longer names the line it was saved on (the script
+  /// changed under it since) and no anchored node identifies where it
+  /// belongs. No interpreter is created in this state — resuming onto a
+  /// guessed line replays answered choices and skips pending ones, which
+  /// reads as a scrambled chat. The overlay host offers a reset instead;
+  /// the history stays browsable until the player chooses.
+  final bool saveIncompatible;
 
   int get unreadTotal =>
       unreadByThread.values.fold<int>(0, (int sum, int v) => sum + v);
@@ -279,6 +333,7 @@ class GameScreenState {
     GameSaveState? save,
     String? bootStatus,
     String? bootError,
+    bool? saveIncompatible,
     bool clearBoot = false,
     String? packageNoticePart,
     bool clearPackageNotice = false,
@@ -287,6 +342,12 @@ class GameScreenState {
     bool? openingIsNew,
     int? arrivedEpisode,
     bool clearArrived = false,
+    String? hallucinatingCharacter,
+    bool clearHallucination = false,
+    FloatingThought? floatingThought,
+    bool clearFloatingThought = false,
+    int? glitchTearSeq,
+    Map<String, CharacterPresence>? presenceByCharacter,
   }) =>
       GameScreenState(
         profile: profile ?? this.profile,
@@ -330,6 +391,7 @@ class GameScreenState {
         save: save ?? this.save,
         bootStatus: clearBoot ? null : (bootStatus ?? this.bootStatus),
         bootError: clearBoot ? null : (bootError ?? this.bootError),
+        saveIncompatible: saveIncompatible ?? this.saveIncompatible,
         packageNoticePart: clearPackageNotice
             ? null
             : (packageNoticePart ?? this.packageNoticePart),
@@ -338,6 +400,14 @@ class GameScreenState {
         openingIsNew: openingIsNew ?? (clearOpening ? false : this.openingIsNew),
         arrivedEpisode:
             clearArrived ? null : (arrivedEpisode ?? this.arrivedEpisode),
+        hallucinatingCharacter: clearHallucination
+            ? null
+            : (hallucinatingCharacter ?? this.hallucinatingCharacter),
+        floatingThought: clearFloatingThought
+            ? null
+            : (floatingThought ?? this.floatingThought),
+        glitchTearSeq: glitchTearSeq ?? this.glitchTearSeq,
+        presenceByCharacter: presenceByCharacter ?? this.presenceByCharacter,
       );
 }
 
@@ -347,7 +417,6 @@ class InAppNotification {
     required this.senderName,
     required this.text,
     this.senderId = '',
-    this.at = const Duration(seconds: 5),
   });
 
   final String threadId;
@@ -356,7 +425,10 @@ class InAppNotification {
 
   /// Who wrote it, so the pop-up can wear their face instead of a bell icon.
   final String senderId;
-  final Duration at;
+
+  /// No lifetime: the card is persistent by design and stays until the
+  /// player taps it open, closes it, or swipes it down. Queued cards
+  /// wait in the provider and advance on dismissal.
 }
 
 class HackingRequest {
@@ -402,9 +474,32 @@ class EpisodeEnding {
 /// Owns the interpreter, the local mirror and every directive side effect.
 class GameStateNotifier extends Notifier<GameScreenState>
     implements NtbRuntime, ThreadEntryAware {
+  /// The reader's strings, resolved fresh on every use: a sentence
+  /// composed here (a boot failure, a package gate, a presence line)
+  /// follows the current language instead of the one at boot.
+  AppLocalizations get _l10n =>
+      AppLocalizations.forLocale(ref.read(languageProvider));
+
   IsarService? _db;
   NtbInterpreter? _interpreter;
+
+  /// True while a chapter is parked behind its gates (assemble, then
+  /// arrival) with an interpreter waiting to be driven. Set wherever
+  /// `openingEpisode` is parked; consumed when the gates hand the run back.
+  bool _chapterParked = false;
   NtbProgram? _program;
+
+  /// The language [_program] was parsed in. [_program] outlives a locale
+  /// switch (it is assigned by start/resume and never by the language
+  /// provider), so resume() must not trust it blindly after Settings has
+  /// changed the language under a finished run. Null means "not tracked"
+  /// (a caller-supplied program), which is trusted as-is.
+  String? _programLanguageCode;
+
+  /// Generation of the latest language-swap request. A swap awaits a
+  /// parse and a persist; a second switch (or an account change) bumps
+  /// this so the stale swap stands down before it touches the run.
+  int _languageSwapSerial = 0;
   PlayerProfile _profile = const PlayerProfile();
 
   /// True once the player has completed Screen 3, so a cloud checkpoint never
@@ -531,6 +626,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // instruction, and that instruction writes to a state that is gone.
       // Leaving it parked is what a torn-down app wants anyway.
       _disposed = true;
+      _hallucinationTimer?.cancel();
+      _floatingThoughtTimer?.cancel();
       _interpreter?.requestStop();
     });
     // Buying the pack mid-episode has to open the rest of the current part, not
@@ -540,6 +637,32 @@ class GameStateNotifier extends Notifier<GameScreenState>
       before ??= const PlayerEconomyState();
       if (before.multimediaUnlocked == after.multimediaUnlocked) return;
       _interpreter?.setMultimediaOwned(after.multimediaUnlocked);
+    });
+    // A live language switch must move the RUN, not just the chrome.
+    // The interpreter holds the program it was constructed with forever,
+    // so without this the stream keeps speaking the boot language (and
+    // the delivered history stays in it) while every UI string around
+    // it has already changed. The swap reuses the cold-resume hand-off:
+    // persist the live pointer, stop the old interpreter, re-map the
+    // delivered history onto the new program by node identity, and
+    // resume from exactly there.
+    ref.listen<Locale>(languageProvider, (Locale? before, Locale after) {
+      if (before == null || before.languageCode == after.languageCode) {
+        return;
+      }
+      // "A run is loaded", NOT state.isRunning: that flag mirrors
+      // interpreter.status == running, so it is false at every park —
+      // a choice on screen, a delivery gate, a puzzle. Those are
+      // exactly the moments a mid-scene switch must still swap (the
+      // parked node re-executes against the new program). Only a run
+      // at its end stands down; the next start/resume resolves the
+      // current language fresh.
+      if (_interpreter == null ||
+          _program == null ||
+          _interpreter!.status == InterpreterStatus.ended) {
+        return;
+      }
+      unawaited(_swapLanguageProgram(after));
     });
     // Hydrate synchronously from the local mirror so the first paint already
     // shows the inbox. Screen 0 guarantees the DB is open before any screen
@@ -642,9 +765,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     if (accountUid != null &&
         ref.read(authUserProvider).value?.uid == accountUid) {
-      await _trackAccountScopedWrite(
-        ref.read(gameStoreProvider).saveProfile(next),
-      );
+      try {
+        await _trackAccountScopedWrite(
+          ref.read(gameStoreProvider).saveProfile(next),
+        );
+      } catch (_) {
+        // Best-effort cloud mirror: the local save above already landed.
+        // Without an initialized Firebase app the store provider is in
+        // error state and reading it throws — swallow rather than fail
+        // the whole save (widget tests, a broken google-services.json).
+      }
     }
   }
 
@@ -676,9 +806,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     if (accountUid != null &&
         ref.read(authUserProvider).value?.uid == accountUid) {
-      await _trackAccountScopedWrite(
-        ref.read(gameStoreProvider).saveProfile(next),
-      );
+      try {
+        await _trackAccountScopedWrite(
+          ref.read(gameStoreProvider).saveProfile(next),
+        );
+      } catch (_) {
+        // Best-effort cloud mirror: the local save above already landed.
+        // Without an initialized Firebase app the store provider is in
+        // error state and reading it throws — swallow rather than fail
+        // the whole save (widget tests, a broken google-services.json).
+      }
     }
   }
 
@@ -716,12 +853,32 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }) =>
       _startRun(program: program, episodeNumber: episodeNumber);
 
-  Future<void> _startRun({NtbProgram? program, int? episodeNumber}) =>
+  /// Developer testing aid (hidden Settings gesture): start a fresh run at an
+  /// arbitrary part, driving straight in with no arrival screen. Episode
+  /// openings go through [startEpisode] instead so they keep the gate a real
+  /// hand-off shows. Exists so verifying a late scene never means replaying
+  /// the season from the top.
+  Future<void> debugJumpToPart(int partNumber, {NtbProgram? program}) =>
+      _startRun(program: program, partNumber: partNumber);
+
+  Future<void> _startRun({
+    NtbProgram? program,
+    int? episodeNumber,
+    int? partNumber,
+  }) =>
       _trackAccountScopedWrite(
-        _startRunBody(program: program, episodeNumber: episodeNumber),
+        _startRunBody(
+          program: program,
+          episodeNumber: episodeNumber,
+          partNumber: partNumber,
+        ),
       );
 
-  Future<void> _startRunBody({NtbProgram? program, int? episodeNumber}) async {
+  Future<void> _startRunBody({
+    NtbProgram? program,
+    int? episodeNumber,
+    int? partNumber,
+  }) async {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final int accountGeneration = _accountGeneration;
     state = state.copyWith(bootStatus: 'LOADING EPISODE...');
@@ -730,6 +887,9 @@ class GameStateNotifier extends Notifier<GameScreenState>
         program ?? (await ref.read(ntbProgramProvider.future)).program;
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     _program = resolved;
+    _programLanguageCode = program == null
+        ? ref.read(languageProvider).languageCode
+        : null;
 
     // The next run must not inherit a banner or a queued ping from the run being
     // replaced. A stale banner timer is also guarded by notification identity in
@@ -751,7 +911,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
     //
     // Not awaited: a replay must start even with no network, and `pullMessages`
     // independently refuses a previous run by its run id.
-    final String? accountId = ref.read(gameStoreProvider).uid;
+    String? accountId;
+    try {
+      accountId = ref.read(gameStoreProvider).uid;
+    } catch (_) {
+      // No initialized Firebase on this run: nothing cloud-side to clear.
+    }
     if (accountId != null) {
       unawaited(
         _trackAccountScopedWrite(
@@ -775,7 +940,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _thumbnailFallback.clear();
     _mirroredCount.clear();
     _pingQueue.clear();
-    _typingCharacter.clear();
+    _typingCharacters.clear();
     _reactions.clear();
     _reactionSenders.clear();
     _lastStampedThread = null;
@@ -805,9 +970,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final String runId = 'run_${DateTime.now().millisecondsSinceEpoch}';
     // Where the run opens: the start of the whole season for a new game, or the
     // start of one chapter for a replay.
-    final int startPart = episodeNumber == null
-        ? 1
-        : AppConfig.startPartIn(seasonScripts, episodeNumber);
+    final int startPart = partNumber ??
+        (episodeNumber == null
+            ? 1
+            : AppConfig.startPartIn(seasonScripts, episodeNumber));
     final GameSaveState fresh = GameSaveState.fresh.copyWith(
       slotId: 'active',
       runId: runId,
@@ -854,6 +1020,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter = NtbInterpreter(
       program: resolved,
       runtime: this,
+      localize: (String key, Map<String, Object?> args) =>
+          _l10n.tf(key, args),
       initialVariables: fresh.variables,
       paceMultiplier: state.paceMultiplier,
       startIndex: startPart > 1 ? (resolved.partStartIndex[startPart] ?? 0) : 0,
@@ -866,6 +1034,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // screen a hand-off uses, so the player is not dropped mid-chapter with the
     // season's own chapter card already gone.
     if (episodeNumber != null && startPart > 1) {
+      _chapterParked = true;
       state = state.copyWith(
         openingEpisode: episodeNumber,
         openingIsNew: false,
@@ -919,8 +1088,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         bootError: Report.fault(
           'GameStateNotifier._drive',
           error,
-          playerMessage: 'The relay dropped. Your progress is saved - try '
-              'again from the last message.',
+          playerMessage: _l10n.t('notify.relay_dropped_save'),
         ),
         bootStatus: null,
         interpreterStatus: InterpreterStatus.paused,
@@ -964,14 +1132,27 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final int accountGeneration = _accountGeneration;
     final GameSaveState? save = state.save ?? db.activeSave;
     NtbProgram? resolved = program ?? _program;
+    if (program == null &&
+        resolved != null &&
+        _programLanguageCode != null &&
+        _programLanguageCode !=
+            ref.read(languageProvider).languageCode) {
+      // The cache was parsed in the previous language (the player
+      // switched while no run was live, so no swap fired). Re-resolving
+      // is safe: locale scripts are structural twins, so every save
+      // pointer and node id still lines up.
+      resolved = null;
+    }
     if (save == null) {
       // No run at all: this really is a new game.
       await startNewGame(program: resolved);
       return;
     }
+    bool resolvedFresh = false;
     if (resolved == null) {
       try {
         resolved = (await ref.read(ntbProgramProvider.future)).program;
+        resolvedFresh = true;
       } catch (error) {
         debugPrint('GameStateNotifier.resume: episode would not parse: $error');
       }
@@ -982,14 +1163,49 @@ class GameStateNotifier extends Notifier<GameScreenState>
         // say so rather than silently replaying the episode.
         state = state.copyWith(
           isRunning: false,
-          bootError: 'This episode could not open. Your save is untouched - '
-            'you can retry, or close and reopen the app.',
+          bootError: _l10n.t('notify.episode_open_failed'),
         );
         return;
       }
     }
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     _program = resolved;
+    _programLanguageCode = program == null
+        ? ref.read(languageProvider).languageCode
+        : _programLanguageCode;
+    if (resolvedFresh) {
+      // A program parsed just now, in the current language, against
+      // history delivered in an earlier one (a switch made while no run
+      // was live, or a cold launch after one). Re-mapping by node
+      // identity is a no-op when the languages already match — the
+      // interpolated texts compare equal — so this is safe to run on
+      // every fresh resolution.
+      _remapHistoryToProgram(resolved);
+    }
+
+    // The saved pointer must still name the line it was saved on in THIS
+    // program. Locale twins guarantee that across a language switch; a
+    // script edited since the save was written does not, and resuming
+    // onto a guessed line scrambles the chat. An unmappable save stops
+    // here — no interpreter, history intact — and the overlay host
+    // offers the reset (see `saveIncompatible`).
+    final int? startIndex = validatedPointer(resolved, save);
+    if (startIndex == null) {
+      debugPrint(
+        'GameStateNotifier.resume: save pointer '
+        '${save.instructionPointerIndex} does not map onto the '
+        '${resolved.length}-instruction program '
+        '(scene ${save.currentSceneLabel}); holding for reset',
+      );
+      _interpreter = null;
+      state = state.copyWith(
+        isRunning: false,
+        interpreterStatus: InterpreterStatus.idle,
+        saveIncompatible: true,
+        clearBoot: true,
+      );
+      return;
+    }
 
     // **A finished episode hands over to the next one, if it is installed.**
     //
@@ -998,7 +1214,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // on the waiting screen again, and REPLAY is the only way out. The
     // `next_episode` value in the script used to only key the stinger; here it
     // finally starts something.
-    final int? handOffPart = _handOffPart(save, resolved);
+    final int? handOffPart = _handOffPart(startIndex, save, resolved);
     if (handOffPart != null) {
       await _trackAccountScopedWrite(
         _startNextEpisode(
@@ -1016,6 +1232,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter = NtbInterpreter(
       program: resolved,
       runtime: this,
+      localize: (String key, Map<String, Object?> args) =>
+          _l10n.tf(key, args),
       initialVariables: <String, dynamic>{
         ...save.variables,
         // The save's copy of this flag is whatever it was at boot, and the
@@ -1023,7 +1241,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
         'started_threads': _startedThreads.toList(),
       },
-      startIndex: save.instructionPointerIndex.clamp(0, resolved.length - 1).toInt(),
+      startIndex: startIndex,
       paceMultiplier: state.paceMultiplier,
       // Where the script was writing when the run was saved. The player's own
       // thoughts and the choice that follows them belong there, not in the
@@ -1040,12 +1258,327 @@ class GameStateNotifier extends Notifier<GameScreenState>
       environmentWeather: save.environmentWeather,
       isRunning: true,
       bootStatus: 'RESUMING RELAY...',
+      saveIncompatible: false,
     );
+
+    // A save parked on a chapter's first line by a hand-off the player never
+    // got to begin (the app closed during the gates) resumes BEHIND the
+    // gates again, not straight into the story: assemble, then arrival,
+    // then the chapter talks — on every path, cold starts included.
+    final Object? handedOffRaw = save.variables['hand_off_from_episode'];
+    final int? handedOffFrom =
+        handedOffRaw is num ? handedOffRaw.toInt() : null;
+    if (handedOffFrom != null &&
+        seasonScripts.containsKey(handedOffFrom + 1) &&
+        save.episodeNumber == handedOffFrom + 1 &&
+        startIndex ==
+            resolved.partStartIndex[
+                AppConfig.startPartIn(seasonScripts, handedOffFrom + 1)]) {
+      _chapterParked = true;
+      state = state.copyWith(
+        isRunning: false,
+        interpreterStatus: InterpreterStatus.idle,
+        clearBoot: true,
+        openingEpisode: handedOffFrom + 1,
+        openingIsNew: true,
+        arrivedEpisode: handedOffFrom + 1,
+      );
+      return;
+    }
 
     // Deliberately not awaited: `run()` parks on the first @choice, and awaiting
     // it there froze the screen on "SYNCING..." until the player made a choice
     // they could not see. Drive in the background and let the UI proceed.
     unawaited(_drive());
+  }
+
+  /// Moves a live run onto the new language's program.
+  ///
+  /// Order matters. The new program is resolved FIRST: if it will not
+  /// parse, the old interpreter keeps running in the old language rather
+  /// than the run dying mid-sentence. Then the live pointer and
+  /// variables are persisted while the old interpreter is still the
+  /// authority, the old interpreter is stopped, the delivered history
+  /// is re-mapped onto the new program, and [resume] recreates the
+  /// interpreter at the persisted pointer — the same hand-off a cold
+  /// restart makes, without the process death. Choice and puzzle parks
+  /// re-present themselves: the pointer sits on their node, so the new
+  /// interpreter executes it again against the new program.
+  Future<void> _swapLanguageProgram(Locale locale) async {
+    final int serial = ++_languageSwapSerial;
+    final int generation = _accountGeneration;
+    try {
+      // Invalidate BEFORE reading: this runs synchronously inside the
+      // language-change notification, and a plain read can still hand
+      // back the previous language's cached future if it beats the
+      // program provider's own invalidation to it — the swap would
+      // then faithfully resume the OLD program and nothing would
+      // change. Invalidating first makes the read re-parse in the new
+      // language no matter who wins that race.
+      ref.invalidate(ntbProgramProvider);
+      final NtbProgram resolved =
+          (await ref.read(ntbProgramProvider.future)).program;
+      if (serial != _languageSwapSerial ||
+          !_accountOperationIsCurrent(generation)) {
+        return;
+      }
+      await persistNow();
+      if (serial != _languageSwapSerial ||
+          !_accountOperationIsCurrent(generation)) {
+        return;
+      }
+      _interpreter?.requestStop();
+      // Release the parks the old interpreter is suspended on, so the new
+      // one starts from a clean slate. The choice completer completes null:
+      // the old `_executeChoice` reads that as a clean pause and stops at
+      // its stop-check. The input completer is dropped, not completed —
+      // completing it would let the stopped interpreter emit its held line
+      // before the re-map, and leaving it armed would make the NEW
+      // interpreter's first `waitForPlayerInput` await a future nobody owns
+      // (the delivery hold then never lifts, and the story freezes on
+      // entering the thread the run is holding for).
+      _choiceCompleter?.complete(null);
+      _choiceCompleter = null;
+      _inputCompleter = null;
+      state = state.copyWith(
+        clearChoice: true,
+        clearWaitingOnThread: true,
+        pendingChoiceCost: -1,
+        pendingChoiceId: '',
+      );
+      _remapHistoryToProgram(resolved);
+      await resume(program: resolved);
+      _programLanguageCode = locale.languageCode;
+    } catch (error, stack) {
+      debugPrint('GameStateNotifier: language swap fault: $error\n$stack');
+    }
+  }
+
+  /// The node id at [pointer] in [program], recorded into the save at
+  /// every checkpoint (see [validatedPointer]). Empty when the node
+  /// carries no id or the program is not to hand.
+  static String _pointerAnchor(NtbProgram? program, int pointer) {
+    if (program == null || pointer < 0 || pointer >= program.length) {
+      return '';
+    }
+    return program.instructions[pointer].param('id');
+  }
+
+  /// Resolves a saved pointer against [program] — possibly re-parsed in
+  /// another language, possibly parsed from scripts that were edited
+  /// after the save was written.
+  ///
+  /// Returns the index to resume at, or null when the save cannot be
+  /// mapped onto this program honestly. Locale twins make the common
+  /// path trivial (same index, same node id, same scene). Drift is the
+  /// hostile case: lines inserted or deleted above the pointer leave
+  /// the stored index naming a *different* instruction, and resuming
+  /// there replays answered choices, skips the pending one and delivers
+  /// branch bodies as if they were the story — the scrambled chat this
+  /// guard exists to prevent. When the stored `pointer_node_id` anchor
+  /// still identifies exactly one instruction, the resume adopts that
+  /// instruction's index and the drift heals silently; when it
+  /// identifies none (or several), the caller must not guess.
+  int? validatedPointer(NtbProgram program, GameSaveState save) {
+    final int length = program.length;
+    if (length == 0) return null;
+    int pointer = save.instructionPointerIndex;
+    if (pointer < 0) return null;
+    // One past the last instruction is a finished run persisted between
+    // the final node and the loop exit; the end node re-runs and hands
+    // off. Anything further was never a position in this program.
+    if (pointer >= length) {
+      if (pointer == length) {
+        pointer = length - 1;
+      } else {
+        return null;
+      }
+    }
+    final String recordedScene = save.currentSceneLabel;
+    final Object? rawAnchor = save.variables['pointer_node_id'];
+    final String anchor = rawAnchor is String ? rawAnchor : '';
+    final String idAtPointer = program.instructions[pointer].param('id');
+    // Identity beats geography. An anchored save whose node id matches
+    // the one under the pointer is correctly placed even if a scene
+    // label moved above it. Saves written before anchors existed carry
+    // none — for them the bounds check above is the only hard evidence
+    // and the scene label is advisory: it can hold a template default
+    // (`ep1_start` on a fresh save) that was never observed at that
+    // pointer, and refusing on it would brick such a save outright.
+    if (anchor.isEmpty || anchor == idAtPointer) return pointer;
+
+    // The stored pointer no longer names the anchored line: the script
+    // changed under this save. Relocate by the anchored node id when it
+    // identifies exactly one instruction (preferring the recorded
+    // scene); anything else cannot be mapped honestly.
+    final bool sceneKnown = program.sceneIndex.containsKey(recordedScene);
+    final List<int> hits = <int>[];
+    final List<int> inScene = <int>[];
+    for (int i = 0; i < length; i++) {
+      if (program.instructions[i].param('id') != anchor) continue;
+      hits.add(i);
+      if (sceneKnown && program.sceneForIndex(i) == recordedScene) {
+        inScene.add(i);
+      }
+    }
+    final List<int> candidates = inScene.isNotEmpty ? inScene : hits;
+    return candidates.length == 1 ? candidates.single : null;
+  }
+
+  /// Rewrites every delivered line's text (and media caption) in the new
+  /// language, matched by node identity.
+  ///
+  /// Identity is the instruction index plus the node id — `sequenceOrder`
+  /// IS the index the interpreter emitted the line from, and locale
+  /// scripts are structural twins (same order, same ids, enforced by the
+  /// parity gate), so the node at that index in the new program is the
+  /// same line the player already read. Player replies are skipped: they
+  /// carry a one-off timestamp id (`p_<millis>`) and their node is the
+  /// `@choice`, from which the picked option cannot be recovered — the
+  /// player's own taps stay as tapped.
+  void _remapHistoryToProgram(NtbProgram program) {
+    final List<NtbNode> instructions = program.instructions;
+    bool changed = false;
+
+    ChatMessage? remapped(ChatMessage message) {
+      if (message.messageType == MessageType.playerReply) return null;
+      final int index = message.sequenceOrder;
+      if (index < 0 || index >= instructions.length) return null;
+      final NtbNode node = instructions[index];
+      final String nodeId = node.param('id');
+      if (nodeId.isNotEmpty &&
+          message.scriptMessageId.isNotEmpty &&
+          nodeId != message.scriptMessageId) {
+        return null;
+      }
+      switch (node.name) {
+        case 'message':
+        case 'thought':
+        case 'system_message':
+          final String text = interpolate(node.param('text'));
+          return text == message.bodyText
+              ? null
+              : message.copyWith(bodyText: text);
+        case 'image':
+        case 'video':
+        case 'audio':
+          final String caption = interpolate(node.param('caption'));
+          return caption == (message.mediaCaption ?? '')
+              ? null
+              : message.copyWith(mediaCaption: caption);
+        default:
+          return null;
+      }
+    }
+
+    for (final MapEntry<String, List<ChatMessage>> entry
+        in _messages.entries) {
+      final List<ChatMessage> bucket = entry.value;
+      for (int i = 0; i < bucket.length; i++) {
+        final ChatMessage? next = remapped(bucket[i]);
+        if (next != null) {
+          bucket[i] = next;
+          changed = true;
+        }
+      }
+    }
+
+    // Inbox thumbnails for threads with no in-memory lines: their stored
+    // id is synthetic, so match on the instruction index and the file.
+    for (final MapEntry<String, ChatMessage> entry
+        in _thumbnailFallback.entries) {
+      final ChatMessage message = entry.value;
+      final int index = message.sequenceOrder;
+      if (index < 0 || index >= instructions.length) continue;
+      final NtbNode node = instructions[index];
+      if (node.name != 'image' &&
+          node.name != 'video' &&
+          node.name != 'audio') {
+        continue;
+      }
+      if (node.param('file') != message.mediaFile) continue;
+      final String caption = interpolate(node.param('caption'));
+      if (caption != (message.mediaCaption ?? '')) {
+        _thumbnailFallback[entry.key] =
+            message.copyWith(mediaCaption: caption);
+        changed = true;
+      }
+    }
+
+    // Exhibits filed their wording in the pickup language. Script exhibits
+    // carry a stable id, so re-read title/description/learned off the new
+    // program's `@add_evidence` node like any other line. Keyed exhibits
+    // (Dart-side finds) resolve through l10n keys at display time and
+    // already follow the language — leave those alone.
+    List<EvidenceItem>? remappedEvidence;
+    if (state.evidence.isNotEmpty) {
+      final Map<String, NtbNode> evidenceNodes = <String, NtbNode>{
+        for (final NtbNode node in instructions)
+          if (node.name == 'add_evidence' && node.param('id').isNotEmpty)
+            node.param('id'): node,
+      };
+      if (evidenceNodes.isNotEmpty) {
+        bool evidenceChanged = false;
+        final List<EvidenceItem> updated = <EvidenceItem>[];
+        for (final EvidenceItem item in state.evidence) {
+          final NtbNode? node =
+              item.titleKey == null ? evidenceNodes[item.evidenceId] : null;
+          if (node == null) {
+            updated.add(item);
+            continue;
+          }
+          final String title =
+              interpolate(node.param('title', item.evidenceId));
+          final String description = interpolate(node.param('description'));
+          final String? learned = node.has('learned')
+              ? interpolate(node.param('learned'))
+              : item.howItWasLearned;
+          if (title == item.title &&
+              description == item.description &&
+              learned == item.howItWasLearned) {
+            updated.add(item);
+            continue;
+          }
+          evidenceChanged = true;
+          updated.add(item.copyWith(
+            title: title,
+            description: description,
+            howItWasLearned: learned,
+          ));
+        }
+        if (evidenceChanged) remappedEvidence = updated;
+      }
+    }
+
+    if (!changed && remappedEvidence == null) return;
+    state = state.copyWith(
+      threads: <ChatThread>[
+        for (final ChatThread thread in state.threads)
+          _previewAfterRemap(thread),
+      ],
+      evidence: remappedEvidence,
+    );
+    unawaited(_trackAccountScopedWrite(_persistThreadState()));
+  }
+
+  /// The thread row's preview after a re-map: the same derivation
+  /// `onThreadUpdate` applies to a fresh line (body, else caption, else
+  /// the media marker), taken from the bucket's last line that carries a
+  /// preview — thoughts never set one, so they are skipped.
+  ChatThread _previewAfterRemap(ChatThread thread) {
+    final List<ChatMessage> bucket =
+        _messages[thread.threadId] ?? const <ChatMessage>[];
+    for (int i = bucket.length - 1; i >= 0; i--) {
+      final ChatMessage message = bucket[i];
+      if (message.messageType == MessageType.thought) continue;
+      final String preview = message.bodyText.isEmpty
+          ? (message.mediaCaption ?? '[media]')
+          : message.bodyText;
+      return preview == thread.lastMessagePreview
+          ? thread
+          : thread.copyWith(lastMessagePreview: preview);
+    }
+    return thread;
   }
 
   /// The global part number the next episode starts at, or null when the player
@@ -1054,7 +1587,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// "Standing at the end" is decided by the program, not by a stored flag: the
   /// instruction the save points at is the `@end_scene` of the last part of an
   /// episode, and an episode after that one is installed.
-  int? _handOffPart(GameSaveState save, NtbProgram program) {
+  int? _handOffPart(int index, GameSaveState save, NtbProgram program) {
     // **A hand-off that already happened is not an ending any more.**
     //
     // `_startNextEpisode` advances the save as it parks the chapter, so a player who
@@ -1068,7 +1601,6 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final bool alreadyHandled = save.variables['hand_off_from_episode'] != null;
     if (alreadyHandled) return null;
 
-    final int index = save.instructionPointerIndex;
     if (index < 0 || index >= program.instructions.length) return null;
     final NtbNode node = program.instructions[index];
     // Not at an ending: an ordinary resume.
@@ -1089,8 +1621,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// Opens [episodeStartPart]'s episode with the player's own history intact.
   ///
   /// Carries the variables — trust, flags, who knows what — because the whole
-  /// point of a season is that Episode 2 remembers Episode 1. Clears only the
-  /// conversation, which belongs to the run that just ended.
+  /// point of a season is that Episode 2 remembers Episode 1. The
+  /// conversations themselves carry over too: a season-long chat is never
+  /// wiped at a chapter boundary. Only the run resets (pointer, episode
+  /// flags, thread presence), never the history.
   Future<void> _startNextEpisode(
     NtbProgram program,
     GameSaveState save,
@@ -1107,20 +1641,18 @@ class GameStateNotifier extends Notifier<GameScreenState>
       clearTextBanner: true,
     );
 
-    await db.clearMessages();
-    if (!_accountOperationIsCurrent(accountGeneration)) return;
-    for (final ChatThread thread in ChatThreads.seed) {
-      _messages[thread.threadId] = <ChatMessage>[];
-    }
-    _messages['system'] = <ChatMessage>[];
+    // Season history is never wiped at a hand-off: Episode 2 continues the
+    // same conversations Episode 1 left behind, exactly as a messaging app
+    // would. Only the run (pointer, episode flags) resets below; the chats
+    // themselves carry over untouched.
     await db.saveEvidence(state.evidence);
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     await db.saveThreads(ChatThreads.seed);
     if (!_accountOperationIsCurrent(accountGeneration)) return;
 
-    _startedThreads
-      ..clear()
-      ..add('group_island');
+    // Started threads carry over with the history: the inbox must not
+    // "un-reveal" Episode 1 conversations when Episode 2 opens.
+    _startedThreads.add('group_island');
 
     final Map<String, dynamic> carried = <String, dynamic>{
       ...save.variables,
@@ -1136,6 +1668,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // chapter screen resumes instead of handing off again — to the chapter after
       // the next one. Cleared by the new episode's own `@end_scene`.
       'hand_off_from_episode': save.episodeNumber,
+      // The pointer just moved to the new episode's first line; the anchor
+      // describing the ending must not travel with it, or the next resume
+      // would relocate onto the ending it just handed off from.
+      'pointer_node_id': _pointerAnchor(
+        program,
+        program.partStartIndex[episodeStartPart] ??
+            save.instructionPointerIndex,
+      ),
     };
     final GameSaveState fresh = save.copyWith(
       slotId: 'active',
@@ -1156,6 +1696,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
       environmentTime: save.environmentTime,
       environmentLocation: save.environmentLocation,
       environmentWeather: save.environmentWeather,
+      // A new chapter starts with a live relay even when the last one ended in
+      // a jammer: scripts restore the bars explicitly when a scene wants them
+      // down, and nothing in the new episode re-lifts a strength the previous
+      // episode's ending took away.
+      networkStatus: 'ONLINE',
+      signalStrength: 4,
       isRunning: false,
       interpreterStatus: InterpreterStatus.idle,
     );
@@ -1163,6 +1709,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter = NtbInterpreter(
       program: program,
       runtime: this,
+      localize: (String key, Map<String, Object?> args) =>
+          _l10n.tf(key, args),
       initialVariables: carried,
       startIndex: program.partStartIndex[episodeStartPart] ?? 0,
       paceMultiplier: state.paceMultiplier,
@@ -1172,7 +1720,15 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // (`EpisodeAssembleScreen`), and a run that started driving here would deliver
     // its opening bubbles behind that screen — the player would arrive at the chat
     // to find the first exchange already over. `beginEpisode` hands it back.
-    state = state.copyWith(openingEpisode: episodeNumber, openingIsNew: true);
+    _chapterParked = true;
+    state = state.copyWith(
+      openingEpisode: episodeNumber,
+      openingIsNew: true,
+      // Both gates, in order: the chapter assembles first, then the arrival
+      // announcement, and only then does the run start talking. The overlay
+      // host shows `openingEpisode` ahead of `arrivedEpisode`.
+      arrivedEpisode: episodeNumber,
+    );
 
     debugPrint('GameStateNotifier: handed off to episode $episodeNumber '
         '(part $episodeStartPart) from the end of ${save.episodeNumber}');
@@ -1191,6 +1747,25 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // no interpreter waiting on it, and driving one anyway would replay an ending
     // the player has already read.
     if (!hadOpening) return;
+    _driveParkedChapter();
+  }
+
+  /// The assemble screen finished: the chapter gate lifts. If the arrival
+  /// announcement is still pending it shows next and hands the run back
+  /// itself (see [beginArrival]); otherwise the parked chapter starts now.
+  void finishAssemble() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    if (state.openingEpisode == null) return;
+    state = state.copyWith(clearOpening: true);
+    if (state.arrivedEpisode == null) _driveParkedChapter();
+  }
+
+  /// Drives the interpreter a chapter gate parked, exactly once. A gate that
+  /// was purely an announcement leaves nothing parked, so this is a no-op
+  /// there — driving anyway would replay an ending already read.
+  void _driveParkedChapter() {
+    if (!_chapterParked) return;
+    _chapterParked = false;
     final NtbInterpreter? interpreter = _interpreter;
     if (interpreter == null) return;
     if (interpreter.status != InterpreterStatus.idle) return;
@@ -1243,15 +1818,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
     state = state.copyWith(arrivedEpisode: arrival.newsEpisode);
   }
 
-  /// Dismisses the announcement card, revealing the chapter screen behind it.
+  /// Dismisses the announcement card and starts the parked chapter.
   ///
-  /// Deliberately does **not** clear `openingEpisode`: a player who came back to a
-  /// chapter that landed while they were away reads "it is here", and then watches
-  /// it assemble. One flag at a time, so neither moment can swallow the other.
+  /// The announcement is the LAST gate: the chapter assembled first
+  /// (`finishAssemble`), and dismissing this card is the player's "begin".
+  /// With nothing parked (a pure announcement) this only clears the card.
   void beginArrival() {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (state.arrivedEpisode == null) return;
     state = state.copyWith(clearArrived: true);
+    _driveParkedChapter();
   }
 
   /// The part the player is standing in.
@@ -1404,6 +1980,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   Future<void> openThread(String threadId) async {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    _noteThreadEntryForTear(threadId);
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
       ..remove(threadId);
     state = state.copyWith(
@@ -1493,15 +2070,6 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// completed. Only a successful authenticated restore releases this lock.
   bool _accountDeleted = false;
 
-  /// Auto-dismiss the in-app banner after its display window.
-  void scheduleNotificationDismissal(Duration after) {
-    final int accountGeneration = _accountGeneration;
-    Timer(after, () {
-      if (!_accountOperationIsCurrent(accountGeneration)) return;
-      if (state.pendingNotification != null) dismissNotification();
-    });
-  }
-
   // ------------------------------------------------------------ save handling
   /// Stops writes before opening the Google sign-in flow. Firebase can change
   /// Auth before its sign-in future returns, so the outgoing run must already be
@@ -1530,6 +2098,8 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _interpreter?.requestStop();
     _interpreter = null;
     _program = null;
+    _programLanguageCode = null;
+    _languageSwapSerial++;
 
     // Wake only the waits owned by the outgoing account. The interpreter's
     // terminal stop flag makes its next continuation exit without delivering a
@@ -1613,7 +2183,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     _mirroredCount.clear();
     _thumbnailFallback.clear();
     _pingQueue.clear();
-    _typingCharacter.clear();
+    _typingCharacters.clear();
     _reactions.clear();
     _reactionSenders.clear();
     _lastStampedThread = null;
@@ -1667,6 +2237,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
     try {
       final NtbInterpreter? interpreter = _interpreter;
       final int part = partNumberOverride ?? playerPart;
+      final int pointerIndex = instructionPointerOverride ??
+          interpreter?.instructionPointer ??
+          state.save?.instructionPointerIndex ??
+          0;
       final GameSaveState next = (state.save ?? GameSaveState.fresh).copyWith(
         slotId: slotId ?? _saveSlot,
         episodeNumber: partNumberOverride == null
@@ -1676,10 +2250,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         currentSceneLabel: sceneLabelOverride ??
             interpreter?.sceneLabel ??
             state.save?.currentSceneLabel,
-        instructionPointerIndex: instructionPointerOverride ??
-            interpreter?.instructionPointer ??
-            state.save?.instructionPointerIndex ??
-            0,
+        instructionPointerIndex: pointerIndex,
         environmentTime: state.environmentTime,
         environmentLocation: state.environmentLocation,
         environmentWeather: state.environmentWeather,
@@ -1688,6 +2259,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
           'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
           'player_name': _profile.playerName,
           'started_threads': _startedThreads.toList(),
+          'pointer_node_id': _pointerAnchor(_program, pointerIndex),
         },
         unlockedEvidenceIds:
             state.evidence.map((EvidenceItem e) => e.evidenceId).toList(),
@@ -1909,10 +2481,14 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// exactly the failure this is here to prevent.
   Future<void> persistNow() async {
     if (_disposed || _accountDeleted || _accountSwitchInProgress) return;
-    final Completer<void>? inFlight = _persistCompletion;
-    if (inFlight != null) {
+    // A write already in flight must not swallow this one: the caller
+    // (the language swap above all) needs the pointer it persisted to be
+    // the live one, not the previous writer's. Wait for the in-flight
+    // write, then write ours.
+    Completer<void>? inFlight = _persistCompletion;
+    while (inFlight != null) {
       await inFlight.future;
-      return;
+      inFlight = _persistCompletion;
     }
     final IsarService? service = _db;
     if (service == null) return;
@@ -1935,6 +2511,12 @@ class GameStateNotifier extends Notifier<GameScreenState>
           'multimedia_package_owned': ref.read(economyProvider).multimediaUnlocked,
           'player_name': _profile.playerName,
           'started_threads': _startedThreads.toList(),
+          'pointer_node_id': _pointerAnchor(
+            _program,
+            interpreter?.instructionPointer ??
+                state.save?.instructionPointerIndex ??
+                0,
+          ),
         },
         achievements: state.achievements,
         updatedAt: DateTime.now(),
@@ -2085,6 +2667,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
         description: 'Night vision frame pulled out of $targetFile: a biohazard '
             'crate, someone strapped to a gurney, and a woman in a black jacket '
             'at the keypad.',
+        // Display resolves through the keys, so the caption follows the
+        // reader's language instead of the language it was filed under.
+        titleKey: 'evidence.recovered_frame.title',
+        descriptionKey: 'evidence.recovered_frame.description',
+        descriptionArg: targetFile,
         unlockedAt: DateTime.now(),
         imageAsset: frame,
         sourceCharacter: 'system',
@@ -2117,6 +2704,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
   @override
   void onMessage(ChatMessage message) {
     if (_disposed || _accountSwitchInProgress) return;
+    if (_chatPaused) {
+      _pausedEvents.add(() => onMessage(message));
+      return;
+    }
     final List<ChatMessage> bucket =
         _messages.putIfAbsent(message.threadId, () => <ChatMessage>[]);
     // The same source instruction never arrives twice.
@@ -2195,17 +2786,46 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// a long scene cannot run past the next one.
   int _sceneStamps = 0;
 
-  /// Character id currently "typing" in each thread, cleared when the status
-  /// leaves [ThreadStatus.typing]. Drives the name on the indicator bubble.
-  final Map<String, String> _typingCharacter = <String, String>{};
+  /// Character ids currently "typing" in each thread, in arrival order,
+  /// cleared when the status leaves [ThreadStatus.typing]. Drives the
+  /// name(s) on the indicator bubble.
+  final Map<String, List<String>> _typingCharacters =
+      <String, List<String>>{};
 
-  /// Display name for the typing indicator, or null when nobody is identified.
+  /// Lifecycle pause (Quick Settings pull-down / app switch): the chat
+  /// stream freezes — interpreter waits hold, message/thread updates queue
+  /// in [_pausedEvents] and replay on resume (landing behind the thread's
+  /// NEW MESSAGES divider), and typing indicators are suspended.
+  bool _chatPaused = false;
+  final List<void Function()> _pausedEvents = <void Function()>[];
+  Map<String, List<String>> _suspendedTyping = <String, List<String>>{};
+
+  /// Whether the chat stream is frozen by lifecycle pause.
+  bool get chatPaused => _chatPaused;
+
+  /// First typist's display name, or null when nobody is identified.
   String? typingNameFor(String threadId) {
+    final List<String> names = typingNamesFor(threadId);
+    return names.isEmpty ? null : names.first;
+  }
+
+  /// Display names of everyone typing in [threadId], in arrival order and
+  /// de-duplicated — the indicator names one typist, or two joined by
+  /// "and", as the beats stack up.
+  List<String> typingNamesFor(String threadId) {
+    if (_chatPaused) return const <String>[];
     final ChatThread? thread = state.thread(threadId);
-    if (thread == null || thread.onlineStatus != ThreadStatus.typing) return null;
-    final String? id = _typingCharacter[threadId];
-    if (id == null || id.isEmpty) return null;
-    return ChatThreads.displayNameForCharacter(id);
+    if (thread == null || thread.onlineStatus != ThreadStatus.typing) {
+      return const <String>[];
+    }
+    final List<String>? ids = _typingCharacters[threadId];
+    if (ids == null || ids.isEmpty) return const <String>[];
+    final List<String> names = <String>[];
+    for (final String id in ids) {
+      final String name = ChatThreads.displayNameForCharacter(id);
+      if (name.isNotEmpty && !names.contains(name)) names.add(name);
+    }
+    return List<String>.unmodifiable(names);
   }
 
   @override
@@ -2216,6 +2836,17 @@ class GameStateNotifier extends Notifier<GameScreenState>
     String? typingCharacter,
   }) {
     if (_disposed || _accountSwitchInProgress) return;
+    if (_chatPaused) {
+      _pausedEvents.add(
+        () => onThreadUpdate(
+          threadId,
+          status: status,
+          message: message,
+          typingCharacter: typingCharacter,
+        ),
+      );
+      return;
+    }
     ChatMessage? appliedMessage = message;
     if (message != null &&
         _lastOnMessageThreadId == threadId &&
@@ -2227,7 +2858,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
     if (status == ThreadStatus.typing) {
       if (typingCharacter != null && typingCharacter.isNotEmpty) {
-        _typingCharacter[threadId] = typingCharacter;
+        final List<String> typists = _typingCharacters.putIfAbsent(
+          threadId,
+          () => <String>[],
+        );
+        if (!typists.contains(typingCharacter)) typists.add(typingCharacter);
       }
       // The indicator used to be silent. Only the conversation the player is
       // actually looking at, so a group scene does not blip while they are in a
@@ -2236,7 +2871,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
         ref.read(audioServiceProvider).noteTyping(threadId: threadId);
       }
     } else if (status != null) {
-      _typingCharacter.remove(threadId);
+      _typingCharacters.remove(threadId);
       // The bed follows the indicator off, not a fixed timer: when the beat
       // stops being typing, the sound should stop being typing too.
       if (state.openThreadId == threadId) {
@@ -2287,6 +2922,24 @@ class GameStateNotifier extends Notifier<GameScreenState>
     }
 
     state = state.copyWith(threads: next, unreadByThread: unread);
+    // Presence for the OS headers/dossiers (spec §4): a DM's status *is* its
+    // character's. Going offline stamps where/when they were last seen under
+    // the current `@environment`; coming back online keeps that stamp.
+    if (status != null && threadId.startsWith('dm_')) {
+      final String character = ChatThreads.characterForThread(threadId);
+      final CharacterPresence previous = state.presenceFor(character);
+      final bool online = status != ThreadStatus.offline;
+      final Map<String, CharacterPresence> presence =
+          Map<String, CharacterPresence>.from(state.presenceByCharacter);
+      presence[character] = online
+          ? previous.copyWith(online: true)
+          : previous.copyWith(
+              online: false,
+              location: state.environmentLocation,
+              time: state.environmentTime,
+            );
+      state = state.copyWith(presenceByCharacter: presence);
+    }
   }
 
   @override
@@ -2296,7 +2949,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
     required String text,
   }) {
     if (_disposed || _accountSwitchInProgress) return;
-    ref.read(audioServiceProvider).playSfx('notification_chime.mp3');
+    // Hallucination ducking (spec §7): no transport filter exists in
+    // audioplayers, so chimes drop in volume under the tinnitus instead of
+    // being low-passed. Documented in docs/phone-os-episode2.md.
+    unawaited(ref.read(audioServiceProvider).playSfx(
+          'notification_chime.mp3',
+          volume: state.hallucinatingCharacter != null ? 0.3 : 1.0,
+        ));
     if (state.openThreadId == threadId) return;
     _pingQueue.removeWhere((InAppNotification n) => n.threadId == threadId);
     _enqueuePing(
@@ -2309,9 +2968,160 @@ class GameStateNotifier extends Notifier<GameScreenState>
     );
   }
 
+  Timer? _hallucinationTimer;
+  Timer? _floatingThoughtTimer;
+  int _floatingThoughtSeq = 0;
+
+  /// Spec §7's tear: crossing from the island group into a DM *while* a
+  /// hallucination is live tears the screen for 0.3s before the chat loads.
+  /// Checked at every thread entry (script `@ui open` and manual opens), so
+  /// it fires however the player got there.
+  void _noteThreadEntryForTear(String threadId) {
+    final String? previous = state.openThreadId;
+    final bool groupToDm = previous != null &&
+        previous.startsWith('group') &&
+        threadId.startsWith('dm_');
+    if (groupToDm && state.hallucinatingCharacter != null) {
+      state = state.copyWith(glitchTearSeq: state.glitchTearSeq + 1);
+    }
+  }
+
+  /// Freeze/resume the chat stream for app-lifecycle changes (the root
+  /// observer calls this on inactive/paused -> true, resumed -> false).
+  /// Pausing closes the provider gate first (events queue), freezes the
+  /// interpreter's waits, and suspends typing indicators (snapshot +
+  /// clear + thread status back to online, typing bed stopped). Resuming
+  /// opens the interpreter, restores typing, then replays queued events
+  /// in arrival order — flushed bubbles land after the thread's
+  /// opened-at snapshot, so the NEW MESSAGES divider draws itself above
+  /// them via the existing snapshot logic.
+  void setChatPaused(bool paused) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    if (_chatPaused == paused) return;
+    _chatPaused = paused;
+    _interpreter?.setPaused(paused);
+    if (paused) {
+      if (_typingCharacters.isNotEmpty) {
+        _suspendedTyping = _typingCharacters.map(
+          (String threadId, List<String> ids) =>
+              MapEntry<String, List<String>>(threadId, List<String>.from(ids)),
+        );
+        _typingCharacters.clear();
+        state = state.copyWith(
+          threads: state.threads
+              .map(
+                (ChatThread t) => _suspendedTyping.containsKey(t.threadId)
+                    ? t.copyWith(onlineStatus: ThreadStatus.online)
+                    : t,
+              )
+              .toList(),
+        );
+        final String? openThreadId = state.openThreadId;
+        if (openThreadId != null &&
+            _suspendedTyping.containsKey(openThreadId)) {
+          ref.read(audioServiceProvider).stopTyping();
+        }
+      }
+      return;
+    }
+    if (_suspendedTyping.isNotEmpty) {
+      _typingCharacters.addAll(_suspendedTyping);
+      state = state.copyWith(
+        threads: state.threads
+            .map(
+              (ChatThread t) => _suspendedTyping.containsKey(t.threadId)
+                  ? t.copyWith(onlineStatus: ThreadStatus.typing)
+                  : t,
+            )
+            .toList(),
+      );
+      _suspendedTyping = <String, List<String>>{};
+    }
+    final List<void Function()> queued =
+        List<void Function()>.from(_pausedEvents);
+    _pausedEvents.clear();
+    for (final void Function() event in queued) {
+      event();
+    }
+  }
+
+  @override
+  void onHallucination(String character, double durationSeconds) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final String target = character.trim().toLowerCase();
+    if (target.isEmpty) return;
+    _hallucinationTimer?.cancel();
+    state = state.copyWith(hallucinatingCharacter: target);
+    // The tinnitus ring (spec §7): a generated 14kHz sine loop at low volume.
+    // audioplayers exposes no low-pass filter, so notification chimes are
+    // ducked instead of filtered while this runs — see docs/phone-os-episode2.md.
+    if (AudioService.canUsePlatform) {
+      unawaited(ref.read(audioServiceProvider).playTinnitus());
+    }
+    final int generation = _accountGeneration;
+    _hallucinationTimer = Timer(
+      Duration(milliseconds: (durationSeconds * 1000).round()),
+      () {
+        if (!_accountOperationIsCurrent(generation)) return;
+        _hallucinationTimer = null;
+        state = state.copyWith(clearHallucination: true);
+        if (AudioService.canUsePlatform) {
+          unawaited(ref.read(audioServiceProvider).stopTinnitus());
+        }
+      },
+    );
+  }
+
+  @override
+  void onClearHallucination() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    // Explicit clear (spec §7, `clear="true"`): end the beat now instead of
+    // waiting for the duration timer — cancel it, clear the glitch state,
+    // and stop the tinnitus ring.
+    _hallucinationTimer?.cancel();
+    _hallucinationTimer = null;
+    state = state.copyWith(clearHallucination: true);
+    if (AudioService.canUsePlatform) {
+      unawaited(ref.read(audioServiceProvider).stopTinnitus());
+    }
+  }
+
+  @override
+  void onFloatingThought(String text) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    if (text.trim().isEmpty) return;
+    _floatingThoughtTimer?.cancel();
+    final int seq = ++_floatingThoughtSeq;
+    state = state.copyWith(floatingThought: FloatingThought(text: text, seq: seq));
+    final int generation = _accountGeneration;
+    // 1.5s fade-in + 3s hold + 1.5s fade-out (spec §9).
+    _floatingThoughtTimer = Timer(const Duration(seconds: 6), () {
+      if (!_accountOperationIsCurrent(generation)) return;
+      if (state.floatingThought?.seq == seq) {
+        state = state.copyWith(clearFloatingThought: true);
+      }
+    });
+  }
+
+  @override
+  void onCharacterLocation(String character, String location, String time) {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    final String id = character.trim().toLowerCase();
+    if (id.isEmpty) return;
+    final Map<String, CharacterPresence> presence =
+        Map<String, CharacterPresence>.from(state.presenceByCharacter);
+    final CharacterPresence previous = state.presenceFor(id);
+    presence[id] = previous.copyWith(
+      location: location.isEmpty ? previous.location : location,
+      time: time.isEmpty ? previous.time : time,
+    );
+    state = state.copyWith(presenceByCharacter: presence);
+  }
+
   @override
   void onUiOpen(String threadId) {
     if (_disposed || _accountSwitchInProgress) return;
+    _noteThreadEntryForTear(threadId);
     Crash.progress(thread: threadId);
     _markThreadStarted(threadId);
     final Map<String, int> unread = Map<String, int>.from(state.unreadByThread)
@@ -2342,11 +3152,28 @@ class GameStateNotifier extends Notifier<GameScreenState>
       // A new anchor is a new scene: its own window starts counting from zero.
       _sceneStamps = 0;
     }
+    // Lockdown/jammer readouts drop the fake phone to one bar (spec §1);
+    // an explicit ONLINE/RESTORED readout brings the signal back — without
+    // the restore, the first TIMEOUT in Episode 1 left the bar dead forever.
+    int? signal;
+    if (network != null) {
+      final String net = network.toUpperCase();
+      if (net.contains('LOCKDOWN') ||
+          net.contains('JAM') ||
+          net.contains('TIMEOUT') ||
+          net.contains('OFFLINE') ||
+          net.contains('NO SERVICE')) {
+        signal = 1;
+      } else if (net.contains('ONLINE') || net.contains('RESTORED') || net.contains('CLEAR')) {
+        signal = 4;
+      }
+    }
     state = state.copyWith(
       environmentTime: time,
       environmentLocation: location,
       environmentWeather: weather,
       networkStatus: network,
+      signalStrength: signal,
     );
   }
 
@@ -2535,9 +3362,13 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (request != null) state = state.copyWith(networkStatus: 'PINGING...');
     if (response != null) {
+      final bool lost = response.contains('TIMEOUT') ||
+          response.toUpperCase().contains('LOCKDOWN') ||
+          response.toUpperCase().contains('JAM');
       state = state.copyWith(
-        networkStatus: response.contains('TIMEOUT') ? 'RELAY INTERFERENCE' : response,
-        signalStrength: response.contains('TIMEOUT') ? 1 : state.signalStrength,
+        networkStatus: lost ? 'RELAY INTERFERENCE' : response,
+        // A later healthy response restores the bars (see onEnvironment).
+        signalStrength: lost ? 1 : (state.signalStrength <= 1 ? 4 : state.signalStrength),
       );
     }
   }
@@ -2581,6 +3412,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
       instructionPointerIndex: instructionPointer,
       partNumber: part,
       episodeNumber: AppConfig.episodeForPartIn(seasonScripts, part),
+      variables: <String, dynamic>{
+        ...current.variables,
+        'pointer_node_id': _pointerAnchor(_program, instructionPointer),
+      },
     );
     state = state.copyWith(save: next);
     final IsarService? service = _db;
@@ -2825,6 +3660,17 @@ class GameStateNotifier extends Notifier<GameScreenState>
     );
   }
 
+  /// Places a pending choice without an interpreter behind it, for
+  /// captures and widget tests that need the choice panel on screen.
+  @visibleForTesting
+  void setChoiceForTest(List<NtbNode> options, {String? threadId}) {
+    state = state.copyWith(
+      activeChoice: options,
+      choiceThreadId: threadId,
+      interpreterStatus: InterpreterStatus.awaitingChoice,
+    );
+  }
+
   /// Called by the hacking screen when the puzzle resolves.
   void resolvePuzzle(String result) {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
@@ -2871,8 +3717,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
       threadId: threadId,
       senderId: 'system',
       messageType: MessageType.system,
-      bodyText: 'MULTIMEDIA PACKAGE — the rest of this find is behind the pack. '
-          'Every file note, every private DM, for this episode.',
+      bodyText: _l10n.t('gate.multimedia'),
       // The interpreter's pointer is the same order space as scripted lines.
       // A bucket length is not: using it put the notice near the start of a long
       // DM when the player sorted the conversation by sequenceOrder.
@@ -2940,7 +3785,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // the player a debug readout in the middle of a horror episode. The detail
     // goes to the log; the screen says what happened in the game's voice.
     state = state.copyWith(
-      showTextBanner: 'the relay dropped. your progress is saved.',
+      showTextBanner: _l10n.t('notify.relay_dropped_short'),
     );
   }
 

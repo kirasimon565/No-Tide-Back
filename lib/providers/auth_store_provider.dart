@@ -19,6 +19,7 @@ class PlayerEconomyState {
     this.isLoading = false,
     this.isSyncing = false,
     this.lastError,
+    this.lastErrorKey,
   });
 
   final User? user;
@@ -28,11 +29,18 @@ class PlayerEconomyState {
   final bool isSyncing;
   final String? lastError;
 
+  /// Localization key for the sentence in [lastError] when the error is
+  /// one the app worded itself; null for raw driver text, which the UI
+  /// shows as-is. Screens resolve the key when present.
+  final String? lastErrorKey;
+
   bool get isSignedIn => user != null;
 
   /// Two-way unlock: free when the Multimedia Package is owned, otherwise the
   /// player needs enough coins.
   bool canUnlockChoice(int coinCost) => multimediaUnlocked || coins >= coinCost;
+
+  static const Object _unsetErrorKey = Object();
 
   PlayerEconomyState copyWith({
     User? user,
@@ -41,6 +49,7 @@ class PlayerEconomyState {
     bool? isLoading,
     bool? isSyncing,
     String? lastError,
+    Object? lastErrorKey = _unsetErrorKey,
   }) =>
       PlayerEconomyState(
         user: user ?? this.user,
@@ -49,6 +58,9 @@ class PlayerEconomyState {
         isLoading: isLoading ?? this.isLoading,
         isSyncing: isSyncing ?? this.isSyncing,
         lastError: lastError ?? this.lastError,
+        lastErrorKey: identical(lastErrorKey, _unsetErrorKey)
+            ? this.lastErrorKey
+            : lastErrorKey as String?,
       );
 }
 
@@ -118,14 +130,18 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       );
     } catch (error) {
       if (_store.uid == expectedUid) {
-        state = state.copyWith(lastError: _readable(error), isSyncing: false);
+        state = state.copyWith(lastError: _readable(error),
+        lastErrorKey: _errorKey(error),
+        isSyncing: false);
       }
     } finally {
       if (_store.uid == expectedUid) {
         try {
           await game.reloadFromMirror(accountUid: expectedUid);
         } catch (error) {
-          state = state.copyWith(lastError: _readable(error), isSyncing: false);
+          state = state.copyWith(lastError: _readable(error),
+        lastErrorKey: _errorKey(error),
+        isSyncing: false);
         }
         state = state.copyWith(isLoading: false);
         if (!game.accountDeletionPending && !game.accountSwitchInProgress) {
@@ -248,7 +264,9 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       },
       onError: (Object error) {
         if (_store.uid != uid) return;
-        state = state.copyWith(lastError: _readable(error), isSyncing: false);
+        state = state.copyWith(lastError: _readable(error),
+        lastErrorKey: _errorKey(error),
+        isSyncing: false);
       },
     );
   }
@@ -260,7 +278,9 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       _applyPlayerData(data);
     } catch (error) {
       if (_store.uid != uid) return;
-      state = state.copyWith(lastError: _readable(error), isSyncing: false);
+      state = state.copyWith(lastError: _readable(error),
+        lastErrorKey: _errorKey(error),
+        isSyncing: false);
     }
   }
 
@@ -315,7 +335,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     await game.waitForAutosave();
     await _waitForAccountOperations();
 
-    state = state.copyWith(isLoading: true, lastError: null);
+    state = state.copyWith(isLoading: true, lastError: null, lastErrorKey: null);
     User? user;
     try {
       user = await _store.signInWithGoogle();
@@ -324,6 +344,8 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       state = state.copyWith(
         isLoading: false,
         lastError: _store.lastAuthError ?? _readable(error),
+        lastErrorKey:
+            _store.lastAuthError == null ? _errorKey(error) : null,
       );
       return false;
     }
@@ -332,6 +354,8 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       state = state.copyWith(
         isLoading: false,
         lastError: _store.lastAuthError ?? 'Sign-in cancelled',
+        lastErrorKey:
+            _store.lastAuthError == null ? 'economy.signin_cancelled' : null,
       );
       return false;
     }
@@ -342,7 +366,12 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
     final String? previousUid = outgoingUid ?? state.user?.uid;
     state = previousUid != null && previousUid != user.uid
         ? _emptyState(user: user)
-        : state.copyWith(user: user, isLoading: false, lastError: null);
+        : state.copyWith(
+            user: user,
+            isLoading: false,
+            lastError: null,
+            lastErrorKey: null,
+          );
     _listenToPlayerDoc(user.uid);
     game.beginAccountRestore(accountUid: user.uid);
 
@@ -359,14 +388,18 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       // relay keeps working; the phone shows CLOUD OFFLINE. Local account
       // activation happens first, so a failed fetch cannot expose the previous
       // account's data or let it be written under this UID.
-      state = state.copyWith(lastError: _readable(error), isSyncing: false);
+      state = state.copyWith(lastError: _readable(error),
+        lastErrorKey: _errorKey(error),
+        isSyncing: false);
     } finally {
       // Sign-in can replace the profile, save and whole chat. Reload even after
       // a network error so the in-memory game never keeps the outgoing account.
       try {
         await game.reloadFromMirror(accountUid: user.uid);
       } catch (error) {
-        state = state.copyWith(lastError: _readable(error), isSyncing: false);
+        state = state.copyWith(lastError: _readable(error),
+        lastErrorKey: _errorKey(error),
+        isSyncing: false);
       }
     }
 
@@ -379,6 +412,17 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
 
   /// `[cloud_firestore/permission-denied] The caller does not have permission…`
   /// → "Cloud save is locked…". Keeps the raw code for the log.
+  /// The localization key for [_readable]'s two worded cases; null when
+  /// the error is raw driver text with no sentence of ours behind it.
+  String? _errorKey(Object error) {
+    final String raw = error.toString();
+    if (raw.contains('permission-denied')) return 'economy.cloud_refused';
+    if (raw.contains('unavailable') || raw.contains('network')) {
+      return 'economy.cloud_unreachable';
+    }
+    return null;
+  }
+
   String _readable(Object error) {
     final String raw = error.toString();
     if (raw.contains('permission-denied')) {
@@ -433,6 +477,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       throw const AccountDeletionException(
         'Another account action is in progress. Wait for it to finish, then '
         'try deletion again.',
+        key: 'delete.in_progress',
       );
     }
     _deleteAttemptInProgress = true;
@@ -442,6 +487,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       if (accountUid == null) {
         throw const AccountDeletionException(
           'You are not signed in, so there is no account to delete.',
+          key: 'delete.not_signed_in',
         );
       }
       // Lock every write path before the first remote delete. Otherwise a
@@ -456,6 +502,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
         throw const AccountDeletionException(
           'The signed-in account changed before deletion began. No remote '
           'deletion was sent; choose the intended account and try again.',
+          key: 'delete.session_changed',
         );
       }
       try {
@@ -467,6 +514,8 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
           'Deletion was not sent because this phone could not save the retry '
           'marker. Your cloud data was not changed. Check storage and try again. '
           '($error)',
+          key: 'delete.marker_failed',
+          args: <String, String>{'error': '$error'},
         );
       }
       // Keep writes paused if deletion fails: the remote sequence may have
@@ -476,6 +525,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
         throw const AccountDeletionException(
           'The signed-in account changed before deletion began. No remote '
           'deletion was sent; choose the intended account and try again.',
+          key: 'delete.session_changed',
         );
       }
       await _store.deleteAccount(expectedUid: accountUid);
@@ -508,7 +558,11 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       }
     } catch (error) {
       if (_store.uid != expectedUid) return;
-      state = state.copyWith(isSyncing: false, lastError: error.toString());
+      state = state.copyWith(
+        isSyncing: false,
+        lastError: error.toString(),
+        lastErrorKey: null,
+      );
     }
   }
 
@@ -552,6 +606,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       state = state.copyWith(
         lastError: 'Coin balance could not be confirmed. Connect to the internet '
             'and try again; no coins were spent.',
+        lastErrorKey: 'economy.balance_unconfirmed',
       );
       return null;
     }
@@ -571,6 +626,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
           'Purchases are disabled in this version. All premium story content is '
           'included for free.',
           sku: sku,
+          messageKey: 'purchase.disabled',
         ),
       );
     }
@@ -578,6 +634,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       return Future<PurchaseResult>.value(
         PurchaseResult.failure(
           'Your account is being restored or deleted. Try again shortly.',
+          messageKey: 'purchase.account_busy',
         ),
       );
     }
@@ -611,6 +668,7 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
         accountUid: accountUid,
         message: 'The purchase was recorded for the account that started '
             'checkout. Sign back into that account to see the grant.',
+        messageKey: 'purchase.recorded_other_account',
         cloudSynced: cloudSynced(),
       );
     }
@@ -640,6 +698,8 @@ class EconomyNotifier extends Notifier<PlayerEconomyState> {
       simulated: result.simulated,
       accountUid: accountUid,
       message: result.message,
+      messageKey: result.messageKey,
+      messageArgs: result.messageArgs,
       cloudSynced: cloudSynced(),
     );
   }

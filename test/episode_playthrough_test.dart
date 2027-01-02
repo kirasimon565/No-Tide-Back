@@ -20,6 +20,20 @@ import 'package:no_tide_back/models/player_profile.dart';
 /// catches unbalanced `@if` chains, dangling `@goto` targets, missing choice
 /// bodies, directive argument regressions and interpolation crashes.
 class _RecordingRuntime implements NtbRuntime {
+  // Episode 2 commands: concrete no-ops in the interface, but `implements`
+  // does not inherit them — every hand-written fake re-declares them.
+  @override
+  void onHallucination(String character, double durationSeconds) {}
+
+  @override
+  void onClearHallucination() {}
+
+  @override
+  void onFloatingThought(String text) {}
+
+  @override
+  void onCharacterLocation(String character, String location, String time) {}
+
   _RecordingRuntime({
     // The main playthrough suite simulates an account that owns the package so
     // it can validate the complete story; dedicated cases pass false to cover
@@ -419,15 +433,15 @@ void main() {
       expect(
         photoChoice.children.map((NtbNode node) => node.param('text')),
         orderedEquals(<String>[
-          'you do. a dandelion',
-          'send the photo, I need to see',
+          'oh god it might actually float away 😂😂😂',
+          'honestly the dandelion look works for you, m',
         ]),
       );
 
       final NtbNode photoFollowUp = program.instructions.singleWhere(
         (NtbNode node) => node.param('id') == 'm009a_1',
       );
-      expect(photoFollowUp.param('text'), 'told u ill send u the photo');
+      expect(photoFollowUp.param('text'), 'see? total perfection');
 
       final NtbNode snackChoice = program.instructions.singleWhere(
         (NtbNode node) =>
@@ -441,7 +455,7 @@ void main() {
         (NtbNode node) => node.param('id') == 'm016_3',
       );
       expect(snackReply.param('sender'), 'jessica');
-      expect(snackReply.param('text'), 'Snacks are dinner if you\'re tired.');
+      expect(snackReply.param('text'), 'snacks count as dinner if you\'re this tired.');
     });
 
     test('Abigail asks Kathy about taking photos outside', () async {
@@ -492,17 +506,17 @@ void main() {
         final NtbNode windowIntro = program.instructions[windowIntroIndex];
         expect(windowIntro.name, 'message');
         expect(windowIntro.param('sender'), 'abigail');
-        expect(windowIntro.param('text'), 'in my room look at this window');
+        expect(windowIntro.param('text'), 'in my room. look at this window');
 
         final NtbNode windowDetail = program.instructions[windowDetailIndex];
         expect(windowDetail.param('sender'), 'abigail');
-        expect(windowDetail.param('text'), 'huge window seas right there');
+        expect(windowDetail.param('text'), "huge window. sea's right there");
 
         final NtbNode photo = program.instructions[photoIndex];
         expect(photo.param('chat'), 'group_island');
         expect(photo.param('sender'), 'abigail');
-        expect(photo.param('file'), 'img_abigail_red_flowers.jpg');
-        expect(photo.param('caption'), 'red flowers all over a rusty fence');
+        expect(photo.param('file'), 'photo_window_abigail_back.jpg');
+        expect(photo.param('caption'), "that's my window");
       },
     );
 
@@ -543,7 +557,7 @@ void main() {
 
         final List<ChatMessage> photoQuestions = run.messages
             .where((ChatMessage message) =>
-                message.bodyText == 'can i take photos outside kathy')
+                message.bodyText == 'can i go snap some pics outside, kathy')
             .toList();
         expect(photoQuestions, hasLength(1),
             reason: 'Abigail’s photo request should be sent once');
@@ -641,7 +655,7 @@ void main() {
         reason: 'the player could claim a fix that never happened',
       );
       expect(
-        failedBodies.any((String b) => b.toLowerCase().contains('too corrupted')),
+        failedBodies.any((String b) => b.toLowerCase().contains('too scrambled')),
         isTrue,
         reason: 'the honest reply was never offered after a failed decrypt',
       );

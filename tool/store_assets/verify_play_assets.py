@@ -34,35 +34,35 @@ def has_alpha(img):
     )
 
 
-def check_screenshots():
-    shots = sorted(PLAY.glob("phone-*.png"))
+def check_screenshots(directory, label=""):
+    shots = sorted(directory.glob("phone-*.png"))
     if not 2 <= len(shots) <= 8:
-        problems.append(f"Play wants 2-8 phone screenshots, found {len(shots)}")
+        problems.append(f"{label}Play wants 2-8 phone screenshots, found {len(shots)}")
     promoted = 0
     for path in shots:
         img = Image.open(path)
         width, height = img.size
         if has_alpha(img):
-            problems.append(f"{path.name}: has an alpha channel (Play rejects it)")
+            problems.append(f"{label}{path.name}: has an alpha channel (Play rejects it)")
         if not (320 <= width <= 3840 and 320 <= height <= 3840):
-            problems.append(f"{path.name}: {width}x{height} outside 320-3840 px")
+            problems.append(f"{label}{path.name}: {width}x{height} outside 320-3840 px")
         long_side, short_side = max(img.size), min(img.size)
         if long_side > 2 * short_side:
             problems.append(
-                f"{path.name}: {long_side}/{short_side} exceeds Play's 2:1 cap "
+                f"{label}{path.name}: {long_side}/{short_side} exceeds Play's 2:1 cap "
                 "(a raw 1080x2400 capture fails here)"
             )
         size = path.stat().st_size
         if size > MAX_BYTES:
-            problems.append(f"{path.name}: {size / 1e6:.1f} MB, over 8 MB")
+            problems.append(f"{label}{path.name}: {size / 1e6:.1f} MB, over 8 MB")
         if width >= 1080 and height >= 1920 and height > width:
             promoted += 1
     if promoted < 4:
         problems.append(
-            f"only {promoted} screenshots are 1080x1920 or larger; Play wants 4+ "
+            f"{label}only {promoted} screenshots are 1080x1920 or larger; Play wants 4+ "
             "for recommendation eligibility"
         )
-    notes.append(f"{len(shots)} screenshots, {promoted} at 1080x1920+")
+    notes.append(f"{label}{len(shots)} screenshots, {promoted} at 1080x1920+")
 
 
 def check_feature():
@@ -97,7 +97,15 @@ def check_icon():
     notes.append(f"icon {img.size[0]}x{img.size[1]}, {size / 1024:.0f} KB")
 
 
-check_screenshots()
+check_screenshots(PLAY)
+for loc in ("de", "fr"):
+    directory = PLAY / loc
+    if directory.exists():
+        check_screenshots(directory, f"{loc}/")
+    else:
+        notes.append(
+            f"{loc}/: no localized set (Play falls back to the default listing's)"
+        )
 check_feature()
 check_icon()
 

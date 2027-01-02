@@ -5,15 +5,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:no_tide_back/core/constants/app_config.dart';
 import 'package:no_tide_back/core/constants/store_skus.dart';
+import 'package:no_tide_back/services/backend_api.dart';
 import 'package:no_tide_back/services/game_store.dart';
 import 'package:no_tide_back/services/local_store.dart';
 import 'package:no_tide_back/services/play_billing.dart';
-import 'package:no_tide_back/services/play_verifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Exercises the client GameStore purchase, Firestore-mirroring and finish code
-/// with in-memory Firebase/Play fakes. No real Play order is created and the fake
-/// verifier is not trusted payment evidence or a security test.
+/// Exercises the client GameStore purchase, Worker-confirmation and finish code
+/// with in-memory Firebase/Play/Worker fakes. No real Play order and no real
+/// network call is created; the fake backend is not payment evidence or a
+/// security test.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -32,11 +33,12 @@ void main() {
   GameStore makeStore({
     required _FakeFirestore firestore,
     required _FakePlayBilling billing,
+    BackendApi? backend,
   }) =>
       GameStore(
         auth: _FakeAuth(_FakeUser(uid)),
         firestore: firestore,
-        verifier: _AcceptingVerifier(),
+        backendApi: backend ?? _FakeBackendApi(),
         playBilling: billing,
         paidEconomyEnabledOverride: true,
       );
@@ -51,7 +53,7 @@ void main() {
     final GameStore store = GameStore(
       auth: _FakeAuth(_FakeUser(uid)),
       firestore: firestore,
-      verifier: _AcceptingVerifier(),
+      backendApi: _FakeBackendApi(),
       playBilling: _FakePlayBilling(
         _purchase(sku: StoreSkus.coins100, orderId: 'GPA.legacy'),
       ),
@@ -72,23 +74,28 @@ void main() {
       _purchase(sku: StoreSkus.coins100, orderId: 'GPA.default-enabled'),
     );
     final _FakeFirestore firestore = _FakeFirestore();
+    final _FakeBackendApi backend = _FakeBackendApi();
     final GameStore store = GameStore(
       auth: _FakeAuth(_FakeUser(uid)),
       firestore: firestore,
-      verifier: _AcceptingVerifier(),
+      backendApi: backend,
       playBilling: billing,
     );
 
     final PurchaseResult result = await store.buy(StoreSkus.coins100);
 
     expect(result.success, isTrue);
+    expect(result.cloudSynced, isTrue);
     expect(billing.buyCalls, 1);
     expect(billing.finishCalls, hasLength(1));
     expect(billing.finishCalls.single.consume, isTrue);
-    expect(
-      firestore.documents['players/$uid']?[FirestoreFields.coins],
-      StoreSkus.coins100Amount,
-    );
+    expect(backend.verifyCalls, 1);
+    expect(backend.lastPurchaseToken, 'token-GPA.default-enabled');
+    expect(backend.lastProductId, StoreSkus.coins100);
+    expect(backend.lastUserId, uid);
+    // The grant itself is the Worker's write; a real order must not run the
+    // client's own Firestore grant transaction anymore.
+    expect(firestore.transactionAttempts, 0);
   });
 
   test('an explicit disabled override stops before Play checkout', () async {
@@ -99,7 +106,7 @@ void main() {
     final GameStore store = GameStore(
       auth: _FakeAuth(_FakeUser(uid)),
       firestore: firestore,
-      verifier: _AcceptingVerifier(),
+      backendApi: _FakeBackendApi(),
       playBilling: billing,
       paidEconomyEnabledOverride: false,
     );
@@ -128,7 +135,7 @@ void main() {
     expect(firestore.documents, isEmpty);
   });
 
-  test('coin pack is journaled, granted once in Firestore, then consumed',
+  test('coin pack is journaled, granted once by the Worker, then consumed',
       () async {
     final PlayPurchase purchase = _purchase(
       sku: StoreSkus.coins100,
@@ -136,7 +143,9 @@ void main() {
     );
     final _FakePlayBilling billing = _FakePlayBilling(purchase);
     final _FakeFirestore firestore = _FakeFirestore();
-    final GameStore store = makeStore(firestore: firestore, billing: billing);
+    final _FakeBackendApi backend = _FakeBackendApi();
+    final GameStore store =
+        makeStore(firestore: firestore, billing: billing, backend: backend);
 
     final PurchaseResult result = await store.buy(StoreSkus.coins100);
 
@@ -146,14 +155,11 @@ void main() {
     expect(billing.finishCalls, hasLength(1));
     expect(billing.finishCalls.single.productId, StoreSkus.coins100);
     expect(billing.finishCalls.single.consume, isTrue);
-    expect(firestore.transactionAttempts, 1);
+    expect(backend.verifyCalls, 1);
+    expect(backend.lastPurchaseToken, 'token-GPA.coin-100');
     expect(
-      firestore.documents['players/$uid']?[FirestoreFields.coins],
-      StoreSkus.coins100Amount,
-    );
-    expect(
-      firestore.documents['players/$uid/purchases/GPA.coin-100']?['sku'],
-      StoreSkus.coins100,
+      firestore.transactionAttempts, 0,
+      reason: 'real orders grant through the Worker, not a client transaction',
     );
     expect(
       store.purchaseIsCloudSynced(
@@ -164,7 +170,7 @@ void main() {
     );
 
     // A duplicate Play delivery uses the production idempotency path and must
-    // not run another balance transaction.
+    // not verify (or grant) the same order twice.
     await store.applyPurchase(
       const PurchaseResult(
         success: true,
@@ -173,11 +179,7 @@ void main() {
         accountUid: uid,
       ),
     );
-    expect(firestore.transactionAttempts, 1);
-    expect(
-      firestore.documents['players/$uid']?[FirestoreFields.coins],
-      StoreSkus.coins100Amount,
-    );
+    expect(backend.verifyCalls, 1);
   });
 
   test('a pending Play order is neither granted nor finished', () async {
@@ -326,7 +328,9 @@ void main() {
       ),
     );
     final _FakeFirestore firestore = _FakeFirestore();
-    final GameStore store = makeStore(firestore: firestore, billing: billing);
+    final _FakeBackendApi backend = _FakeBackendApi();
+    final GameStore store =
+        makeStore(firestore: firestore, billing: billing, backend: backend);
 
     final PurchaseResult result = await store.buy(StoreSkus.multimediaPack);
 
@@ -335,28 +339,36 @@ void main() {
     expect(billing.finishCalls, hasLength(1));
     expect(billing.finishCalls.single.productId, StoreSkus.multimediaPack);
     expect(billing.finishCalls.single.consume, isFalse);
-    expect(
-      firestore.documents['players/$uid']?['multimediaUnlocked'],
-      isTrue,
-    );
+    expect(backend.verifyCalls, 1);
+    expect(backend.lastProductId, StoreSkus.multimediaPack);
+    expect(backend.lastPurchaseToken, 'token-GPA.multimedia');
   });
 
-  test('cloud failure leaves a local pending credit and retries without double grant',
+  test('worker outage leaves a local pending credit and retries without double grant',
       () async {
     final _FakePlayBilling billing = _FakePlayBilling(
       _purchase(sku: StoreSkus.coins100, orderId: 'GPA.retry'),
     );
-    final _FakeFirestore firestore = _FakeFirestore()..failTransactions = true;
-    final GameStore store = makeStore(firestore: firestore, billing: billing);
+    final _FakeFirestore firestore = _FakeFirestore();
+    final _FakeBackendApi backend = _FakeBackendApi()
+      ..verification = PurchaseVerification.unavailable;
+    final GameStore store =
+        makeStore(firestore: firestore, billing: billing, backend: backend);
 
     final PurchaseResult result = await store.buy(StoreSkus.coins100);
 
     expect(result.success, isTrue,
         reason: 'the fake Play callback was accepted; the device journal holds '
-            'the simulated recovery credit');
+            'the pending credit');
     expect(result.cloudSynced, isFalse);
-    expect(billing.finishCalls.single.consume, isTrue);
-    expect(firestore.documents.containsKey('players/$uid'), isFalse);
+    expect(
+      billing.finishCalls,
+      isEmpty,
+      reason: 'a purchase is never finished (consumed) before the Worker has '
+          'actually granted it',
+    );
+    final int attemptsAfterBuy = backend.verifyCalls;
+    expect(attemptsAfterBuy, greaterThan(0));
     expect(
       local.readAccountFlag(uid, 'purchases.verified'),
       isA<Map>(),
@@ -369,15 +381,9 @@ void main() {
       isFalse,
     );
 
-    firestore.failTransactions = false;
+    backend.verification = PurchaseVerification.verified;
     await store.replayVerifiedPurchases();
-    final Map<String, dynamic>? recovered = await store.fetchPlayer();
 
-    expect(recovered?['coins'], StoreSkus.coins100Amount);
-    expect(
-      firestore.documents['players/$uid/purchases/GPA.retry']?['sku'],
-      StoreSkus.coins100,
-    );
     expect(
       store.purchaseIsCloudSynced(
         accountUid: uid,
@@ -385,8 +391,12 @@ void main() {
       ),
       isTrue,
     );
-    expect(firestore.transactionAttempts, 4,
-        reason: 'three failed sync attempts and one successful replay');
+    expect(
+      backend.verifyCalls,
+      attemptsAfterBuy + 1,
+      reason: 'the replay verifies exactly once more and never double-grants',
+    );
+    expect(firestore.transactionAttempts, 0);
   });
 }
 
@@ -405,9 +415,30 @@ PlayPurchase _purchase({
       signature: 'test-signature',
     );
 
-class _AcceptingVerifier extends PlayVerifier {
+/// Stands in for the Cloudflare Worker: records verification calls and plays
+/// back a canned verdict. It writes nothing to Firestore — in production the
+/// Worker's own transaction does that, server-side.
+class _FakeBackendApi extends BackendApi {
+  _FakeBackendApi({this.verification = PurchaseVerification.verified});
+
+  PurchaseVerification verification;
+  int verifyCalls = 0;
+  String? lastPurchaseToken;
+  String? lastProductId;
+  String? lastUserId;
+
   @override
-  Future<bool> verify(PlayPurchase purchase) async => true;
+  Future<PurchaseVerification> verifyPurchase({
+    required String purchaseToken,
+    required String productId,
+    required String userId,
+  }) async {
+    verifyCalls++;
+    lastPurchaseToken = purchaseToken;
+    lastProductId = productId;
+    lastUserId = userId;
+    return verification;
+  }
 }
 
 class _FakePlayBilling extends PlayBilling {

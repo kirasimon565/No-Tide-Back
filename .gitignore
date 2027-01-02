@@ -40,3 +40,7 @@ store_assets/play/
 # Local JavaScript tooling and downloaded test runtimes
 node_modules/
 .cache/
+
+# Cloudflare Worker local state
+.wrangler/
+.dev.vars

@@ -1,181 +1,247 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
+import '../../core/i18n/app_localizations.dart';
 import '../../providers/game_state_provider.dart';
-import 'common_widgets.dart';
+import '../../providers/phone_os_provider.dart';
 
-/// The bar: back, the in-game clock, the coin balance.
+/// The fake native status bar (master spec §1) — a real phone's bar, not a
+/// game HUD.
 ///
-/// Public, and used by every screen that has a back arrow, because it is the
-/// game's status bar rather than the inbox's: the same clock in the same place
-/// on the same glass, whichever screen the player is on. It is hidden with the
-/// phone's own bars, so without it a player has no idea what time it is in the
-/// story — and the environment clock is a story fact (`@environment` moves it).
+/// Fixed at the top, 44px tall including the safe-area inset, fully
+/// transparent so it blends with whatever is behind it (wallpaper on Home,
+/// the app canvas elsewhere). Left: the *story* clock from `@environment`
+/// in 12px monospace white. Right, in order: the WiFi arcs (three stacked
+/// 1px white arcs; dimmed to 30% with a diagonal slash when the relay is
+/// lost — the same `signalLost` / strength-1 condition that drops the
+/// bars), four signal bars (heights 4/6/8/10,
+/// white; when the relay drops — jammer/lockdown readout, `signalStrength`
+/// at 1, or a hallucination — the top two fall to dark grey #4A4A4A) and a
+/// hollow battery outline (16×8, 1px white stroke, nub on the right) whose
+/// fill drains 1% per 4 real minutes and turns red #FF3B30 below 20%.
 ///
-/// It used to carry the location ("Home - Bedroom"), the network state and a
-/// phone-shaped signal meter and battery. Three of those were the *simulated
-/// phone's* hardware, and with the real system bar hidden they read as the
-/// game drawing a second, wrong device. The location went too: it truncates to
-/// "Home - Be..." at any real width, and every conversation already says where
-/// the player is.
-///
-/// One piece of that readout is not decoration, so it is kept in a smaller
-/// form: `@network response="TIMEOUT_504_JAMMER_ACTIVE"` drops the signal to 1
-/// mid-scene, and the jammer is a story beat. When the relay is down the bar
-/// says so; when it is up, there is nothing to say.
-class NtbStatusBar extends StatelessWidget {
+/// The time is set in Inter bold — a native sans, not the mono the
+/// game HUD used. There is deliberately nothing else here: no back arrow (edge-swipe and
+/// the dock own navigation), no coin pill (the economy lives on Home and
+/// in the store sheet), no episode text. It replaced the Episode 2 draft
+/// bar, which carried all three — a second, wrong device.
+class NtbStatusBar extends ConsumerWidget {
   const NtbStatusBar({
     required this.game,
-    required this.coins,
-    required this.onStore,
-    required this.onClose,
-    this.subtitle,
+    super.key,
   });
 
   final GameScreenState game;
-  final int coins;
-
-  /// The screen's own one-line state, under the clock: "maya is typing",
-  /// "archive", "missing". Optional, because the inbox has nothing to add and
-  /// a conversation has someone to name.
-  final String? subtitle;
-
-  /// The coins pill opens the store: that is the only place the balance and
-  /// the Multimedia Package can actually be changed.
-  final VoidCallback onStore;
-  final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
-    final bool interfering = game.signalStrength <= 2;
-    return GlassChrome(
-      // The chrome used to sit on a solid slate header, where 92% slate was
-      // invisible. Over the cliff it is a flat grey band across the top of a
-      // cinematic screen, so the tint is thin enough for the fog to pass.
-      tint: const Color(0xFF0B1116),
-      opacity: 0.55,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 6, 12, 8),
-        child: Row(
-          children: <Widget>[
-            InkResponse(
-              onTap: onClose,
-              radius: 22,
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 15,
-                  color: AppColors.textSecondary,
-                ),
-              ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int battery = ref.watch(
+      phoneOsProvider.select((PhoneOsState s) => s.batteryLevel),
+    );
+    final bool lost = game.signalLost;
+    final int litBars = lost ? 2 : game.signalStrength.clamp(1, 4).toInt();
+    // WiFi mirrors the bars' dropped-relay rule: lost, or strength pinned
+    // at the floor, and the arcs dim to 30% behind a slash.
+    final bool wifiOff = lost || game.signalStrength <= 1;
+
+    // 44px including the safe-area inset (spec §1): the inset is paid out
+    // of the 44, never added to it, with a floor so the icons stay sane
+    // under a tall notch.
+    final double topInset = MediaQuery.of(context).viewPadding.top;
+    final double contentHeight = math.max(22.0, 44.0 - topInset);
+
+    return Container(
+      height: topInset + contentHeight,
+      padding: EdgeInsets.only(top: topInset, left: 16, right: 14),
+      color: Colors.transparent,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Text(
+            AppLocalizations.formatStoryClock(
+              Localizations.localeOf(context),
+              game.environmentTime,
             ),
-            const SizedBox(width: 4),
-            // The clock takes whatever is left and scales down inside it: the
-            // back button and the balance have fixed jobs on the row's two
-            // edges. Expanded rather than Flexible on purpose — a Flexible with
-            // a flex factor reserves its share of the free space even when the
-            // text does not need it, which left the pill floating mid-header.
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      game.environmentTime,
-                      maxLines: 1,
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 16,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  if (subtitle != null && subtitle!.isNotEmpty)
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.scriptCaption.copyWith(
-                        fontSize: 13,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                ],
-              ),
+            maxLines: 1,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFFFFFFFF),
             ),
-            if (interfering) ...<Widget>[
-              const SizedBox(width: 6),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: StatusPill(
-                    'relay down',
-                    color: AppColors.accentCrimson,
-                    filled: true,
-                    icon: Icons.wifi_off_rounded,
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(width: 8),
-            _CoinsPill(coins: coins, onTap: onStore),
-          ],
-        ),
+          ),
+          const Spacer(),
+          _WifiGlyph(off: wifiOff),
+          const SizedBox(width: 8),
+          _SignalBars(litBars: litBars),
+          const SizedBox(width: 8),
+          _BatteryReadout(level: battery),
+        ],
       ),
     );
   }
 }
 
-/// One icon for the economy.
-///
-/// The bar used to carry two: a coin for the balance and a folder for the
-/// pack. They opened the same sheet, so they are now a single pill — the
-/// balance is a read-out inside it, not a second button.
-class _CoinsPill extends StatelessWidget {
-  const _CoinsPill({required this.coins, required this.onTap});
+/// The WiFi glyph: three stacked 1px white arcs, ~16px wide, centred on
+/// a point at the glyph's base. When [off] (relay lost), the arcs drop to
+/// 30% opacity and a diagonal slash crosses them.
+class _WifiGlyph extends StatelessWidget {
+  const _WifiGlyph({required this.off});
 
-  final int coins;
-  final VoidCallback onTap;
+  final bool off;
 
   @override
   Widget build(BuildContext context) {
-    return InkResponse(
-      onTap: onTap,
-      radius: 24,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: AppColors.accentPremium.withValues(alpha: 0.10),
-          border: Border.all(
-            color: AppColors.accentPremium.withValues(alpha: 0.28),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              Icons.toll_rounded,
-              size: 14,
-              color: AppColors.accentPremium.withValues(alpha: 0.95),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              '$coins',
-              style: AppTypography.scriptCaption.copyWith(
-                fontSize: 14,
-                color: AppColors.accentPremium,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return CustomPaint(
+      size: const Size(16, 11),
+      painter: _WifiPainter(off: off),
     );
   }
+}
+
+class _WifiPainter extends CustomPainter {
+  const _WifiPainter({required this.off});
+
+  final bool off;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset center = Offset(size.width / 2, size.height - 1);
+    final Paint arcs = Paint()
+      ..color = const Color(0xFFFFFFFF).withValues(alpha: off ? 0.3 : 1)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..strokeCap = StrokeCap.round;
+    // Three arcs fanning upward from the base point: -135°…-45° about it.
+    for (final double radius in <double>[2.6, 5.2, 7.8]) {
+      final Rect rect = Rect.fromCircle(center: center, radius: radius);
+      canvas.drawArc(rect, -2.356, 1.571, false, arcs);
+    }
+    if (off) {
+      final Paint slash = Paint()
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.9)
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(
+        Offset(0.5, size.height - 0.5),
+        Offset(size.width - 0.5, 0.5),
+        slash,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WifiPainter old) => old.off != off;
+}
+
+/// Four ascending bars (heights 4/6/8/10); [litBars] are white, the rest
+/// dark grey — the dropped-signal state of spec §1.
+class _SignalBars extends StatelessWidget {
+  const _SignalBars({required this.litBars});
+
+  final int litBars;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(17, 10),
+      painter: _SignalBarsPainter(litBars: litBars),
+    );
+  }
+}
+
+class _SignalBarsPainter extends CustomPainter {
+  const _SignalBarsPainter({required this.litBars});
+
+  final int litBars;
+
+  static const List<double> _heights = <double>[4, 6, 8, 10];
+  static const Color _lit = Color(0xFFFFFFFF);
+  static const Color _unlit = Color(0xFF4A4A4A);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double barWidth = 2.8;
+    const double gap = 1.8;
+    for (int i = 0; i < 4; i++) {
+      final double h = _heights[i];
+      final Rect rect = Rect.fromLTWH(
+        i * (barWidth + gap),
+        size.height - h,
+        barWidth,
+        h,
+      );
+      final Paint paint = Paint()
+        ..color = i < litBars ? _lit : _unlit
+        ..style = PaintingStyle.fill;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(0.8)),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SignalBarsPainter old) => old.litBars != litBars;
+}
+
+/// The hollow battery: 16×8 outline, 1px white stroke, nub on the right,
+/// fill proportional to [level], red below 20% (spec §1).
+class _BatteryReadout extends StatelessWidget {
+  const _BatteryReadout({required this.level});
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(19, 10),
+      painter: _BatteryPainter(level: level),
+    );
+  }
+}
+
+class _BatteryPainter extends CustomPainter {
+  const _BatteryPainter({required this.level});
+
+  final int level;
+
+  static const Color _ink = Color(0xFFFFFFFF);
+  static const Color _low = Color(0xFFFF3B30);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect body = Rect.fromLTWH(0, 1, 16, 8);
+    final Paint outline = Paint()
+      ..color = _ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(2)),
+      outline,
+    );
+    // The nub.
+    canvas.drawRect(
+      Rect.fromLTWH(16.6, 3.8, 1.6, 4.4),
+      Paint()..color = _ink,
+    );
+    final double fraction = (level.clamp(0, 100) / 100).toDouble();
+    if (fraction > 0) {
+      final double fillWidth = 12.6 * fraction;
+      final Paint fill = Paint()
+        ..color = level < 20 ? _low : _ink;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(1.7, 2.7, fillWidth, 4.6),
+          const Radius.circular(1.2),
+        ),
+        fill,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BatteryPainter old) => old.level != level;
 }

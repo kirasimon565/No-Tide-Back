@@ -7,7 +7,9 @@ Inputs
   assets/images/title/bg_title_screen.png
 
 Outputs, all in store_assets/play/
-  phone-1..6.png       1080x1920, 24-bit PNG, no alpha   (Play: 2-8, 9:16)
+  phone-1..7.png       1080x1920, 24-bit PNG, no alpha   (Play: 2-8, 9:16)
+  de/phone-1..7.png    the same seven frames, German listing
+  fr/phone-1..7.png    the same seven frames, French listing
   icon-512.png         512x512, 32-bit PNG, alpha, <1MB  (Play: exact)
   feature-graphic.png  1024x500, 24-bit PNG, no alpha    (Play: exact)
 
@@ -16,6 +18,7 @@ because Play rejects any that still carry an alpha channel. That is the most
 common upload rejection and it is invisible if you export carelessly. The icon
 is the opposite: Play wants real alpha there and applies its own corner mask.
 """
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -56,16 +59,43 @@ def horizontal_gradient(width: int, height: int, start: int, end: int,
 
 
 def compose_screenshots() -> list:
-    shots = sorted(GEN.glob("*.png"))
-    if not shots:
-        raise SystemExit(
-            "no captures in store_assets/generated - render them first:\n"
-            "  flutter test tool/store_assets/store_capture_test.dart --update-goldens"
-        )
+    # phone-N.png captures are the Play listing set (renumbered in capture
+    # order); review-*.png captures are for looking at screens in the repo
+    # (docs/store-graphics) and bypass the Play 2-8 screenshot cap, so they
+    # are flattened under their own names and never renumbered into the set.
+    reviews = sorted(p for p in GEN.glob("review-*.png"))
     written = []
-    for index, src in enumerate(shots, start=1):
-        out = OUT / f"phone-{index}.png"
-        flatten(Image.open(src), PHONE).save(out, "PNG", optimize=True)
+    # Three listing sets, one sequence each: the default (English) set at
+    # the top level, de/fr in subfolders for their localized listings. The
+    # locale infix in the capture names (phone-de-1.png) keeps the sets
+    # from interleaving in one glob, and numbering follows the captured N.
+    for pattern, outdir in (
+        (re.compile(r"^phone-(\d+)\.png$"), OUT),
+        (re.compile(r"^phone-de-(\d+)\.png$"), OUT / "de"),
+        (re.compile(r"^phone-fr-(\d+)\.png$"), OUT / "fr"),
+    ):
+        numbered = []
+        for src in GEN.glob("phone*.png"):
+            match = pattern.match(src.name)
+            if match:
+                numbered.append((int(match.group(1)), src))
+        if not numbered:
+            if outdir == OUT:
+                raise SystemExit(
+                    "no captures in store_assets/generated - render them first:\n"
+                    "  flutter test tool/store_assets/store_capture_test.dart --update-goldens"
+                )
+            continue
+        outdir.mkdir(parents=True, exist_ok=True)
+        for index, src in sorted(numbered):
+            out = outdir / f"phone-{index}.png"
+            flatten(Image.open(src), PHONE).save(out, "PNG", optimize=True)
+            written.append(out)
+    for src in reviews:
+        out = OUT / src.name
+        # Reviews keep their native size/aspect (the header crop is a
+        # 1080x645 strip; forcing PHONE size would stretch it).
+        flatten(Image.open(src)).save(out, "PNG", optimize=True)
         written.append(out)
     return written
 

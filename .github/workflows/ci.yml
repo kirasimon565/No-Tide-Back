@@ -59,13 +59,19 @@ jobs:
         run: |
           set +e
           flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee /tmp/analyze.log
-          status=${PIPESTATUS[0]}
-          if [ "$status" -ne 0 ]; then
-            while IFS= read -r line; do
+          # Gate on error-severity lines, not analyze's exit code alone:
+          # SDK versions differ on whether warnings fail the exit code
+          # despite --no-fatal-warnings, and GitHub caps annotations, so
+          # error lines are emitted first and a missing summary line
+          # (crash/usage error) also fails.
+          if grep -aqE '(^| )error •' /tmp/analyze.log || ! grep -aqE 'issues found|No issues found' /tmp/analyze.log; then
+            { grep -aE 'error •' /tmp/analyze.log; grep -aE 'warning •' /tmp/analyze.log; } | head -40 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error title=analyze::${line}"
-            done < <(grep -aE 'error •|warning •' /tmp/analyze.log | head -40)
-            exit "$status"
+            done
+            exit 1
           fi
+          tailmsg=$(tail -n 2 /tmp/analyze.log | tr -d '\r' | sed -e 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
+          echo "::notice title=analyze::${tailmsg}"
 
       - name: Tests
         run: |
@@ -109,7 +115,7 @@ jobs:
               context = [value for line in lines[start + 1:start + 12]
                          if (value := line.strip())]
               diagnostic_window = (
-                  lines[max(previous_failure + 1, start - 300):start]
+                  lines[max(previous_failure + 1, start - 2500):start]
                   + lines[start + 1:start + 45]
               )
               for line in diagnostic_window:
@@ -124,17 +130,47 @@ jobs:
               # Some flutter_test failures print their exception before the
               # [E] marker and leave only "See exception logs above" after it.
               # Preserve the line that names the thrown error and its message.
-              for offset, line in enumerate(diagnostic_window):
-                  value = line.strip()
-                  if ('was thrown running a test:' in value or
-                          'was caught by the test expectation' in value):
-                      nearby = [item.strip() for item in diagnostic_window[offset:offset + 8]
-                                if item.strip()]
-                      if nearby:
-                          details = nearby
+              if not details:
+                  for offset, line in enumerate(diagnostic_window):
+                      value = line.strip()
+                      if ('was thrown running a test:' in value or
+                              'was caught by the test expectation' in value):
+                          nearby = [item.strip() for item in diagnostic_window[offset:offset + 8]
+                                    if item.strip()]
+                          if nearby:
+                              details = nearby
+                              break
               # Keep nearby context when no structured detail matched.
               if not details:
                   details = before[-8:] + context[:4]
+              # Pending-exception dumps: when a test leaves unhandled framework
+              # errors, flutter_test prints each one's full report before the
+              # [E] marker, but their title lines ("The following assertion
+              # was thrown during build:") match none of the structured
+              # patterns above. Surface those titles (plus the line under
+              # each) so a composite "Multiple exceptions (2)" names its
+              # inners instead of hiding behind the composite header.
+              window_start = max(previous_failure + 1, start - 2500)
+              before_window = lines[window_start:start]
+              inners = []
+              for offset, line in enumerate(before_window):
+                  value = line.strip()
+                  if ('was thrown' in value or 'EXCEPTION CAUGHT BY' in value
+                                or 'error-causing widget was' in value
+                                or 'would not hit test' in value):
+                      following_lines = [
+                          item.strip() for item in before_window[offset + 1:]
+                          if item.strip()][:2]
+                      following = ' '.join(following_lines)
+                      inners.append(f'{value} {following}'.strip())
+              seen = set()
+              unique_inners = []
+              for item in inners:
+                  if item not in seen:
+                      seen.add(item)
+                      unique_inners.append(item)
+              if unique_inners:
+                  details = unique_inners[-4:] + details[:3]
               summary = f'{index}. {header} | ' + ' | '.join(details)
               print(summary.replace('%', '%25')[:1800])
           if not markers:
@@ -255,3 +291,19 @@ jobs:
               print(f'  {path}:{number} -> {target}')
           sys.exit(1 if unresolved else 0)
           PY
+
+  script-parity:
+    name: Locale scripts match EN structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Localized .ntb files are transcreations, not new scripts: identical
+      # node ids, order, speakers, delays, choice graph, costs, trust deltas,
+      # flags and media refs — only display text may differ. The gate fails
+      # on any structural drift, or on an orphan locale file with no EN
+      # canonical beside it.
+      - name: Script parity
+        run: python3 tool/script_parity.py

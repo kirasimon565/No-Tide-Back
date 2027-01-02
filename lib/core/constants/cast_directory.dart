@@ -1,3 +1,4 @@
+import '../../core/i18n/app_localizations.dart';
 import '../../models/cast_member.dart';
 
 /// The cast dossier: who these people are when they are not being interrogated
@@ -5,7 +6,7 @@ import '../../models/cast_member.dart';
 ///
 /// Written from the character bibles (Jessica / Abigail / Beatrice / Maya / Kai,
 /// plus Kathy and the two at home). Voice notes here match how each of them is
-/// *supposed* to write in the `.ntb` scripts — the scripts are the source of
+/// *supposed* to write in the `.ntb` scripts. The scripts are the source of
 /// truth for dialogue, this file is the source of truth for identity.
 abstract final class CastDirectory {
   static const List<CastMember> island = <CastMember>[
@@ -17,8 +18,8 @@ abstract final class CastDirectory {
       pronouns: 'she / her',
       tagline: 'Says the exact number. Every time.',
       bio: 'Runs on cold coffee and worse sleep. She narrates her own life like a '
-          'nature documentary — "the sample degrades in eleven minutes, not ten" — '
-          'and she corrects people mid-sentence without noticing. The precision is '
+          'nature documentary: "the sample degrades in eleven minutes, not ten." '
+          'And she corrects people mid-sentence without noticing. The precision is '
           'not arrogance; it is the only thing she can control. Her mother starts '
           'treatment next month, her last lab still owes her three months of '
           'overtime, and she has done the arithmetic on what this contract covers. '
@@ -28,13 +29,13 @@ abstract final class CastDirectory {
       fields: <CastField>[
         CastField('ROLE', 'Lab lead, contract hire'),
         CastField('BASED', 'Wing A, third bench'),
-        CastField('THEN', 'Research associate — contract not renewed'),
+        CastField('THEN', 'Research associate, contract not renewed'),
         CastField('NOW', 'Hired for the Sector Four launch'),
       ],
-      relation: 'your ride home — you two came out together, and you are the one '
+      relation: 'your ride home. You two came out together, and you are the one '
           'who talked her into the contract',
       lastSeen: 'Wing A lit lab, 00:47',
-      wristband: 'red — Wing A, lab access',
+      wristband: 'red: Wing A, lab access',
       bioMore: 'The precision is not arrogance; it is the only thing she can '
           'control. Her mother starts treatment next month, her last lab still '
           'owes her three months of overtime, and she has done the arithmetic on '
@@ -53,7 +54,7 @@ abstract final class CastDirectory {
       role: 'Photographer',
       pronouns: 'she / her',
       tagline: 'Shoots everything. Says nothing on the record.',
-      bio: 'Takes pictures the way other people take notes — forty of the pier '
+      bio: 'Takes pictures the way other people take notes: forty of the pier '
           'before breakfast, because one of them will be the one that matters. '
           'Calls everyone by a nickname and narrates horror films like she is '
           'reviewing them for a friend. That is the surface. Underneath, she has '
@@ -70,11 +71,11 @@ abstract final class CastDirectory {
         CastField('ROLE', 'Freelance photographer / videographer'),
         CastField('BASED', 'Wherever the light is'),
         CastField('THEN', 'Travel and wildlife commissions'),
-        CastField('NOW', 'Documenting the launch — and the crew'),
+        CastField('NOW', 'Documenting the launch, and the crew'),
       ],
       relation: 'the one who took your side before she knew the facts',
       lastSeen: 'Wing B stairwell, 00:41',
-      wristband: 'amber — visitor, no wing access',
+      wristband: 'amber: visitor, no wing access',
       secretPrompt: 'What she was actually filming when the jammer hit.',
       secretFlag: 'hack_1_success',
       secretRevealed: 'She was not filming the launch. She was filming who went '
@@ -90,8 +91,8 @@ abstract final class CastDirectory {
       bio: 'Blunt to the point of discomfort, and completely uninterested in being '
           'liked about it. She read every clause of the contract, counted the '
           'crates on the dock, and will tell you which page a rule is on if you '
-          'argue with her. She used to take Jessica\'s shouting as an assistant — '
-          'the details Jessica corrects now are details Beatrice already fixed. '
+          'argue with her. She used to take Jessica\'s shouting as an assistant. '
+          'The details Jessica corrects now are details Beatrice already fixed. '
           'When she took Jessica\'s old job it was not a betrayal, it was a '
           'promotion with a witness. Family means something specific to her: you '
           'do not get to lie to her and then call her cousin.',
@@ -101,11 +102,11 @@ abstract final class CastDirectory {
         CastField('ROLE', 'Independent genetic consultant'),
         CastField('BASED', 'Lab and records room'),
         CastField('THEN', "Jessica's assistant"),
-        CastField('NOW', 'Consultant — and your cousin'),
+        CastField('NOW', 'Consultant, and your cousin'),
       ],
-      relation: 'your cousin — the one who gets seated in the middle of the boat',
+      relation: 'your cousin. The one who gets seated in the middle of the boat',
       lastSeen: 'records room, 00:52',
-      wristband: 'red — Wing A, lab access',
+      wristband: 'red: Wing A, lab access',
       secretPrompt: 'Something she has not told the group about the contract.',
       secretFlag: 'trust_beatrice',
       secretRevealed: 'She has read the clause nobody else has: the one that says '
@@ -124,8 +125,8 @@ abstract final class CastDirectory {
           'defuse a fight and last to say what she actually wants. She lost her '
           'parents at fifteen and was raised by an aunt who did her best; she '
           'does not talk about it. On the island she is doing exactly what she '
-          'does at home — polishing other people\'s work until it looks '
-          'effortless — and nobody asks what B.H. said to her when they hired '
+          'does at home: polishing other people\'s work until it looks '
+          'effortless, and nobody asks what B.H. said to her when they hired '
           'her, or why the requests come in at two in the morning.',
       voice: '"Blue and white. Clean. They loved it. I was awake until two, but '
           'they loved it."',
@@ -135,9 +136,9 @@ abstract final class CastDirectory {
         CastField('THEN', 'Freelance, three months behind on invoices'),
         CastField('NOW', 'Contract hire for the launch materials'),
       ],
-      relation: 'your oldest friend — since before either of you could drive',
+      relation: 'your oldest friend, since before either of you could drive',
       lastSeen: 'media room, 01:03',
-      wristband: 'blue — media and design',
+      wristband: 'blue: media and design',
       secretPrompt: 'Why the requests come in at two in the morning.',
       secretFlag: 'ev_maya_burner',
       secretRevealed: 'The second phone is not for work. B.H. gave her a number '
@@ -152,7 +153,7 @@ abstract final class CastDirectory {
       tagline: 'Engine on. Anchor down. Waiting.',
       bio: 'Twelve years running this coastline and he can read weather by the '
           'colour of the water. Hired to bring the crew out and stay on standby '
-          'half a mile offshore — triple his normal rate, engine running, which '
+          'half a mile offshore, triple his normal rate, engine running, which '
           'is not how standby works and he knows it. Two kids, a wife who thinks '
           'the money is too clean, and a promise to his youngest about a boat '
           'ride. He is not brave in the way the news means it. He is a man who '
@@ -167,8 +168,8 @@ abstract final class CastDirectory {
         CastField('NOW', 'Standing by, engine warm'),
       ],
       relation: 'the stranger you are all trusting with the way out',
-      lastSeen: 'south cove, anchored offshore — never comes ashore',
-      wristband: 'none — he never comes ashore',
+      lastSeen: 'south cove, anchored offshore, never comes ashore',
+      wristband: 'none. He never comes ashore',
       secretPrompt: 'What B.H. is paying him that he has not mentioned.',
       secretFlag: 'ev_southwest_inlet',
       secretRevealed: 'The rate is triple his usual because the contract says '
@@ -183,7 +184,7 @@ abstract final class CastDirectory {
       tagline: 'Rules because she has seen the alternative.',
       bio: 'Senior Operations Manager for B.H. at Sector Four, ten years on remote '
           'sites before that, and military before that. She gives safety briefings '
-          'in a flat voice because she has delivered the other kind of briefing — '
+          'in a flat voice because she has delivered the other kind of briefing: '
           'the one after someone ignored a marker. She runs the site tightly and '
           'is not apologetic about it. Lately she has started to say things off the '
           'record, then ask you to forget she said them, which is not how a person '
@@ -198,7 +199,7 @@ abstract final class CastDirectory {
       ],
       relation: 'the person who decides whether you are allowed to leave',
       lastSeen: 'front desk, Sub-Level A, 00:39',
-      wristband: 'black — site authority',
+      wristband: 'black: site authority',
       secretPrompt: 'Something she has not put in an incident report.',
       secretFlag: 'trust_kathy',
       secretRevealed: 'She logged the corridor camera as faulty three days before '
@@ -258,4 +259,10 @@ abstract final class CastDirectory {
     }
     return null;
   }
+
+  /// [byId] in the reader's language: the dossier copy (role, bio, voice,
+  /// relation, secrets) resolved through the strings, English underneath
+  /// for anything missing.
+  static CastMember? byIdFor(String id, AppLocalizations l10n) =>
+      byId(id)?.localized(l10n);
 }

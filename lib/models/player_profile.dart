@@ -59,6 +59,9 @@ class PlayerProfile {
     this.photoPath,
     this.bio = '',
     this.notes = '',
+    this.frameInnerColor,
+    this.frameGlowColor,
+    this.frameRadius = 999,
   });
 
   final String playerName;
@@ -84,7 +87,20 @@ class PlayerProfile {
 
   /// The player's own case notes: where they keep the thread they are pulling
   /// on. Free text, local to the device, never shown in a chat bubble.
+  ///
+  /// Deprecated as a *screen*: Episode 2 moves notes into their own app
+  /// (spec §4/§6), so the profile no longer edits this. The field stays so
+  /// existing saves keep their text and the `updateProfileText` path remains
+  /// source-compatible.
   final String notes;
+
+  /// Avatar framing (spec §4): inner border colour (ARGB), outer glow colour
+  /// (ARGB) and corner radius of the player's portrait frame. Local-only,
+  /// like [photoPath]. Null colours mean "no frame ring / no glow";
+  /// [frameRadius] 999 is the inherited circle.
+  final int? frameInnerColor;
+  final int? frameGlowColor;
+  final double frameRadius;
 
   /// Map injected into the .ntb interpreter for `{token}` interpolation.
   Map<String, String> get interpolationTokens => <String, String>{
@@ -104,6 +120,11 @@ class PlayerProfile {
     bool clearPhoto = false,
     String? bio,
     String? notes,
+    int? frameInnerColor,
+    bool clearFrameInner = false,
+    int? frameGlowColor,
+    bool clearFrameGlow = false,
+    double? frameRadius,
   }) =>
       PlayerProfile(
         playerName: playerName ?? this.playerName,
@@ -112,6 +133,11 @@ class PlayerProfile {
         photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
         bio: bio ?? this.bio,
         notes: notes ?? this.notes,
+        frameInnerColor:
+            clearFrameInner ? null : (frameInnerColor ?? this.frameInnerColor),
+        frameGlowColor:
+            clearFrameGlow ? null : (frameGlowColor ?? this.frameGlowColor),
+        frameRadius: frameRadius ?? this.frameRadius,
       );
 
   /// Firestore shape: players/{uid}/profile (also mirrored on the parent doc).
@@ -133,6 +159,9 @@ class PlayerProfile {
   Map<String, dynamic> toLocalJson() => <String, dynamic>{
         ...toJson(),
         if (photoPath != null) 'photoPath': photoPath,
+        if (frameInnerColor != null) 'frameInnerColor': frameInnerColor,
+        if (frameGlowColor != null) 'frameGlowColor': frameGlowColor,
+        'frameRadius': frameRadius,
       };
 
   factory PlayerProfile.fromJson(Map<String, dynamic>? json) {
@@ -144,6 +173,9 @@ class PlayerProfile {
       photoPath: json['photoPath'] as String?,
       bio: (json['bio'] as String?) ?? '',
       notes: (json['notes'] as String?) ?? '',
+      frameInnerColor: (json['frameInnerColor'] as num?)?.toInt(),
+      frameGlowColor: (json['frameGlowColor'] as num?)?.toInt(),
+      frameRadius: (json['frameRadius'] as num?)?.toDouble() ?? 999,
     );
   }
 
@@ -155,9 +187,12 @@ class PlayerProfile {
       other.avatarIndex == avatarIndex &&
       other.photoPath == photoPath &&
       other.bio == bio &&
-      other.notes == notes;
+      other.notes == notes &&
+      other.frameInnerColor == frameInnerColor &&
+      other.frameGlowColor == frameGlowColor &&
+      other.frameRadius == frameRadius;
 
   @override
-  int get hashCode =>
-      Object.hash(playerName, gender, avatarIndex, photoPath, bio, notes);
+  int get hashCode => Object.hash(playerName, gender, avatarIndex, photoPath, bio,
+      notes, frameInnerColor, frameGlowColor, frameRadius);
 }

@@ -1,0 +1,586 @@
+# Episode 01 Part 1 — plain dialogue editing view
+# Edit only the words after "Speaker:" (and after ">" for choices).
+# The [bracketed ids] at line ends are plumbing — ignore them, never edit them.
+# Lines starting with "!" or "~" are context only. Full rules: dialogue/README.md
+
+:: ep1_start
+
+! Abigail: please tell me you're awake... boat will be here in 20
+Abigail: okay I know I sound like a broken record right now, but... [m001_1]
+Abigail: tell me you didn't pass back out. my poor heart can't take it. kidding 😂 mostly. [m001_2]
+Abigail: seriously though, I might actually cry if you go back to sleep [m001_4]
+Abigail: also this fog is insane... Kai's boat literally just vanished into it [m001_5]
+Abigail: I've taken like 40 pictures of the pier already. I know, I know. don't judge me, I can feel you judging me. [m001_7]
+[choice ack_p1_a]
+  > Who, me? Judging you? Never 😁  (goto ack_p1_a_r1)
+  > Send me one of those later, okay?  (goto ack_p1_a_r2)
+
+:: ack_p1_a_r1
+
+Abigail: me? absolutely not 😂😂 [ack_p1_a_r1_1]
+
+:: ack_p1_a_r2
+
+Abigail: deal, i'll send the best one later [ack_p1_a_r2_1]
+
+:: ack_p1_a_end
+
+Maya: forty pictures of the exact same pier, abi. seriously? [m003]
+Maya: it is freezing out here, my fingers are completely numb [m003_2]
+Maya: {player_name}, did u even sleep at all? [m003_3]
+Maya: we are just standing around turning to ice [m003_4]
+~ Abigail reacts 🥶
+~ Beatrice reacts 😱
+Beatrice: abi, would you put the camera down for just one minute [m004_1]
+Abigail: one more shot... the fog looks so cinematic right now... and kind of spooky 😅 [m004_6]
+Beatrice: the boat's coming now. are your bags actually packed or what? [m004_8]
+Maya: jessica actually color-coded a packing list, lol. i just brought chips and cookies, the good stuff [st_p1_001]
+[choice c001]
+  > chips and cookies? c'mon, m. abi, tell her those aren't breakfast  (set trust_abigail +1; goto c001_r1)
+  > i'm sitting at home in my pajamas. i win  (set trust_maya +1; goto c001_r2)
+  > is jessica with you guys yet, or is she running late?  (set trust_beatrice +1; goto c001_r3)
+
+:: c001_r1
+
+Abigail: she never listens to me... sadly 😂😂 [c001r1_1]
+Abigail: listen it's literally just fog... the pier is right there i swear 😅 [c001r1_2]
+[choice ack_p1_l]
+  > that is just fog abi
+Abigail: yeah i know... wait actually i think i see the lights coming [c001r1_3]
+
+:: c001_r2
+
+Maya: warm?? we're freezing out here and you call that warm... unreal 🫪 [c001r2_1]
+Maya: i'll send u the sunrise. totally grey, but still... [c001r2_2]
+
+:: c001_r3
+
+Beatrice: she packed last night, i saw her duffel [c001r3_1]
+Beatrice: she's here, just keeping to herself [c001r3_2]
+Jessica: Present [c001r3_3]
+
+:: ep1_pier_banter
+
+Jessica: made it down at 5:40. [m006_1]
+Jessica: checked the manifest twice already. [m006_2]
+[choice ack_p1_m]
+  > jess, did you get any sleep at all?
+Jessica: not really. coffee first. [m006_4]
+Maya: eat something too, jess. seriously [m006_5]
+Maya: my hair is already dead from this wet air [m006_7]
+Maya: look at it. won't lay flat no matter what [m006_8]
+Maya: i look like a literal dandelion, lol [m006_9]
+Abigail: wait, don't move a muscle, m [st_p1_003]
+Maya: abi no don't [st_p1_004]
+Maya: [image img_maya_pier_selfie.jpg] just pier gray everything out here [m009]
+[choice ack_p1_b]
+  > oh god it might actually float away 😂😂😂
+  > honestly the dandelion look works for you, m
+Abigail: see? total perfection [m009a_1]
+Abigail: messy, but cute 😅 [m009a_2]
+Maya: thanks?? that's literally not helping [m009a_4]
+Beatrice: maya you're freezing. put your jacket on [m009a_5]
+Maya: it's buried in my bag with the snacks [m009a_6]
+Abigail: everybody look, that has to be our boat [m009a_7]
+Abigail: [image img_abigail_boat_harbor.jpg] our ride 🛥️ everyone cross your fingers [m011]
+[choice ack_p1_c]
+  > that looks way too small for all four of you, abi
+Abigail: it's bigger up close i think 🤷‍♀️ [m011a_1]
+Maya: oops touched a rope sorry kai [m011a_2]
+Abigail: he saw u he's literally smirking [st_p1_005]
+Beatrice: hang on why are those crates completely blank [m011a_3]
+[choice ack_p1_n]
+  > not a single label?
+Beatrice: none at all i checked the ones right by us [m011a_5]
+Jessica: i'm too beat to stress over boxes right now. [m011a_6]
+Beatrice: still weird though [m011a_7]
+Jessica: kai said we're shoving off at eight right? [m011a_8]
+Jessica: can't miss it. seriously. [m011a_9]
+Maya: are u freezing jess? u keep gripping ur arms [m011a_12]
+Abigail: i'm freezing my hands are literally shaking too much to type [m011a_13]
+[choice c002]
+  > jess please eat something before we lose you  (set trust_jessica +1; goto c002_r1)
+  > bea did you actually read through that nda  (set trust_beatrice +1; goto c002_r2)
+
+:: c002_r1
+
+Jessica: i'll grab something on the boat, don't worry. [c002r1_1]
+Jessica: maya's got an endless supply of snacks anyway. she always does. [c002r1_2]
+
+:: c002_r2
+
+Beatrice: i read every word of it [c002r2_1]
+Beatrice: bags are packed too. do maya's protein bars count as actual rations? [c002r2_2]
+Jessica: definitely not. [c002r2_3]
+
+:: ep1_nda_talk
+
+Beatrice: read every single word of it [m016_1]
+Beatrice: i read the nda, by the way. while maya packed snacks [m016_1_alt]
+Beatrice: i read the nda by the way while maya packed snacks [m016_1]
+Beatrice: she brought three different kinds [m016_2]
+[choice ack_p1_o]
+  > Maya, snacks are not dinner
+Jessica: snacks count as dinner if you're this tired. [m016_3]
+Beatrice: i watched u sign it too, jess [m016_4]
+Abigail: wait, what does it actually say, bea? [m016_6]
+Beatrice: what happens if we touch the wrong things. it's terrifyingly detailed [m016_7]
+Maya: super comforting, bea. really. [m016_8]
+Beatrice: at least we've still got service here [m016_9]
+[choice ack_p1_p]
+  > I'm here, Bea
+Beatrice: keep talking. don't go offline [m017]
+Maya: keep us company for a few more minutes [m018]
+[choice ack_p1_k]
+  > text me when you dock
+  > send a photo from the boat
+~ Jessica reacts 👍
+~ Abigail reacts ❤️
+Abigail: we will. kai's waving us down [m019_1]
+Jessica: kai's got a family to get back to, abi. [m019_3]
+Jessica: Please leave the poor captain alone. [m019_4]
+Abigail: i was just looking. he's got kind eyes [m019_6]
+Maya: abi, he is literally standing right there [m019_7]
+Abigail: god... why is the water pitch black here [m019_9]
+Beatrice: it is just deep, abi [m019_10]
+Beatrice: we are getting on now. signal will probably cut out once we clear the harbour [m019_11]
+Maya: i will message as soon as we hit the dock [m019_12]
+[choice ack_p1_d]
+  > promise me
+  > be careful on the boat
+Maya: i promise. we dock first, then i text [m016_14]
+Maya: yeah i will. scout's honor [m016_14_alt]
+! Chloe (Sister): hey can u hear mom downstairs??
+Sister: she's making breakfast and calling for u [m023_3]
+Sister: she said get down here or she's eating ur share [m023_4]
+Sister: she made enough to feed the whole block again [st_p1_006]
+[choice c003]
+  > tell her i'm coming down! i was just finishing up with bea  (goto c003_r1)
+  > had my headphones on, what'd she say?  (goto c003_r2)
+
+:: c003_r1
+
+Sister: hurry up before she inhales the rest [c003r1_1]
+Sister: she will literally stare right at u and finish ur plate [c003r1_2]
+
+:: c003_r2
+
+Sister: yeah obviously [c003r2_1]
+Sister: headphones do not protect u from her, she'll just take it anyway [c003r2_2]
+
+:: ep1_sister_chat
+
+Sister: she needs her meds before noon, seriously don't forget [m025_1]
+Sister: also that island gig has literally zero contact info. that's sketchy as hell, right?? [m025_8]
+[choice c004]
+  > it's just private work stuff, chloe. go study  (set home_safe = true; goto c004_r1)
+  > i know. it's weird to me too  (set sister_suspicious = true; goto c004_r2)
+
+:: c004_r1
+
+Sister: fine, i'm opening my books. happy now?? [c004r1_1]
+Sister: just remember i told you so when things get weird over there [c004r1_2]
+
+:: c004_r2
+
+Sister: a boat to nowhere?? that is definitely not normal, come on [c004r2_1]
+Sister: ok, now i'm looking into it myself [c004r2_2]
+
+:: ep1_mom_ping
+
+Sister: send me the company name. i want to dig a little [m028_1]
+Sister: fine. mom first, pharmacy, don't forget [m028_alt_1]
+Sister: and don't tell mom i was snooping. she'll freak out [m028b_1]
+! Mom: Morning sweetheart ❤️
+Mom: Morning sweetheart ❤️ [m029_1]
+Mom: Did you sleep? Chloe says you were on your phone half the night. [m029_2]
+Mom: Has Beatrice texted? Tell me she got on that boat safely. You know how I worry about water. [m029_3]
+Mom: And Maya gets seasick. Tell her to sit in the middle of the boat. [m029_4]
+Mom: Oh, Maya left her blue scarf here again. I keep forgetting to give it back. [m029_5]
+[choice c005]
+  > she boarded, Mom. everyone is fine  (goto c005_r1)
+  > Bea is fine. if something is wrong, she'll be first to see it  (goto c005_r2)
+
+:: c005_r1
+
+Mom: thanks sweetie. finish up those pancakes before they're ruined. [c005r1_1]
+Mom: tell bea to ping us the second they hit shore. even just ok. [c005r1_2]
+
+:: c005_r2
+
+Mom: thanks, honey. [c005r2_1]
+Mom: she misses nothing. that's what scares me. [c005r2_2]
+
+:: ep1_mom_end
+
+Mom: have a good morning, honey. i'm downstairs if you need anything. [m031]
+Mom: and eat something. you always skip it. [m031_2]
+Mom: your refill is sitting right on the counter so you won't forget. [m031_3]
+Mom: and coffee doesn't count as breakfast, by the way. [st_p1_007]
+~ You reacts ❤️
+! Abigail: psst hey
+Abigail: psst hey [m032_1]
+Abigail: u free for a sec [m032_2]
+Abigail: don't say anything to the others, i'm hiding behind some crates [m032_3]
+Abigail: kai's steering. he's pretending he doesn't see me [m032_4]
+[choice ack_p1_q]
+  > stay there, then
+  > don't let Kai catch you
+Abigail: i'm staying put. we're halfway there now [m032_5]
+Abigail: water is so dark out here. can't see the bottom at all [m032_6]
+Abigail: jess is glued to her tablet. bea and maya are up front talking without me [m032_8]
+Abigail: jess brought three whole pens with her. who does that [m032_9]
+Abigail: maya keeps nodding at bea [m032_10]
+Abigail: she's just being polite, i can totally tell [st_p1_008]
+[choice c006]
+  > [locked · 15] take a photo of everyone on deck  (set trust_abigail +2; goto ep1_abigail_prem_photo)
+  > enjoy the ride, Abi. photos when you land  (set trust_abigail +1; goto ep1_abigail_normal)
+
+:: ep1_abigail_prem_photo
+
+Abigail: fine, one quick shot [m035_1]
+Abigail: gotta keep it on silent [m035_2]
+Abigail: wait, maya just moved [m035_3]
+Abigail: jess is gonna flip if she catches me [m035_4]
+Abigail: [image img_abigail_candid_deck.jpg] one sneaky pic coming up [m036]
+Abigail: see maya back there? she turned right away from them [m036a_1]
+Abigail: meanwhile jess and bea are going at it upfront [m036a_2]
+Abigail: phew, nobody noticed [m036a_3]
+Abigail: oh crap, look at that fog over the island. we are almost at the dock [m036a_4]
+(thought): Maya is turned away. Not looking at her phone. Looking at something else.
+
+:: ep1_abigail_normal
+
+Abigail: phone on silent, stacking up all the pics [m035_alt_1]
+Abigail: i'll dump the whole album once we're on solid ground [m035_alt_2]
+Abigail: hold on, the island's right there through the mist [m035_alt_3]
+Abigail: spot the wooden pilings up ahead [m035_alt_4]
+
+:: ep1_abigail_wrap
+
+Abigail: we're finally docking. back to the group chat [m037b_1]
+Abigail: phone is dying at 40 percent. totally forgot my power bank [m037b_2]
+[choice ack_p1_r]
+  > save your battery, Abi
+Abigail: okay, last photo then I'm saving it. we're actually here, look [m038_1]
+Maya: i feel so sick. please don't take a photo of me [m038_4]
+Beatrice: sit down here, maya. drop your bag [st_p1_009]
+Abigail: fine, no photo of you. but look at this place [m038_5]
+Abigail: [image img_island_compound_cliff.jpg] it's just concrete and glass jammed right into the cliff [m039]
+[choice ack_p1_e]
+  > is it warm inside?
+Jessica: no idea yet. I need food first. [m039a_1]
+Maya: hi kathy, is food anywhere near [m039a_6]
+Jessica: Lab tomorrow? [m039a_9]
+[choice ack_p1_s]
+  > are your rooms near each other?
+Beatrice: that's what I've been asking kathy [m039a_15]
+System: Kathy joined the group
+Kathy: hi everyone [m039a_18]
+Kathy: i'm kathy. sorry, was stuck at the front desk [m039a_19]
+Kathy: yes, the rooms are on the left wing. maya, are you alright [m039a_20]
+Beatrice: the choppy boat ride completely wrecked her [m039a_21]
+Kathy: just sit down for a minute. grab some water first [m039a_22]
+Kathy: wristbands are waiting at the desk. they'll unlock your doors [m039a_23]
+Kathy: keep em on please [m039a_24]
+Abigail: so it tracks us. totally normal [m039a_25]
+Kathy: ha. mainly it just unlocks the doors [m039a_26]
+[choice c007]
+  > hi kathy, i'm {player_name}  (set trust_kathy +1; goto c007_r1)
+  > kathy, maya needs water  (set trust_kathy -1; goto c007_r2)
+
+:: c007_r1
+
+Kathy: wait, who's this [c007r1_1]
+Beatrice: that's {player_name}. my cousin [c007r1_2]
+
+:: c007_r2
+
+Kathy: hang on, let's get water in her first. maya, stay put [c007r2_1]
+Maya: it's fine, kathy. {player_name} is just bea's cousin [c007r2_2]
+
+:: ep1_kathy_response
+
+Kathy: oh okay, hey there [m046_1]
+Kathy: my bad, didn't realize anyone else was linked in [m046_2]
+Kathy: right, makes sense [m046_alt_1]
+Kathy: hey, welcome in [m046_alt_2]
+Abigail: can i go snap some pics outside, kathy [m046a_1]
+Kathy: yeah. stay on the paths, don't cross the red markers. ground's super slick [m046a_2]
+Maya: she's totally gonna wipe out trying to get a shot lol [m046a_3]
+Jessica: pictures later. whatever, as long as Wing A matches the specs. [m046a_4]
+Jessica: four centrifuges, two freezers. checking today. [m046a_5]
+Kathy: text me first if she takes a tumble. i'll bring some tape [m046a_6]
+Kathy: lab work is tomorrow. today is about eating and finding your rooms [m046a_7]
+Jessica: beatrice can verify the inventory list for me though. [m046a_7a]
+Beatrice: i'm not her assistant anymore, kathy [m046a_8]
+Beatrice: i'm running the lab myself. jess knows that [m046a_9]
+Kathy: noted, consultant [m046a_10]
+Jessica: fine. consultant. sorry, just stress talking. [m046a_11]
+Jessica: can the reagent logs at least be accurate this time? [m046a_12]
+Jessica: last time, twelve vials missing. twelve. that's not a minor typo. [m046a_13]
+Beatrice: it was one vial, jess, not twelve. and that was six months ago on a supplier label, not mine [m046a_14]
+Beatrice: drop it already. every single time we work together u bring it up [m046a_15]
+Jessica: it's my name on the report when it tanks. i'm allowed to care [m046a_16]
+Beatrice: care all u want. just stop weaponizing it [m046a_17]
+Maya: guys please. we just got off that miserable boat [m046a_18]
+Maya: can we eat first? i'll genuinely lose it if u two keep going [m046a_19]
+Abigail: food sounds amazing. i'll put my camera away for five whole minutes [m046a_20]
+Abigail: okay maybe ten. no promises though [m046a_21]
+[choice c008]
+  > bea earned her spot, jess. let it go  (set trust_beatrice +1; set trust_jessica -1; goto c008_r1)
+  > jess is right. one bad label messes up the whole run  (set trust_jessica +1; set trust_beatrice -1; goto c008_r2)
+  > both of u knock it off. you're here to work, not bicker  (set trust_jessica +1; set trust_beatrice +1; goto c008_r3)
+
+:: c008_r1
+
+Beatrice: thanks, seriously [c008r1_1]
+Beatrice: i'm not her assistant anymore, wish she'd get that through her head [c008r1_2]
+
+:: c008_r2
+
+Jessica: thank you. look at that. [c008r2_1]
+Jessica: one wrong label tanks the whole test, that's all i'm saying. [c008r2_2]
+
+:: c008_r3
+
+Beatrice: yeah fine, you're right [c008r3_1]
+Beatrice: we can check logs later, let's just finish up [c008r3_2]
+
+:: ep1_afternoon_split
+
+Abigail: in my room. look at this window [m053_1]
+Abigail: huge window. sea's right there [m053_2]
+Abigail: [image photo_window_abigail_back.jpg] that's my window [m054]
+Maya: i'm next to bea. i can knock on her wall [m054a_1]
+Beatrice: please don't [m054a_2]
+Maya: who showers first? my hair needs help [m054a_3]
+Jessica: i just want lunch, then a nap. [m054a_4]
+Maya: food first, jess. then nap [m053_4]
+Maya: kathy, is there a hair dryer [m054a_5]
+Kathy: sorry, busy at the desk. showers are hot, don't worry [m054a_6]
+Abigail: lunch is soup and bread. actually good [m054a_7]
+Jessica: wake me after lunch. [m054a_8]
+Beatrice: set an alarm, jess [st_p1_011]
+Jessica: i will. [st_p1_012]
+Maya: i'm showering first, then getting more food. is there a hair dryer still?? [m054a_9]
+[choice ack_p1_f]
+  > Maya, shower first. save the hair  (goto ack_p1_f_r1)
+  > eat first, all of you  (goto ack_p1_f_r2)
+
+:: ack_p1_f_r1
+
+Maya: okay, shower first. hair emergency [ack_f_r1]
+
+:: ack_p1_f_r2
+
+Maya: fine, food first. then shower [ack_f_r2]
+
+:: ack_p1_f_end
+
+! Kai: hi it's kai
+Kai: hi, it's kai. abigail gave me this chat [m058_1]
+Beatrice: hang on, why is kai in here [m058_2]
+Kai: abigail said to message here if the weather shifts. my bad for jumping in [m058_3]
+Abigail: i snapped a pic of your boat, kai. looks ancient [m058_4]
+Kai: it is ancient. me too [m058_5]
+[choice c009]
+  > getting rough out there, kai?  (set trust_kai +1; goto c009_r1)
+  > sleepin on the boat tonight?  (goto c009_r2)
+
+:: c009_r1
+
+Kai: not terrible. just howling against the hull [c009r1_1]
+Kai: gonna go double check the fender lines in a bit [c009r1_2]
+
+:: c009_r2
+
+Kai: yeah, staying right here on the hull [c009r2_1]
+Kai: tiny bunk, loud water. sleep like a rock anyway [c009r2_2]
+
+:: ep1_kai_talk
+
+Maya: did u eat anything, kai? we saved u some soup [m060a_1]
+Kai: had a bite on the deck already. thanks tho, maya [m060a_2]
+Abigail: all the crates are cleared off [m060a_3]
+Kai: yeah, all off. heavy boxes today. my lower back is yelling at me [st_p1_013]
+Maya: get off your feet then. pretty sure there's tea on your boat [m060a_4]
+Kai: tea sounds amazing right now. kettle's waiting [m060a_5]
+[choice ack_p1_t]
+  > gloves for Abi. noted  (goto ack_p1_t_r1)
+  > text us if weather turns  (goto ack_p1_t_r2)
+
+:: ack_p1_t_r1
+
+Kai: good [ack_t_r1]
+
+:: ack_p1_t_r2
+
+Kai: will do [ack_t_r2]
+
+:: ack_p1_t_end
+
+Kai: wind is starting to howl a bit out here [m060a_10]
+Abigail: [image photo_abigail_sea.jpg] sending u a pic of the water, {player_name} [st_p1_014]
+Maya: that photo alone is giving me chills [m060a_12]
+Kai: chills are accurate. gonna need heavy coats tomorrow [m060a_13]
+Abigail: i'll keep shooting tomorrow, assuming my fingers don't fall off first [m060a_14]
+Kai: wear proper gloves, abigail. trust me on that [m060a_15]
+Kai: shoot me a message if u need the boat, alright [m060a_16]
+[choice ack_p1_g]
+  > is Jess awake yet?  (goto ack_p1_g_r1)
+  > text Jess, Maya  (goto ack_p1_g_r2)
+
+:: ack_p1_g_r1
+
+Beatrice: no. absolutely nothing [ack_g_r1]
+
+:: ack_p1_g_r2
+
+Maya: alright, messaging her now [ack_g_r2]
+
+:: ack_p1_g_end
+
+! Maya: jess u awake
+Maya: jess you up [m064_1]
+Maya: jess?? [m064_2]
+Beatrice: she asked us to wake her. that was an hour ago [m064_3]
+Abigail: probably crashed. wait, she's showing offline [m064_4]
+Abigail: bad joke. my bad, try again maya [m064_5]
+[choice ack_p1_u]
+  > text her again, Maya
+Maya: i did. like three times. zilch [m064_7]
+Beatrice: she headed to her quarters by herself, maya [m064_8]
+Maya: and she's still ghosting. that's what's freaking me out [m064_9]
+Abigail: maybe she tripped over some underground lab and ditched us [m064_16]
+Maya: abi, seriously [m064_17]
+Abigail: my bad. just panic talking [m064_18]
+[choice c010]
+  > ask Kathy, please  (goto c010_r1)
+  > she's probably asleep  (goto c010_r2)
+
+:: c010_r1
+
+Maya: kathy? jess still isn't picking up [c010r1_1]
+Kathy: at my desk. give me a second [c010r1_2]
+
+:: c010_r2
+
+Abigail: trying her line again [c010r2_1]
+Abigail: nothing. straight to voicemail [c010r2_2]
+
+:: ep1_jessica_returns
+
+Jessica: i'm here. my bad. [m069_1]
+Jessica: passed out. that's it. [m069_2]
+Beatrice: over an hour, jess [m069_3]
+Beatrice: maya was freaking out [m069_4]
+Jessica: i know. sorry, maya. [m069_5]
+Maya: jess!! ok, food now. i'm bringing soup [m069_10]
+Abigail: she lives. soup first, teasing u later [m069_14]
+Kathy: oh good. sorry, desk was crazy. jess, eat something [m069_15]
+Maya: ok. breathing again [st_p1_015]
+Jessica: soup first. then actually sleeping tonight. [m069_16]
+Jessica: lab tomorrow. need my brain to work. [m069_17]
+Beatrice: sleep then. i'll knock in the morning [m069_18]
+[choice ack_p1_h]
+  > back to your rooms, please  (goto ack_p1_h_r1)
+  > maya, hair photo or it didn't happen  (goto ack_p1_h_r2)
+
+:: ack_p1_h_r1
+
+Abigail: fine, fine, heading to bed. got the pic, don't worry [m075_1]
+
+:: ack_p1_h_r2
+
+Maya: showered. hair is better. i'm beat tho [m075_2]
+
+:: ack_p1_h_end
+
+Beatrice: wait, why is the door at the end of the hall locked [m075_3]
+Maya: don't go near it, bea [m075_4]
+Abigail: i'm not. heading back to my room right now [m075_5]
+Jessica: same. see u guys tomorrow. [m075_6]
+Kathy: long day, sorry. stay behind the red tape, alright? [m075_7]
+Beatrice: we stayed out of it. turned right back around. [st_p1_016]
+Kathy: curfew hits at ten. i'm dead tired, just lock your doors. [m075_8]
+! Abigail: everyone awake??
+Abigail: is anyone else awake? [m077_1]
+Abigail: i can't sleep. thought i heard wheels rolling out in the hall. [m077_2]
+Abigail: look, i managed to film right through the crack in the door. [m077_3]
+Abigail: [video vid_abigail_corrupted_01.mp4] [short clip: two men pushing a gurney past] [m084]
+Abigail: two guys. someone was strapped down. i swear they twitched. [m077_4]
+[choice c011]
+  > Abi, lock your door right now.  (goto c011_r1)
+  > send that clip to me again.  (goto c011_r2)
+
+:: c011_r1
+
+Abigail: locked it. not coming out [c011r1_1]
+Beatrice: good. don't move an inch [c011r1_2]
+
+:: c011_r2
+
+Abigail: on it. my hands won't stop shaking [c011r2_1]
+Maya: please don't send anything else [c011r2_2]
+
+:: ep1_abigail_night_clip
+
+Beatrice: abi where was that. what time [m079_1]
+Abigail: that corridor by the locked door. literally just now [m079_2]
+Jessica: abi it's late. i'm trying to sleep. [m079_3]
+Jessica: wait. did it actually move? [m079_4]
+Abigail: yeah. i saw it shift [m079_5]
+Maya: is that kathy?? [m079_6]
+System: Kathy is offline
+Beatrice: she's off shift. not answering [m079_7]
+Jessica: maya lock your door. [m079_8]
+Jessica: mine's already locked. [m079_9]
+Maya: stay in the chat with me please [m079_10]
+Abigail: i'm staying. nowhere else to go [m079_11]
+System: ⚠️ File is corrupted. Decryption Tool can fix the frame.
+Abigail: check these boat photos. look at maya sitting in the back [mm_p1_f2_msg_1]
+Abigail: [image img_abigail_exif_pack.jpg] boat photo, maya at the back [mm_p1_f2_img]
+Abigail: she was clutching her bag like that the entire ride [mm_p1_f2_msg2_1]
+[choice ack_p1_j]
+  > maya looks frozen there  (goto ack_p1_j_r1)
+  > send more boat photos  (goto ack_p1_j_r2)
+
+:: ack_p1_j_r1
+
+Abigail: she was so cold. i ended up giving her my gloves after [mm_p1_abi_01_1]
+
+:: ack_p1_j_r2
+
+Abigail: sending two more. fog's thick in every single one [mm_p1_abi_01_2]
+
+:: ack_p1_j_done
+
+System: MULTIMEDIA PACKAGE: rest of Part 1 open now.
+System: MULTIMEDIA PACKAGE: rest of Part 1 open now.
+Kathy: my desk today. keys and tea [mm_p1_f3_msg_1]
+Kathy: [image doc_kathy_rules_sheet.jpg] rules sheet on my desk, keys and a cup of tea [mm_p1_f3_img]
+Kathy: tea went cold again [mm_p1_f3_msg2_1]
+[choice ack_p1_i]
+  > Kathy, desk looks busy  (goto ack_p1_i_r1)
+  > thanks for looking after them  (goto ack_p1_i_r2)
+
+:: ack_p1_i_r1
+
+Kathy: non-stop out here. cold tea is part of the job description [mm_p1_kathy_01_1]
+
+:: ack_p1_i_r2
+
+Kathy: trying. they make it easy, mostly. [mm_p1_kathy_01_2]
+
+:: ack_p1_i_done
+
+Jessica: back at my desk already. don't judge me [mm_p1_f4_msg_1]
+Jessica: [image doc_jessica_prep_note.jpg] my desk, coffee and pens in a row [mm_p1_f4_img]
+Jessica: three pens. yes, i know it's a lot [mm_p1_f4_msg2_1]
+Maya: my sketchbook page from the boat [mm_p1_f5_msg_1]
+Maya: [image doc_maya_mockup_blue.jpg] sketchbook pier drawing, huge hair [mm_p1_f5_img]
+Maya: i drew my hair all wrong. it's way worse in real life [mm_p1_f5_msg2_1]
+Kai: kettle's stone cold now [mm_p1_kai_01_1]
+Kai: boat's tied down tight. checked it twice [mm_p1_kai_01_2]
+Kai: been a real long day [mm_p1_kai_01_3]

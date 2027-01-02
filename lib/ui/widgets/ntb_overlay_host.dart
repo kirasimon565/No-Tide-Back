@@ -3,13 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../engine/ntb_interpreter.dart' show InterpreterStatus;
 import '../../core/theme/app_typography.dart';
 import '../../providers/game_state_provider.dart';
+import '../../providers/language_provider.dart';
 import '../screens/episode_arrival_screen.dart';
 import '../screens/episode_download_screen.dart';
-import '../screens/hacking_tool_screen.dart';
+import '../screens/terminal_screen.dart';
+import 'common_widgets.dart';
+import 'floating_thought_overlay.dart';
+import 'glitch_effects.dart';
+import 'phone_navigator.dart';
+import 'subtitle_overlay.dart';
 
 /// App-level host for directives that reach past the current screen:
 /// `@fade_out` / `@fade_in`, `@show_text`, `@camera effect="glitch"`, and the
@@ -44,7 +51,9 @@ class NtbOverlayHost extends ConsumerStatefulWidget {
 /// Whether a title card is naming a chapter, so it gets the title-card colour.
 bool _namesAnEpisode(String text) {
   final String upper = text.toUpperCase();
-  return upper.contains('EPISODE') || upper.contains('SEASON FINALE');
+  return upper.contains('EPISODE') ||
+      upper.contains('ÉPISODE') ||
+      upper.contains('SEASON FINALE');
 }
 
 class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
@@ -58,6 +67,10 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   int _pushedSeq = 0;
   bool _pushing = false;
   Timer? _watchdog;
+
+  /// The incompatible-save plate, dismissed for this host's lifetime. A
+  /// fresh rise of the flag (or a remount on the next launch) re-arms it.
+  bool _incompatibleDismissed = false;
 
   void _handlePuzzle(HackingRequest puzzle, int seq) {
     if (_pushing || _pushedSeq == seq) return;
@@ -92,7 +105,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
               // The screen exists: whatever happens in the puzzle now is the
               // player's business, not the watchdog's.
               _watchdog?.cancel();
-              return HackingToolScreen(
+              return TerminalScreen(
                 puzzleId: puzzle.puzzleId,
                 difficulty: puzzle.difficulty,
                 targetFile: puzzle.targetFile,
@@ -135,6 +148,18 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     // reading another screen could therefore wait for a rebuild that never
     // came: the tool only ever appeared after a restart, which re-issues the
     // request from the save checkpoint.
+    // The incompatible-save plate re-arms whenever the flag rises. (The
+    // flag is already up before this host mounts on a cold launch, hence
+    // fireImmediately.)
+    ref.listenManual<bool>(
+      gameStateProvider.select((GameScreenState s) => s.saveIncompatible),
+      (bool? previous, bool next) {
+        if (next && previous != true && mounted) {
+          setState(() => _incompatibleDismissed = false);
+        }
+      },
+      fireImmediately: true,
+    );
     ref.listenManual<int>(
       gameStateProvider.select((GameScreenState s) => s.puzzleRequestSeq),
       (int? previous, int next) {
@@ -152,18 +177,45 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
   Widget build(BuildContext context) {
     NtbOverlayHost.debugBuilds++;
     final GameScreenState state = ref.watch(gameStateProvider);
+    final SubtitleFrame? frame = ref.watch(subtitleCaptionProvider);
+    final bool subtitlesOn = ref.watch(subtitlesEnabledProvider);
+    // Floating thoughts ride over the phone's root screens (home, inbox,
+    // notes); inside a conversation the script's own `@thought` bubbles
+    // are the thought presentation, so the float stays out of the chat.
+    final List<String> trackedStack =
+        ref.watch(phoneRouteObserverProvider).trackedStack;
+    final bool topIsChat =
+        trackedStack.isNotEmpty && trackedStack.last.startsWith('chat:');
 
     final Widget child = widget.child;
     // The chapter gate. A hand-off parks the run until this screen hands it back
     // (`beginEpisode`), so it is the one thing that must never be covered by a
     // route — the same lesson the puzzle push learned when it was owned by a screen.
+    final Widget routed = state.hallucinatingCharacter != null
+        ? HallucinationShake(child: child)
+        : child;
     return Stack(
       children: <Widget>[
-        Positioned.fill(child: child),
-        // The announcement comes first when both are set: a player who was away
-        // when the chapter landed is told it is here, and only then watches it
-        // assemble. One screen, two halves — there is no value in showing both.
-        if (state.arrivedEpisode != null)
+        Positioned.fill(child: routed),
+        // Both gates, in order: the chapter assembles first, then the
+        // arrival announcement, and only then does the run start talking.
+        // A player who finished the last episode watches the next one
+        // arrive before playing it — on the live hand-off just as on a
+        // cold update. `finishAssemble` lifts the first gate; dismissing
+        // the announcement (`beginArrival`) is the player's "begin".
+        if (state.openingEpisode != null)
+          Positioned.fill(
+            child: Material(
+              color: AppColors.bgVoid,
+              child: EpisodeAssembleScreen(
+                episodeNumber: state.openingEpisode!,
+                isNew: state.openingIsNew,
+                onDone: () =>
+                    ref.read(gameStateProvider.notifier).finishAssemble(),
+              ),
+            ),
+          )
+        else if (state.arrivedEpisode != null)
           Positioned.fill(
             child: Material(
               color: AppColors.bgVoid,
@@ -174,17 +226,6 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
                     ref.read(gameStateProvider.notifier).beginArrival(),
               ),
             ),
-          )
-        else if (state.openingEpisode != null)
-          Positioned.fill(
-            child: Material(
-              color: AppColors.bgVoid,
-              child: EpisodeAssembleScreen(
-                episodeNumber: state.openingEpisode!,
-                isNew: state.openingIsNew,
-                onDone: () => ref.read(gameStateProvider.notifier).beginEpisode(),
-              ),
-            ),
           ),
         if (state.cameraEffect != null)
           Positioned.fill(
@@ -192,6 +233,14 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
               child: _GlitchOverlay(effect: state.cameraEffect!),
             ),
           ),
+        // Episode 2 hallucination (spec §7): static wash over everything,
+        // the 0.3s tear on group→DM crossings, and floating thoughts (§9)
+        // over Home/Notes/Inbox alike. All pointer-transparent.
+        if (state.hallucinatingCharacter != null)
+          const Positioned.fill(child: HallucinationNoise()),
+        ScreenTearOverlay(seq: state.glitchTearSeq),
+        if (state.floatingThought != null && !topIsChat)
+          FloatingThoughtOverlay(thought: state.floatingThought!),
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedOpacity(
@@ -220,7 +269,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
                     ref.read(gameStateProvider.notifier).tapToContinue(),
                 child: Center(
                   child: Text(
-                    'tap to continue',
+                    context.tr('common.tap_to_continue'),
                     style: AppTypography.scriptHeading.copyWith(
                       fontSize: 26,
                       color: AppColors.accentTide,
@@ -230,6 +279,35 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
               ),
             ),
           ),
+        // Phase 3: the voice-note caption pill, bottom-centre,
+        // only while subtitles are on. Hosted here so it rides
+        // above every route, like the banners around it. The
+        // switcher crossfades 150ms per cue change (and in/out
+        // with play/pause), keyed by clip + cue so a new cue never
+        // pops in over the old one's box.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 150),
+              reverseDuration: const Duration(milliseconds: 150),
+              transitionBuilder: (Widget child, Animation<double> anim) =>
+                  FadeTransition(opacity: anim, child: child),
+              child: (frame == null || !subtitlesOn || frame.active == null)
+                  ? const SizedBox.shrink(
+                      key: ValueKey<String>('subtitle-none'),
+                    )
+                  : SubtitleCaption(
+                      key: ValueKey<String>(
+                        'subtitle-${frame.clipKey}-${frame.activeIndex}',
+                      ),
+                      text: frame.active!.text,
+                      speaker:
+                          frame.showSpeaker ? frame.active!.speaker : null,
+                      accent: frame.accent,
+                    ),
+            ),
+          ),
+        ),
         if (state.showTextBanner != null)
           Positioned.fill(
             child: IgnorePointer(
@@ -253,6 +331,84 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
                       color: _namesAnEpisode(state.showTextBanner!)
                           ? AppColors.accentCrimson
                           : AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        // The save on file does not map onto this program (the script
+        // changed under it, or it was written against another structure).
+        // No interpreter was started — guessing a line would scramble the
+        // chat — so the only honest moves are a fresh game or leaving the
+        // history to be read as it stands. Above every route, like the
+        // puzzle push, because a broken save must not hide behind a screen.
+        if (state.saveIncompatible && !_incompatibleDismissed)
+          Positioned.fill(
+            child: Material(
+              color: Colors.black.withValues(alpha: 0.78),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceCard,
+                        border: Border.all(color: AppColors.slateBorder),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Text(
+                            context.tr('save.incompatible.title'),
+                            style: AppTypography.scriptHeading.copyWith(
+                              fontSize: 20,
+                              color: AppColors.accentCrimson,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            context.tr('save.incompatible.body'),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 15,
+                              height: 1.45,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          ConsoleButton(
+                            label: context.tr('save.incompatible.reset'),
+                            premium: true,
+                            height: 50,
+                            onPressed: () {
+                              unawaited(
+                                ref
+                                    .read(gameStateProvider.notifier)
+                                    .startNewGame(),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 4),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => _incompatibleDismissed = true);
+                            },
+                            child: Text(
+                              context.tr('save.incompatible.later'),
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
