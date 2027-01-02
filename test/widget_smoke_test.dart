@@ -426,6 +426,68 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('entering a long thread lands on the newest bubble, not blank',
+        (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'group_island'),
+        store: offlineStore,
+      ));
+      await tester.pump(const Duration(milliseconds: 300));
+      final GameStateNotifier notifier = ProviderScope.containerOf(
+        tester.element(find.byType(ChatRoomScreen)),
+        listen: false,
+      ).read(gameStateProvider.notifier);
+
+      // Seed a long history: a few short early bubbles, then many tall
+      // ones. On a fresh entry the list has only laid out the short head,
+      // so its estimated extent undershoots the true bottom badly.
+      ChatMessage line(String id, String body, int seq) => ChatMessage(
+            scriptMessageId: id,
+            threadId: 'group_island',
+            senderId: 'maya',
+            messageType: MessageType.text,
+            bodyText: body,
+            sequenceOrder: seq,
+            inGameTimestamp: '1:00 AM',
+          );
+      for (int i = 0; i < 10; i++) {
+        notifier.onMessage(line('hist_s$i', 's$i', 8000 + i));
+      }
+      for (int i = 0; i < 80; i++) {
+        notifier.onMessage(
+          line('hist_l$i', 'long history line $i ${'word ' * 30}', 8100 + i),
+        );
+      }
+      notifier.onMessage(line(
+        'hist_last',
+        'the newest hidden line ${'word ' * 30}',
+        8200,
+      ));
+
+      // Leave and re-enter: a fresh State whose first build already has
+      // the full history — the entry path that used to strand the
+      // viewport mid-list (or past the end) until the player dragged.
+      await tester.pumpWidget(_host(
+        const SizedBox(),
+        store: offlineStore,
+      ));
+      await tester.pumpWidget(_host(
+        const ChatRoomScreen(threadId: 'group_island'),
+        store: offlineStore,
+      ));
+      for (int i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(find.textContaining('the newest hidden line'), findsOneWidget);
+      final ScrollPosition position =
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      expect(position.pixels, closeTo(position.maxScrollExtent, 1));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('bubbles: no sender name in DM bubbles, timestamp on every bubble',
         (WidgetTester tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 900));

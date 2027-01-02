@@ -111,10 +111,59 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         target,
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOut,
-      );
+      ).then((_) => _clampOverscroll());
     } else {
       _scrollController.jumpTo(target);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _clampOverscroll());
     }
+  }
+
+  /// A target taken from an estimated extent can land past the true end
+  /// of the list, leaving the viewport in blank space until the player
+  /// drags (a drag clamps the position, which is why scrolling "fixed"
+  /// it). Pull an out-of-range position back to the real bottom.
+  void _clampOverscroll() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final ScrollPosition position = _scrollController.position;
+    if (position.pixels > position.maxScrollExtent) {
+      position.jumpTo(position.maxScrollExtent);
+    }
+  }
+
+  /// First placement when entering a thread that already has history.
+  ///
+  /// A builder list's `maxScrollExtent` is an estimate until the tail has
+  /// been laid out: it extrapolates from the average height of the items
+  /// laid out so far, which on entry are the *oldest* bubbles. Animating
+  /// to that estimate strands the viewport mid-list — or past the end in
+  /// blank space. Jump instead, then re-jump on following frames: each
+  /// landing lays out the real tail, the estimate converges to the true
+  /// extent, and placement stops once a layout leaves the position
+  /// exactly on it. Bails out early if the player grabs the list.
+  void _snapToBottomOnEntry() {
+    int attempts = 0;
+    double lastTarget = -1;
+    void step() {
+      if (!mounted || !_scrollController.hasClients) return;
+      final ScrollPosition position = _scrollController.position;
+      if (attempts > 0 && position.pixels < lastTarget - 80) return;
+      final double target = position.maxScrollExtent;
+      position.jumpTo(target);
+      lastTarget = target;
+      attempts++;
+      if (attempts >= 8) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        final ScrollPosition settled = _scrollController.position;
+        if ((settled.maxScrollExtent - settled.pixels).abs() < 0.5 &&
+            attempts >= 2) {
+          return;
+        }
+        step();
+      });
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => step());
   }
 
   Future<void> _handlePremiumBudget(GameScreenState game) async {
@@ -201,6 +250,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
     if (messages.length != _lastMessageCount) {
       final bool grew = messages.length > _lastMessageCount;
+      // First content this State has seen: the player just entered a
+      // thread that already has history, so placement uses the
+      // converging entry snap rather than an animated guess.
+      final bool fromEmpty = _lastMessageCount == 0;
       // Decide from the position *before* the new bubble is laid out.
       final bool wasPinned = _pinnedToBottom;
       _lastMessageCount = messages.length;
@@ -208,7 +261,11 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           if (wasPinned) {
-            _scrollToBottom();
+            if (fromEmpty) {
+              _snapToBottomOnEntry();
+            } else {
+              _scrollToBottom();
+            }
           } else if (!_newMessageUnread) {
             setState(() => _newMessageUnread = true);
           }
