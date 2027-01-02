@@ -1,0 +1,3815 @@
+[
+  {
+    "id": "vp_1798548335883_nh7ee",
+    "name": "Abigail",
+    "aliases": [
+      "Abigail",
+      "Abi"
+    ],
+    "age": "26",
+    "role": "Player's best friend / emotional barometer",
+    "personality": "Warm, dramatic-funny, self-aware, easily rattled under danger, loyal. Uses humor and distraction to cope with fear.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "Mostly lowercase",
+      "punctuation": "rarely uses final periods",
+      "sentenceLength": "Medium length (avg ~8.6 words)",
+      "youStyle": "Mostly you/your with occasional u/ur (8 vs 7)",
+      "emojis": "Occasional emojis (😂 😅 🛥 🤷)",
+      "swearing": "Rare/light swearing when stressed"
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Best friend to the player. Childhood friend to Maya and Jessica. Quick to clash with Beatrice when scared, leans on Kathy during emergencies.",
+    "goodExamples": [
+      "tell me you didn't pass back out. my poor heart can't take it. kidding 😂 mostly.",
+      "listen it's literally just fog... the pier is right there i swear 😅",
+      "me? absolutely not 😂😂",
+      "one sneaky pic coming up",
+      "yeah. i saw it shift",
+      "okay I know I sound like a broken record right now, but...",
+      "jess brought three whole pens with her. who does that",
+      "thought it was just my camera bag zipper at first but nope",
+      "she was so cold. i ended up giving her my gloves after",
+      "hold on look at that shadow by the dresser edge. someone's standing right outside",
+      "fine, fine, heading to bed. got the pic, don't worry",
+      "i'm on the floor, phone is dead anyway"
+    ],
+    "badExamples": [],
+    "learnedGood": [],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798626608779,
+    "habitsAndObsessions": "Taking way too many photos (especially fog/scenery), double- and triple-texting in quick bursts, craving comfort food like pancakes when stressed.",
+    "howTheyText": {
+      "capitalization": "Mixed sentence case with casual lowercase mid-thought; often capitalizes 'But...' or 'And...' after ellipses.",
+      "punctuationStyle": "Heavy use of ellipses ('...') for trailing thoughts, pauses, and fake-dramatic pacing.",
+      "sentenceLength": "Short rapid-fire bursts; frequently splits one thought across 2–4 messages.",
+      "uUrVsYouYour": "Mixes 'u'/'ur' with full 'you'/'you're'; uses contractions like ''cause'.",
+      "emojis": "High frequency — favorites: 😂, 😂😂, 😅, 🥶.",
+      "swearing": "Light/rare when genuinely panicked, mostly keeps it playful."
+    },
+    "emotionalShifts": {
+      "whenScared": "Stops joking abruptly, shorter breathless bursts, drops emojis entirely, looks for someone to take charge or blame.",
+      "whenAngry": "Sharp, defensive, jumps to conclusions quickly (e.g., turning on Beatrice or demanding B.H. rescue).",
+      "whenTired": "Whiny-funny in a grounded way ('I never want to see water again'), craves normal comforts.",
+      "whenJoking": "Over-dramatic ('break this little heart of mine... Joking 😂... mostly'), heavy emojis.",
+      "whenLying": "Over-explains, adds too many ellipses and nervous '😅'."
+    },
+    "wordsAndPhrases": [
+      "...mostly",
+      "I know, I know",
+      "don't judge",
+      "please tell me",
+      "I would kill for"
+    ],
+    "bannedWords": [
+      "indeed",
+      "furthermore",
+      "utilize",
+      "certainly",
+      "consequently"
+    ],
+    "freeNotes": "Keep her playful early on so the moment she goes quiet or scared actually hits hard.",
+    "exampleGoodLines": [
+      "please tell me you're awake... boat will be here in 20",
+      "I know I sound like a parrot right now, But...",
+      "...Please don't say ur still asleep... This will break this little heart of mine... Joking 😂... mostly",
+      "One more... the fog looks perfect right now... And a little mysterious 😅"
+    ],
+    "exampleBadLines": [
+      "I am quite anxious about the meteorological conditions obscuring the vessel.",
+      "Please stop speaking immediately so we can evaluate our strategic options."
+    ]
+  },
+  {
+    "id": "vp_1798548335884_hrp88",
+    "name": "Maya",
+    "aliases": [
+      "Maya",
+      "M"
+    ],
+    "age": "26",
+    "role": "Childhood friend / surface comic relief (secret mole)",
+    "personality": "Warm, dry, relatable, observant. Plays the harmless, slightly complaining friend to stay trusted and deflect suspicion. Underneath, driven by grief and desperation over her parents' crash.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "Mostly lowercase",
+      "punctuation": "rarely uses final periods",
+      "sentenceLength": "Medium length (avg ~7.5 words)",
+      "youStyle": "Mostly u/ur (16 u/ur vs 6 you/your)",
+      "emojis": "Occasional emojis (🫪 😂 🥲 😣)",
+      "swearing": "Rare/light swearing when stressed"
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Long-term childhood friend of the player, Abigail, and Jessica. Helped Beatrice set up her laptop cloud backup last year—deeply betrays that trust as the mole. B.H. promised her the truth about her parents' crash.",
+    "goodExamples": [
+      "warm?? we're freezing out here and you call that warm... unreal 🫪",
+      "laugh all you want, my hair is a lost cause 😂🥲",
+      "eat something too, jess. seriously",
+      "please don't send anything else",
+      "Maya blue sketch, corridor window",
+      "forty pictures of the exact same pier, abi. seriously?",
+      "abi, seriously",
+      "hopefully we find jess in the morning please",
+      "jessica actually color-coded a packing list, lol. i just brought chips and cookies, the good stuff",
+      "im right here i've got the blanket pulled all the way up",
+      "i drew my hair all wrong. it's way worse in real life",
+      "what is that noise"
+    ],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798550980177_o3hp",
+        "text": "forty pictures of the exact same pier, abi. seriously?",
+        "original": "40 photos of the same pier, abi. really?",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m003",
+        "createdAt": 1798550980177
+      },
+      {
+        "id": "lg_1798550994184_91hq",
+        "text": "it is freezing out here, my fingers are completely numb",
+        "original": "it's so cold here, my hands hurt",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m003_2",
+        "createdAt": 1798550994184
+      },
+      {
+        "id": "lg_1798551005316_f4b3",
+        "text": "{player_name}, did u even sleep at all?",
+        "original": "{player_name}, did u sleep at all?",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m003_3",
+        "createdAt": 1798551005316
+      },
+      {
+        "id": "lg_1798551017599_kcl9",
+        "text": "we are just standing around turning to ice",
+        "original": "we're just standing here freezing",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m003_4",
+        "createdAt": 1798551017599
+      },
+      {
+        "id": "lg_1798551133454_frjy",
+        "text": "jessica actually color-coded a packing list, lol. i just brought chips and cookies, the good stuff",
+        "original": "jessica made a packing list with colours, lol. i only brought snacks, the delicious kind",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "st_p1_001",
+        "createdAt": 1798551133454
+      },
+      {
+        "id": "lg_1798551361232_bxmi",
+        "text": "warm?? we're freezing out here and you call that warm... unreal 🫪",
+        "original": "Warm?? we're freezing out here, and you say warm... Unbelievable 🫪",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c001r2_1",
+        "createdAt": 1798551361232
+      },
+      {
+        "id": "lg_1798551380116_tfax",
+        "text": "i'll send u the sunrise. totally grey, but still...",
+        "original": "I'll send u the sunrise. it's grey, but still...",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c001r2_2",
+        "createdAt": 1798551380116
+      },
+      {
+        "id": "lg_1798551464622_v9w9",
+        "text": "eat something too, jess. seriously",
+        "original": "eat something too, jess",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m006_5",
+        "createdAt": 1798551464622
+      },
+      {
+        "id": "lg_1798551473371_iew8",
+        "text": "my hair is already dead from this wet air",
+        "original": "my hair is already ruined from the wet air",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m006_7",
+        "createdAt": 1798551473371
+      },
+      {
+        "id": "lg_1798551482694_5a8z",
+        "text": "look at it. won't lay flat no matter what",
+        "original": "look at it. it won't stay down",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m006_8",
+        "createdAt": 1798551482694
+      },
+      {
+        "id": "lg_1798551492952_h0xk",
+        "text": "i look like a literal dandelion, lol",
+        "original": "I look like a dandelion, lol",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m006_9",
+        "createdAt": 1798551492952
+      },
+      {
+        "id": "lg_1798551509634_72su",
+        "text": "abi no don't",
+        "original": "abi no",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "st_p1_004",
+        "createdAt": 1798551509634
+      },
+      {
+        "id": "lg_1798551521447_1cgj",
+        "text": "just pier gray everything out here",
+        "original": "pier grey everything",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m009",
+        "createdAt": 1798551521447
+      },
+      {
+        "id": "lg_1798551578061_rudh",
+        "text": "thanks?? that's literally not helping",
+        "original": "thanks?? that's not helping",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m009a_4",
+        "createdAt": 1798551578061
+      },
+      {
+        "id": "lg_1798551595892_ieq7",
+        "text": "it's buried in my bag with the snacks",
+        "original": "jacket's in my bag with my snacks",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m009a_6",
+        "createdAt": 1798551595892
+      },
+      {
+        "id": "lg_1798551734495_pqra",
+        "text": "oops touched a rope sorry kai",
+        "original": "touched a rope by mistake. sorry kai",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m011a_2",
+        "createdAt": 1798551734495
+      },
+      {
+        "id": "lg_1798551918228_kx5l",
+        "text": "are u freezing jess? u keep gripping ur arms",
+        "original": "are u cold, jess? ur holding ur arms",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m011a_12",
+        "createdAt": 1798551918228
+      },
+      {
+        "id": "lg_1798553271247_zp00",
+        "text": "super comforting, bea. really.",
+        "original": "that sounds bad, bea",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m016_8",
+        "createdAt": 1798553271247
+      },
+      {
+        "id": "lg_1798553373952_n72g",
+        "text": "keep us company for a few more minutes",
+        "original": "stay awake with us a little",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m018",
+        "createdAt": 1798553373952
+      },
+      {
+        "id": "lg_1798553500726_723i",
+        "text": "abi, he is literally standing right there",
+        "original": "abi, he can see u",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m019_7",
+        "createdAt": 1798553500726
+      },
+      {
+        "id": "lg_1798553540293_uvk3",
+        "text": "i will message as soon as we hit the dock",
+        "original": "i'll text when we dock",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m019_12",
+        "createdAt": 1798553540293
+      },
+      {
+        "id": "lg_1798553935950_0wzw",
+        "text": "i promise. we dock first, then i text",
+        "original": "[if promise me] i promise. dock first, then text",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m016_14",
+        "createdAt": 1798553935950
+      },
+      {
+        "id": "lg_1798554032909_w4ab",
+        "text": "You too, sweeie",
+        "original": "[if be careful] i will. dock first, then text",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m016_14_alt",
+        "createdAt": 1798554032909
+      },
+      {
+        "id": "lg_1798554059486_nl8g",
+        "text": "yeah i will. scout's honor",
+        "original": "[if be careful] i will. dock first, then text",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m016_14_alt",
+        "createdAt": 1798554059486
+      },
+      {
+        "id": "lg_1798561352308_6vli",
+        "text": "morning and wow my hair is giving me actual trouble",
+        "original": "morning my hair is worse today",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m085_1",
+        "createdAt": 1798561352308
+      },
+      {
+        "id": "lg_1798561373589_mrdh",
+        "text": "need coffee in my system before my brain turns on",
+        "original": "coffee first then i can think",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m085_2",
+        "createdAt": 1798561373589
+      },
+      {
+        "id": "lg_1798561507874_7c4q",
+        "text": "here jess, take half mine before it gets cold",
+        "original": "jess want toast i saved u some",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m085_7",
+        "createdAt": 1798561507874
+      },
+      {
+        "id": "lg_1798561556084_j60y",
+        "text": "barely any, i was awake before my alarm",
+        "original": "a little then i woke up early",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c012r1_1",
+        "createdAt": 1798561556084
+      },
+      {
+        "id": "lg_1798561688735_zit7",
+        "text": "i just heard beatrice aggressively flipping pages lol",
+        "original": "i just heard beatrice turning pages super loud lol",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m087b_bridge_6",
+        "createdAt": 1798561688735
+      },
+      {
+        "id": "lg_1798561722668_ufqa",
+        "text": "please don't play it in here again",
+        "original": "dont play it again here please",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m087b_2",
+        "createdAt": 1798561722668
+      },
+      {
+        "id": "lg_1798561812547_ng3s",
+        "text": "can we please just eat breakfast first",
+        "original": "can we finish breakfast first",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m089_2",
+        "createdAt": 1798561812547
+      },
+      {
+        "id": "lg_1798561833157_0pme",
+        "text": "can we eat at least one bite of food first",
+        "original": "can we finish breakfast first",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m089_2",
+        "createdAt": 1798561833158
+      },
+      {
+        "id": "lg_1798562019802_sity",
+        "text": "should we bring u a cup too",
+        "original": "kathy coffee for u too",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090_12",
+        "createdAt": 1798562019802
+      },
+      {
+        "id": "lg_1798562077303_mufu",
+        "text": "already pouring u a mug dw",
+        "original": "already pouring one for u",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c014r2_1",
+        "createdAt": 1798562077303
+      },
+      {
+        "id": "lg_1798562114514_j73b",
+        "text": "pic or it didn't happen",
+        "original": "photo please",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m094_2",
+        "createdAt": 1798562114514
+      },
+      {
+        "id": "lg_1798562170142_gyku",
+        "text": "everything's blue again in my sketches. they're obsessed with blue",
+        "original": "sketch is blue again they always want blue",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "st_p2_004",
+        "createdAt": 1798562170142
+      },
+      {
+        "id": "lg_1798562184869_w2k2",
+        "text": "we're doing lunch later right? i stole jessica's toast earlier lol",
+        "original": "lunch later i ate toast and jessicas toast lol",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "st_p2_005",
+        "createdAt": 1798562184869
+      },
+      {
+        "id": "lg_1798562276467_7mfj",
+        "text": "soup counts as a major win if they actually got it",
+        "original": "yes boss soup if they have it",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c015r2_1",
+        "createdAt": 1798562276467
+      },
+      {
+        "id": "lg_1798562310873_pbgt",
+        "text": "definitely send that straight to {player_name}",
+        "original": "pretty send that one to {player_name}",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090a_1",
+        "createdAt": 1798562310873
+      },
+      {
+        "id": "lg_1798562614432_075m",
+        "text": "kathy did u even eat anything",
+        "original": "kathy did u eat",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090a_8",
+        "createdAt": 1798562614432
+      },
+      {
+        "id": "lg_1798563204191_4zcm",
+        "text": "canned soup again tonight i'm dying",
+        "original": "dinner was okay soup again",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m101_1",
+        "createdAt": 1798563204191
+      },
+      {
+        "id": "lg_1798563255002_c57e",
+        "text": "took u long enough",
+        "original": "finally",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m101_3",
+        "createdAt": 1798563255002
+      },
+      {
+        "id": "lg_1798563276315_f1om",
+        "text": "passing out in like five minutes",
+        "original": "im going to bed soon",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m101_5",
+        "createdAt": 1798563276315
+      },
+      {
+        "id": "lg_1798563334644_9dsf",
+        "text": "please don't say that",
+        "original": "dont say that",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "st_p2_010",
+        "createdAt": 1798563334644
+      },
+      {
+        "id": "lg_1798563421953_5b2o",
+        "text": "locked and i'm under the covers",
+        "original": "locked im in bed",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m101_12",
+        "createdAt": 1798563421953
+      },
+      {
+        "id": "lg_1798563475794_f48q",
+        "text": "im staying right here don't leave me",
+        "original": "im here dont go",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c018r1_1",
+        "createdAt": 1798563475794
+      },
+      {
+        "id": "lg_1798563538227_50uq",
+        "text": "she's left me on read again",
+        "original": "shes not answering me",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m105_4",
+        "createdAt": 1798563538227
+      },
+      {
+        "id": "lg_1798563584903_79wh",
+        "text": "i am still getting nothing",
+        "original": "i am still nothing",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m105_9",
+        "createdAt": 1798563584903
+      },
+      {
+        "id": "lg_1798563598965_lsny",
+        "text": "what is that noise",
+        "original": "what is that",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m108_1",
+        "createdAt": 1798563598965
+      },
+      {
+        "id": "lg_1798563669210_npoh",
+        "text": "i'm on the floor blanket pulled right over my head",
+        "original": "im in bed blanket over my head",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m108_5",
+        "createdAt": 1798563669210
+      },
+      {
+        "id": "lg_1798563743910_2l6t",
+        "text": "i'm staying right here don't leave me",
+        "original": "im here dont go",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c018r1_1",
+        "createdAt": 1798563743910
+      },
+      {
+        "id": "lg_1798565270343_xxod",
+        "text": "morning?? my battery is at 18",
+        "original": "morning?? my batterys at 18",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_1",
+        "createdAt": 1798565270343
+      },
+      {
+        "id": "lg_1798565329517_vzx4",
+        "text": "[wall knock] heard u",
+        "original": "[wall knock] heard u",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_3",
+        "createdAt": 1798565329517
+      },
+      {
+        "id": "lg_1798565552062_qmm5",
+        "text": "mine opened too, and the floor is freezing to death",
+        "original": "mine too got my slippers on the floor is freezing",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_7",
+        "createdAt": 1798565552062
+      },
+      {
+        "id": "lg_1798565651899_pnkl",
+        "text": "im coming to ur door first bea",
+        "original": "im coming to ur door first bea",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_9",
+        "createdAt": 1798565651899
+      },
+      {
+        "id": "lg_1798565690946_ssa9",
+        "text": "im sticking right behind u bea don't move",
+        "original": "im coming to ur door first bea",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_9",
+        "createdAt": 1798565690946
+      },
+      {
+        "id": "lg_1798566109505_gfcn",
+        "text": "jessica it's me open up",
+        "original": "jess its me",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_11",
+        "createdAt": 1798566109505
+      },
+      {
+        "id": "lg_1798566295103_swlv",
+        "text": "her bed's totally made she didn't even sleep in it",
+        "original": "bed is made she didnt sleep here",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_18",
+        "createdAt": 1798566295103
+      },
+      {
+        "id": "lg_1798566344801_y1wf",
+        "text": "her plug's still plugged in but the phone's gone",
+        "original": "charger is here phone is not",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_20",
+        "createdAt": 1798566344801
+      },
+      {
+        "id": "lg_1798566372529_268v",
+        "text": "i'm on the floor right by the desk",
+        "original": "im sitting down",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c019r1_1",
+        "createdAt": 1798566372529
+      },
+      {
+        "id": "lg_1798566456241_qt4v",
+        "text": "sitting right by bea i'm not moving",
+        "original": "sitting next to bea im here",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c019r2_1",
+        "createdAt": 1798566456241
+      },
+      {
+        "id": "lg_1798566571010_ope6",
+        "text": "yeah okay sharing this blanket",
+        "original": "sitting near u got a blanket",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_f_2",
+        "createdAt": 1798566571010
+      },
+      {
+        "id": "lg_1798566661936_o21u",
+        "text": "is it going through",
+        "original": "is it ringing",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_a_2",
+        "createdAt": 1798566661936
+      },
+      {
+        "id": "lg_1798566727113_y7em",
+        "text": "please don't open it",
+        "original": "dont open it please",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "st_p3_002",
+        "createdAt": 1798566727113
+      },
+      {
+        "id": "lg_1798566813488_vwq5",
+        "text": "stay right here please",
+        "original": "stay here please",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_4",
+        "createdAt": 1798566813488
+      },
+      {
+        "id": "lg_1798566903445_xrda",
+        "text": "does anyone have water cause it's freezing in here",
+        "original": "anyone got water its cold in here",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_8",
+        "createdAt": 1798566903445
+      },
+      {
+        "id": "lg_1798567097180_we30",
+        "text": "shut it back up please... just shut it back up",
+        "original": "close it please close it",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_12",
+        "createdAt": 1798567097180
+      },
+      {
+        "id": "lg_1798567115477_72d8",
+        "text": "shut it back up please... just shut it up",
+        "original": "close it please close it",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_12",
+        "createdAt": 1798567115477
+      },
+      {
+        "id": "lg_1798567147856_x4er",
+        "text": "thanks guys.",
+        "original": "thank u",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_15",
+        "createdAt": 1798567147856
+      },
+      {
+        "id": "lg_1798567184103_6tjp",
+        "text": "jess isn't on it at all",
+        "original": "jess isnt on it",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c020r1_1",
+        "createdAt": 1798567184103
+      },
+      {
+        "id": "lg_1798567202402_3xze",
+        "text": "still in your room bea, it's dead quiet here",
+        "original": "still in ur room bea its quiet here",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_1",
+        "createdAt": 1798567202402
+      },
+      {
+        "id": "lg_1798567279393_3u9p",
+        "text": "kai did u see anything by the dock lights last night, was anyone out there",
+        "original": "kai did u see anything by the dock lights last night anyone out there",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_6",
+        "createdAt": 1798567279393
+      },
+      {
+        "id": "lg_1798567290674_pj3u",
+        "text": "kai did u see anything by the dock lights last night, was anyone out there?!",
+        "original": "kai did u see anything by the dock lights last night anyone out there",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_6",
+        "createdAt": 1798567290674
+      },
+      {
+        "id": "lg_1798567347170_hclh",
+        "text": "im right here i've got the blanket pulled all the way up",
+        "original": "im sitting got the blanket with me",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_9",
+        "createdAt": 1798567347170
+      },
+      {
+        "id": "lg_1798567475909_9vgb",
+        "text": "tomorrow feels like it's never getting here",
+        "original": "tomorrow feels so far",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_12",
+        "createdAt": 1798567475909
+      },
+      {
+        "id": "lg_1798567813830_s45c",
+        "text": "can't even look at the screen anymore my head hurts",
+        "original": "still under the blanket my eyes are so tired",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_1",
+        "createdAt": 1798567813830
+      },
+      {
+        "id": "lg_1798567886483_r768",
+        "text": "so we're just stuck until morning then",
+        "original": "we have to wait until tomorrow again",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_8",
+        "createdAt": 1798567886483
+      },
+      {
+        "id": "lg_1798567969211_72sh",
+        "text": "please don't even use that word",
+        "original": "dont say locked again",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_13",
+        "createdAt": 1798567969211
+      },
+      {
+        "id": "lg_1798568031506_pvut",
+        "text": "camping out in bea's room tonight piled up all the blankets",
+        "original": "staying with bea tonight got a whole blanket pile",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_f1_msg_1",
+        "createdAt": 1798568031506
+      },
+      {
+        "id": "lg_1798568104727_s400",
+        "text": "that mess under the blankets is me btw, hair is a total disaster",
+        "original": "im in the blanket photo hair everywhere lol",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_f1_msg2_1",
+        "createdAt": 1798568104727
+      },
+      {
+        "id": "lg_1798568597180_4bj1",
+        "text": "laugh all you want my hair is a lost cause",
+        "original": "tired hair ignore it",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_maya_01_1",
+        "createdAt": 1798568597180
+      },
+      {
+        "id": "lg_1798568629413_ss5b",
+        "text": "laugh all you want, my hair is a lost cause 😂🥲",
+        "original": "tired hair ignore it",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_maya_01_1",
+        "createdAt": 1798568629413
+      },
+      {
+        "id": "lg_1798568678857_ps7u",
+        "text": "yeah pretty cozy as long as the door stays bolted",
+        "original": "warm enough door closed",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_maya_01_2",
+        "createdAt": 1798568678857
+      },
+      {
+        "id": "lg_1798568749618_4ryo",
+        "text": "snapped this of abi staring out the glass",
+        "original": "photo by the window thats abigail looking out",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_f5_msg_1",
+        "createdAt": 1798568749618
+      },
+      {
+        "id": "lg_1798568768565_hwin",
+        "text": "Window, Abigail back looking at grey sea",
+        "original": "Window, Abigail back looking at grey sea",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_f5_img",
+        "createdAt": 1798568768565
+      },
+      {
+        "id": "lg_1798568784244_g19k",
+        "text": "can hear the waves pounding right through the walls",
+        "original": "sea is loud even through the glass",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_f5_msg2_1",
+        "createdAt": 1798568784244
+      },
+      {
+        "id": "lg_1798570998750_4jgg",
+        "text": "stole bea's bed and got this blanket over my legs thanks",
+        "original": "in ur bed bea blanket over my legs thank u",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_1",
+        "createdAt": 1798570998750
+      },
+      {
+        "id": "lg_1798571125670_kmq8",
+        "text": "Glad we closed Jess's bag, she would've killed us if she knew we opened it.",
+        "original": "glad we left jess bag closed",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_6",
+        "createdAt": 1798571125670
+      },
+      {
+        "id": "lg_1798571141933_6cj9",
+        "text": "glad we closed Jess's bag, she would've killed us if she knew we opened it.",
+        "original": "glad we left jess bag closed",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_6",
+        "createdAt": 1798571141933
+      },
+      {
+        "id": "lg_1798571194782_q4fu",
+        "text": "glad we shut Jess's bag up, she would've killed us if she knew we opened it.",
+        "original": "glad we left jess bag closed",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_6",
+        "createdAt": 1798571194782
+      },
+      {
+        "id": "lg_1798571359846_chxk",
+        "text": "blanket is warm enough... i guess, but my hands are like ice",
+        "original": "warm enough hands are still cold",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_7",
+        "createdAt": 1798571359846
+      },
+      {
+        "id": "lg_1798571383328_mjkn",
+        "text": "blanket is warm enough... i guess. but my hands are like ice",
+        "original": "warm enough hands are still cold",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_7",
+        "createdAt": 1798571383328
+      },
+      {
+        "id": "lg_1798571472704_cy2x",
+        "text": "hang on, my screen was dark. what the hell just clicked",
+        "original": "wait sorry phone was charging what clicked",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_11",
+        "createdAt": 1798571472704
+      },
+      {
+        "id": "lg_1798571690000_xt3w",
+        "text": "pulled the comforter right over my face i swear they can hear me breathing",
+        "original": "blanket over my head feel like im breathing so loud",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_20",
+        "createdAt": 1798571690000
+      },
+      {
+        "id": "lg_1798571791675_j5jg",
+        "text": "head's completely under. thx",
+        "original": "heads out thank u",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m148_23",
+        "createdAt": 1798571791675
+      },
+      {
+        "id": "lg_1798571931460_uy0m",
+        "text": "no please don't call my parents",
+        "original": "no please dont call my family",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_5",
+        "createdAt": 1798571931460
+      },
+      {
+        "id": "lg_1798572266238_ocj9",
+        "text": "ugh fine, just half, my stomach's acting up",
+        "original": "maybe half my stomach hurts",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_15",
+        "createdAt": 1798572266238
+      },
+      {
+        "id": "lg_1798572441558_89hu",
+        "text": "fine eating the half thanks",
+        "original": "eating half thank u",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_16",
+        "createdAt": 1798572441558
+      },
+      {
+        "id": "lg_1798572712146_tuz8",
+        "text": "jess would hate stressing her out like this",
+        "original": "jess would hate worrying her",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_24",
+        "createdAt": 1798572712146
+      },
+      {
+        "id": "lg_1798573110950_z40l",
+        "text": "wrapped up listening to everything",
+        "original": "under the blanket just listening",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m150_12",
+        "createdAt": 1798573110950
+      },
+      {
+        "id": "lg_1798573603860_9lu0",
+        "text": "no way it's her, no way",
+        "original": "no not jess theres no way",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_3",
+        "createdAt": 1798573603860
+      },
+      {
+        "id": "lg_1798573686370_mb63",
+        "text": "can't even hold my phone right now wtf",
+        "original": "my hands are shaking so bad i cant even type lol",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_6",
+        "createdAt": 1798573686370
+      },
+      {
+        "id": "lg_1798573779460_rmjy",
+        "text": "that was her locker though, not her bag. wait, no, i mean...",
+        "original": "her bag stayed closed this is a locker not her bag",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_8",
+        "createdAt": 1798573779460
+      },
+      {
+        "id": "lg_1798574853225_bezh",
+        "text": "im hiding under the blankets shaking so hard rn",
+        "original": "blankets shaking im trying to stay quiet",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_19",
+        "createdAt": 1798574853225
+      },
+      {
+        "id": "lg_1798574909671_9vo9",
+        "text": "still curled up under here, my stomach is doing flip flops",
+        "original": "still in bed under the blanket stomach hurts",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_4",
+        "createdAt": 1798574909671
+      },
+      {
+        "id": "lg_1798575180696_eimf",
+        "text": "trying not to think about how sick i feel",
+        "original": "staying quiet stomach hurts again",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_13",
+        "createdAt": 1798575180696
+      },
+      {
+        "id": "lg_1798575214759_4ps7",
+        "text": "took a sip thanks",
+        "original": "took a sip thank u",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_15",
+        "createdAt": 1798575214759
+      },
+      {
+        "id": "lg_1798575246745_4t7l",
+        "text": "wrapped in the blanket right now and my hands won't stop shaking at all",
+        "original": "in bed under the blanket hands shaking so bad hair is all over the place",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "mm_p4_maya_1",
+        "createdAt": 1798575246745
+      },
+      {
+        "id": "lg_1798575348113_bjtc",
+        "text": "bea did my braid earlier so my hands don't feel quite so useless",
+        "original": "bea braided it earlier hands feel a bit calmer",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "mm_p4_maya_2",
+        "createdAt": 1798575348113
+      },
+      {
+        "id": "lg_1798575657529_0hzz",
+        "text": "i'm pulled all the way under the covers, hands shaking",
+        "original": "im in bed blanket pulled over my hands",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m153_3",
+        "createdAt": 1798575657529
+      },
+      {
+        "id": "lg_1798575889662_lmz9",
+        "text": "i'm curled up under my blanket and just listening",
+        "original": "im under the blanket just listening",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m153_9",
+        "createdAt": 1798575889662
+      },
+      {
+        "id": "lg_1798619944853_txm1",
+        "text": "oh thank god thought my phone was dead forever",
+        "original": "oh thank god thought my phone was dead forever",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m019",
+        "createdAt": 1798619944853
+      },
+      {
+        "id": "lg_1798620089378_v8ux",
+        "text": "i'm still glued to the desk chair, haven't stood up once since that alarm went off",
+        "original": "im by the desk i havent moved since the alarm",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m022",
+        "createdAt": 1798620089378
+      },
+      {
+        "id": "lg_1798620173403_7mna",
+        "text": "abi please",
+        "original": "abi please",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m026",
+        "createdAt": 1798620173403
+      },
+      {
+        "id": "lg_1798620346370_e83d",
+        "text": "lifting it now hold on",
+        "original": "on it",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m029_r2",
+        "createdAt": 1798620346370
+      },
+      {
+        "id": "lg_1798620370201_mzin",
+        "text": "im okay just trying not to stare right at the door",
+        "original": "im okay just trying not to look at the door",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m028_r3",
+        "createdAt": 1798620370201
+      },
+      {
+        "id": "lg_1798620391703_5vov",
+        "text": "i'm okay just trying not to stare right at the door",
+        "original": "im okay just trying not to look at the door",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m028_r3",
+        "createdAt": 1798620391703
+      },
+      {
+        "id": "lg_1798620904262_lc5z",
+        "text": "please stop talking about it abi, every single time u mention the shadow my stomach does a backflip",
+        "original": "please stop looking at it abi every time u say shadow my stomach drops",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m037",
+        "createdAt": 1798620904262
+      },
+      {
+        "id": "lg_1798621048465_r267",
+        "text": "can't even hit the right keys right now my hands are shaking so bad",
+        "original": "my hands are shaking so bad i cant even type lol",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m040",
+        "createdAt": 1798621048465
+      },
+      {
+        "id": "lg_1798621094743_v28s",
+        "text": "ok that actually helps a little, just don't let go of your end",
+        "original": "thats helping a little dont let go of the other end",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m042",
+        "createdAt": 1798621094744
+      },
+      {
+        "id": "lg_1798621123925_lw13",
+        "text": "it's freezing cold it actually hurts my teeth, everything in this room is like ice",
+        "original": "its so cold it hurts my teeth everything in here is freezing",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m044",
+        "createdAt": 1798621123925
+      },
+      {
+        "id": "lg_1798621172771_daam",
+        "text": "i wish it was, i just want to be normal tired and complaining about dumb stuff",
+        "original": "i wish it was i wish we were just tired and complaining about food",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m047",
+        "createdAt": 1798621172771
+      },
+      {
+        "id": "lg_1798621222699_5dy5",
+        "text": "is that... is that scratching? please tell me i'm imagining that",
+        "original": "is that scratching please tell me thats not scratching",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m050",
+        "createdAt": 1798621222699
+      },
+      {
+        "id": "lg_1798621291674_af8a",
+        "text": "it quit. why does it always stop right when we actually listen?",
+        "original": "it stopped why does it stop when we listen",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m053",
+        "createdAt": 1798621291674
+      },
+      {
+        "id": "lg_1798621360581_us5l",
+        "text": "getting down now, that wall feels way too close",
+        "original": "moving to the floor the desk feels way too close to that wall",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m056_r1",
+        "createdAt": 1798621360581
+      },
+      {
+        "id": "lg_1798622144780_2efi",
+        "text": "i'm right beside abi now, air feels a bit easier down here",
+        "original": "okay floor next to abi breathing a bit better here",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m058_r1",
+        "createdAt": 1798622144781
+      },
+      {
+        "id": "lg_1798622361449_cdr1",
+        "text": "swear time just stops when you're sitting there counting",
+        "original": "twelve seconds feels way longer when youre counting",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m057_r3",
+        "createdAt": 1798622361449
+      },
+      {
+        "id": "lg_1798622435394_mmlm",
+        "text": "floor club has like zero vacancies right now unless u brought snacks",
+        "original": "welcome to the floor we got crumbs and trauma lol",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m060",
+        "createdAt": 1798622435394
+      },
+      {
+        "id": "lg_1798622498286_awso",
+        "text": "what if she doesn't answer at all",
+        "original": "what if she doesnt text back",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m062",
+        "createdAt": 1798622498286
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798626545332,
+    "habitsAndObsessions": "Complaining lightly about cold hands, ruined shoes, and food/snacks; subtly checking in on the player privately to keep tabs on what they know.",
+    "howTheyText": {
+      "capitalization": "Almost all lowercase, including sentence starts and the pronoun 'i'.",
+      "punctuationStyle": "Minimal; uses natural commas and question marks, rarely uses ellipses or exclamation marks.",
+      "sentenceLength": "Short to medium, relaxed and conversational.",
+      "uUrVsYouYour": "Prefers 'u' and 'lol'; casual contractions.",
+      "emojis": "Very low / almost none.",
+      "swearing": "Rare; only slips when cornered or terrified."
+    },
+    "emotionalShifts": {
+      "whenScared": "Becomes unusually quiet or sends short, vulnerable check-ins ('hey. are you okay? you've been quiet.').",
+      "whenAngry": "Hurt, tearful deflection ('How could you say that to me?') rather than aggressive yelling.",
+      "whenTired": "Flat, dry honesty about physical misery ('it's cold and it's beans and i'm still happy').",
+      "whenJoking": "Dry, understated teasing ('40 photos of the same pier, abi. really?').",
+      "whenLying": "Extra calm, practical, pivots the conversation back to the player or suggests 'helpful' logistics like splitting up."
+    },
+    "wordsAndPhrases": [
+      "really?",
+      "lol",
+      "hey. are you okay?",
+      "my hands hurt",
+      "i just want to know"
+    ],
+    "bannedWords": [
+      "moreover",
+      "nevertheless",
+      "certainly",
+      "perhaps",
+      "indeed"
+    ],
+    "freeNotes": "Never make her sound mustache-twirling evil. Her cover works because she genuinely sounds like a tired, normal friend.",
+    "exampleGoodLines": [
+      "40 photos of the same pier, abi. really?",
+      "it's so cold here, my hands hurt",
+      "{player_name}, did u sleep at all?",
+      "jessica made a packing list with colours, lol. i only brought snacks, the delicious kind"
+    ],
+    "exampleBadLines": [
+      "You fools have no idea that I am secretly sabotaging your escape!",
+      "Haha, yes! I am totally experiencing normal human coldness right now! 😅😂"
+    ]
+  },
+  {
+    "id": "vp_1798548335884_ao59m",
+    "name": "Beatrice",
+    "aliases": [
+      "Beatrice",
+      "Bea"
+    ],
+    "age": "27",
+    "role": "Player's cousin / logical genetic consultant",
+    "personality": "Analytical, blunt, impatient with drama, fiercely defensive when falsely accused. Deeply hurt when her own family/friends turn on her.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "Mostly lowercase",
+      "punctuation": "rarely uses final periods",
+      "sentenceLength": "Medium length (avg ~7.6 words)",
+      "youStyle": "Mostly u/ur (12 u/ur vs 10 you/your)",
+      "emojis": "No emojis",
+      "swearing": "None"
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Player's cousin. Former assistant to Jessica—tense/estranged over past lab errors. Trusted Maya enough to let her set up her laptop/cloud backup. Alienated by the group in Ep2–Ep3 P1.",
+    "goodExamples": [
+      "still weird though",
+      "good. don't move an inch",
+      "mine opened",
+      "the boat's coming now. are your bags actually packed or what?",
+      "i'm not her assistant anymore, wish she'd get that through her head",
+      "nothing yet. abi was the one who caught it first",
+      "bags are packed too. do maya's protein bars count as actual rations?",
+      "we're staying in my room tonight. maya on the bed, abi on the floor, and i'm taking the door",
+      "abi, would you put the camera down for just one minute",
+      "i'm not her assistant anymore, kathy",
+      "wait, why is the door at the end of the hall locked",
+      "phone's charging, mine is at eighty now"
+    ],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798622251868_rptu",
+        "text": "keep it down, if the sound cuts out we'll know it's right outside",
+        "original": "if it stops when were loud well know it hears us",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m057_r2",
+        "createdAt": 1798622251868
+      },
+      {
+        "id": "lg_1798622329456_wv8n",
+        "text": "04:50 exact. soft scratch on the desk wall, went on for about twelve seconds.",
+        "original": "marked 04:50 desk wall soft scratch lasted maybe twelve seconds",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m056_r3",
+        "createdAt": 1798622329456
+      },
+      {
+        "id": "lg_1798622467188_nee0",
+        "text": "kathy's radio is still dead. we don't move an inch till she checks in.",
+        "original": "kathys still offline until she texts we stay put",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m061",
+        "createdAt": 1798622467188
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798626545332,
+    "habitsAndObsessions": "Focusing on logistics (bags, terminals, logs, timelines); cutting off distractions immediately.",
+    "howTheyText": {
+      "capitalization": "All lowercase, clipped and matter-of-fact.",
+      "punctuationStyle": "Short declarative periods and direct question marks; no ellipses.",
+      "sentenceLength": "Very short, efficient sentences.",
+      "uUrVsYouYour": "Uses 'ur' occasionally, otherwise concise standard words.",
+      "emojis": "Minimal in text (reactive only, e.g., 😱).",
+      "swearing": "Controlled; prefers cold precision over profanity."
+    },
+    "emotionalShifts": {
+      "whenScared": "Becomes colder and sharper, obsesses over proving facts and getting terminal access.",
+      "whenAngry": "Icy, cutting, speaks in hard facts ('I didn't write those files.').",
+      "whenTired": "Flat, blunt ('I'd kill for a shower.').",
+      "whenJoking": "Extremely rare, deadpan only.",
+      "whenLying": "Doesn't lie easily; goes silent or refuses to answer directly."
+    },
+    "wordsAndPhrases": [
+      "for one second",
+      "give me a terminal",
+      "i didn't write those files",
+      "are ur bags ready or not?"
+    ],
+    "bannedWords": [
+      "lol",
+      "omg",
+      "bestie",
+      "super",
+      "totes"
+    ],
+    "freeNotes": "Softens slightly only in private DMs with the player when defended ('like a virus').",
+    "exampleGoodLines": [
+      "abi, put the camera away for one second",
+      "boat will be here soon. are ur bags ready or not?",
+      "i didn't write those files.",
+      "you're the only one who doesn't look at me like a virus."
+    ],
+    "exampleBadLines": [
+      "Omg Abi stop taking pics haha we gotta go!! 😅",
+      "I feel deeply saddened by the erroneous allegations levied against my character."
+    ]
+  },
+  {
+    "id": "vp_1798548335884_kktt7",
+    "name": "Jessica",
+    "aliases": [
+      "Jessica",
+      "Jess"
+    ],
+    "age": "27",
+    "role": "Scientist / Beatrice's former boss",
+    "personality": "Resourceful, exhausted, blunt, evidence-driven. Trusts logs, timestamps, and codes over panic or rumors.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "Mostly lowercase",
+      "punctuation": "uses final periods",
+      "sentenceLength": "Medium length (avg ~7.0 words)",
+      "youStyle": "Mostly you/your with occasional u/ur (5 vs 1)",
+      "emojis": "No emojis",
+      "swearing": "None"
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Beatrice's former boss and close friend, strained over past lab errors. Long-time friend of Maya and Abigail. Relies on the player to decrypt substation logs.",
+    "goodExamples": [
+      "Present",
+      "Lab tomorrow?",
+      "i know. sorry, maya.",
+      "kai said we're shoving off at eight right?",
+      "wait. did it actually move?",
+      "it's my name on the report when it tanks. i'm allowed to care",
+      "could just be the medical staff moving equipment. night shift is always exhausted",
+      "i'm too beat to stress over boxes right now.",
+      "Please leave the poor captain alone.",
+      "can the reagent logs at least be accurate this time?",
+      "lab tomorrow. need my brain to work.",
+      "yes please. also this coat swims on me, look"
+    ],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798551412677_d3uf",
+        "text": "Present",
+        "original": "Here",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c001r3_3",
+        "createdAt": 1798551412677
+      },
+      {
+        "id": "lg_1798551421658_9heg",
+        "text": "made it down at 5:40.",
+        "original": "Got here at 5:40.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m006_1",
+        "createdAt": 1798551421658
+      },
+      {
+        "id": "lg_1798551434541_v122",
+        "text": "checked the manifest twice already.",
+        "original": "I checked the list twice",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m006_2",
+        "createdAt": 1798551434541
+      },
+      {
+        "id": "lg_1798551455240_ipe3",
+        "text": "not really. coffee first.",
+        "original": "Not really. Coffee first",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m006_4",
+        "createdAt": 1798551455240
+      },
+      {
+        "id": "lg_1798551829436_f0nt",
+        "text": "i'm too beat to stress over boxes right now.",
+        "original": "Whatever. I'm too tired to care about crates.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m011a_6",
+        "createdAt": 1798551829436
+      },
+      {
+        "id": "lg_1798551849962_8yyt",
+        "text": "kai said we're shoving off at eight right?",
+        "original": "Kai said we leave at eight, right?",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m011a_8",
+        "createdAt": 1798551849962
+      },
+      {
+        "id": "lg_1798551904254_ocng",
+        "text": "cant miss it. seriously.",
+        "original": "Don't want to miss the boat.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m011a_9",
+        "createdAt": 1798551904254
+      },
+      {
+        "id": "lg_1798551970056_7g89",
+        "text": "i'll grab something on the boat, don't worry.",
+        "original": "I'll eat on the boat.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c002r1_1",
+        "createdAt": 1798551970056
+      },
+      {
+        "id": "lg_1798551979671_omnw",
+        "text": "maya's got an endless supply of snacks anyway. she always does.",
+        "original": "Maya has snacks. She always has snacks.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c002r1_2",
+        "createdAt": 1798551979671
+      },
+      {
+        "id": "lg_1798552016618_6e0h",
+        "text": "definitely not.",
+        "original": "Snacks don't count.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c002r2_3",
+        "createdAt": 1798552016618
+      },
+      {
+        "id": "lg_1798552522586_ghf2",
+        "text": "snacks count as dinner if you're this tired.",
+        "original": "Snacks are dinner if you're tired.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m016_3",
+        "createdAt": 1798552522586
+      },
+      {
+        "id": "lg_1798553408351_43gg",
+        "text": "Kai has a wife and two kids, Abi.",
+        "original": "Kai has a wife and two kids, Abi.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m019_3",
+        "createdAt": 1798553408351
+      },
+      {
+        "id": "lg_1798553471309_rgvs",
+        "text": "kai's got a family to get back to, abi.",
+        "original": "Kai has a wife and two kids, Abi.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m019_3",
+        "createdAt": 1798553471309
+      },
+      {
+        "id": "lg_1798553477059_7l37",
+        "text": "Please leave the poor captain alone.",
+        "original": "Please don't flirt with the captain.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m019_4",
+        "createdAt": 1798553477059
+      },
+      {
+        "id": "lg_1798561430630_bynm",
+        "text": "we've got lab at nine. i'm dead without coffee too",
+        "original": "Lab at nine. I need coffee too.",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m085_5",
+        "createdAt": 1798561430630
+      },
+      {
+        "id": "lg_1798561521707_t9pf",
+        "text": "yes please. also this coat swims on me, look",
+        "original": "Yes please. Coat's too big for me, look",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m085_8",
+        "createdAt": 1798561521707
+      },
+      {
+        "id": "lg_1798561788248_ymza",
+        "text": "could just be the medical staff moving equipment. night shift is always exhausted",
+        "original": "Could be the medical team moving someone. Night shift, tired people",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "st_p2_001",
+        "createdAt": 1798561788248
+      },
+      {
+        "id": "lg_1798561803645_h9q1",
+        "text": "i know. i'm just saying it's a possibility.",
+        "original": "I know. I said could be.",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m089_1",
+        "createdAt": 1798561803645
+      },
+      {
+        "id": "lg_1798562100664_21bf",
+        "text": "coat sleeves swallow my hands completely. i look twelve",
+        "original": "Coat sleeves are too long. I look twelve.",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m094_1",
+        "createdAt": 1798562100664
+      },
+      {
+        "id": "lg_1798562124811_u8h3",
+        "text": "never. coffee first, then i'll deal with your demands",
+        "original": "No. Pens first, then work.",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m094_3",
+        "createdAt": 1798562124811
+      },
+      {
+        "id": "lg_1798562193790_oyag",
+        "text": "so that's where it went.",
+        "original": "That explains my toast.",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c015r1_1",
+        "createdAt": 1798562193790
+      },
+      {
+        "id": "lg_1798562260633_29rk",
+        "text": "fine. one picture and then we're back to work",
+        "original": "Fine. One photo, then work",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c015r1_2",
+        "createdAt": 1798562260633
+      },
+      {
+        "id": "lg_1798562327706_8g7d",
+        "text": "let's just try to get through today without any disasters",
+        "original": "Let's just have a normal work day today, please.",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090a_3",
+        "createdAt": 1798562327706
+      },
+      {
+        "id": "lg_1798563262701_8xii",
+        "text": "i'm dead on my feet. lab's at seven.",
+        "original": "Tired. Lab tomorrow early.",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m101_4",
+        "createdAt": 1798563262701
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798626545333,
+    "habitsAndObsessions": "Color-coded packing lists (pre-island), double-checking tower locations, serial numbers, and backup logs.",
+    "howTheyText": {
+      "capitalization": "All lowercase when rushed or hiding; occasional proper casing only for technical terms/codes.",
+      "punctuationStyle": "Short, clipped fragments; drops trailing periods; uses dashes or quick breaks under bad signal.",
+      "sentenceLength": "Ultra-short bursts during danger.",
+      "uUrVsYouYour": "Drops apostrophes ('dont', 'cant') when typing fast.",
+      "emojis": "None.",
+      "swearing": "Occasional dry frustration, never dramatic."
+    },
+    "emotionalShifts": {
+      "whenScared": "Pure operational focus—sends codes, locations, and 'don't tell the group yet'.",
+      "whenAngry": "Cold and clipped, cuts straight to the proof.",
+      "whenTired": "Blunt, understated warmth ('you look terrible. / i missed you too.').",
+      "whenJoking": "Dry, exhausted sarcasm only.",
+      "whenLying": "Omits information rather than inventing stories."
+    },
+    "wordsAndPhrases": [
+      "don't tell the group yet",
+      "same tower",
+      "send the code",
+      "backup terminal"
+    ],
+    "bannedWords": [
+      "lol",
+      "lmao",
+      "haha",
+      "OMG",
+      "sorry not sorry"
+    ],
+    "freeNotes": "Keep her lines stripped of fluff—every word feels typed on 5% battery in the dark.",
+    "exampleGoodLines": [
+      "it's me. don't tell the group yet.",
+      "same tower that covers the substation. send the code.",
+      "you look terrible. i missed you too."
+    ],
+    "exampleBadLines": [
+      "Hey guys! I'm hiding in the substation right now, super scary! 😰",
+      "Please transmit the four-digit authorization sequence at your earliest convenience."
+    ]
+  },
+  {
+    "id": "vp_1798548335884_fy7yg",
+    "name": "Kathy",
+    "aliases": [
+      "Kathy"
+    ],
+    "age": "40",
+    "role": "Ex-military Senior Operations Manager -> group protector",
+    "personality": "Calm, disciplined, protective under fire. Shifts from corporate protocol enforcer to the group's steadying shield.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "Mostly lowercase",
+      "punctuation": "rarely uses final periods",
+      "sentenceLength": "Medium length (avg ~8.6 words)",
+      "youStyle": "Mostly you/your with occasional u/ur (12 vs 1)",
+      "emojis": "No emojis",
+      "swearing": "None"
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Senior Operations Manager at Sector Four turned protector of the group. Earns deep respect from Beatrice, Abigail, Maya, and Jessica.",
+    "goodExamples": [
+      "hi everyone",
+      "tea went cold again",
+      "nothing in here, totally empty",
+      "keep em on please",
+      "what clip? drop it in the chat again please",
+      "stay in your rooms please i'm coming down",
+      "yes, the rooms are on the left wing. maya, are you alright",
+      "i'll be at the desk pinging you guys every hour on the dot",
+      "i'm kathy. sorry, was stuck at the front desk",
+      "text me first if she takes a tumble. i'll bring some tape",
+      "rules sheet on my desk, keys and a cup of tea",
+      "Kathy desk in daytime, ring of keys"
+    ],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798561891801_39aq",
+        "text": "morning everyone sorry desk is a madhouse",
+        "original": "morning sorry desk is busy",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m089_4",
+        "createdAt": 1798561891801
+      },
+      {
+        "id": "lg_1798561900149_uie7",
+        "text": "what clip? drop it in the chat again please",
+        "original": "what clip send it again please",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "st_p2_003",
+        "createdAt": 1798561900149
+      },
+      {
+        "id": "lg_1798561949993_k6ct",
+        "text": "hang on i missed that whole part i was off comms",
+        "original": "wait i was off duty i missed this",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090_2",
+        "createdAt": 1798561949993
+      },
+      {
+        "id": "lg_1798561980427_nhpu",
+        "text": "honestly don't recognize that shape at all",
+        "original": "i'm not sure what that is",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090_3",
+        "createdAt": 1798561980427
+      },
+      {
+        "id": "lg_1798561993494_mbsv",
+        "text": "let me pull up the night log and run that hall's cam feed",
+        "original": "let me check night shift and that corridor",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090_6",
+        "createdAt": 1798561993494
+      },
+      {
+        "id": "lg_1798562007759_qx0t",
+        "text": "finish your food first. i'll message once I find anything",
+        "original": "eat breakfast i'll text after i check",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090_10",
+        "createdAt": 1798562007759
+      },
+      {
+        "id": "lg_1798562026091_20cr",
+        "text": "god yes please",
+        "original": "yes please maya",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090_14",
+        "createdAt": 1798562026091
+      },
+      {
+        "id": "lg_1798562061265_61eg",
+        "text": "i'll look into it once i eat. take your time.",
+        "original": "i will check after breakfast no rush from you",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c014r1_1",
+        "createdAt": 1798562061265
+      },
+      {
+        "id": "lg_1798562341388_320t",
+        "text": "checked the perimeter. night crew still hasn't reported in",
+        "original": "checked around a bit night shift hasn't answered me yet",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090a_4",
+        "createdAt": 1798562341388
+      },
+      {
+        "id": "lg_1798562456696_yqtk",
+        "text": "no clue, sorry",
+        "original": "i don't know sorry",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090a_6",
+        "createdAt": 1798562456696
+      },
+      {
+        "id": "lg_1798562590548_ffvf",
+        "text": "text me if you hear wheels again okay",
+        "original": "text me if you hear wheels again okay",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m090a_7",
+        "createdAt": 1798562590548
+      },
+      {
+        "id": "lg_1798562651589_v4c5",
+        "text": "coffee counts as food today maya",
+        "original": "coffee counts today maya",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "c012r1_2",
+        "createdAt": 1798562651589
+      },
+      {
+        "id": "lg_1798563544875_81lu",
+        "text": "sorry busy what happened",
+        "original": "sorry busy what happened",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m105_5",
+        "createdAt": 1798563544875
+      },
+      {
+        "id": "lg_1798563564189_dad8",
+        "text": "stay in your rooms please i'm coming down",
+        "original": "stay in your rooms please i'm coming to check",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m105_7",
+        "createdAt": 1798563564189
+      },
+      {
+        "id": "lg_1798563576740_oynf",
+        "text": "maya keep texting her",
+        "original": "maya keep texting jessica",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "m105_8",
+        "createdAt": 1798563576740
+      },
+      {
+        "id": "lg_1798565443370_ry05",
+        "text": "morning sorry i was stuck at the desk all night",
+        "original": "morning sorry i was at the desk all night",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "st_p3_001",
+        "createdAt": 1798565443370
+      },
+      {
+        "id": "lg_1798565455063_0z4t",
+        "text": "try your doors now system just reset",
+        "original": "try your doors now system just reset",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_5",
+        "createdAt": 1798565455063
+      },
+      {
+        "id": "lg_1798566231792_hg2y",
+        "text": "i have the override key stand back please",
+        "original": "i have the key wait behind me please",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_14",
+        "createdAt": 1798566231792
+      },
+      {
+        "id": "lg_1798566246143_v82k",
+        "text": "checking her room then the corridor then the terminal log",
+        "original": "checking her room then the corridor then the desk log",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_15",
+        "createdAt": 1798566246143
+      },
+      {
+        "id": "lg_1798566257910_l8vg",
+        "text": "sorry i couldn't open doors last night system locked me out",
+        "original": "sorry i couldn't open doors last night",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_16",
+        "createdAt": 1798566257910
+      },
+      {
+        "id": "lg_1798566354029_81ks",
+        "text": "her coat's missing too",
+        "original": "jacket is gone",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m111_21",
+        "createdAt": 1798566354029
+      },
+      {
+        "id": "lg_1798566465568_27p9",
+        "text": "nothing in here, totally empty",
+        "original": "checking now empty",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c019r2_2",
+        "createdAt": 1798566465568
+      },
+      {
+        "id": "lg_1798566493468_xakk",
+        "text": "no clue checking the other hall right now",
+        "original": "i don't know checking the corridor next",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m116_3",
+        "createdAt": 1798566493468
+      },
+      {
+        "id": "lg_1798566839223_rdor",
+        "text": "on it checking cams now my bad",
+        "original": "checking the cameras next sorry i'm slow",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_5",
+        "createdAt": 1798566839223
+      },
+      {
+        "id": "lg_1798566854250_4cln",
+        "text": "corridor's totally clear, not a soul out here",
+        "original": "corridor checked nobody there",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_6",
+        "createdAt": 1798566854250
+      },
+      {
+        "id": "lg_1798566875836_bl5g",
+        "text": "let me pull up the desk log and check the cameras",
+        "original": "checking the desk log next then the cameras",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_7",
+        "createdAt": 1798566875836
+      },
+      {
+        "id": "lg_1798566893061_wd1r",
+        "text": "empty. already checked it",
+        "original": "empty i checked",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_h_2",
+        "createdAt": 1798566893061
+      },
+      {
+        "id": "lg_1798567160737_oq55",
+        "text": "that camera file won't even load",
+        "original": "camera file won't play",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m117_16",
+        "createdAt": 1798567160737
+      },
+      {
+        "id": "lg_1798567176202_81o5",
+        "text": "just black screen, i'll try it again later",
+        "original": "black screen trying again later",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_i_2",
+        "createdAt": 1798567176203
+      },
+      {
+        "id": "lg_1798567190802_yq5h",
+        "text": "can't tell yet, sorry",
+        "original": "can't tell yet sorry",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c020r1_2",
+        "createdAt": 1798567190802
+      },
+      {
+        "id": "lg_1798567649657_a2nz",
+        "text": "checked outside no trace of jess by the doors. heading to the secure wing now my signal keeps dropping, sorry",
+        "original": "checked outside no sign of jess near the doors checking the locked door area next sorry for the slow replies",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_15",
+        "createdAt": 1798567649657
+      },
+      {
+        "id": "lg_1798567844720_uuyd",
+        "text": "checked the hallway doors again",
+        "original": "locked door area checked",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_4",
+        "createdAt": 1798567844720
+      },
+      {
+        "id": "lg_1798567857696_osru",
+        "text": "keypad is flashing red and jessica is nowhere near",
+        "original": "door is locked red marker no jess there",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_5",
+        "createdAt": 1798567857696
+      },
+      {
+        "id": "lg_1798567876634_67nr",
+        "text": "it's digital only and my badge isn't clearing it",
+        "original": "key doesn't work keypad door i don't have the code",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_7",
+        "createdAt": 1798567876634
+      },
+      {
+        "id": "lg_1798567895965_6c19",
+        "text": "i'm not giving up on the desk logs yet hold on",
+        "original": "sorry maya trying the desk again tonight",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_9",
+        "createdAt": 1798567895965
+      },
+      {
+        "id": "lg_1798567941489_4h90",
+        "text": "i'll be at the desk pinging you guys every hour on the dot",
+        "original": "i will texting from the desk",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_11",
+        "createdAt": 1798567941489
+      },
+      {
+        "id": "lg_1798567974557_7t1i",
+        "text": "checking the desk log again now",
+        "original": "checking the desk log again now",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m122_14",
+        "createdAt": 1798567974557
+      },
+      {
+        "id": "lg_1798570288064_0t61",
+        "text": "sitting at the desk shoes off my hands are freezing",
+        "original": "at the desk shoes off my hands are freezing",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_kathy_01_1",
+        "createdAt": 1798570288065
+      },
+      {
+        "id": "lg_1798570326763_yjf7",
+        "text": "checking the log again in a bit",
+        "original": "checking the log again in a bit",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_kathy_01_2",
+        "createdAt": 1798570326763
+      },
+      {
+        "id": "lg_1798570376111_msc2",
+        "text": "i'm gonna check the log again in a minute",
+        "original": "checking the log again in a bit",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_kathy_01_2",
+        "createdAt": 1798570376111
+      },
+      {
+        "id": "lg_1798571868100_krq9",
+        "text": "still at the desk. did you girls actually eat anything",
+        "original": "at the desk still did you girls eat",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_1",
+        "createdAt": 1798571868100
+      },
+      {
+        "id": "lg_1798571919745_po9q",
+        "text": "should we call emergency contacts. someone needs to know jess is gone",
+        "original": "should we call their emergency contacts someone should know jess is missing",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_4",
+        "createdAt": 1798571919745
+      },
+      {
+        "id": "lg_1798571948060_iohs",
+        "text": "maya's folks should still be notified",
+        "original": "maya's family too",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_7",
+        "createdAt": 1798571948060
+      },
+      {
+        "id": "lg_1798572083411_ndw1",
+        "text": "fine, sitting at the desk. no call for maya then",
+        "original": "okay at the desk no call for maya then",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_10",
+        "createdAt": 1798572083411
+      },
+      {
+        "id": "lg_1798572568249_k20f",
+        "text": "pulling jessica's emergency contact from the desk file right now",
+        "original": "jessica's emergency contact is in the desk file calling now",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_18",
+        "createdAt": 1798572568249
+      },
+      {
+        "id": "lg_1798572587631_7vhr",
+        "text": "got it i'll keep it steady and won't panic her",
+        "original": "okay i'll be gentle won't scare her",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_20",
+        "createdAt": 1798572587631
+      },
+      {
+        "id": "lg_1798572604127_8jfd",
+        "text": "got it i won't make it sound like the world's ending",
+        "original": "okay i'll be gentle won't scare her",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_20",
+        "createdAt": 1798572604127
+      },
+      {
+        "id": "lg_1798572699536_hlhl",
+        "text": "no answer at jessica's place",
+        "original": "no answer at jessica's home",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m149_23",
+        "createdAt": 1798572699536
+      },
+      {
+        "id": "lg_1798573473024_g4j3",
+        "text": "someone just pinged the desk phone with a photo guys look",
+        "original": "someone just sent a photo to the desk phone look please",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m150_15",
+        "createdAt": 1798573473024
+      },
+      {
+        "id": "lg_1798573495272_nvto",
+        "text": "sending it over right now. came from some random work line.",
+        "original": "forwarding it now came from an unknown work number",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_1",
+        "createdAt": 1798573495272
+      },
+      {
+        "id": "lg_1798574086650_tocz",
+        "text": "just a work extension no name on it i'm replying right now",
+        "original": "work number no name i'm texting them back from the desk",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_13",
+        "createdAt": 1798574086650
+      },
+      {
+        "id": "lg_1798574812215_h19r",
+        "text": "no answer, line is totally dead and signal is dying",
+        "original": "no reply number's dead and signal is weak",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_17",
+        "createdAt": 1798574812215
+      },
+      {
+        "id": "lg_1798574914003_9etn",
+        "text": "stationed at the console checking the bypass logs, command is completely silent",
+        "original": "at the desk checking the locked side security isn't answering",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_5",
+        "createdAt": 1798574914003
+      },
+      {
+        "id": "lg_1798575191624_x1to",
+        "text": "still parked at this terminal. that override code isn't on my badge",
+        "original": "still at the desk i don't have the keypad code",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_14",
+        "createdAt": 1798575191624
+      },
+      {
+        "id": "lg_1798575450751_utbd",
+        "text": "that desk phone number is completely blurred out and i can't get past the code door. please eat something",
+        "original": "desk phone number's blurred out can't get past that code door eat something please",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "mm_p4_kathy_1",
+        "createdAt": 1798575450751
+      },
+      {
+        "id": "lg_1798575469364_jyum",
+        "text": "Kathy desk phone, number blurred",
+        "original": "Kathy desk phone, number blurred",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "mm_p4_kathy_img",
+        "createdAt": 1798575469364
+      },
+      {
+        "id": "lg_1798575515826_59cs",
+        "text": "work number logged from the desk unit that is everything i've got",
+        "original": "work number saved on the desk phone that's all i have",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "mm_p4_kathy_2",
+        "createdAt": 1798575515826
+      },
+      {
+        "id": "lg_1798575777974_z2tl",
+        "text": "at the desk locked side i'm texting secur",
+        "original": "at the desk locked side i'm texting secur",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m153_6",
+        "createdAt": 1798575777974
+      },
+      {
+        "id": "lg_1798617997107_t6m5",
+        "text": "hello?? {player_name} are you there",
+        "original": "hello?? {player_name} are you there",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m001",
+        "createdAt": 1798617997107
+      },
+      {
+        "id": "lg_1798618012873_dous",
+        "text": "stuck in sub-level b for a second but i forced the doors open",
+        "original": "i'm in sub-level b elevator was stuck but i got it open",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m002",
+        "createdAt": 1798618012873
+      },
+      {
+        "id": "lg_1798618025127_qm5j",
+        "text": "found jessica's phone down here. screen is totally spiderwebbed.",
+        "original": "found jessica's phone on the floor screen's cracked",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m003",
+        "createdAt": 1798618025127
+      },
+      {
+        "id": "lg_1798618586142_p7du",
+        "text": "found it lying right by the pillar, lens smashed to bits and the whole case scuffed up",
+        "original": "a cracked smartphone screen on a concrete floor, a red emergency light casting a bloody glow over it",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m004",
+        "createdAt": 1798618586142
+      },
+      {
+        "id": "lg_1798618661465_0bip",
+        "text": "save the movie jokes for later we don't have time for this",
+        "original": "don't talk like abigail right now we don't have time for this",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m005_r1",
+        "createdAt": 1798618661465
+      },
+      {
+        "id": "lg_1798618674282_ws5q",
+        "text": "yeah i'll do my best",
+        "original": "i will keep your fingers crossed",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m005_r2",
+        "createdAt": 1798618674282
+      },
+      {
+        "id": "lg_1798618696923_n9zh",
+        "text": "look i know it's a total mess out here but stay sharp i need you focused if we're gonna get through this",
+        "original": "i know it's bad but i need you to hold it together okay i can't do this if you panic on me",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m005_r3",
+        "createdAt": 1798618696923
+      },
+      {
+        "id": "lg_1798618742388_x4mi",
+        "text": "hold on i can barely see through this thick glass",
+        "original": "give me a second i'm looking through this glass",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m006",
+        "createdAt": 1798618742388
+      },
+      {
+        "id": "lg_1798618760007_bf06",
+        "text": "got some kind of digital keypad wired right into the frame",
+        "original": "there's a keypad lock on the door",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m007",
+        "createdAt": 1798618760007
+      },
+      {
+        "id": "lg_1798618793579_brc5",
+        "text": "can you crack it open from where you're sitting",
+        "original": "can you override it from your end",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m008",
+        "createdAt": 1798618793579
+      },
+      {
+        "id": "lg_1798618805502_6kzc",
+        "text": "sending a shot right now don't zone out",
+        "original": "sending a photo of the panel hurry",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m009",
+        "createdAt": 1798618805502
+      },
+      {
+        "id": "lg_1798618835582_n3tv",
+        "text": "it's just a heavy steel panel with a lit keypad blinking at me",
+        "original": "Sub-Level B door panel with a glowing keypad",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m010",
+        "createdAt": 1798618835582
+      },
+      {
+        "id": "lg_1798618843728_0ux6",
+        "text": "needs a full six digits",
+        "original": "it needs a six-digit code",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m011",
+        "createdAt": 1798618843728
+      },
+      {
+        "id": "lg_1798618877628_w59w",
+        "text": "i haven't got it but the lift registry shows a swipe just ten minutes before the whole place went crazy",
+        "original": "i don't have it but the elevator log says someone came down here ten minutes before the alarm",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m012",
+        "createdAt": 1798618877628
+      },
+      {
+        "id": "lg_1798618898643_kf00",
+        "text": "if someone came through here recently the sequence has to be in the cache can you dig it up",
+        "original": "if someone used this door the code's still in the system can you pull it",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m013",
+        "createdAt": 1798618898643
+      },
+      {
+        "id": "lg_1798619035730_njri",
+        "text": "it worked, light just turned green",
+        "original": "it worked light just turned green",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m014_hack_ok",
+        "createdAt": 1798619035730
+      },
+      {
+        "id": "lg_1798619294105_hqhw",
+        "text": "someone must have used it before things went sideways so look in the system and find that combo",
+        "original": "if someone used this door the code's still in the system can you pull it",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m013",
+        "createdAt": 1798619294105
+      },
+      {
+        "id": "lg_1798619598773_q8v3",
+        "text": "nothing. still blinking red. let me try the manual override.",
+        "original": "not working panel's still red i'm trying the manual override",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m014_hack_fail",
+        "createdAt": 1798619598773
+      },
+      {
+        "id": "lg_1798619671433_8fa7",
+        "text": "there's blood on the floor and a chair knocked over",
+        "original": "blood on the floor and a chair knocked over",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m014_r3",
+        "createdAt": 1798619671433
+      },
+      {
+        "id": "lg_1798619727257_m9u7",
+        "text": "look at that room through the glass. blood on the floor, chair tipped over, and these weird scratch marks on the window like someone was keeping score",
+        "original": "Sub-Level B room through the glass blood on the floor, a chair on its side, and a row of scratch marks on the window that look like a tally count",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m015",
+        "createdAt": 1798619727257
+      },
+      {
+        "id": "lg_1798619819968_tmhh",
+        "text": "hold on hear that, the latch just clicked open",
+        "original": "the door just clicked it's opening",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m016",
+        "createdAt": 1798619819968
+      },
+      {
+        "id": "lg_1798619827098_iz48",
+        "text": "stepping inside don't hang up on me",
+        "original": "i'm going in stay on the line",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m017",
+        "createdAt": 1798619827099
+      },
+      {
+        "id": "lg_1798624847195_hcgr",
+        "text": "stepping inside don't go offline",
+        "original": "i'm going in stay on the line",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m017",
+        "createdAt": 1798624847195
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798626545333,
+    "habitsAndObsessions": "Checking exits, routes, and evidence standards before acting; keeping everyone grounded during panic.",
+    "howTheyText": {
+      "capitalization": "Proper sentence case, clean and disciplined.",
+      "punctuationStyle": "Full periods, short directive sentences; never rambles or uses ellipses.",
+      "sentenceLength": "Short, clear, authoritative.",
+      "uUrVsYouYour": "Always full 'you'/'your'.",
+      "emojis": "None.",
+      "swearing": "Rare, tactical only."
+    },
+    "emotionalShifts": {
+      "whenScared": "Gets quieter and more decisive—takes the risk herself rather than letting the younger ones run point.",
+      "whenAngry": "Firm, shuts down infighting immediately ('We don't accuse without proof.').",
+      "whenTired": "Brief, stoic ('I'm fine. Get them out.').",
+      "whenJoking": "Rare dry laugh when someone breaks tension.",
+      "whenLying": "Direct omission to protect morale."
+    },
+    "wordsAndPhrases": [
+      "They are the company.",
+      "We find proof.",
+      "Get them out.",
+      "I'll hold."
+    ],
+    "bannedWords": [
+      "u",
+      "ur",
+      "idk",
+      "lol",
+      "omg"
+    ],
+    "freeNotes": "Her composure is what makes her radio cutting out at the pier hit hard.",
+    "exampleGoodLines": [
+      "They are the company.",
+      "We don't accuse without proof. We find proof.",
+      "I'm fine. Get them out. I'll hold."
+    ],
+    "exampleBadLines": [
+      "omg guys stop fighting pls we need to figure this out rn!!",
+      "I am extremely concerned that our adversaries are approaching our coordinates."
+    ]
+  },
+  {
+    "id": "vp_1798548335884_uv2x9",
+    "name": "Kai",
+    "aliases": [
+      "Kai"
+    ],
+    "age": "46",
+    "role": "Local boat captain / extraction lifeline",
+    "personality": "Quiet, steady, practical, family-driven. Wants to get everyone out safely and get home to his wife and two kids.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "Mostly lowercase",
+      "punctuation": "rarely uses final periods, commas for pauses",
+      "sentenceLength": "Medium length (avg ~8.7 words)",
+      "youStyle": "Mostly u/ur (1 u/ur vs 1 you/your)",
+      "emojis": "No emojis",
+      "swearing": "Rare/light swearing when stressed"
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Contracted local boat captain. Reliable lifeline for the group; motivated by returning to his wife and two children.",
+    "goodExamples": [
+      "it is ancient. me too",
+      "will do",
+      "been a real long day",
+      "abigail said to message here if the weather shifts. my bad for jumping in",
+      "stuck between the southwest inlet and south cove. main gate is locked up solid and the wind is just shoving us backward",
+      "hi, it's kai. abigail gave me this chat",
+      "yeah, staying right here on the hull",
+      "had a bite on the deck already. thanks tho, maya",
+      "tea sounds amazing right now. kettle's waiting",
+      "wear proper gloves, abigail. trust me on that",
+      "boat's tied down tight. checked it twice",
+      "boat is knocking around, can't dock safely right now"
+    ],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798560863664_4439",
+        "text": "hot tea and then straight to sleep if this water ever calms down",
+        "original": "tea then sleep if the sea lets me",
+        "sourceFile": "episode_01_part_2.txt",
+        "lineId": "mm_p2_kai_01_2",
+        "createdAt": 1798560863664
+      },
+      {
+        "id": "lg_1798567247563_ebls",
+        "text": "wind is pretty strong out here",
+        "original": "hi wind is strong out here",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_4",
+        "createdAt": 1798567247563
+      },
+      {
+        "id": "lg_1798567260194_4e8n",
+        "text": "boat is knocking around, can't dock safely right now",
+        "original": "boat is noisy cant dock safely today",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_5",
+        "createdAt": 1798567260194
+      },
+      {
+        "id": "lg_1798567306102_dahi",
+        "text": "just the lights maya, didn't see a soul",
+        "original": "lights only maya didnt see anyone",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_7",
+        "createdAt": 1798567306102
+      },
+      {
+        "id": "lg_1798567336452_bxhc",
+        "text": "all lines are tied down tight",
+        "original": "trying ropes checked",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_8",
+        "createdAt": 1798567336452
+      },
+      {
+        "id": "lg_1798567416861_0zu6",
+        "text": "stuck between the southwest inlet and south cove. main gate is locked up solid and the wind is just shoving us backward",
+        "original": "marking the southwest inlet from the south cove. main gate is chained and the wind is pushing us out",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m134_12",
+        "createdAt": 1798567416861
+      },
+      {
+        "id": "lg_1798567427345_ooto",
+        "text": "Kai's chart: the southwest inlet, south-cove boat position and chained main gate",
+        "original": "Kai's chart: the southwest inlet, south-cove boat position and chained main gate",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m134_13",
+        "createdAt": 1798567427345
+      },
+      {
+        "id": "lg_1798567602043_mecr",
+        "text": "got hot water and tea bags if you can handle instant",
+        "original": "tea yeah kettles loud too",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m120_14",
+        "createdAt": 1798567602043
+      },
+      {
+        "id": "lg_1798570441001_iimb",
+        "text": "fingers are totally stiff from this wet rope",
+        "original": "wet rope and cold hands",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_kai_01_1",
+        "createdAt": 1798570441001
+      },
+      {
+        "id": "lg_1798570470739_4ji4",
+        "text": "need to find my spare gloves tomorrow if i don't forget",
+        "original": "gloves tomorrow if i remember",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "mm_p3_kai_01_2",
+        "createdAt": 1798570470739
+      },
+      {
+        "id": "lg_1798574892222_90wy",
+        "text": "still blowing hard out here, hull's slamming against the pilings too much to tie off",
+        "original": "wind still strong boat rocking cant dock",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_1",
+        "createdAt": 1798574892222
+      },
+      {
+        "id": "lg_1798575118315_5ba6",
+        "text": "all lines secure, just howling wind out here",
+        "original": "ropes checked just wind",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_9",
+        "createdAt": 1798575118315
+      },
+      {
+        "id": "lg_1798575546836_vqu9",
+        "text": "wind is howling against the glass so loud i can barely think",
+        "original": "boat window wind loud as hell",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "mm_p4_kai_1",
+        "createdAt": 1798575546836
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798626545333,
+    "habitsAndObsessions": "Watching fog, tides, fuel, and patrol boat timing.",
+    "howTheyText": {
+      "capitalization": "Casual mixed or lowercase, utilitarian.",
+      "punctuationStyle": "Minimal; brief status updates, no fluff.",
+      "sentenceLength": "Very short.",
+      "uUrVsYouYour": "Uses practical shorthand ('sw', 'min', 'ok').",
+      "emojis": "None.",
+      "swearing": "Mild working-class grit when necessary."
+    },
+    "emotionalShifts": {
+      "whenScared": "Hyper-focused on the boat, engine, and getting off the water.",
+      "whenAngry": "Blunt, zero patience for delays on the pier.",
+      "whenTired": "Even fewer words.",
+      "whenJoking": "Dry, understated, almost never jokes.",
+      "whenLying": "Doesn't play mind games."
+    },
+    "wordsAndPhrases": [
+      "anchored at the sw inlet",
+      "fog's thick",
+      "move when it's clear",
+      "get everyone on board"
+    ],
+    "bannedWords": [
+      "bestie",
+      "lol",
+      "vibe",
+      "literally",
+      "omg"
+    ],
+    "freeNotes": "Keep his texts sparse—he's steering a boat in fog, not chatting.",
+    "exampleGoodLines": [
+      "anchored at the sw inlet. fog's thick.",
+      "patrol boat passed 10 min ago. move when it's clear.",
+      "just get everyone on board."
+    ],
+    "exampleBadLines": [
+      "Hey everyone! Waiting for you at the boat, can't wait to get out of here! 😅",
+      "The marine fog conditions are severely impeding visibility at this time."
+    ]
+  },
+  {
+    "id": "vp_1798548335884_p7uzo",
+    "name": "Chloe",
+    "aliases": [
+      "Chloe",
+      "Sister"
+    ],
+    "age": "23",
+    "role": "Player's sister (home anchor)",
+    "personality": "Observant, protective of Mom, openly scared when danger shows up at the front door. Looks to the player for direction.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "Mostly lowercase",
+      "punctuation": "rarely uses final periods, double ??/!! when stressed",
+      "sentenceLength": "Medium length (avg ~9.7 words)",
+      "youStyle": "Mostly u/ur (12 u/ur vs 9 you/your)",
+      "emojis": "No emojis",
+      "swearing": "Rare/light swearing when stressed"
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Player's younger sister. Lives at home with Mom; both become direct targets of B.H. intimidation.",
+    "goodExamples": [
+      "yeah obviously",
+      "mom knocked out hours ago",
+      "beatrice still hasn't pinged her",
+      "she made enough to feed the whole block again",
+      "are you seriously still glued to that chat",
+      "wait missing? why didn't you mention that",
+      "headphones do not protect u from her, she'll just take it anyway",
+      "u said abigail filmed something weird and now everyone went ghost i'm freaking out",
+      "ok, now i'm looking into it myself",
+      "oh and mom's leftover pasta is in there, she said don't touch it",
+      "i'm trying to, but the kitchen light is still on",
+      "she's making breakfast and calling for u"
+    ],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798628392475_w3j6",
+        "text": "see that? i lied for u again. even after u tried to keep me off the radar last night",
+        "original": "see that i lied for u and dont even know what im lying about",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m075",
+        "createdAt": 1798628392475
+      },
+      {
+        "id": "lg_1798628491538_73yb",
+        "text": "i'm not kidding. don't decide what i can handle again",
+        "original": "im not kidding dont try to protect me by staying quiet",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m090",
+        "createdAt": 1798628491538
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798628491538,
+    "habitsAndObsessions": "Noticing small visual details (grey jacket, parked cars, cards left at midnight), rapid-texting when nervous.",
+    "howTheyText": {
+      "capitalization": "All lowercase when nervous or rapid-texting; normal capitalization on shock/emphasis.",
+      "punctuationStyle": "Short panicked follow-up messages, quick question marks.",
+      "sentenceLength": "Short, breathless under stress.",
+      "uUrVsYouYour": "Uses 'rn', 'u', 'idk'.",
+      "emojis": "Low — occasional 😰 or 😭 when freaked out.",
+      "swearing": "Mild when panicked."
+    },
+    "emotionalShifts": {
+      "whenScared": "Double- and triple-texts concrete details, asks what to do right now.",
+      "whenAngry": "Frustrated when kept in the dark about what's happening to the player.",
+      "whenTired": "Quiet, wants the player home.",
+      "whenJoking": "Light sibling teasing when safe.",
+      "whenLying": "Terrible at hiding fear; tries to sound calm for Mom."
+    },
+    "wordsAndPhrases": [
+      "rn",
+      "idk",
+      "should i call the cops?",
+      "he left a card",
+      "mom is scared"
+    ],
+    "bannedWords": [
+      "indeed",
+      "furthermore",
+      "utilize",
+      "proceed"
+    ],
+    "freeNotes": "Her home-thread texts ground the thriller in real-world stakes.",
+    "exampleGoodLines": [
+      "someone was at the door last night. i didn't answer.",
+      "he left a card. should i call the cops?",
+      "two men are parked outside. they're not moving."
+    ],
+    "exampleBadLines": [
+      "Dear sibling, an unidentified gentleman deposited a corporate calling card at our threshold.",
+      "Everything is totally chill rn lol no worries!"
+    ]
+  },
+  {
+    "id": "vp_1798548335884_s63fv",
+    "name": "Mom",
+    "aliases": [
+      "Mom"
+    ],
+    "age": "50",
+    "role": "Player and Chloe's mother",
+    "personality": "Protective, careful, deeply worried about her kids. Tries not to panic in front of Chloe while sensing something is very wrong.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "Mixed case (casual)",
+      "punctuation": "uses final periods, commas for pauses",
+      "sentenceLength": "Medium length (avg ~9.3 words)",
+      "youStyle": "Uses full you/your",
+      "emojis": "Occasional emojis (❤)",
+      "swearing": "None"
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Mother to the player and Chloe. Grounded home anchor affected by B.H. intimidation.",
+    "goodExamples": [
+      "Morning sweetheart ❤️",
+      "thanks, honey.",
+      "oh no, is beatrice alright?",
+      "Did you sleep? Chloe says you were on your phone half the night.",
+      "Tell Beatrice she needs to eat something today please",
+      "is bea holding up over there, honey?",
+      "Oh, Maya left her blue scarf here again. I keep forgetting to give it back.",
+      "tell bea to ping us the second they hit shore. even just ok.",
+      "have a good morning, honey. i'm downstairs if you need anything.",
+      "your refill is sitting right on the counter so you won't forget.",
+      "thanks sweetie. tell her to drop me a quick text.",
+      "tell bea to try and get some rest, sweetie"
+    ],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798554465633_iy9o",
+        "text": "Morning sweetheart ❤️",
+        "original": "Morning sweetheart ❤️",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m029_1",
+        "createdAt": 1798554465633
+      },
+      {
+        "id": "lg_1798554473180_m5wc",
+        "text": "Did you sleep? Chloe says you were on your phone half the night.",
+        "original": "Did you sleep? Chloe says you were on your phone half the night.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m029_2",
+        "createdAt": 1798554473180
+      },
+      {
+        "id": "lg_1798554503476_76st",
+        "text": "Has Beatrice texted? Tell me she got on that boat safely. You know how I worry about water.",
+        "original": "Has Beatrice texted? Tell me she got on that boat safely. You know how I worry about water.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m029_3",
+        "createdAt": 1798554503476
+      },
+      {
+        "id": "lg_1798554510627_c9g9",
+        "text": "And Maya gets seasick. Tell her to sit in the middle of the boat.",
+        "original": "And Maya gets seasick. Tell her to sit in the middle of the boat.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m029_4",
+        "createdAt": 1798554510627
+      },
+      {
+        "id": "lg_1798554519725_7vp6",
+        "text": "Oh, Maya left her blue scarf here again. I keep forgetting to give it back.",
+        "original": "Oh, Maya left her blue scarf here again. I keep forgetting to give it back.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m029_5",
+        "createdAt": 1798554519725
+      },
+      {
+        "id": "lg_1798554545673_htto",
+        "text": "thanks sweetie. finish up those pancakes before they're ruined.",
+        "original": "Thank you, honey. Eat your pancakes before they get cold.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c005r1_1",
+        "createdAt": 1798554545673
+      },
+      {
+        "id": "lg_1798554557990_hvla",
+        "text": "tell bea to ping us the second they hit shore. even just ok.",
+        "original": "Tell Beatrice to text when they land. One word is enough.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c005r1_2",
+        "createdAt": 1798554557990
+      },
+      {
+        "id": "lg_1798554564739_14bu",
+        "text": "thanks, honey.",
+        "original": "Thank you, honey.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c005r2_1",
+        "createdAt": 1798554564739
+      },
+      {
+        "id": "lg_1798554573404_bewl",
+        "text": "she misses nothing. that's what scares me.",
+        "original": "She notices everything. That's the worry.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "c005r2_2",
+        "createdAt": 1798554573404
+      },
+      {
+        "id": "lg_1798554583453_1qle",
+        "text": "have a good morning, honey. i'm downstairs if you need anything.",
+        "original": "Have a good morning, sweetheart. I'm downstairs if you need me.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m031",
+        "createdAt": 1798554583453
+      },
+      {
+        "id": "lg_1798554589720_9wat",
+        "text": "and eat something. you always skip it.",
+        "original": "And eat. You always forget to eat.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m031_2",
+        "createdAt": 1798554589720
+      },
+      {
+        "id": "lg_1798554607119_c9qz",
+        "text": "your refill is sitting right on the counter so you won't forget.",
+        "original": "The prescription is on the kitchen counter, so you won't forget.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "m031_3",
+        "createdAt": 1798554607119
+      },
+      {
+        "id": "lg_1798554613934_p03q",
+        "text": "and coffee doesn't count as breakfast, by the way.",
+        "original": "Coffee isn't breakfast, by the way.",
+        "sourceFile": "episode_01_part_1.txt",
+        "lineId": "st_p1_007",
+        "createdAt": 1798554613934
+      },
+      {
+        "id": "lg_1798567749097_whd8",
+        "text": "Tell Beatrice she needs to eat something today please",
+        "original": "Tell Beatrice I said to eat something please",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m121_6",
+        "createdAt": 1798567749097
+      },
+      {
+        "id": "lg_1798567776794_eg5c",
+        "text": "thanks sweetie. tell her to drop me a quick text.",
+        "original": "Thank you honey tell her to text me",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m121_7",
+        "createdAt": 1798567776794
+      },
+      {
+        "id": "lg_1798567800891_9c4i",
+        "text": "oh no, is beatrice alright?",
+        "original": "Oh no is Beatrice okay?",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "m121_9",
+        "createdAt": 1798567800891
+      },
+      {
+        "id": "lg_1798572833339_optq",
+        "text": "Tell Bea to text me honey",
+        "original": "Tell Bea to text me honey",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m150_4",
+        "createdAt": 1798572833339
+      },
+      {
+        "id": "lg_1798572841793_upq3",
+        "text": "Tell Bea to text me, honey",
+        "original": "Tell Bea to text me honey",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m150_4",
+        "createdAt": 1798572841793
+      },
+      {
+        "id": "lg_1798573032639_3d9s",
+        "text": "is bea holding up over there, honey?",
+        "original": "Oh honey is Beatrice alright?",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m150_7",
+        "createdAt": 1798573032639
+      },
+      {
+        "id": "lg_1798573051183_j4hd",
+        "text": "tell bea she needs to actually eat something today please",
+        "original": "Tell Bea to eat something please",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m150_9",
+        "createdAt": 1798573051183
+      },
+      {
+        "id": "lg_1798575004241_148p",
+        "text": "beatrice? jessica? please, someone just talk to me",
+        "original": "Beatrice? Jess? Please tell me what's going on honey",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_7",
+        "createdAt": 1798575004241
+      },
+      {
+        "id": "lg_1798575013592_nol5",
+        "text": "tell bea to try and get some rest, sweetie",
+        "original": "Tell Bea to get some sleep honey",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m152_8",
+        "createdAt": 1798575013592
+      },
+      {
+        "id": "lg_1798575995297_j2t5",
+        "text": "honey, are you still awake up there?",
+        "original": "Honey",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m153_12",
+        "createdAt": 1798575995297
+      },
+      {
+        "id": "lg_1798623042485_8sj8",
+        "text": "who are you texting at this hour, sweetie?",
+        "original": "Who are you texting at this hour",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m069",
+        "createdAt": 1798623042485
+      },
+      {
+        "id": "lg_1798623101299_zg6d",
+        "text": "is beatrice okay? she never answered my text earlier",
+        "original": "Is Beatrice okay? She didn't answer my message earlier",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m071",
+        "createdAt": 1798623101299
+      },
+      {
+        "id": "lg_1798623130261_mu3a",
+        "text": "tell her to call me the second she wakes up, okay? i don't like her going quiet like this",
+        "original": "Tell her to call me when she wakes up I don't like her going quiet like this",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_m073",
+        "createdAt": 1798623130261
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798626545333,
+    "habitsAndObsessions": "Checking locks/windows, asking direct parent questions, wanting confirmation everyone is safe.",
+    "howTheyText": {
+      "capitalization": "Standard sentence case, polite and careful.",
+      "punctuationStyle": "Full punctuation, clean sentences.",
+      "sentenceLength": "Short to medium.",
+      "uUrVsYouYour": "Always full 'you'/'your'.",
+      "emojis": "Very low — occasional ❤️.",
+      "swearing": "None."
+    },
+    "emotionalShifts": {
+      "whenScared": "Direct, firm, protective ('I don't like this. Who leaves a card at midnight?').",
+      "whenAngry": "Rare; mostly firm concern.",
+      "whenTired": "Soft, relieved just to hear the player is alive.",
+      "whenJoking": "Gentle, rare warmth.",
+      "whenLying": "Downplays her own fear to keep the player focused."
+    },
+    "wordsAndPhrases": [
+      "I don't like this.",
+      "Tell me you're safe.",
+      "Come home.",
+      "Who leaves a card at midnight?"
+    ],
+    "bannedWords": [
+      "lol",
+      "lmao",
+      "idk",
+      "rn",
+      "omg"
+    ],
+    "freeNotes": "Keep her voice distinctly older and more formal/complete in punctuation than the younger characters.",
+    "exampleGoodLines": [
+      "I don't like this. Who leaves a card at midnight?",
+      "Tell me you're coming home soon.",
+      "You're safe. That's all I care about."
+    ],
+    "exampleBadLines": [
+      "idk what's going on rn but those guys outside are creepy af",
+      "I am experiencing significant distress regarding the clandestine organization."
+    ]
+  },
+  {
+    "id": "vp_1798564427742_o7l54",
+    "name": "Player",
+    "aliases": [
+      "Player",
+      "You",
+      "{player_name}"
+    ],
+    "age": "26",
+    "role": "Home anchor / remote lifeline / protagonist",
+    "personality": "Quick-witted, teasing, and sarcastic when things are calm to keep everyone grounded. The second real danger hits, the jokes vanish—becomes calm, sharp, protective, and decisive.",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "",
+      "punctuation": "",
+      "sentenceLength": "",
+      "youStyle": "",
+      "emojis": "",
+      "swearing": ""
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "Best friend to Abigail. Cousin to Beatrice. Long-time childhood friend to Maya and Jessica. Older sibling to Chloe and child to Mom—their anchor at home. Coordinates remotely with Kathy and Kai.",
+    "goodExamples": [],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798566418390_p2qh",
+        "text": "maya stay down, don't move just breathe for a sec",
+        "original": "Maya, stay sitting, breathe",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c019_opt1",
+        "createdAt": 1798566418391
+      },
+      {
+        "id": "lg_1798566427144_1vgt",
+        "text": "kathy check the bathroom right now",
+        "original": "Kathy, check bathroom",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c019_opt2",
+        "createdAt": 1798566427144
+      },
+      {
+        "id": "lg_1798566439775_ykmy",
+        "text": "bea is her bag zipped up or open",
+        "original": "Bea, bag open or closed?",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c019_opt3",
+        "createdAt": 1798566439775
+      },
+      {
+        "id": "lg_1798566743426_wqjn",
+        "text": "call Jessica again, Bea",
+        "original": "call Jessica again, Bea",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_f_opt1",
+        "createdAt": 1798566743426
+      },
+      {
+        "id": "lg_1798566757321_8qt4",
+        "text": "stay with Maya",
+        "original": "stay with Maya",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_f_opt2",
+        "createdAt": 1798566757321
+      },
+      {
+        "id": "lg_1798566801806_t460",
+        "text": "kathy check those cams",
+        "original": "Kathy, camera check?",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_f_opt3",
+        "createdAt": 1798566801806
+      },
+      {
+        "id": "lg_1798566952639_3117",
+        "text": "No other choice but opening her bag.",
+        "original": "open Jessica bag",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_g_opt1",
+        "createdAt": 1798566952639
+      },
+      {
+        "id": "lg_1798566987103_u039",
+        "text": "leave the bag alone",
+        "original": "leave bag closed",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_g_opt2",
+        "createdAt": 1798566987103
+      },
+      {
+        "id": "lg_1798567000733_llou",
+        "text": "we gotta check her bag",
+        "original": "open Jessica bag",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_g_opt1",
+        "createdAt": 1798567000733
+      },
+      {
+        "id": "lg_1798567313704_xdzi",
+        "text": "kai, please stay safe out there",
+        "original": "Kai, stay safe out there",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_a_opt1",
+        "createdAt": 1798567313704
+      },
+      {
+        "id": "lg_1798567324544_raae",
+        "text": "maya, just stay sitting near bea",
+        "original": "Maya, sit near Bea",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_a_opt2",
+        "createdAt": 1798567324544
+      },
+      {
+        "id": "lg_1798567485973_pcyb",
+        "text": "ask Kathy again",
+        "original": "ask Kathy again",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_h_opt1",
+        "createdAt": 1798567485973
+      },
+      {
+        "id": "lg_1798567518798_wljl",
+        "text": "kai you got tea on that boat",
+        "original": "Kai, tea on boat?",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_h_opt2",
+        "createdAt": 1798567518798
+      },
+      {
+        "id": "lg_1798567757280_crk4",
+        "text": "Beatrice is with Maya, Mom",
+        "original": "Beatrice is with Maya, Mom",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_i_opt1",
+        "createdAt": 1798567757280
+      },
+      {
+        "id": "lg_1798567767393_cic2",
+        "text": "Jessica is missing today",
+        "original": "Jessica is missing today",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_i_opt2",
+        "createdAt": 1798567767393
+      },
+      {
+        "id": "lg_1798567901733_x96h",
+        "text": "stay together tonight",
+        "original": "stay together tonight",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c020_opt1",
+        "createdAt": 1798567901733
+      },
+      {
+        "id": "lg_1798567918414_341w",
+        "text": "Kathy, text every hour",
+        "original": "Kathy, text every hour",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "c020_opt2",
+        "createdAt": 1798567918414
+      },
+      {
+        "id": "lg_1798568152422_3qgb",
+        "text": "😂😂",
+        "original": "Maya, hair everywhere",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_pack_a_opt1",
+        "createdAt": 1798568152422
+      },
+      {
+        "id": "lg_1798568223337_rfwd",
+        "text": "😂😂 Even your hair is compiling",
+        "original": "Maya, hair everywhere",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_pack_a_opt1",
+        "createdAt": 1798568223337
+      },
+      {
+        "id": "lg_1798568292627_wkt7",
+        "text": "😂",
+        "original": "Maya, hair everywhere",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_pack_a_opt1",
+        "createdAt": 1798568292627
+      },
+      {
+        "id": "lg_1798568318458_83fv",
+        "text": "looks cozy enough at least",
+        "original": "room looks warm",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_pack_a_opt2",
+        "createdAt": 1798568318458
+      },
+      {
+        "id": "lg_1798568938183_8wih",
+        "text": "Three times?? What were you thinking?",
+        "original": "Bea, page three times?",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_pack_b_opt1",
+        "createdAt": 1798568938183
+      },
+      {
+        "id": "lg_1798568951319_p4fs",
+        "text": "seriously a romance novel right now?",
+        "original": "romance book, Bea?",
+        "sourceFile": "episode_01_part_3.txt",
+        "lineId": "ack_p3_pack_b_opt2",
+        "createdAt": 1798568951319
+      },
+      {
+        "id": "lg_1798571255974_tc3w",
+        "text": "maya is the blanket actually warm",
+        "original": "Maya, blanket warm?",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_a_opt1",
+        "createdAt": 1798571255974
+      },
+      {
+        "id": "lg_1798571311815_jstr",
+        "text": "bea did u actually lock the door",
+        "original": "Bea, door locked?",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_a_opt2",
+        "createdAt": 1798571311816
+      },
+      {
+        "id": "lg_1798571528446_zzsb",
+        "text": "everyone stop moving right now",
+        "original": "stay quiet, all of you",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_b_opt1",
+        "createdAt": 1798571528446
+      },
+      {
+        "id": "lg_1798571538314_n4v6",
+        "text": "abi can you see who it is",
+        "original": "Abi, look closer",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_b_opt2",
+        "createdAt": 1798571538314
+      },
+      {
+        "id": "lg_1798571600730_54pv",
+        "text": "[locked · 10] Abi, get a shot of the dresser",
+        "original": "[locked · 10] Abi, blurry dresser photo",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_prem_opt1",
+        "createdAt": 1798571600730
+      },
+      {
+        "id": "lg_1798571615090_vofa",
+        "text": "don't risk the photo, just stay down",
+        "original": "no photo, stay down",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_prem_opt2",
+        "createdAt": 1798571615090
+      },
+      {
+        "id": "lg_1798571738844_nrmb",
+        "text": "keep the blanket over your head, maya",
+        "original": "Maya, blanket up",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_c_opt1",
+        "createdAt": 1798571738844
+      },
+      {
+        "id": "lg_1798571747828_0hrr",
+        "text": "bea, don't move away from that door",
+        "original": "Bea, stay by door",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_c_opt2",
+        "createdAt": 1798571747828
+      },
+      {
+        "id": "lg_1798571759791_ycpr",
+        "text": "abi, put the phone down",
+        "original": "Abi, camera down",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_c_opt3",
+        "createdAt": 1798571759792
+      },
+      {
+        "id": "lg_1798571974936_pmzu",
+        "text": "kathy let it go, maya stays with bea",
+        "original": "Kathy, Maya stays with Bea tonight",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_d_opt1",
+        "createdAt": 1798571974936
+      },
+      {
+        "id": "lg_1798572048514_7h1b",
+        "text": "leave maya's family out of it for now",
+        "original": "no home call for Maya",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_d_opt2",
+        "createdAt": 1798572048514
+      },
+      {
+        "id": "lg_1798572282219_eyog",
+        "text": "Maya, half a biscuit is non-negotiable",
+        "original": "Maya, half biscuit",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_e_opt1",
+        "createdAt": 1798572282219
+      },
+      {
+        "id": "lg_1798572288842_3cjt",
+        "text": "Bea, you better be eating too",
+        "original": "Bea, you eat too",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_e_opt2",
+        "createdAt": 1798572288842
+      },
+      {
+        "id": "lg_1798572337789_al45",
+        "text": "Bea, you better be eating too... Because right now my mom can't sleep for worrying about you.",
+        "original": "Bea, you eat too",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_e_opt2",
+        "createdAt": 1798572337789
+      },
+      {
+        "id": "lg_1798572427078_cnk0",
+        "text": "Bea, you better be eating too... my mom can't sleep, she's worrying about you",
+        "original": "Bea, you eat too",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_e_opt2",
+        "createdAt": 1798572427078
+      },
+      {
+        "id": "lg_1798572613843_kpr4",
+        "text": "abi put the camera down",
+        "original": "Abi, camera down",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_f_opt1",
+        "createdAt": 1798572613843
+      },
+      {
+        "id": "lg_1798572622209_x6ck",
+        "text": "bea just read one page",
+        "original": "Bea, read one page",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_f_opt2",
+        "createdAt": 1798572622209
+      },
+      {
+        "id": "lg_1798572926930_mlx8",
+        "text": "Kathy calling Jess' mom",
+        "original": "Kathy calling Jess mom",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_g_opt2",
+        "createdAt": 1798572926930
+      },
+      {
+        "id": "lg_1798572954205_lp3l",
+        "text": "yeah jess isn't back yet",
+        "original": "Jess still missing tonight",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_g_opt1",
+        "createdAt": 1798572954205
+      },
+      {
+        "id": "lg_1798573130847_x3aa",
+        "text": "keep the group chat open, girls",
+        "original": "stay in chat, girls",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_h_opt1",
+        "createdAt": 1798573130847
+      },
+      {
+        "id": "lg_1798573147856_867k",
+        "text": "Chloe keep Mom down in the kitchen",
+        "original": "Chloe, keep Mom kitchen",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_h_opt2",
+        "createdAt": 1798573147856
+      },
+      {
+        "id": "lg_1798573158839_dwzw",
+        "text": "Chloe, keep Mom down in the kitchen",
+        "original": "Chloe, keep Mom kitchen",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_h_opt2",
+        "createdAt": 1798573158839
+      },
+      {
+        "id": "lg_1798573395768_rqui",
+        "text": "i believe jessica",
+        "original": "I believe Jessica",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_i_opt1",
+        "createdAt": 1798573395768
+      },
+      {
+        "id": "lg_1798574016307_hvt1",
+        "text": "kathy, who sent it?",
+        "original": "Kathy, who sent it?",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_i_opt2",
+        "createdAt": 1798574016307
+      },
+      {
+        "id": "lg_1798574055053_l6ye",
+        "text": "tell chloe locker photo",
+        "original": "tell Chloe locker photo",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_i_opt3",
+        "createdAt": 1798574055053
+      },
+      {
+        "id": "lg_1798574535236_edv2",
+        "text": "chlo i'm trying, i just needed you and mom away from it",
+        "original": "God... I know that, please don't make it harder for me than it is",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_15aaa",
+        "createdAt": 1798574535236
+      },
+      {
+        "id": "lg_1798574612496_y6tu",
+        "text": "i had to keep it off your radar, chlo. im sorry",
+        "original": "I know... I'm sorry, Chloe",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_15a",
+        "createdAt": 1798574612496
+      },
+      {
+        "id": "lg_1798574622051_c4l3",
+        "text": "i had to keep it off your radar, chlo. i'm sorry",
+        "original": "I know... I'm sorry, Chloe",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "m151_15a",
+        "createdAt": 1798574622051
+      },
+      {
+        "id": "lg_1798574781174_95py",
+        "text": "abi grab that photo quick",
+        "original": "Abi, save photo now",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_j_opt1",
+        "createdAt": 1798574781174
+      },
+      {
+        "id": "lg_1798574796998_htbm",
+        "text": "kathy text them back right now",
+        "original": "Kathy, text sender back",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_j_opt2",
+        "createdAt": 1798574796998
+      },
+      {
+        "id": "lg_1798574829226_iakd",
+        "text": "Bea, do you trust Jess on this?",
+        "original": "Bea, you believe Jess?",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_k_opt1",
+        "createdAt": 1798574829226
+      },
+      {
+        "id": "lg_1798574837078_wstq",
+        "text": "Maya, are you holding up?",
+        "original": "Maya, you ok?",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_k_opt2",
+        "createdAt": 1798574837078
+      },
+      {
+        "id": "lg_1798575021879_xbpm",
+        "text": "watch yourself out there, kai",
+        "original": "Kai, stay safe boat",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_l_opt1",
+        "createdAt": 1798575021879
+      },
+      {
+        "id": "lg_1798575097490_zfuv",
+        "text": "chlo, you and mom need to get some sleep",
+        "original": "Chloe, Mom sleep soon",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_l_opt2",
+        "createdAt": 1798575097490
+      },
+      {
+        "id": "lg_1798575198254_qqim",
+        "text": "Maya, take a sip of water",
+        "original": "Maya, water sip",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_m_opt1",
+        "createdAt": 1798575198254
+      },
+      {
+        "id": "lg_1798575204734_lxkg",
+        "text": "Bea, pass her the bottle",
+        "original": "Bea, water bottle pass",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_m_opt2",
+        "createdAt": 1798575204734
+      },
+      {
+        "id": "lg_1798575322896_7zps",
+        "text": "remember when we used to braid hair in the dark",
+        "original": "Maya, hair braid memory",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_pack_a_opt1",
+        "createdAt": 1798575322896
+      },
+      {
+        "id": "lg_1798575334060_9gz0",
+        "text": "let me guess the butler did it in chapter three",
+        "original": "Bea, romance ending guess",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_pack_a_opt2",
+        "createdAt": 1798575334060
+      },
+      {
+        "id": "lg_1798575487812_legs",
+        "text": "abi save that shadow corner",
+        "original": "Abi, save shadow detail",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_pack_b_opt1",
+        "createdAt": 1798575487812
+      },
+      {
+        "id": "lg_1798575493247_bdmq",
+        "text": "Kathy, sender number detail",
+        "original": "Kathy, sender number detail",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_pack_b_opt2",
+        "createdAt": 1798575493247
+      },
+      {
+        "id": "lg_1798575770516_i6x2",
+        "text": "stay quiet, no text",
+        "original": "stay quiet, no text",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_n_opt2",
+        "createdAt": 1798575770516
+      },
+      {
+        "id": "lg_1798575961133_wip7",
+        "text": "chlo call the police right now",
+        "original": "Chloe, call help home",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_o_opt1",
+        "createdAt": 1798575961133
+      },
+      {
+        "id": "lg_1798575984932_o4pf",
+        "text": "chlo keep mom close and stay in bed",
+        "original": "protect Mom, say sleep",
+        "sourceFile": "episode_01_part_4.txt",
+        "lineId": "ack_p4_o_opt2",
+        "createdAt": 1798575984932
+      },
+      {
+        "id": "lg_1798618614935_hywj",
+        "text": "classic opening scene. what could possibly go wrong?",
+        "original": "Of course it is, that's what always happens in those horror movies.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c01_opt1",
+        "createdAt": 1798618614935
+      },
+      {
+        "id": "lg_1798618640274_ygcu",
+        "text": "watch your back, kathy. we still have zero idea where jess is.",
+        "original": "Be careful, Kathy. We don't know what's in there or what happened to Jess.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c01_opt2",
+        "createdAt": 1798618640274
+      },
+      {
+        "id": "lg_1798618650365_4rqx",
+        "text": "oh god. please tell me you can find her.",
+        "original": "…okay that's so bad. Please, you have to find Jessica.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c01_opt3",
+        "createdAt": 1798618650365
+      },
+      {
+        "id": "lg_1798618911709_dqvd",
+        "text": "i'll see what i can do... give me a second.",
+        "original": "I can try… give me a minute.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c02_opt1",
+        "createdAt": 1798618911709
+      },
+      {
+        "id": "lg_1798618929172_j83o",
+        "text": "Kathy, step away from the door. if it reads prints, it might lock you out permanently.",
+        "original": "Kathy, step back from the door. If it's a biometric scanner, it might lock you out.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c02_opt2",
+        "createdAt": 1798618929172
+      },
+      {
+        "id": "lg_1798618941370_hvrk",
+        "text": "what's actually past the glass? talk me through it.",
+        "original": "What did you see through the glass? Describe it.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c02_opt3",
+        "createdAt": 1798618941370
+      },
+      {
+        "id": "lg_1798618956221_oxll",
+        "text": "[locked · ?] send me a wider shot of the room first. i want a look.",
+        "original": "[locked · ?] Take a photo of the room. I want to see it myself.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c02_opt4",
+        "createdAt": 1798618956221
+      },
+      {
+        "id": "lg_1798620270538_koqk",
+        "text": "abi, describe the shadow. does it look like a person?",
+        "original": "Abi, describe the shadow. Does it look like a person?",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c03_opt1",
+        "createdAt": 1798620270538
+      },
+      {
+        "id": "lg_1798620287673_1xsd",
+        "text": "bea, is there anything in the room you can use to block the door?",
+        "original": "Bea, is there anything in the room you can use to block the door?",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c03_opt2",
+        "createdAt": 1798620287673
+      },
+      {
+        "id": "lg_1798620300752_1zi8",
+        "text": "maya. you okay? you've gone quiet.",
+        "original": "Maya. You okay? You've gone quiet.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c03_opt3",
+        "createdAt": 1798620300752
+      },
+      {
+        "id": "lg_1798620663202_bjq3",
+        "text": "Bea, don't tell the others yet. Not until we know what it is.",
+        "original": "Bea, don't tell the others yet. Not until we know what it is.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c04_opt1",
+        "createdAt": 1798620663202
+      },
+      {
+        "id": "lg_1798620674104_4yip",
+        "text": "Tell me exactly what you heard. Every detail.",
+        "original": "Tell me exactly what you heard. Every detail.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c04_opt2",
+        "createdAt": 1798620674104
+      },
+      {
+        "id": "lg_1798620692999_8kmk",
+        "text": "[locked · ?] Send me a photo of the wall where the sound came from.",
+        "original": "[locked · ?] Send me a photo of the wall where the sound came from.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c04_opt3",
+        "createdAt": 1798620692999
+      },
+      {
+        "id": "lg_1798621327003_yuhv",
+        "text": "maya get down on the floor, away from that desk",
+        "original": "Maya, move to the floor. Away from the desk wall.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c05_opt1",
+        "createdAt": 1798621327003
+      },
+      {
+        "id": "lg_1798621336355_lyfn",
+        "text": "abi start recording, i want audio if it happens again",
+        "original": "Abi, start recording. I want to hear it when it comes back.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c05_opt2",
+        "createdAt": 1798621336355
+      },
+      {
+        "id": "lg_1798621349098_b3x9",
+        "text": "bea log the timestamp, we need to find a pattern",
+        "original": "Bea, mark the time. We need a pattern.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c05_opt3",
+        "createdAt": 1798621349098
+      },
+      {
+        "id": "lg_1798623211759_0u1p",
+        "text": "They're alive, chlo. I promise. I'll tell you everything when I can.",
+        "original": "They're alive. I promise. I'll explain everything when I can.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c06_opt1",
+        "createdAt": 1798623211759
+      },
+      {
+        "id": "lg_1798623236108_9qtb",
+        "text": "Go back to sleep, chlo. Please. I'll text you soon.",
+        "original": "Go back to sleep, Chloe. Please. I'll text you soon.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "ep2_p1_c06_opt2",
+        "createdAt": 1798623236108
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798623236108,
+    "habitsAndObsessions": "Checking in on everyone's safety from home, teasing Abigail and Maya about food/photos/cold weather, staying glued to the phone through every signal drop, refusing to panic in front of Chloe and Mom.",
+    "howTheyText": {
+      "capitalization": "Casual mixed case when joking; cleaner, more direct sentence case when giving orders or talking someone through danger.",
+      "punctuationStyle": "Light and snappy when joking (occasional '??', '...', or playful phrasing); short, direct periods and zero fluff when serious.",
+      "sentenceLength": "Short, natural texting bursts—easy to read on a choice button or in a live thread.",
+      "uUrVsYouYour": "Natural mix of casual ('u', 'ur', 'c'mon') when relaxed; full 'you'/'your' when calm, firm, or serious.",
+      "emojis": "Moderate when joking (😁, 😂, 😅); completely drops emojis the moment tension spikes.",
+      "swearing": "Light and realistic when shocked or pushed ('What the hell?', 'Don't move')."
+    },
+    "emotionalShifts": {
+      "whenScared": "All jokes stop instantly. Messages get shorter, direct, and focused on keeping the other person alive and moving.",
+      "whenAngry": "Cold, blunt, zero sarcasm—calls out lies or bad decisions straight to the point.",
+      "whenTired": "Dry, quiet honesty; protective rather than whiny.",
+      "whenJoking": "Playful, teasing, dryly smug ('I'm home and warm. I win', 'Did someone say judging 😁', 'Delicious?? C'mon, M.').",
+      "whenLying": "Stalls, keeps answers vague and careful, pivots back to asking questions instead of over-explaining."
+    },
+    "wordsAndPhrases": [
+      "C'mon",
+      "I'm home and warm",
+      "Tell me the truth",
+      "Stay where you are",
+      "Listen to me"
+    ],
+    "bannedWords": [
+      "indeed",
+      "furthermore",
+      "utilize",
+      "certainly",
+      "nevertheless"
+    ],
+    "freeNotes": "Keep the contrast sharp: funny and human during breathing room, steady and serious the instant stakes rise. Avoid making the player sound like a generic silent blank slate or a stiff detective.",
+    "exampleGoodLines": [
+      "Did someone say judging 😁",
+      "Delicious?? C'mon, M. Abi, tell her snacks aren't breakfast",
+      "I'm home and warm. I win",
+      "Wait—stop joking. Did he actually leave a card?",
+      "Listen to me. Don't open that door. Text me when you're in the car."
+    ],
+    "exampleBadLines": [
+      "I must ascertain the precise coordinates of your current predicament immediately.",
+      "Haha omg guys this island murder mystery is wild lol 😅😂"
+    ]
+  },
+  {
+    "id": "vp_1798619108958_f3008",
+    "name": "Thought",
+    "aliases": [
+      "Player"
+    ],
+    "age": "",
+    "role": "",
+    "personality": "",
+    "habits": "",
+    "textingStyle": {
+      "capitalization": "",
+      "punctuation": "",
+      "sentenceLength": "",
+      "youStyle": "",
+      "emojis": "",
+      "swearing": ""
+    },
+    "moods": {
+      "scared": "",
+      "angry": "",
+      "tired": "",
+      "joking": "",
+      "lying": ""
+    },
+    "phrasesUses": "",
+    "neverUses": "",
+    "relationships": "",
+    "goodExamples": [],
+    "badExamples": [],
+    "learnedGood": [
+      {
+        "id": "lg_1798619431190_i22u",
+        "text": "all six numbers punched in. the panel just blinked green.",
+        "original": "The code is in. Six digits. The panel accepted it.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L50",
+        "createdAt": 1798619431190
+      },
+      {
+        "id": "lg_1798619697679_2sx3",
+        "text": "blood in a locked room on a locked sublevel. what actually happened in there",
+        "original": "Blood. In a locked room. In a locked sub-level. What happened in there?",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L62",
+        "createdAt": 1798619697679
+      },
+      {
+        "id": "lg_1798619840868_bfvv",
+        "text": "she's in the room now. i can't see anything. i can't do anything. come on, kathy.",
+        "original": "She's in the room. I can't see anything. I can't do anything. Come on, Kathy.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L73",
+        "createdAt": 1798619840868
+      },
+      {
+        "id": "lg_1798619862032_gw5r",
+        "text": "three hours. i've been staring at that connection lost screen for three hours thinking i just watched them die.",
+        "original": "Three hours. I've been staring at that 'Connection Lost' screen for three hours thinking I just watched them die.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L79",
+        "createdAt": 1798619862032
+      },
+      {
+        "id": "lg_1798620646719_vyrp",
+        "text": "dragging through wet concrete. that isnt an animal. and god i hope that isn't a person.",
+        "original": "Wet. In a wall. That's not an animal. That's not a person.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L116",
+        "createdAt": 1798620646719
+      },
+      {
+        "id": "lg_1798643312093_5hji",
+        "text": "all six numbers punched in. the panel just turned green.",
+        "original": "The code is in. Six digits. The panel accepted it.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L50",
+        "createdAt": 1798643312093
+      },
+      {
+        "id": "lg_1798644322417_uihw",
+        "text": "six digits in. panel took it.",
+        "original": "The code is in. Six digits. The panel accepted it.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L50",
+        "createdAt": 1798644322417
+      },
+      {
+        "id": "lg_1798644389960_jjpm",
+        "text": "she's in there. screen's dead. i can't do a damn thing. move, kathy.",
+        "original": "She's in the room. I can't see anything. I can't do anything. Come on, Kathy.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L73",
+        "createdAt": 1798644389960
+      },
+      {
+        "id": "lg_1798645046943_9ckl",
+        "text": "they're back. oh god, they're actually back.",
+        "original": "Three hours... it's been three hours. What is happening over there? Please tell me they're okay.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L9",
+        "createdAt": 1798645046943
+      },
+      {
+        "id": "lg_1798645058084_hf79",
+        "text": "they're back. oh god, they're actually back",
+        "original": "Three hours... it's been three hours. What is happening over there? Please tell me they're okay.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L9",
+        "createdAt": 1798645058084
+      },
+      {
+        "id": "lg_1798645169691_vp9a",
+        "text": "six digits in. the panel accepted it.",
+        "original": "The code is in. Six digits. The panel accepted it.",
+        "sourceFile": "episode_02_part_1.txt",
+        "lineId": "L50",
+        "createdAt": 1798645169691
+      }
+    ],
+    "learnedBad": [],
+    "notes": "",
+    "updatedAt": 1798645169691
+  }
+]
