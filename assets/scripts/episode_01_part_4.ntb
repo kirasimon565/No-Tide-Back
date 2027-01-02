@@ -241,7 +241,7 @@
 :: ep1_p4_s3_2
 @ui open="group_island"
 @typing character="abigail" duration="5"
-@message id="m150_10" chat="group_island" sender="abigail" text="signal is dead, my phone is dying on the floor"
+@message id="m150_10" chat="group_island" sender="abigail" text="barely any signal, my phone is dying on the floor"
 @typing character="beatrice" duration="5"
 @message id="m150_11" chat="group_island" sender="beatrice" text="sitting right by the door so my texts are crawling"
 @typing character="maya" duration="3"
@@ -552,7 +552,7 @@
 :: ep1_p4_final_2
 @comment last delayed girls texts
 @typing character="abigail" duration="3"
-@message id="m153_8" chat="group_island" sender="abigail" text="i'm on the floor, phone is dead anyway"
+@message id="m153_8" chat="group_island" sender="abigail" text="i'm on the floor, phone on silent anyway"
 @typing character="maya" duration="5"
 @message id="m153_9" chat="group_island" sender="maya" text="i'm curled up under my blanket and just listening"
 @typing character="beatrice" duration="5"
