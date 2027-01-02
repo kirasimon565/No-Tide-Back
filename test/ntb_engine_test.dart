@@ -62,6 +62,61 @@ void main() {
       expect(runtime.choiceThreads, <String>['dm_abigail']);
     });
 
+    const String splitSource = '''
+:: ep1_start
+@ui open="group_island"
+@message id="g1" chat="group_island" sender="maya" text="signal is dead" wait="0"
+@choice id="split_choice"
+  @reply text="keep the group chat open, girls"
+    @goto stays_group
+  @reply text="Chloe, keep Mom down in the kitchen"
+    @goto to_sister
+:: stays_group
+@message id="g2" chat="group_island" sender="maya" text="still here" wait="0"
+@goto ep1_done
+:: to_sister
+@message id="s1" chat="dm_sister" sender="sister" text="we are in the kitchen" wait="0"
+:: ep1_done
+@message id="g3" chat="group_island" sender="kathy" text="back to group" wait="0"
+''';
+
+    test('a cross-thread branch receives the reply in its own conversation',
+        () async {
+      final NtbProgram program = NtbParser().parseSource(splitSource);
+      final _ChoiceRuntime runtime = _ChoiceRuntime()..optionIndex = 1;
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      final List<ChatMessage> replies = runtime.messages
+          .where((ChatMessage m) => m.messageType == MessageType.playerReply)
+          .toList();
+      expect(replies, hasLength(1));
+      expect(
+        replies.single.threadId,
+        'dm_sister',
+        reason: 'the Chloe reply belongs to Chloe DM, not the group that '
+            'happened to be open when the drawer was shown',
+      );
+      expect(runtime.uiOpens, contains('dm_sister'));
+      expect(
+        runtime.messages.map((ChatMessage m) => m.bodyText),
+        containsAll(<String>['we are in the kitchen', 'back to group']),
+      );
+    });
+
+    test('a same-thread branch keeps the reply where the choice was asked',
+        () async {
+      final NtbProgram program = NtbParser().parseSource(splitSource);
+      final _ChoiceRuntime runtime = _ChoiceRuntime();
+      await NtbInterpreter(program: program, runtime: runtime).run();
+
+      final List<ChatMessage> replies = runtime.messages
+          .where((ChatMessage m) => m.messageType == MessageType.playerReply)
+          .toList();
+      expect(replies, hasLength(1));
+      expect(replies.single.threadId, 'group_island');
+      expect(runtime.uiOpens, isNot(contains('dm_sister')));
+    });
+
     test('a resolved choice checkpoints after its selected branch', () async {
       final NtbProgram program = NtbParser().parseSource('''
 :: ep1_start
@@ -726,6 +781,12 @@ class _ChoiceRuntime implements NtbRuntime {
   int choices = 0;
   int lastOptionCount = 0;
 
+  /// Which option [requestChoice] hands back (default: the first).
+  int optionIndex = 0;
+
+  /// Threads the script walked the player into via `@ui open`.
+  final List<String> uiOpens = <String>[];
+
   /// The thread each choice was asked in, so a test can prove the drawer
   /// belongs to the conversation the scene is in.
   final List<String> choiceThreads = <String>[];
@@ -735,7 +796,9 @@ class _ChoiceRuntime implements NtbRuntime {
     choices++;
     lastOptionCount = options.length;
     choiceThreads.add(threadId);
-    return options.isEmpty ? null : options.first;
+    if (options.isEmpty) return null;
+    final int at = optionIndex.clamp(0, options.length - 1).toInt();
+    return options[at];
   }
 
   @override
@@ -769,7 +832,7 @@ class _ChoiceRuntime implements NtbRuntime {
   }) {}
 
   @override
-  void onUiOpen(String threadId) {}
+  void onUiOpen(String threadId) => uiOpens.add(threadId);
 
   @override
   void onEnvironment({

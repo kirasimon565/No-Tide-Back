@@ -1070,6 +1070,45 @@ class NtbInterpreter {
     await _wait(node.doubleParam('wait', 0.15));
   }
 
+  /// The conversation a choice branch plays in, read from its first
+  /// `@ui open` / message `chat=` line.
+  ///
+  /// A choice can be asked in one conversation and answered in another:
+  /// the group drawer offers "Chloe, keep Mom down in the kitchen", and
+  /// the branch then plays in Chloe's DM. Rendering the player's pick in
+  /// the asked-in thread announced that line to the whole group, so the
+  /// reply follows the branch instead. The scan stops at the branch's own
+  /// `@goto`, a nested `@choice`, or the next scene label — whichever
+  /// comes first — and returns null when the branch names no conversation
+  /// before any of those, leaving the asked-in thread in charge. `@if`
+  /// bodies are scanned in source order; both arms of the branches this
+  /// exists for write into the same conversation.
+  String? _branchThread(int fromIndex) {
+    for (int i = fromIndex; i < program.instructions.length; i++) {
+      final NtbNode node = program.instructions[i];
+      if (node.isSceneLabel) return null;
+      switch (node.name) {
+        case 'ui':
+          if (node.has('open')) return _threadFor(node.param('open'));
+          break;
+        case 'message':
+        case 'thought':
+        case 'system_message':
+        case 'image':
+        case 'video':
+        case 'audio':
+        case 'notification':
+          final String chat = node.param('chat', node.param('thread'));
+          if (chat.isNotEmpty) return _threadFor(chat);
+          break;
+        case 'goto':
+        case 'choice':
+          return null;
+      }
+    }
+    return null;
+  }
+
   /// Which conversation a line that names no thread belongs to.
   ///
   /// **The line the script just wrote wins.** `@message chat="dm_kai"` means the scene
@@ -1540,14 +1579,32 @@ class NtbInterpreter {
       }
     }
 
-    // Render the player's pick into the thread the choice was asked in.
-    final String threadId = _threadFor(
-      chosen.param('chat', choiceThread),
-    );
-    // Deliver into the thread that owns this choice. `_activeThreadOverride`
-    // follows the player's open thread, which is *not* the same thing: reading
-    // another DM while the drawer is up used to put the reply — and the script
-    // log that follows — into that other conversation.
+    // Nested body of the chosen option: `@set`s run after the reply is
+    // rendered (as before); the `@goto`, when there is one, is resolved
+    // now because it also decides which conversation the reply belongs to.
+    final List<NtbNode> body = chosen.children
+        .where((NtbNode c) => c.name == 'set' || c.name == 'goto')
+        .toList(growable: false);
+    int? goto;
+    for (final NtbNode action in body) {
+      if (action.name == 'goto') {
+        goto = _jump(action.param('label', action.freeArgs).trim());
+      }
+    }
+
+    // Render the player's pick into the conversation the chosen branch
+    // plays in. Most branches play where the choice was asked, so this is
+    // the asked-in thread; a branch that opens in another conversation
+    // (answering Chloe's DM from inside a group choice) puts the reply
+    // there instead of announcing "keep Mom down in the kitchen" to the
+    // whole group. An explicit `chat=` on the reply still wins over both.
+    // `_activeThreadOverride` follows the player's open thread, which is
+    // *not* the same thing: reading another DM while the drawer is up must
+    // not move the reply — only the branch's own first line may.
+    final String branchThread =
+        goto == null ? choiceThread : (_branchThread(goto) ?? choiceThread);
+    String threadId = _threadFor(chosen.param('chat', branchThread));
+    if (threadId == 'system') threadId = choiceThread;
     final String outThread = threadId;
 
     final ChatMessage reply = ChatMessage(
@@ -1561,18 +1618,20 @@ class NtbInterpreter {
     );
     runtime.onMessage(reply);
     runtime.onThreadUpdate(outThread, message: reply);
+    if (outThread != choiceThread) {
+      // Walk the player into the conversation they just replied in, the
+      // same way `@ui open` would: current_chat, the entered-thread mark
+      // and the open-section stamp, so the branch's lines land as read.
+      _variables['current_chat'] = outThread;
+      _enterThread(outThread);
+      _openSection = _writtenSection;
+      _enteredThreads.add(outThread);
+      runtime.onUiOpen(outThread);
+    }
 
-    // Nested body of the chosen option runs first, then the block after it.
-    final List<NtbNode> body = chosen.children
-        .where((NtbNode c) => c.name == 'set' || c.name == 'goto')
-        .toList(growable: false);
-
-    int? goto;
     for (final NtbNode action in body) {
       if (action.name == 'set') {
         _executeSet(action);
-      } else if (action.name == 'goto') {
-        goto = _jump(action.param('label', action.freeArgs).trim());
       }
     }
 
