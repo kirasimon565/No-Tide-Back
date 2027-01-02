@@ -288,7 +288,7 @@
 @typing character="beatrice" duration="3"
 @message id="m122_6" chat="group_island" sender="beatrice" text="can you override that lock somehow"
 @typing character="kathy" duration="5"
-@message id="m122_7" chat="group_island" sender="kathy" text="it's digital only and my badge isn't clearing it"
+@message id="m122_7" chat="group_island" sender="kathy" text="it's digital only and my keycard isn't clearing it"
 @typing character="maya" duration="3"
 @message id="m122_8" chat="group_island" sender="maya" text="so we're just stuck until morning then"
 @typing character="kathy" duration="5"

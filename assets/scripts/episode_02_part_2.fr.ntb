@@ -76,7 +76,7 @@
 :: ep2_p2_c02_r1
 @message id="ep2_p2_m014_r1" chat="group_island" sender="beatrice" text="deux swipes à quatre secondes d’écart c’est impossible. personne n’est aussi rapide à moins de la cloner"
 @message id="ep2_p2_m015_r1" chat="group_island" sender="maya" text="attends donc jessica n’a même pas déverrouillé sa propre chambre ? quelqu’un d’autre l’a fait"
-@message id="ep2_p2_m016_r1" chat="group_island" sender="abigail" text="soit jessica s’est fait agresser soit quelqu’un a swipé un badge en double. dans tous les cas elle n’est pas seule dans cette histoire"
+@message id="ep2_p2_m016_r1" chat="group_island" sender="abigail" text="soit jessica s’est fait agresser soit quelqu’un a swipé une carte en double. dans tous les cas elle n’est pas seule dans cette histoire"
 @set ep2_jessica_cleared = true
 @add_evidence ev2_keycard_log
 @goto ep2_p2_c02_next
@@ -100,7 +100,7 @@
 @typing character="maya" duration="6"
 @message id="ep2_p2_m023" chat="group_island" sender="maya" text="je prends n’importe quelle victoire là. jess n’a pas touché ce verrou"
 @typing character="beatrice" duration="10"
-@message id="ep2_p2_m024" chat="group_island" sender="beatrice" text="restons-en aux logs. porte 21:47. alarme 22:03. badge 0417. deux swipes, quatre secondes d’écart"
+@message id="ep2_p2_m024" chat="group_island" sender="beatrice" text="restons-en aux logs. porte 21:47. alarme 22:03. carte 0417. deux swipes, quatre secondes d’écart"
 @delay seconds="4"
 @choice id="ep2_p2_c03"
   @reply text="bea a raison. restons-en aux logs. deux swipes, quatre secondes d’écart = carte clonée"
@@ -116,7 +116,7 @@
 @message id="ep2_p2_m026_r2" chat="group_island" sender="maya" text="super. carte clonée. plus effrayant. mais ça explique les logs"
 :: ep2_p2_c03_next
 @typing character="abigail" duration="10"
-@message id="ep2_p2_m027" chat="group_island" sender="abigail" text="attends… qui avait accès à son badge… n’importe laquelle de nous aurait pu le prendre au petit-déjeuner"
+@message id="ep2_p2_m027" chat="group_island" sender="abigail" text="attends… qui avait accès à sa carte… n’importe laquelle de nous aurait pu le prendre au petit-déjeuner"
 @typing character="maya" duration="4"
 @message id="ep2_p2_m028" chat="group_island" sender="maya" text="ça n’écarte littéralement personne, abi"
 @typing character="beatrice" duration="6"

@@ -415,7 +415,7 @@
 @typing character="maya" duration="5"
 @message id="m152_13" chat="group_island" sender="maya" text="trying not to think about how sick i feel"
 @typing character="kathy" duration="5"
-@message id="m152_14" chat="group_island" sender="kathy" text="still parked at this terminal. that override code isn't on my badge"
+@message id="m152_14" chat="group_island" sender="kathy" text="still parked at this terminal. that override code isn't on my keycard"
 @delay seconds="3"
 @choice id="ack_p4_m"
   @reply text="Maya, take a sip of water"

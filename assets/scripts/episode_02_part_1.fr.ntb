@@ -80,7 +80,7 @@
 @endif
 @goto ep2_p1_c02_next
 :: ep2_p1_c02_r2
-@message id="ep2_p1_m014_r2" chat="dm_kathy" sender="kathy" text="le lecteur de carte n’a pas pris mon badge non plus, je suis bloquée dehors aussi"
+@message id="ep2_p1_m014_r2" chat="dm_kathy" sender="kathy" text="le lecteur de carte n’a pas pris ma carte non plus, je suis bloquée dehors aussi"
 @goto ep2_p1_c02_next
 :: ep2_p1_c02_r3
 @message id="ep2_p1_m014_r3" chat="dm_kathy" sender="kathy" text="il y a du sang par terre et une chaise renversée"

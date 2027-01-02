@@ -80,7 +80,7 @@
 @endif
 @goto ep2_p1_c02_next
 :: ep2_p1_c02_r2
-@message id="ep2_p1_m014_r2" chat="dm_kathy" sender="kathy" text="card reader didn't take my badge either i'm locked out too"
+@message id="ep2_p1_m014_r2" chat="dm_kathy" sender="kathy" text="card reader didn't take my keycard either i'm locked out too"
 @goto ep2_p1_c02_next
 :: ep2_p1_c02_r3
 @message id="ep2_p1_m014_r3" chat="dm_kathy" sender="kathy" text="there's blood on the floor and a chair is knocked right over"

@@ -288,7 +288,7 @@
 @typing character="beatrice" duration="3"
 @message id="m122_6" chat="group_island" sender="beatrice" text="tu peux passer outre cette serrure d'une façon ou d'une autre"
 @typing character="kathy" duration="5"
-@message id="m122_7" chat="group_island" sender="kathy" text="c'est uniquement digital et mon badge ne le débloque pas"
+@message id="m122_7" chat="group_island" sender="kathy" text="c'est uniquement digital et ma carte ne le débloque pas"
 @typing character="maya" duration="3"
 @message id="m122_8" chat="group_island" sender="maya" text="donc on est juste coincées jusqu'à demain alors"
 @typing character="kathy" duration="5"

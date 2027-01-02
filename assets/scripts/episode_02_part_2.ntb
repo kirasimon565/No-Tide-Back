@@ -76,7 +76,7 @@
 :: ep2_p2_c02_r1
 @message id="ep2_p2_m014_r1" chat="group_island" sender="beatrice" text="two swipes four seconds apart is impossible. nobody's that fast unless they're cloning it"
 @message id="ep2_p2_m015_r1" chat="group_island" sender="maya" text="wait so jessica didn't even unlock her own room? someone else did"
-@message id="ep2_p2_m016_r1" chat="group_island" sender="abigail" text="either jessica got ambushed or someone swiped a duplicate badge. either way she's not alone in this"
+@message id="ep2_p2_m016_r1" chat="group_island" sender="abigail" text="either jessica got ambushed or someone swiped a duplicate keycard. either way she's not alone in this"
 @set ep2_jessica_cleared = true
 @add_evidence ev2_keycard_log
 @goto ep2_p2_c02_next
@@ -100,7 +100,7 @@
 @typing character="maya" duration="6"
 @message id="ep2_p2_m023" chat="group_island" sender="maya" text="i'll take any win right now. jess didn't touch that lock"
 @typing character="beatrice" duration="10"
-@message id="ep2_p2_m024" chat="group_island" sender="beatrice" text="stick to the logs. door 21:47. alarm 22:03. badge 0417. two swipes, four seconds apart"
+@message id="ep2_p2_m024" chat="group_island" sender="beatrice" text="stick to the logs. door 21:47. alarm 22:03. keycard 0417. two swipes, four seconds apart"
 @delay seconds="4"
 @choice id="ep2_p2_c03"
   @reply text="bea's right. stick to the logs. two swipes, four seconds apart = cloned card"
@@ -116,7 +116,7 @@
 @message id="ep2_p2_m026_r2" chat="group_island" sender="maya" text="great. cloned card. scarier. explains the logs though"
 :: ep2_p2_c03_next
 @typing character="abigail" duration="10"
-@message id="ep2_p2_m027" chat="group_island" sender="abigail" text="wait... who even had access to her badge... any of us could've taken it at breakfast"
+@message id="ep2_p2_m027" chat="group_island" sender="abigail" text="wait... who even had access to her keycard... any of us could've taken it at breakfast"
 @typing character="maya" duration="4"
 @message id="ep2_p2_m028" chat="group_island" sender="maya" text="that rules out literally no one, abi"
 @typing character="beatrice" duration="6"

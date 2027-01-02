@@ -415,7 +415,7 @@
 @typing character="maya" duration="5"
 @message id="m152_13" chat="group_island" sender="maya" text="j'essaie de pas penser à quel point je me sens mal"
 @typing character="kathy" duration="5"
-@message id="m152_14" chat="group_island" sender="kathy" text="toujours garée à ce terminal. ce code de déblocage n'est pas sur mon badge"
+@message id="m152_14" chat="group_island" sender="kathy" text="toujours garée à ce terminal. ce code de déblocage n'est pas sur ma carte"
 @delay seconds="3"
 @choice id="ack_p4_m"
   @reply text="maya, bois une gorgée d'eau"

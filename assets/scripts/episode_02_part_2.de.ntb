@@ -76,7 +76,7 @@
 :: ep2_p2_c02_r1
 @message id="ep2_p2_m014_r1" chat="group_island" sender="beatrice" text="zwei swipes vier sekunden auseinander ist unmöglich. niemand ist so schnell außer sie klonen es"
 @message id="ep2_p2_m015_r1" chat="group_island" sender="maya" text="warte also jessica hat nicht mal ihren eigenen raum entsperrt? jemand anderes hat es getan"
-@message id="ep2_p2_m016_r1" chat="group_island" sender="abigail" text="entweder wurde jessica überfallen oder jemand hat ein duplikat-badge geswiped. so oder so ist sie in dieser sache nicht allein"
+@message id="ep2_p2_m016_r1" chat="group_island" sender="abigail" text="entweder wurde jessica überfallen oder jemand hat eine doppelte karte geswiped. so oder so ist sie in dieser sache nicht allein"
 @set ep2_jessica_cleared = true
 @add_evidence ev2_keycard_log
 @goto ep2_p2_c02_next
@@ -100,7 +100,7 @@
 @typing character="maya" duration="6"
 @message id="ep2_p2_m023" chat="group_island" sender="maya" text="jeder win zählt gerade. jess hat das schloss nicht angerührt"
 @typing character="beatrice" duration="10"
-@message id="ep2_p2_m024" chat="group_island" sender="beatrice" text="bleib bei den logs. tür 21:47. alarm 22:03. badge 0417. zwei swipes, vier sekunden auseinander"
+@message id="ep2_p2_m024" chat="group_island" sender="beatrice" text="bleib bei den logs. tür 21:47. alarm 22:03. karte 0417. zwei swipes, vier sekunden auseinander"
 @delay seconds="4"
 @choice id="ep2_p2_c03"
   @reply text="bea hat recht. bleib bei den logs. zwei swipes, vier sekunden auseinander = geklonte karte"
@@ -116,7 +116,7 @@
 @message id="ep2_p2_m026_r2" chat="group_island" sender="maya" text="super. geklonte karte. gruseliger. erklärt aber die logs"
 :: ep2_p2_c03_next
 @typing character="abigail" duration="10"
-@message id="ep2_p2_m027" chat="group_island" sender="abigail" text="warte… wer hatte überhaupt zugriff auf ihren badge… jede von uns hätte ihn beim frühstück nehmen können"
+@message id="ep2_p2_m027" chat="group_island" sender="abigail" text="warte… wer hatte überhaupt zugriff auf ihre karte… jede von uns hätte ihn beim frühstück nehmen können"
 @typing character="maya" duration="4"
 @message id="ep2_p2_m028" chat="group_island" sender="maya" text="das schließt buchstäblich niemanden aus, abi"
 @typing character="beatrice" duration="6"
