@@ -3321,15 +3321,43 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('NEW MESSAGES'), findsOneWidget);
 
-      // Dragging back to the newest line is the catch-up: the batch folds
-      // into the read frontier and the divider clears, once, for all of it.
+      // Dragging back to the newest line hides the jump pill, but the
+      // divider STAYS above the batch's first bubble for the whole visit:
+      // folding it forward on catch-up stranded it below bubbles the
+      // player had never read (device report). It clears on re-entry,
+      // when the opened-at snapshot covers the whole run.
       await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
       await tester.pump(const Duration(seconds: 2));
-      expect(
-        find.textContaining('NEW MESSAGES'),
-        findsNothing,
-        reason: 'the divider stayed after the player caught up',
+      for (int i = 0; i < 20 && !dividerBuilt(); i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.textContaining('NEW MESSAGES'), findsOneWidget,
+          reason: 'the divider moved during the visit');
+
+      // Leaving and coming back clears it: everything is read now.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: ThemeData(
+              fontFamily: AppTypography.inter,
+              scaffoldBackgroundColor: AppColors.bgVoid,
+              useMaterial3: true,
+            ),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.delegates,
+            ],
+            home: const ChatRoomScreen(threadId: 'group_island'),
+          ),
+        ),
       );
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.textContaining('NEW MESSAGES'), findsNothing,
+          reason: 'the divider survived re-entry');
       expect(tester.takeException(), isNull);
     });
 

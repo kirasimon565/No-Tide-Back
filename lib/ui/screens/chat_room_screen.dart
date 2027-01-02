@@ -63,14 +63,26 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   /// up to read. Drives the "jump to latest" pill.
   bool _newMessageUnread = false;
 
+  /// True while a programmatic scroll to the bottom is still travelling.
+  ///
+  /// A bubble landing mid-flight must not read as "the player scrolled
+  /// away": the extent has grown but the chase animation has not caught
+  /// up, so the position alone says unpinned and the jump pill would
+  /// appear over a player who never left the bottom.
+  bool _autoScrollInFlight = false;
+
   bool _lastTyping = false;
 
   /// Delivery keys already on screen when this thread was opened.
   ///
   /// Bubbles carry script stamps, not wall-clock arrival times, so "arrived
   /// after you opened the thread" is this snapshot: the divider sits above
-  /// the first message whose key is not in it, in real time, and it clears
-  /// when the snapshot grows to cover the live run (see [_markDividerRead]).
+  /// the first message whose key is not in it, and it STAYS there for the
+  /// whole visit. Scrolling to the bottom, tapping the jump pill, watching
+  /// the batch land live — none of it moves the rule down through the batch
+  /// (device report: it ended up below the first three bubbles of the very
+  /// batch it was marking). It clears the way every unread marker does:
+  /// leave and come back, and the new snapshot already covers everything.
   /// A conversation that already has history (you read it, answered a choice,
   /// came back) gets the same marker between what was there and what the
   /// story is saying now — without it the new bubbles read as if they had
@@ -93,26 +105,20 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     return (position.maxScrollExtent - position.pixels) < 80;
   }
 
-  /// Folds the live run into the opened-at snapshot: the divider clears
-  /// until the next bubble lands after this moment.
-  void _markDividerRead(List<ChatMessage> current) {
-    final Set<String>? seen = _deliveriesAtOpen;
-    if (seen == null) return;
-    final int before = seen.length;
-    seen.addAll(current.map((ChatMessage m) => m.deliveryKey));
-    if (seen.length != before && mounted) setState(() {});
-  }
-
   void _scrollToBottom({bool animate = true}) {
     if (!_scrollController.hasClients) return;
     _newMessageUnread = false;
     final double target = _scrollController.position.maxScrollExtent;
     if (animate) {
-      _scrollController.animateTo(
-        target,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOut,
-      ).then((_) => _clampOverscroll());
+      _autoScrollInFlight = true;
+      _scrollController
+          .animateTo(
+            target,
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOut,
+          )
+          .whenComplete(() => _autoScrollInFlight = false)
+          .then((_) => _clampOverscroll());
     } else {
       _scrollController.jumpTo(target);
       WidgetsBinding.instance.addPostFrameCallback((_) => _clampOverscroll());
@@ -261,7 +267,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       final bool fromEmpty =
           _lastMessageCount == 0 && messages.length >= 50;
       // Decide from the position *before* the new bubble is laid out.
-      final bool wasPinned = _pinnedToBottom;
+      final bool wasPinned = _pinnedToBottom || _autoScrollInFlight;
       _lastMessageCount = messages.length;
       if (grew) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -348,20 +354,16 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                 if (notification is ScrollEndNotification &&
                                     _newMessageUnread &&
                                     _pinnedToBottom) {
-                                  // Caught up: the player scrolled back to
-                                  // the newest line while bubbles were
-                                  // waiting unread, so the live run folds
-                                  // into the read frontier and its divider
-                                  // clears (the jump pill folds the same way).
-                                  //
-                                  // Deliberately NO clear when a scroll
-                                  // merely settles at the bottom: the
-                                  // auto-scroll that follows each live bubble
-                                  // would consume the marker between arrivals
-                                  // of the same batch and re-mark every single
-                                  // message. The rule sits above the batch's
-                                  // first bubble and stays put until catch-up.
-                                  _markDividerRead(messages);
+                                  // The player scrolled back to the newest
+                                  // line, so the jump pill has done its job
+                                  // and hides. The divider does NOT move: it
+                                  // marks where the unread run began when the
+                                  // thread was opened, and folding it forward
+                                  // on catch-up is what stranded it below
+                                  // bubbles the player had never read. It
+                                  // clears on the next visit, when the
+                                  // opened-at snapshot already covers the
+                                  // whole run.
                                   setState(() => _newMessageUnread = false);
                                 }
                                 return false;
@@ -401,12 +403,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                                 bottom: 10,
                                 child: _JumpToLatest(
                                   onTap: () {
-                                    // Jumping to the newest line is the player
-                                    // saying they have caught up: the live-run
-                                    // divider has done its job. The scroll runs
-                                    // after the rebuild so it targets the
-                                    // extent without the divider.
-                                    _markDividerRead(messages);
+                                    // Jump to the newest line. The divider
+                                    // stays where the unread run began —
+                                    // catching up hides the pill, it does not
+                                    // rewrite where the player left off.
                                     WidgetsBinding.instance
                                         .addPostFrameCallback((_) {
                                       if (mounted) _scrollToBottom();
