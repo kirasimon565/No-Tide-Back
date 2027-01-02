@@ -28,6 +28,18 @@ void main() {
     await IsarService.open();
   });
 
+  setUp(() async {
+    // **History carries across episodes now — so it carries across tests too.**
+    // A line delivered by one test ('two, first' in 'handing the gate back...')
+    // is checkpointed into the shared store, and the next test's provider
+    // hydrates from it. The hand-off used to wipe the store, which hid the
+    // leak; the wipe is gone because Episode 2 continues Episode 1's chats by
+    // design, so each test here seeds the empty conversation it means to
+    // assert on. ('a hand-off keeps the previous episode conversation' writes
+    // its own history into the store after this runs.)
+    await IsarService.instance.saveMessages('group_island', <ChatMessage>[]);
+  });
+
   const Map<int, List<String>> twoEpisodeSeason = <int, List<String>>{
     1: <String>['gate_e1_1.ntb', 'gate_e1_2.ntb'],
     2: <String>['gate_e2_1.ntb', 'gate_e2_2.ntb'],
