@@ -415,10 +415,12 @@ void main() {
 
     test('episode 2 assembles from the real bundle it ships in', () async {
       // Episode 2's inventory, pinned the same way Episode 1's is above: its
-      // four scripts name 28 unique resolver paths. A change here means the
-      // media inventory moved \u2014 review it explicitly.
+      // four scripts name 29 unique resolver paths. A change here means the
+      // media inventory moved \u2014 review it explicitly. (28 -> 29: the Part 1 c14 premium photo
+      // choice now delivers img_beatrice_dresser_door.jpg instead of
+      // promising a photo that never arrived.)
       final EpisodeReadiness readiness = await EpisodeReadiness.inspect(2);
-      expect(readiness.total, 28,
+      expect(readiness.total, 29,
           reason: 'the Episode 2 script media inventory changed; review it explicitly');
       expect(readiness.unreadable, isEmpty,
           reason: 'the scripts the app ships must parse');
