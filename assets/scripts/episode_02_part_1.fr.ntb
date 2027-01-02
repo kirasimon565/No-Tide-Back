@@ -382,7 +382,7 @@
 @typing character="abigail" duration="6"
 @message id="ep2_p1_m107" chat="group_island" sender="abigail" text="même endroit. arrêtez de parler, je veux capter le son"
 @typing character="beatrice" duration="6"
-@message id="ep2_p1_m108" chat="group_island" sender="beatrice" text="05:02. douze minutes après le dernier. exact"
+@message id="ep2_p1_m108" chat="group_island" sender="beatrice" text="cinq heures deux. douze minutes depuis la dernière. exact"
 @delay seconds="4"
 @choice id="ep2_p1_c07"
   @reply text="abi, prends une photo rapide du mur. je veux voir l’endroit."
