@@ -107,9 +107,11 @@ jobs:
       - name: Publish into the repo
         run: |
           set -euo pipefail
-          mkdir -p docs/store-graphics
-          rm -f docs/store-graphics/*
+          rm -rf docs/store-graphics
+          mkdir -p docs/store-graphics/de docs/store-graphics/fr
           cp store_assets/play/*.png docs/store-graphics/
+          cp store_assets/play/de/*.png docs/store-graphics/de/
+          cp store_assets/play/fr/*.png docs/store-graphics/fr/
           git config user.name  "store-graphics[bot]"
           git config user.email "store-graphics@users.noreply.github.com"
           git add docs/store-graphics

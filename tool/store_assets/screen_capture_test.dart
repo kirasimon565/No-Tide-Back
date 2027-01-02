@@ -3728,6 +3728,299 @@ Future<void> main() async {
         }
       },
     );
+    // Localized store sets (de/fr): the same seven frames, in the same
+    // order, under each locale's host with that locale's seeded history, so
+    // the German and French Play listings show the game in German/French
+    // instead of falling back to English screenshots. Captured as
+    // phone-de-N / phone-fr-N; compose_play_assets.py routes them into
+    // play/de/ and play/fr/. The opener's choice lines are the same
+    // episode-2 texts the review-chat-choice captures use.
+    await _seedHistory('de');
+    await _capture(
+      tester,
+      'phone-de-1',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      hostWrapper: _hostGerman,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        unawaited(container.read(gameStateProvider.notifier).requestChoice(
+          <NtbNode>[
+            _reply(
+              1,
+              'Lassen wir Maya vorerst außen vor. Wenn sie der Maulwurf ist, warnt sie sie. Wenn nicht, beschützen wir sie.',
+            ),
+            _reply(
+              2,
+              'Maya, es tut mir so leid. Du hast das allein getragen. Du musst es nicht mehr allein tragen.',
+            ),
+            NtbNode(
+              name: 'choice_locked',
+              params: <String, String>{
+                'text': 'Wir sagen ihr den Plan, wenn wir zum Aufbruch bereit sind. Nicht vorher. Aber sie muss es irgendwann wissen.',
+                'cost': '25',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 3,
+              partNumber: 1,
+            ),
+          ],
+          'dm_kai',
+        ));
+      },
+    );
+    await _capture(
+      tester,
+      'phone-de-2',
+      const ChatRoomScreen(threadId: 'group_island'),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'phone-de-3',
+      const EvidenceVaultScreen(),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'phone-de-4',
+      const TerminalScreen(
+        puzzleId: 'p_maya_vent',
+        difficulty: 'medium',
+        targetFile: 'img_maya_vent_hallway.jpg',
+        manual: true,
+      ),
+      hostWrapper: _hostGerman,
+    );
+    await _capture(
+      tester,
+      'phone-de-5',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      alignBlinkCursor: true,
+      hostWrapper: _hostGerman,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        ProviderScope.containerOf(context)
+            .read(gameStateProvider.notifier)
+            .setChoiceForTest(
+          <NtbNode>[
+            NtbNode(
+              name: 'reply',
+              params: <String, String>{
+                'text': 'Nehmen wir zuerst das Beiboot.',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 1,
+              partNumber: 1,
+            ),
+            NtbNode(
+              name: 'reply',
+              params: <String, String>{
+                'text': 'Funkt das Festland an, bevor wir losfahren.',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 2,
+              partNumber: 1,
+            ),
+            NtbNode(
+              name: 'choice_locked',
+              params: <String, String>{
+                'text': 'An den Pierwachen vorbei schleichen',
+                'cost': '25',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 3,
+              partNumber: 1,
+            ),
+          ],
+          threadId: 'dm_kai',
+        );
+      },
+    );
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{
+        'trust_abigail': 8,
+        'trust_beatrice': 3,
+        'trust_jessica': 6,
+        'trust_maya': 7,
+        'trust_kathy': 2,
+        'trust_kai': 5,
+        'trust_sister': 4,
+        'trust_mom': 9,
+        'secret_team_unlocked': true,
+      },
+    ));
+    await _capture(
+      tester,
+      'phone-de-6',
+      const PhoneInboxScreen(),
+      hostWrapper: _hostGerman,
+    );
+    await isar.saveActive(const GameSaveState());
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_maya': 5},
+    ));
+    await _capture(
+      tester,
+      'phone-de-7',
+      const CharacterProfileScreen(characterId: 'maya'),
+      hostWrapper: _hostGerman,
+    );
+
+    await _seedHistory('fr');
+    await _capture(
+      tester,
+      'phone-fr-1',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      hostWrapper: _hostFrench,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        final ProviderContainer container =
+            ProviderScope.containerOf(context, listen: false);
+        unawaited(container.read(gameStateProvider.notifier).requestChoice(
+          <NtbNode>[
+            _reply(
+              1,
+              'Laissons Maya en dehors pour l’instant. Si c’est la taupe, elle les préviendra. Si elle l’est pas, on la protège.',
+            ),
+            _reply(
+              2,
+              'Maya, je suis tellement désolée. Tu as porté ça seule. Tu n’as plus à le porter seule.',
+            ),
+            NtbNode(
+              name: 'choice_locked',
+              params: <String, String>{
+                'text': 'On lui dit le plan quand on sera prêtes à bouger. Pas avant. Mais elle doit le savoir, tôt ou tard.',
+                'cost': '25',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 3,
+              partNumber: 1,
+            ),
+          ],
+          'dm_kai',
+        ));
+      },
+    );
+    await _capture(
+      tester,
+      'phone-fr-2',
+      const ChatRoomScreen(threadId: 'group_island'),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'phone-fr-3',
+      const EvidenceVaultScreen(),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'phone-fr-4',
+      const TerminalScreen(
+        puzzleId: 'p_maya_vent',
+        difficulty: 'medium',
+        targetFile: 'img_maya_vent_hallway.jpg',
+        manual: true,
+      ),
+      hostWrapper: _hostFrench,
+    );
+    await _capture(
+      tester,
+      'phone-fr-5',
+      const ChatRoomScreen(threadId: 'dm_kai'),
+      alignBlinkCursor: true,
+      hostWrapper: _hostFrench,
+      prepare: () async {
+        final BuildContext context =
+            tester.element(find.byType(ChatRoomScreen));
+        ProviderScope.containerOf(context)
+            .read(gameStateProvider.notifier)
+            .setChoiceForTest(
+          <NtbNode>[
+            NtbNode(
+              name: 'reply',
+              params: <String, String>{
+                'text': 'Prenons d’abord le canot.',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 1,
+              partNumber: 1,
+            ),
+            NtbNode(
+              name: 'reply',
+              params: <String, String>{
+                'text': 'Contactons le continent avant de bouger.',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 2,
+              partNumber: 1,
+            ),
+            NtbNode(
+              name: 'choice_locked',
+              params: <String, String>{
+                'text': 'Passer devant les gardes de la jetée',
+                'cost': '25',
+              },
+              freeArgs: '',
+              children: <NtbNode>[],
+              lineNumber: 3,
+              partNumber: 1,
+            ),
+          ],
+          threadId: 'dm_kai',
+        );
+      },
+    );
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{
+        'trust_abigail': 8,
+        'trust_beatrice': 3,
+        'trust_jessica': 6,
+        'trust_maya': 7,
+        'trust_kathy': 2,
+        'trust_kai': 5,
+        'trust_sister': 4,
+        'trust_mom': 9,
+        'secret_team_unlocked': true,
+      },
+    ));
+    await _capture(
+      tester,
+      'phone-fr-6',
+      const PhoneInboxScreen(),
+      hostWrapper: _hostFrench,
+    );
+    await isar.saveActive(const GameSaveState());
+    await isar.saveActive(const GameSaveState(
+      environmentTime: '02:52 AM',
+      variables: <String, dynamic>{'trust_maya': 5},
+    ));
+    await _capture(
+      tester,
+      'phone-fr-7',
+      const CharacterProfileScreen(characterId: 'maya'),
+      hostWrapper: _hostFrench,
+    );
+
+    // Restore the English seed and a pristine save, so the shared mirror
+    // is left exactly as the English captures expect it.
+    await _seedHistory('en');
+    await isar.saveActive(const GameSaveState());
 
   });
 }
