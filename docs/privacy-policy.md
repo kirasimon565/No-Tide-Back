@@ -1,6 +1,6 @@
 # Privacy policy — No Tide Back
 
-**Last updated:** 23 December 2026
+**Last updated:** 2 January 2027
 
 **This policy covers the Android app only.** The studio website at
 eyeswatching-games.pp.ua is a separate thing with no sign-in, no tracking

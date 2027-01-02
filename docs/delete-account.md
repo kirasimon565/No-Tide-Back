@@ -1,6 +1,6 @@
 # Delete your account and data — No Tide Back
 
-**Last updated:** 23 December 2026
+**Last updated:** 2 January 2027
 
 EyesWatching Games (“we”) publishes the Android game **No Tide Back**
 (`com.eyeswatchinggames.no_tide_back`). This page explains how to delete your

@@ -10,16 +10,19 @@ What happens after Play reports a completed order depends on the build:
 - **Live production build (Episode 1):** the previous flow — client-side checks,
   local journal, client-side Firestore grant, then finish. The project owner
   confirmed this flow end-to-end with a real tester.
-- **Cutover build (in repo, ships with the Episode 2 release announced for
-  January 14, 2027):** the app journals the order together with its purchase
+- **Cutover build (in repo, ships with the Episode 2 release — brought
+  forward from the announced January 14, 2027 date as a surprise early
+  drop; see `docs/ep2-launch-checklist.md`):** the app journals the order
+  together with its purchase
   token, asks the Worker backend to verify the token against the Play
   Developer API and grant server-side, and only then finishes the Play order
   (consume coin packs, acknowledge the Multimedia Package). See
   "Verification boundary" below.
 
-The cutover cannot ship earlier as a standalone update: Episode 2's scripts are
-already inside the build and there is no date lock or remote flag, so any update
-published now would make Episode 2 playable immediately. Do not disable paid
+Episode 2's scripts are already inside the build and there is no date lock or
+remote flag, so publishing the cutover build makes Episode 2 playable
+immediately — the early drop leans into that instead of fighting it with a
+clock-based lock players could trivially step around. Do not disable paid
 content based on an unverified assumption about Firestore.
 
 Release gate for the cutover build: one real purchase per product type from a
@@ -116,9 +119,11 @@ the shipped app, and it stops a modified client resetting its ad counter.
 Stage 2 is now written into the checked-in `firestore.rules`, ready to
 publish: client updates may not increase `coins` (decreases/spends still
 allowed) and may not change `multimediaUnlocked`/`unlockedEntitlements`;
-only the Worker grants. **Publish it on January 14, 2027 together with the
-cutover/Episode 2 release** — publishing earlier would reject purchase
-grants from the still-live Episode 1 build, which grants client-side.
+only the Worker grants. **Publish it as soon as the cutover build's
+production rollout has completed** (the early Episode 2 drop replaces the
+announced January 14, 2027 date) — publishing before the cutover build is
+live would reject purchase grants from the still-live Episode 1 build,
+which grants client-side.
 Until then, a modified client can still write its own economy fields —
 the pre-existing exposure the live game already runs with.
 
