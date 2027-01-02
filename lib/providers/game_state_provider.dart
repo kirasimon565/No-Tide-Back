@@ -853,12 +853,32 @@ class GameStateNotifier extends Notifier<GameScreenState>
   }) =>
       _startRun(program: program, episodeNumber: episodeNumber);
 
-  Future<void> _startRun({NtbProgram? program, int? episodeNumber}) =>
+  /// Developer testing aid (hidden Settings gesture): start a fresh run at an
+  /// arbitrary part, driving straight in with no arrival screen. Episode
+  /// openings go through [startEpisode] instead so they keep the gate a real
+  /// hand-off shows. Exists so verifying a late scene never means replaying
+  /// the season from the top.
+  Future<void> debugJumpToPart(int partNumber, {NtbProgram? program}) =>
+      _startRun(program: program, partNumber: partNumber);
+
+  Future<void> _startRun({
+    NtbProgram? program,
+    int? episodeNumber,
+    int? partNumber,
+  }) =>
       _trackAccountScopedWrite(
-        _startRunBody(program: program, episodeNumber: episodeNumber),
+        _startRunBody(
+          program: program,
+          episodeNumber: episodeNumber,
+          partNumber: partNumber,
+        ),
       );
 
-  Future<void> _startRunBody({NtbProgram? program, int? episodeNumber}) async {
+  Future<void> _startRunBody({
+    NtbProgram? program,
+    int? episodeNumber,
+    int? partNumber,
+  }) async {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     final int accountGeneration = _accountGeneration;
     state = state.copyWith(bootStatus: 'LOADING EPISODE...');
@@ -950,9 +970,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
     final String runId = 'run_${DateTime.now().millisecondsSinceEpoch}';
     // Where the run opens: the start of the whole season for a new game, or the
     // start of one chapter for a replay.
-    final int startPart = episodeNumber == null
-        ? 1
-        : AppConfig.startPartIn(seasonScripts, episodeNumber);
+    final int startPart = partNumber ??
+        (episodeNumber == null
+            ? 1
+            : AppConfig.startPartIn(seasonScripts, episodeNumber));
     final GameSaveState fresh = GameSaveState.fresh.copyWith(
       slotId: 'active',
       runId: runId,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_config.dart';
 import '../../core/constants/store_skus.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/util/report.dart';
@@ -23,7 +24,8 @@ import 'wallpaper_picker_screen.dart';
 /// Four groups in cards on `#0F0F0F` — Sound (key/text sounds, music),
 /// Playback (master mute, message pace — the relocated 1x/2x/4x/6x
 /// selector), Wallpaper (the existing picker, untouched) and Account
-/// (sign out, delete account). No coins, no version string. Every
+/// (sign out, delete account). No coins; the small version footer is
+/// the hidden developer-jump gesture (seven taps — see `_onVersionTap`). Every
 /// toggle writes through the game-state provider to prefs and the live
 /// audio bus; pace writes the same delivery-speed variable the chat
 /// reads.
@@ -36,6 +38,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _busy = false;
+
+  int _versionTaps = 0;
 
   /// UMP privacy-options entry point, shown only where Google requires
   /// one (EEA/UK). Resolved asynchronously when Settings opens; stays
@@ -305,6 +309,149 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  /// Seven taps on the version footer open the developer jumps. Hidden from
+  /// players — nothing in the UI says this exists — and every jump is a fresh
+  /// run start through the same code as replaying a chapter, so it can never
+  /// strand the player in a state the shipped flows cannot produce. It exists
+  /// so verifying a late scene never means replaying the season from the top.
+  void _onVersionTap() {
+    _versionTaps++;
+    if (_versionTaps >= 7) {
+      _versionTaps = 0;
+      _showDevJumpSheet();
+    }
+  }
+
+  void _showDevJumpSheet() {
+    final GameStateNotifier notifier = ref.read(gameStateProvider.notifier);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1C1C1E),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Developer jumps',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFFFFFFF),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Starts a fresh run at the chosen episode or part — chats, '
+                  'evidence and progress are replaced. Episode openings show '
+                  'the arrival screen; part jumps go straight in.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: Color(0xFF98989F),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (
+                  final int episode in AppConfig.episodeScripts.keys
+                ) ...<Widget>[
+                  _devJumpRow(
+                    sheetContext,
+                    'Episode $episode — opening',
+                    () => notifier.startEpisode(episodeNumber: episode),
+                  ),
+                  for (
+                    int k = 2;
+                    k <= AppConfig.episodeScripts[episode]!.length;
+                    k++
+                  )
+                    _devJumpRow(
+                      sheetContext,
+                      'Episode $episode — Part $k',
+                      () => notifier.debugJumpToPart(
+                        AppConfig.startPartIn(
+                              AppConfig.episodeScripts,
+                              episode,
+                            ) +
+                            k -
+                            1,
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _devJumpRow(
+    BuildContext sheetContext,
+    String label,
+    Future<void> Function() jump,
+  ) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          color: Color(0xFFFFFFFF),
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right, color: Color(0xFF636366)),
+      onTap: () async {
+        final NavigatorState sheetNavigator = Navigator.of(sheetContext);
+        final bool? go = await showDialog<bool>(
+          context: sheetContext,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            backgroundColor: const Color(0xFF1C1C1E),
+            title: Text(
+              'Jump to $label?',
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 16,
+                color: Color(0xFFFFFFFF),
+              ),
+            ),
+            content: const Text(
+              'Starts a fresh run there. The current run's chats and '
+              'progress will be replaced and cannot be recovered.',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                color: Color(0xFF98989F),
+              ),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Jump'),
+              ),
+            ],
+          ),
+        );
+        if (go != true) return;
+        sheetNavigator.pop();
+        await jump();
+        if (mounted) Navigator.of(context).maybePop();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final GameScreenState game = ref.watch(gameStateProvider);
@@ -453,6 +600,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ],
                           ),
                         ],
+                        const SizedBox(height: 28),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _onVersionTap,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 10,
+                            ),
+                            child: Center(
+                              child: Text(
+                                'v${AppConfig.version}',
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  color: Color(0xFF636366),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
