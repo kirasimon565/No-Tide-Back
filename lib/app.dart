@@ -42,10 +42,8 @@ class NoTideBackApp extends ConsumerWidget {
       ],
       navigatorKey: rootNavigatorKey,
       navigatorObservers: <NavigatorObserver>[ref.watch(phoneRouteObserverProvider)],
-      home: NtbOverlayHost(
-        child: EpisodeEndScreenGate(
-          child: RootRouter(firebaseReady: firebaseReady),
-        ),
+      home: EpisodeEndScreenGate(
+        child: RootRouter(firebaseReady: firebaseReady),
       ),
       builder: (BuildContext context, Widget? child) {
         // Clamp text scaling so the chat layout never breaks.
@@ -65,7 +63,18 @@ class NoTideBackApp extends ConsumerWidget {
             ),
             child: DefaultTextStyle(
               style: AppTypography.body,
-              child: child ?? const SizedBox.shrink(),
+              // The overlay host sits above the Navigator, not inside
+              // `home`: every screen in this app is a pushed route, so
+              // inside `home` its chapter gate (assemble/arrival) was
+              // buried under the first route anyone pushed. The Ep1→Ep2
+              // hand-off parked Episode 2, BEGIN pushed Phone Home over
+              // `home`, and the player landed on a wiped inbox with no
+              // assemble screen and no way in. Above the Navigator the
+              // gate paints over pushed routes, as designed — the same
+              // lesson the puzzle push learned.
+              child: NtbOverlayHost(
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         );
