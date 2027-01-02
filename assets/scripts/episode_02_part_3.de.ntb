@@ -66,7 +66,7 @@
 @typing character="kai" duration="10"
 @message id="ep2_p3_m013" chat="dm_kai" sender="kai" text="bin seit letzter nacht vor der südwest-bucht geankert. fühlte sich dort viel zu tot an, schätze mein bauchgefühl hatte recht"
 @typing character="kai" duration="10"
-@message id="ep2_p3_m014" chat="dm_kai" sender="kai" text="ich kann riechen wie irgendeine chemikalie aus dem compound leckt. treibt direkt hierher mit dem wind"
+@message id="ep2_p3_m014" chat="dm_kai" sender="kai" text="ich kann riechen wie irgendeine chemikalie aus der Anlage leckt. treibt direkt hierher mit dem wind"
 @delay seconds="4"
 @choice id="ep2_p3_c02"
   @reply text="Kai, wir müssen die mädchen rausziehen bevor das gas sie trifft. Kannst du das boot zum dock bringen?"

@@ -144,7 +144,7 @@
 @system_message chat="dm_kathy" text="Kathy est en ligne"
 @online character="kathy"
 @typing character="kathy" duration="10"
-@message id="ep2_p2_m038" chat="dm_kathy" sender="kathy" text="La mère de Jessica appelle la ligne du compound depuis une heure sans arrêt. Il faut que je tente autre chose."
+@message id="ep2_p2_m038" chat="dm_kathy" sender="kathy" text="La mère de Jessica appelle la ligne principale depuis une heure sans arrêt. Il faut que je tente autre chose."
 @typing character="kathy" duration="10"
 @message id="ep2_p2_m039" chat="dm_kathy" sender="kathy" text="Si je décroche, elle l’entendra dans ma voix. Je n’ai rien de vrai à lui dire."
 @delay seconds="4"
@@ -222,7 +222,7 @@
 :: ep2_p2_scene5
 @environment location="Domicile - Chambre" time="06:05 AM"
 @ui open="group_island"
-@thought text="jess ne colle pas avec ça. mais quelqu’un d’autre dans ce compound connaît chaque conduit, chaque journal, chaque verrou. je fixe le mur en essayant de ne pas épeler son nom."
+@thought text="jess ne colle pas avec ça. mais quelqu’un d’autre dans ce site connaît chaque conduit, chaque journal, chaque verrou. je fixe le mur en essayant de ne pas épeler son nom."
 @typing character="abigail" duration="6"
 @message id="ep2_p2_m060" chat="group_island" sender="abigail" text="on doit vraiment regarder qui va où"
 @typing character="beatrice" duration="4"

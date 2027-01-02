@@ -66,7 +66,7 @@
 @typing character="kai" duration="10"
 @message id="ep2_p3_m013" chat="dm_kai" sender="kai" text="stayed anchored off the southwest inlet since last night. felt way too dead out here, guess my gut was right"
 @typing character="kai" duration="10"
-@message id="ep2_p3_m014" chat="dm_kai" sender="kai" text="i can smell some kind of chemical leaking from the compound. drifting right this way with the wind"
+@message id="ep2_p3_m014" chat="dm_kai" sender="kai" text="i can smell some kind of chemical leaking from the facility. drifting right this way with the wind"
 @delay seconds="4"
 @choice id="ep2_p3_c02"
   @reply text="Kai, we've got to pull the girls out before that gas hits them. Can you bring the boat around to the dock?"
