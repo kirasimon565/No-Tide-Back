@@ -15,6 +15,7 @@ import '../screens/terminal_screen.dart';
 import 'common_widgets.dart';
 import 'floating_thought_overlay.dart';
 import 'glitch_effects.dart';
+import 'phone_navigator.dart';
 import 'subtitle_overlay.dart';
 
 /// App-level host for directives that reach past the current screen:
@@ -178,6 +179,13 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     final GameScreenState state = ref.watch(gameStateProvider);
     final SubtitleFrame? frame = ref.watch(subtitleCaptionProvider);
     final bool subtitlesOn = ref.watch(subtitlesEnabledProvider);
+    // Floating thoughts ride over the phone's root screens (home, inbox,
+    // notes); inside a conversation the script's own `@thought` bubbles
+    // are the thought presentation, so the float stays out of the chat.
+    final List<String> trackedStack =
+        ref.watch(phoneRouteObserverProvider).trackedStack;
+    final bool topIsChat =
+        trackedStack.isNotEmpty && trackedStack.last.startsWith('chat:');
 
     final Widget child = widget.child;
     // The chapter gate. A hand-off parks the run until this screen hands it back
@@ -189,10 +197,25 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
     return Stack(
       children: <Widget>[
         Positioned.fill(child: routed),
-        // The announcement comes first when both are set: a player who was away
-        // when the chapter landed is told it is here, and only then watches it
-        // assemble. One screen, two halves — there is no value in showing both.
-        if (state.arrivedEpisode != null)
+        // Both gates, in order: the chapter assembles first, then the
+        // arrival announcement, and only then does the run start talking.
+        // A player who finished the last episode watches the next one
+        // arrive before playing it — on the live hand-off just as on a
+        // cold update. `finishAssemble` lifts the first gate; dismissing
+        // the announcement (`beginArrival`) is the player's "begin".
+        if (state.openingEpisode != null)
+          Positioned.fill(
+            child: Material(
+              color: AppColors.bgVoid,
+              child: EpisodeAssembleScreen(
+                episodeNumber: state.openingEpisode!,
+                isNew: state.openingIsNew,
+                onDone: () =>
+                    ref.read(gameStateProvider.notifier).finishAssemble(),
+              ),
+            ),
+          )
+        else if (state.arrivedEpisode != null)
           Positioned.fill(
             child: Material(
               color: AppColors.bgVoid,
@@ -201,17 +224,6 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
                 clearedEpisode: state.save?.episodeNumber,
                 onBegin: () =>
                     ref.read(gameStateProvider.notifier).beginArrival(),
-              ),
-            ),
-          )
-        else if (state.openingEpisode != null)
-          Positioned.fill(
-            child: Material(
-              color: AppColors.bgVoid,
-              child: EpisodeAssembleScreen(
-                episodeNumber: state.openingEpisode!,
-                isNew: state.openingIsNew,
-                onDone: () => ref.read(gameStateProvider.notifier).beginEpisode(),
               ),
             ),
           ),
@@ -227,7 +239,7 @@ class _NtbOverlayHostState extends ConsumerState<NtbOverlayHost> {
         if (state.hallucinatingCharacter != null)
           const Positioned.fill(child: HallucinationNoise()),
         ScreenTearOverlay(seq: state.glitchTearSeq),
-        if (state.floatingThought != null)
+        if (state.floatingThought != null && !topIsChat)
           FloatingThoughtOverlay(thought: state.floatingThought!),
         Positioned.fill(
           child: IgnorePointer(

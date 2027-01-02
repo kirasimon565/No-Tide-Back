@@ -225,6 +225,113 @@ void main() {
         reason: 'and must not re-park a different chapter');
   });
 
+  test('the hand-off parks behind both gates, assemble then arrival', () async {
+    final NtbProgram program = await programFor(twoEpisodeSeason);
+    final int ending =
+        program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
+
+    await IsarService.instance.saveActive(
+      GameSaveState.fresh.copyWith(
+        instructionPointerIndex: ending,
+        partNumber: 2,
+        episodeNumber: 1,
+        variables: <String, dynamic>{'episode_complete': true},
+      ),
+    );
+
+    final ProviderContainer container = ProviderContainer();
+    final ProviderSubscription<GameScreenState> keep =
+        container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+    addTearDown(() {
+      keep.close();
+      container.dispose();
+    });
+    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+    notifier.seasonScripts = twoEpisodeSeason;
+
+    await notifier.resume(program: program);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(notifier.state.openingEpisode, 2);
+    expect(notifier.state.arrivedEpisode, 2,
+        reason: 'the arrival announcement is parked behind the assemble gate');
+
+    // Assemble first: lifting it reveals the announcement, and the chapter
+    // still must not talk.
+    notifier.finishAssemble();
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(notifier.state.openingEpisode, isNull);
+    expect(notifier.state.arrivedEpisode, 2);
+    expect(
+      notifier.messagesFor('group_island').map((ChatMessage m) => m.bodyText),
+      isNot(contains('two, first')),
+      reason: 'the chapter talks only after BOTH gates',
+    );
+
+    // Dismissing the announcement is the player's "begin".
+    notifier.beginArrival();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(notifier.state.arrivedEpisode, isNull);
+    final List<String> bodies = notifier
+        .messagesFor('group_island')
+        .map((ChatMessage m) => m.bodyText)
+        .toList();
+    expect(bodies.where((String b) => b == 'two, first').length, 1);
+  });
+
+  test('a hand-off keeps the previous episode conversation', () async {
+    final NtbProgram program = await programFor(twoEpisodeSeason);
+    final int ending =
+        program.instructions.indexWhere((NtbNode n) => n.name == 'end_scene');
+
+    // Episode 1 history on disk, as a finished run left it.
+    await IsarService.instance.saveMessages('group_island', <ChatMessage>[
+      ChatMessage(
+        scriptMessageId: 'gate_ep1_line',
+        threadId: 'group_island',
+        senderId: 'abigail',
+        messageType: MessageType.text,
+        bodyText: 'one, still here',
+        sequenceOrder: 42,
+        inGameTimestamp: '1:00 AM',
+      ),
+    ]);
+    await IsarService.instance.saveActive(
+      GameSaveState.fresh.copyWith(
+        instructionPointerIndex: ending,
+        partNumber: 2,
+        episodeNumber: 1,
+        variables: <String, dynamic>{'episode_complete': true},
+      ),
+    );
+
+    final ProviderContainer container = ProviderContainer();
+    final ProviderSubscription<GameScreenState> keep =
+        container.listen<GameScreenState>(gameStateProvider, (_, __) {});
+    addTearDown(() {
+      keep.close();
+      container.dispose();
+    });
+    final GameStateNotifier notifier = container.read(gameStateProvider.notifier);
+    notifier.seasonScripts = twoEpisodeSeason;
+
+    await notifier.resume(program: program);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(
+      notifier.messagesFor('group_island').map((ChatMessage m) => m.bodyText),
+      contains('one, still here'),
+      reason: 'Episode 2 continues the conversation; it does not wipe it',
+    );
+
+    notifier.beginEpisode();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(
+      notifier.messagesFor('group_island').map((ChatMessage m) => m.bodyText),
+      containsAll(<String>['one, still here', 'two, first']),
+    );
+  });
+
   group('the announcement', () {
     test('is not news on a device that has never been told anything', () {
       expect(

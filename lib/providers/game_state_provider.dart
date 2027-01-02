@@ -482,6 +482,11 @@ class GameStateNotifier extends Notifier<GameScreenState>
 
   IsarService? _db;
   NtbInterpreter? _interpreter;
+
+  /// True while a chapter is parked behind its gates (assemble, then
+  /// arrival) with an interpreter waiting to be driven. Set wherever
+  /// `openingEpisode` is parked; consumed when the gates hand the run back.
+  bool _chapterParked = false;
   NtbProgram? _program;
 
   /// The language [_program] was parsed in. [_program] outlives a locale
@@ -1008,6 +1013,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // screen a hand-off uses, so the player is not dropped mid-chapter with the
     // season's own chapter card already gone.
     if (episodeNumber != null && startPart > 1) {
+      _chapterParked = true;
       state = state.copyWith(
         openingEpisode: episodeNumber,
         openingIsNew: false,
@@ -1233,6 +1239,31 @@ class GameStateNotifier extends Notifier<GameScreenState>
       bootStatus: 'RESUMING RELAY...',
       saveIncompatible: false,
     );
+
+    // A save parked on a chapter's first line by a hand-off the player never
+    // got to begin (the app closed during the gates) resumes BEHIND the
+    // gates again, not straight into the story: assemble, then arrival,
+    // then the chapter talks — on every path, cold starts included.
+    final Object? handedOffRaw = save.variables['hand_off_from_episode'];
+    final int? handedOffFrom =
+        handedOffRaw is num ? handedOffRaw.toInt() : null;
+    if (handedOffFrom != null &&
+        seasonScripts.containsKey(handedOffFrom + 1) &&
+        save.episodeNumber == handedOffFrom + 1 &&
+        startIndex ==
+            resolved.partStartIndex[
+                AppConfig.startPartIn(seasonScripts, handedOffFrom + 1)]) {
+      _chapterParked = true;
+      state = state.copyWith(
+        isRunning: false,
+        interpreterStatus: InterpreterStatus.idle,
+        clearBoot: true,
+        openingEpisode: handedOffFrom + 1,
+        openingIsNew: true,
+        arrivedEpisode: handedOffFrom + 1,
+      );
+      return;
+    }
 
     // Deliberately not awaited: `run()` parks on the first @choice, and awaiting
     // it there froze the screen on "SYNCING..." until the player made a choice
@@ -1569,8 +1600,10 @@ class GameStateNotifier extends Notifier<GameScreenState>
   /// Opens [episodeStartPart]'s episode with the player's own history intact.
   ///
   /// Carries the variables — trust, flags, who knows what — because the whole
-  /// point of a season is that Episode 2 remembers Episode 1. Clears only the
-  /// conversation, which belongs to the run that just ended.
+  /// point of a season is that Episode 2 remembers Episode 1. The
+  /// conversations themselves carry over too: a season-long chat is never
+  /// wiped at a chapter boundary. Only the run resets (pointer, episode
+  /// flags, thread presence), never the history.
   Future<void> _startNextEpisode(
     NtbProgram program,
     GameSaveState save,
@@ -1587,20 +1620,18 @@ class GameStateNotifier extends Notifier<GameScreenState>
       clearTextBanner: true,
     );
 
-    await db.clearMessages();
-    if (!_accountOperationIsCurrent(accountGeneration)) return;
-    for (final ChatThread thread in ChatThreads.seed) {
-      _messages[thread.threadId] = <ChatMessage>[];
-    }
-    _messages['system'] = <ChatMessage>[];
+    // Season history is never wiped at a hand-off: Episode 2 continues the
+    // same conversations Episode 1 left behind, exactly as a messaging app
+    // would. Only the run (pointer, episode flags) resets below; the chats
+    // themselves carry over untouched.
     await db.saveEvidence(state.evidence);
     if (!_accountOperationIsCurrent(accountGeneration)) return;
     await db.saveThreads(ChatThreads.seed);
     if (!_accountOperationIsCurrent(accountGeneration)) return;
 
-    _startedThreads
-      ..clear()
-      ..add('group_island');
+    // Started threads carry over with the history: the inbox must not
+    // "un-reveal" Episode 1 conversations when Episode 2 opens.
+    _startedThreads.add('group_island');
 
     final Map<String, dynamic> carried = <String, dynamic>{
       ...save.variables,
@@ -1668,7 +1699,15 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // (`EpisodeAssembleScreen`), and a run that started driving here would deliver
     // its opening bubbles behind that screen — the player would arrive at the chat
     // to find the first exchange already over. `beginEpisode` hands it back.
-    state = state.copyWith(openingEpisode: episodeNumber, openingIsNew: true);
+    _chapterParked = true;
+    state = state.copyWith(
+      openingEpisode: episodeNumber,
+      openingIsNew: true,
+      // Both gates, in order: the chapter assembles first, then the arrival
+      // announcement, and only then does the run start talking. The overlay
+      // host shows `openingEpisode` ahead of `arrivedEpisode`.
+      arrivedEpisode: episodeNumber,
+    );
 
     debugPrint('GameStateNotifier: handed off to episode $episodeNumber '
         '(part $episodeStartPart) from the end of ${save.episodeNumber}');
@@ -1687,6 +1726,25 @@ class GameStateNotifier extends Notifier<GameScreenState>
     // no interpreter waiting on it, and driving one anyway would replay an ending
     // the player has already read.
     if (!hadOpening) return;
+    _driveParkedChapter();
+  }
+
+  /// The assemble screen finished: the chapter gate lifts. If the arrival
+  /// announcement is still pending it shows next and hands the run back
+  /// itself (see [beginArrival]); otherwise the parked chapter starts now.
+  void finishAssemble() {
+    if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
+    if (state.openingEpisode == null) return;
+    state = state.copyWith(clearOpening: true);
+    if (state.arrivedEpisode == null) _driveParkedChapter();
+  }
+
+  /// Drives the interpreter a chapter gate parked, exactly once. A gate that
+  /// was purely an announcement leaves nothing parked, so this is a no-op
+  /// there — driving anyway would replay an ending already read.
+  void _driveParkedChapter() {
+    if (!_chapterParked) return;
+    _chapterParked = false;
     final NtbInterpreter? interpreter = _interpreter;
     if (interpreter == null) return;
     if (interpreter.status != InterpreterStatus.idle) return;
@@ -1739,15 +1797,16 @@ class GameStateNotifier extends Notifier<GameScreenState>
     state = state.copyWith(arrivedEpisode: arrival.newsEpisode);
   }
 
-  /// Dismisses the announcement card, revealing the chapter screen behind it.
+  /// Dismisses the announcement card and starts the parked chapter.
   ///
-  /// Deliberately does **not** clear `openingEpisode`: a player who came back to a
-  /// chapter that landed while they were away reads "it is here", and then watches
-  /// it assemble. One flag at a time, so neither moment can swallow the other.
+  /// The announcement is the LAST gate: the chapter assembled first
+  /// (`finishAssemble`), and dismissing this card is the player's "begin".
+  /// With nothing parked (a pure announcement) this only clears the card.
   void beginArrival() {
     if (_disposed || _accountSwitchInProgress || _accountDeleted) return;
     if (state.arrivedEpisode == null) return;
     state = state.copyWith(clearArrived: true);
+    _driveParkedChapter();
   }
 
   /// The part the player is standing in.
