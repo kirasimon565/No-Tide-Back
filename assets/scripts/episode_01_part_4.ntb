@@ -133,12 +133,12 @@
 @typing character="beatrice" duration="3"
 @message id="m149_6" chat="group_island" sender="beatrice" text="she's staying put with us kathy"
 @typing character="kathy" duration="3"
-@message id="m149_7" chat="group_island" sender="kathy" text="maya's family should still be notified"
+@message id="m149_7" chat="group_island" sender="kathy" text="maya's aunt should still be notified"
 @delay seconds="3"
 @choice id="ack_p4_d"
   @reply text="Kathy, Maya stays with Bea tonight"
     @goto ack_p4_d_r1
-  @reply text="leave maya's family out of it for now"
+  @reply text="leave maya's aunt out of it for now"
     @goto ack_p4_d_r2
 :: ack_p4_d_r1
 @typing character="beatrice" duration="3"
