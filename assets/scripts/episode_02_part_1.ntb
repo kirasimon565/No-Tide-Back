@@ -493,7 +493,7 @@
     @goto ep2_p1_c09_r1
   @reply text="snag a quick pic of the floor and the door frame both"
     @goto ep2_p1_c09_r2
-  @reply text="try to get some rest, you guys. i'll keep my eyes on the screen"
+  @reply text="try to get some rest, you guys. i'm staying right here with you"
     @goto ep2_p1_c09_r3
 :: ep2_p1_c09_r1
 @message id="ep2_p1_m131_r1" chat="group_island" sender="abigail" text="got thirty seconds rolling right now, no audio, lens locked on the crack"

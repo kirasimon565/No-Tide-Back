@@ -493,7 +493,7 @@
     @goto ep2_p1_c09_r1
   @reply text="attrape une photo rapide du sol et du cadre de porte ensemble"
     @goto ep2_p1_c09_r2
-  @reply text="essaie de te reposer un peu, les filles. je garde les yeux sur l’écran"
+  @reply text="essaie de te reposer un peu, les filles. je reste ici avec vous"
     @goto ep2_p1_c09_r3
 :: ep2_p1_c09_r1
 @message id="ep2_p1_m131_r1" chat="group_island" sender="abigail" text="trente secondes en marche là tout de suite, pas de son, objectif verrouillé sur la fissure"

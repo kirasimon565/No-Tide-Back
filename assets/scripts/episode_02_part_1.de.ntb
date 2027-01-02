@@ -493,7 +493,7 @@
     @goto ep2_p1_c09_r1
   @reply text="schnapp dir ein schnelles foto vom boden und dem türrahmen zusammen"
     @goto ep2_p1_c09_r2
-  @reply text="versucht etwas zu ruhen, ihr beiden. ich halte meine augen auf dem bildschirm"
+  @reply text="versucht euch auszuruhen, leute. ich bleibe hier bei euch"
     @goto ep2_p1_c09_r3
 :: ep2_p1_c09_r1
 @message id="ep2_p1_m131_r1" chat="group_island" sender="abigail" text="habe dreißig sekunden laufend jetzt, kein ton, linse auf dem spalt fixiert"
