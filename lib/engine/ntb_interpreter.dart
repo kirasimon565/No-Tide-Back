@@ -1084,9 +1084,19 @@ class NtbInterpreter {
   /// bodies are scanned in source order; both arms of the branches this
   /// exists for write into the same conversation.
   String? _branchThread(int fromIndex) {
+    // A jump target indexes the branch's own `:: label` node (that is what
+    // `sceneIndex` stores), so leading scene labels — the branch itself
+    // and any stacked aliases falling through into the same block — are
+    // stepped over. The first label met after real instructions is the
+    // next scene and stops the scan, as before.
+    bool entered = false;
     for (int i = fromIndex; i < program.instructions.length; i++) {
       final NtbNode node = program.instructions[i];
-      if (node.isSceneLabel) return null;
+      if (node.isSceneLabel) {
+        if (!entered) continue;
+        return null;
+      }
+      entered = true;
       switch (node.name) {
         case 'ui':
           if (node.has('open')) return _threadFor(node.param('open'));
