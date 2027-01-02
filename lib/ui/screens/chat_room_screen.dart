@@ -125,7 +125,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   void _clampOverscroll() {
     if (!mounted || !_scrollController.hasClients) return;
     final ScrollPosition position = _scrollController.position;
-    if (position.pixels > position.maxScrollExtent) {
+    if (position.pixels > position.maxScrollExtent + 0.5) {
       position.jumpTo(position.maxScrollExtent);
     }
   }
@@ -250,10 +250,15 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
     if (messages.length != _lastMessageCount) {
       final bool grew = messages.length > _lastMessageCount;
-      // First content this State has seen: the player just entered a
-      // thread that already has history, so placement uses the
-      // converging entry snap rather than an animated guess.
-      final bool fromEmpty = _lastMessageCount == 0;
+      // First content this State has seen, on a long thread: the player
+      // just entered with history, so placement uses the converging
+      // entry snap rather than an animated guess at an estimated
+      // extent. Short threads lay out fully on the first frame, their
+      // extent is exact, and the animated path is already correct —
+      // the snap's extra jumps would only stir the scroll-notification
+      // timing the unread/divider logic reads.
+      final bool fromEmpty =
+          _lastMessageCount == 0 && messages.length >= 50;
       // Decide from the position *before* the new bubble is laid out.
       final bool wasPinned = _pinnedToBottom;
       _lastMessageCount = messages.length;
