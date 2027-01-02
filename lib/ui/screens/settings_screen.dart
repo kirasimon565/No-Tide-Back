@@ -424,8 +424,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             content: const Text(
-              'Starts a fresh run there. The current run's chats and '
-              'progress will be replaced and cannot be recovered.',
+              'Starts a fresh run there. Current chats and progress '
+              'are replaced and cannot be recovered.',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13,

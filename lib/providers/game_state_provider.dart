@@ -1152,7 +1152,7 @@ class GameStateNotifier extends Notifier<GameScreenState>
     if (resolved == null) {
       try {
         resolved = (await ref.read(ntbProgramProvider.future)).program;
-        resolvedFresh = resolved != null;
+        resolvedFresh = true;
       } catch (error) {
         debugPrint('GameStateNotifier.resume: episode would not parse: $error');
       }
