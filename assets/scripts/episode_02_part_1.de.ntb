@@ -562,7 +562,7 @@
 @message id="ep2_p1_m156" chat="group_island" sender="beatrice" text="halt es dunkel. sende nicht dass wir hier wach sind"
 @delay seconds="4"
 @choice id="ep2_p1_c14"
-  @choice_locked text="Blitz bleibt aus. Nichts, was uns verrät." id="ep2_p1_c14_prem" cost="15"
+  @reply text="Blitz bleibt aus. Nichts, was euch verrät." id="ep2_p1_c14_prem"
     @goto ep2_p1_c14_r1
   @choice_locked text="Mach das Foto, wenn du kannst. Trödel nicht." id="ep2_p1_c14_prem2" cost="15"
     @goto ep2_p1_c14_r2
@@ -571,6 +571,8 @@
 @goto ep2_p1_c14_next
 :: ep2_p1_c14_r2
 @message id="ep2_p1_c14_m2" chat="group_island" sender="abigail" text="bin dabei. gib mir eine sekunde"
+@delay seconds="4"
+@image id="ep2_p1_c14_img" chat="group_island" sender="abigail" file="img_beatrice_dresser_door.jpg" caption="kommode fest an die tür gedrückt, decke darunter gestopft. da kommt heute nacht nichts durch"
 @goto ep2_p1_c14_next
 :: ep2_p1_c14_next
 @typing character="abigail" duration="6"

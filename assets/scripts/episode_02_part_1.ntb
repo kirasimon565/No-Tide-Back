@@ -562,7 +562,7 @@
 @message id="ep2_p1_m156" chat="group_island" sender="beatrice" text="keep it dark. don't broadcast that we're awake in here"
 @delay seconds="4"
 @choice id="ep2_p1_c14"
-  @choice_locked text="Keep the flash off. Nothing that announces us." id="ep2_p1_c14_prem" cost="15"
+  @reply text="Keep the flash off. Nothing that announces you." id="ep2_p1_c14_prem"
     @goto ep2_p1_c14_r1
   @choice_locked text="Get the photo when you can. Don't linger." id="ep2_p1_c14_prem2" cost="15"
     @goto ep2_p1_c14_r2
@@ -571,6 +571,8 @@
 @goto ep2_p1_c14_next
 :: ep2_p1_c14_r2
 @message id="ep2_p1_c14_m2" chat="group_island" sender="abigail" text="on it. give me a second"
+@delay seconds="4"
+@image id="ep2_p1_c14_img" chat="group_island" sender="abigail" file="img_beatrice_dresser_door.jpg" caption="dresser wedged tight against the door, blanket stuffed under it. nothing's getting through that tonight"
 @goto ep2_p1_c14_next
 :: ep2_p1_c14_next
 @typing character="abigail" duration="6"
