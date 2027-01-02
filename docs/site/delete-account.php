@@ -236,7 +236,7 @@ $pageMeta = [
     <h1>Delete your account and data</h1>
     <div class="legal-meta-row">
       <span class="legal-pill">Immediate In-Game Route</span>
-      <span class="legal-date">Last updated: 23 December 2026</span>
+      <span class="legal-date">Last updated: 2 January 2027</span>
       <a class="legal-pill legal-pill-link" href="privacy-policy.php">Privacy Policy ↗</a>
     </div>
   </div>

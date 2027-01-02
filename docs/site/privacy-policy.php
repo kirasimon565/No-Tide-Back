@@ -236,7 +236,7 @@ $pageMeta = [
     <h1>Privacy Policy</h1>
     <div class="legal-meta-row">
       <span class="legal-pill">Android App Only</span>
-      <span class="legal-date">Last updated: 23 December 2026</span>
+      <span class="legal-date">Last updated: 2 January 2027</span>
       <a class="legal-pill legal-pill-link" href="delete-account.php">Account Deletion ↗</a>
     </div>
   </div>
@@ -285,7 +285,7 @@ $pageMeta = [
         </div>
         <div class="legal-summary-item">
           <span class="summary-dot" aria-hidden="true"></span>
-          <p>We do not sell data, and we run no analytics on your gameplay beyond crash reporting. The only ads are optional rewarded ads in the store (watch one, earn 10 coins); in the EEA and UK they load only after you consent.</p>
+          <p>We do not sell data, and we run no analytics on your gameplay beyond crash reporting. The only ads are optional rewarded ads in the store (watch one, earn 10 coins); in the EEA and UK, Google asks for your ad-privacy choices before any ad loads.</p>
         </div>
         <div class="legal-summary-item">
           <span class="summary-dot" aria-hidden="true"></span>
@@ -328,7 +328,7 @@ $pageMeta = [
             </tr>
             <tr>
               <td><strong>Advertising ID and ad data</strong> — device model, OS version, IP address, and whether ads were shown, tapped, or rewarded</td>
-              <td>When you open the store's rewarded ads; in the EEA/UK only after you consent</td>
+              <td>When a rewarded ad is requested; in the EEA/UK, only once Google's consent form has been answered (consent or decline both count — declining means limited, non-personalised ads)</td>
               <td>Google AdMob delivering and measuring the ad, and reporting a completed reward so we can grant your coins</td>
             </tr>
             <tr>
@@ -413,7 +413,7 @@ $pageMeta = [
       <h2>Your choices</h2>
       <ul class="legal-list">
         <li><strong>Play without an account</strong> for the opening act; nothing is stored remotely.</li>
-        <li><strong>Ad privacy:</strong> in the EEA and UK, Google's consent form appears the first time you open the store, and you can change your mind anytime in <strong>Settings → Manage Ad Consent</strong> (that row only appears where Google requires it). If you decline, rewarded ads simply do not load; everything else in the game works as before. Rewarded ads are always optional — they only exist in the store, and only if you choose to watch one.</li>
+        <li><strong>Ad privacy:</strong> in the EEA and UK, Google's consent form appears the first time you open the store, and you can change your mind anytime in <strong>Settings → Manage Ad Consent</strong> (that row only appears where Google requires it). If you decline, rewarded ads still load, but without personalisation (limited ads); ads only stay off while no choice has been made yet. Everything else in the game works as before. Rewarded ads are always optional — they only exist in the store, and only if you choose to watch one.</li>
         <li><strong>Delete your account</strong> at any time, from inside the game.</li>
         <li><strong>Ask us what we hold</strong> by emailing <a href="mailto:support@eyeswatching-games.pp.ua">support@eyeswatching-games.pp.ua</a>.</li>
       </ul>
