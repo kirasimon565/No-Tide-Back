@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_config.dart';
@@ -271,8 +272,16 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
         ),
     ];
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B1116),
+    return PopScope<Object?>(
+      // System Back at the launcher exits the app. Without this it pops
+      // the Phone Home route and lands on the title/splash underneath —
+      // one of the screens Back used to tour through.
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop) unawaited(SystemNavigator.pop());
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFF0B1116),
       body: EdgeSwipeBack(
         onDown: _wake,
         onEdgeBack: _backToTitle,
@@ -380,6 +389,7 @@ class _PhoneHomeScreenState extends ConsumerState<PhoneHomeScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }

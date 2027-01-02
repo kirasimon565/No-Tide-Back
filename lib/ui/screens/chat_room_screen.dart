@@ -23,6 +23,7 @@ import '../widgets/glitch_effects.dart';
 import '../widgets/choice_drawer.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/gesture_bar.dart';
 import '../widgets/ntb_status_bar.dart';
 import '../widgets/store_modal_sheet.dart';
 import '../widgets/typing_indicator_bubble.dart';
@@ -306,8 +307,17 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     }
     _lastTyping = typing;
 
-    return Scaffold(
-      backgroundColor: AppColors.bgVoid,
+    return PopScope<Object?>(
+      // Back from a conversation always lands on the Messenger inbox —
+      // never on whatever screen happened to be underneath (a dossier, a
+      // notification hop, a restored stack). Archive mode pops normally:
+      // its parent is the waiting hub, not the inbox.
+      canPop: widget.readOnly,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop && !widget.readOnly) popToInbox(context);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bgVoid,
       body: Container(
         color: AppColors.bgVoid,
         child: Stack(
@@ -494,6 +504,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 

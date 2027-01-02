@@ -17,6 +17,19 @@ void goToPhoneHome(BuildContext context) {
   );
 }
 
+/// Pops to the Messenger inbox route (`'inbox'`), stopping at Phone Home
+/// (`'phone'`) when no inbox sits below it.
+///
+/// The conversation back rule: Back from a chat always lands on Messenger,
+/// never on whichever screen happened to open it — a dossier pushed from
+/// the inbox, a notification hop over Settings, a restored stack.
+void popToInbox(BuildContext context) {
+  Navigator.of(context).popUntil(
+    (Route<dynamic> route) =>
+        route.settings.name == 'inbox' || route.settings.name == 'phone',
+  );
+}
+
 /// The native gesture bar (spec §1, revised): what a real phone actually
 /// has at the bottom — no floating Home/Back buttons, no labels, no icons.
 ///

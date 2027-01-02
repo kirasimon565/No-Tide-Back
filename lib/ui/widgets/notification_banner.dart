@@ -12,6 +12,7 @@ import '../../core/constants/asset_catalog.dart';
 import '../../models/chat_thread.dart';
 import 'chat_room_screen_route.dart';
 import 'glitch_effects.dart';
+import '../screens/phone_inbox_screen.dart';
 
 /// The app's navigator, reachable from above it.
 ///
@@ -62,6 +63,28 @@ class _NotificationBannerHostState extends ConsumerState<NotificationBannerHost>
     final bool alreadyThere = state.openThreadId == notification.threadId;
     unawaited(_openThreadBestEffort(notification.threadId));
     if (!mounted || navigator == null || alreadyThere) return;
+    // Land on the canonical stack [home, inbox, chat] instead of pushing
+    // over whatever screen is on top: a chat opened over Settings made
+    // Back tour Settings -> ... -> Messenger. A live puzzle keeps the
+    // old behaviour (the chat covers the tool; Back returns to it).
+    if (state.puzzleRequest != null) {
+      unawaited(navigator.push(chatRoomRoute(notification.threadId)));
+      return;
+    }
+    bool foundInbox = false;
+    navigator.popUntil((Route<dynamic> route) {
+      if (route.settings.name == 'inbox') foundInbox = true;
+      return route.settings.name == 'inbox' ||
+          route.settings.name == 'phone';
+    });
+    if (!foundInbox) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'inbox'),
+          builder: (BuildContext _) => const PhoneInboxScreen(),
+        ),
+      );
+    }
     unawaited(navigator.push(chatRoomRoute(notification.threadId)));
   }
 
